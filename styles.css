@@ -55,3 +55,9 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--l
 .avatar-opt{font-size:2em;text-align:center;padding:10px;border:2px solid var(--line);border-radius:12px;cursor:pointer;background:var(--panel2)}
 .avatar-opt.selected{border-color:var(--cyan)}
 .badge{display:inline-block;background:#312e81;border-radius:20px;padding:2px 10px;font-size:.8em;margin:2px}
+.item-img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#000;display:block;margin-bottom:8px}
+.avatar-img{width:44px;height:44px;object-fit:cover;border-radius:50%;display:block}
+.avatar-opt .avatar-img{width:64px;height:64px;margin:0 auto}
+.faction-img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;background:#000;display:block;margin-bottom:8px}
+#player-avatar .avatar-img{width:44px;height:44px}
+#screen-leaderboard .avatar-img,#screen-character .avatar-img{width:32px;height:32px;display:inline-block;vertical-align:middle}

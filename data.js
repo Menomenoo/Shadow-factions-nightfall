@@ -1,45 +1,81 @@
-/* Shadow Factions: Nightfall — static catalog data (v19 parity, simplified)
+/* Shadow Factions: Nightfall — full catalog data (v19 parity)
    No secrets here. Prices are the proposed EGP starting prices from the
-   draft terms (simulated top-up only — no real money moves in this build). */
+   draft terms (simulated top-up only — no real money moves in this build).
+   Every item has a real 3D image in assets/ (img = file stem, no extension;
+   the renderer tries .webp then .png). No emoji placeholders for items. */
 window.NIGHTFALL_DATA = {
   factions: [
-    { id:'shadow', name:'صيادو الظلال', bonus:'+15% هجوم / فرصة حرجة', desc:'صيادون يضربون من الظلام.', emoji:'🌑' },
-    { id:'tech', name:'حرّاس التقنية', bonus:'+15% ذهب / مخبأ', desc:'مهندسو المدينة وحماة أسرارها.', emoji:'🤖' },
-    { id:'blood', name:'سحرة الدم', bonus:'+15% طاقة / مهارة', desc:'سحرة يحوّلون الدم إلى قوة.', emoji:'🩸' },
-    { id:'void', name:'أسياد العدم', bonus:'فصيل سري — يُفتح بشروط خفية', desc:'الفصيل الرابع السري. لا يظهر إلا لمن يستحقه.', emoji:'🕳️', secret:true },
+    { id:'shadow', name:'صيادو الظلال', bonus:'+15% هجوم / فرصة حرجة', desc:'صيادون يضربون من الظلام.', img:'faction-shadow' },
+    { id:'tech', name:'حرّاس التقنية', bonus:'+15% ذهب / مخبأ', desc:'مهندسو المدينة وحماة أسرارها.', img:'faction-tech' },
+    { id:'blood', name:'سحرة الدم', bonus:'+15% طاقة / مهارة', desc:'سحرة يحوّلون الدم إلى قوة.', img:'faction-blood' },
+    { id:'void', name:'أسياد العدم', bonus:'فصيل سري — يُفتح بشروط خفية', desc:'الفصيل الرابع السري. لا يظهر إلا لمن يستحقه.', img:'faction-void', secret:true },
   ],
   avatars: [
-    { id:'av1', name:'صياد الظلال', emoji:'🌑' }, { id:'av2', name:'حارسة التقنية', emoji:'🤖' },
-    { id:'av3', name:'ساحرة الدم', emoji:'🧙‍♀️' }, { id:'av4', name:'سيد العدم', emoji:'🕳️' },
-    { id:'av5', name:'ملكة الليل', emoji:'👑' }, { id:'av6', name:'محارب النيون', emoji:'⚡' },
-    { id:'av7', name:'سيد الدم', emoji:'🩸' }, { id:'av8', name:'عميلة الشبح', emoji:'🥷' },
+    { id:'av1', name:'صياد الظلال', img:'av1-shadow-hunter' }, { id:'av2', name:'حارسة التقنية', img:'av2-tech-guardian' },
+    { id:'av3', name:'ساحرة الدم', img:'av3-blood-witch' }, { id:'av4', name:'سيد العدم', img:'av4-void-lord' },
+    { id:'av5', name:'ملكة الليل', img:'av5-night-queen' }, { id:'av6', name:'محارب النيون', img:'av6-neon-warrior' },
+    { id:'av7', name:'سيد الدم', img:'av7-blood-lord' }, { id:'av8', name:'عميلة الشبح', img:'av8-ghost-agent' },
   ],
   weapons: [
-    { id:'w1', name:'سيف الظل', power:12, price:300, kind:'gold' },
-    { id:'w2', name:'خنجر الليل', power:15, price:520, kind:'gold' },
-    { id:'w3', name:'بندقية النيون', power:20, price:900, kind:'gold' },
-    { id:'w4', name:'فأس الدم', power:24, price:1400, kind:'gold' },
-    { id:'w5', name:'رمح العدم', power:28, price:2200, kind:'gold' },
-    { id:'w6', name:'سيف بطل حرب النقابات', power:36, price:0, kind:'exclusive' },
-    { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:300, kind:'shard' },
-    { id:'p2', name:'قوس القمر الدامي', power:35, price:450, kind:'shard' },
-    { id:'p3', name:'مطرقة الفراغ', power:36, price:600, kind:'shard' },
-    { id:'p4', name:'سيف ملك المدينة', power:36, price:800, kind:'shard' },
+    { id:'w1', name:'سيف الظل', power:12, price:300, kind:'gold', img:'w1-shadow-sword' },
+    { id:'w2', name:'خنجر الليل', power:15, price:520, kind:'gold', img:'w2-night-dagger' },
+    { id:'w3', name:'بندقية النيون', power:20, price:900, kind:'gold', img:'w3-neon-rifle' },
+    { id:'w4', name:'فأس الدم', power:24, price:1400, kind:'gold', img:'w4-blood-axe' },
+    { id:'w5', name:'رمح العدم', power:28, price:2200, kind:'gold', img:'w5-void-spear' },
+    { id:'w6', name:'قوس الظلال', power:26, price:1700, kind:'gold', img:'w6-shadow-bow' },
+    { id:'w7', name:'سيف النيون', power:30, price:2600, kind:'gold', img:'w7-neon-sword' },
+    { id:'w8', name:'خنجر الدم', power:31, price:2900, kind:'gold', img:'w8-blood-dagger' },
+    { id:'w9', name:'مطرقة الظل', power:32, price:3200, kind:'gold', img:'w9-shadow-hammer' },
+    { id:'w10', name:'رمح القمر', power:33, price:3600, kind:'gold', img:'w10-moon-spear' },
+    { id:'w11', name:'سيف العدم', power:34, price:4000, kind:'gold', img:'w11-void-sword' },
+    { id:'w12', name:'نصل الغسق', power:30, price:2800, kind:'gold', img:'w12-dusk-blade' },
+    { id:'w13', name:'نصل بُعد الفراغ', power:33, price:0, kind:'nemesis', img:'w13-dimensional-blade' },
+    { id:'w14', name:'سيف الشفق', power:30, price:2700, kind:'gold', img:'w14-twilight-sword' },
+    { id:'w15', name:'قوس الدم', power:29, price:2400, kind:'gold', img:'w15-blood-bow' },
+    { id:'w16', name:'فأس النيون', power:31, price:3000, kind:'gold', img:'w16-neon-axe' },
+    { id:'w17', name:'سيف بطل حرب النقابات', power:36, price:0, kind:'exclusive', img:'w17-guild-champion-sword' },
+    { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:300, kind:'shard', img:'p1-dawn-blade' },
+    { id:'p2', name:'قوس القمر الدامي', power:35, price:450, kind:'shard', img:'p2-blood-moon-bow' },
+    { id:'p3', name:'مطرقة الفراغ', power:36, price:600, kind:'shard', img:'p3-void-hammer' },
+    { id:'p4', name:'سيف ملك المدينة', power:36, price:800, kind:'shard', img:'p4-king-sword' },
   ],
   armors: [
-    { id:'a1', name:'درع الظل الخفيف', power:8, price:250 },
-    { id:'a2', name:'درع التقنية', power:12, price:600 },
-    { id:'a3', name:'عباءة الدم', power:16, price:1100 },
-    { id:'a4', name:'درع العدم', power:20, price:1800 },
-    { id:'a5', name:'درع ملك الليل', power:24, price:2600 },
+    { id:'a1', name:'درع الظل الخفيف', power:8, price:250, img:'a1-shadow-armor' },
+    { id:'a2', name:'درع التقنية', power:12, price:600, img:'a2-tech-armor' },
+    { id:'a3', name:'عباءة الدم', power:16, price:1100, img:'a3-blood-cloak' },
+    { id:'a4', name:'درع العدم', power:20, price:1800, img:'a4-void-armor' },
+    { id:'a5', name:'درع ملك الليل', power:24, price:2600, img:'a5-night-king-armor' },
+  ],
+  relics: [
+    { id:'r1', name:'أثر العين الساهرة', power:10, price:800, kind:'gold', img:'r1-watching-eye' },
+    { id:'r2', name:'قلب الدم', power:12, price:1200, kind:'gold', img:'r2-blood-heart' },
+    { id:'r3', name:'حجر العدم', power:14, price:1600, kind:'gold', img:'r3-void-stone' },
+    { id:'r4', name:'تاج الليل', power:16, price:2200, kind:'gold', img:'r4-night-crown' },
+  ],
+  gadgets: [
+    { id:'g1', name:'درون الاستطلاع', power:8, price:700, kind:'gold', img:'g1-scout-drone' },
+    { id:'g2', name:'جهاز التخفي', power:10, price:1000, kind:'gold', img:'g2-cloak-device' },
+    { id:'g3', name:'معزز النيون', power:12, price:1400, kind:'gold', img:'g3-neon-booster' },
+    { id:'g4', name:'قنبلة الدخان', power:9, price:900, kind:'gold', img:'g4-smoke-bomb' },
+  ],
+  crafted: [
+    { id:'c1', name:'نصل الظل المصنوع', power:30, price:0, kind:'craft', img:'c1-crafted-blade', scrap:8, gold:1500 },
+    { id:'c2', name:'درع الشبح', power:22, price:0, kind:'craft', img:'c2-ghost-armor', scrap:8, gold:1500 },
+    { id:'c3', name:'أثر العين الساهرة', power:18, price:0, kind:'craft', img:'c3-watching-eye-relic', scrap:10, gold:2000 },
+    { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:2500 },
   ],
   companions: [
-    { id:'c1', name:'قط الظلال', bonus:'+10% ذهب', price:400, kind:'gold', emoji:'🐈‍⬛' },
-    { id:'c2', name:'غراب الليل', bonus:'+10% خبرة', price:600, kind:'gold', emoji:'🐦‍⬛' },
-    { id:'c3', name:'ذئب الظل', bonus:'+8 هجوم', price:900, kind:'gold', emoji:'🐺' },
-    { id:'c4', name:'درون الحارس التقني', bonus:'+8 دفاع', price:1200, kind:'gold', emoji:'🛸' },
-    { id:'c5', name:'عفريت الدم', bonus:'+12% فرصة حرجة', price:150, kind:'shard', emoji:'👹' },
-    { id:'c6', name:'تنين الليل الصغير', bonus:'+5 طاقة قصوى', price:300, kind:'shard', emoji:'🐉' },
+    { id:'cp1', name:'قط الظلال', bonus:'+10% ذهب', price:400, kind:'gold', img:'cp1-shadow-cat' },
+    { id:'cp2', name:'غراب الليل', bonus:'+10% خبرة', price:600, kind:'gold', img:'cp2-night-raven' },
+    { id:'cp3', name:'ذئب الظل', bonus:'+8 هجوم', price:900, kind:'gold', img:'cp3-shadow-wolf' },
+    { id:'cp4', name:'درون الحارس التقني', bonus:'+8 دفاع', price:1200, kind:'gold', img:'cp4-tech-drone' },
+    { id:'cp5', name:'عفريت الدم', bonus:'+12% فرصة حرجة', price:150, kind:'shard', img:'cp5-blood-imp' },
+    { id:'cp6', name:'تنين الليل الصغير', bonus:'+5 طاقة قصوى', price:300, kind:'shard', img:'cp6-night-dragon' },
+  ],
+  hideoutBuildings: [
+    { id:'vault', name:'الخزنة', img:'hideout-vault' },
+    { id:'security', name:'شبكة الأمان', img:'hideout-security' },
+    { id:'altar', name:'مذبح الدم / المفاعل', img:'hideout-altar' },
   ],
   shardPacks: [
     { id:'s50', shards:50, egp:30 }, { id:'s120', shards:120, egp:60 },
@@ -47,11 +83,19 @@ window.NIGHTFALL_DATA = {
     { id:'s1500', shards:1500, egp:600, best:true },
   ],
   districts: [
-    { id:'d1', name:'وسط المدينة', bonus:'+5% ذهب العقود' },
-    { id:'d2', name:'الحي القديم', bonus:'+5% خبرة' },
-    { id:'d3', name:'الميناء', bonus:'+10% غنائم' },
-    { id:'d4', name:'المنطقة الصناعية', bonus:'+5% نقاط حرب' },
-    { id:'d5', name:'أبراج النيون', bonus:'+25% نقاط حرب الغارات' },
+    { id:'downtown', name:'وسط المدينة', bonus:'+5% ذهب العقود للفصيل المسيطر' },
+    { id:'docks', name:'الأرصفة الصناعية', bonus:'+5% ذهب مسروق في الغارات للفصيل المسيطر' },
+    { id:'plaza', name:'ساحة التقنية', bonus:'+5% خبرة من العقود للفصيل المسيطر' },
+    { id:'cathedral', name:'الكاتدرائية القديمة', bonus:'+5% ضرر مهارات للفصيل المسيطر' },
+    { id:'subway', name:'مترو الأنفاق', bonus:'+1 طاقة قصوى للفصيل المسيطر' },
+  ],
+  guildsSeed: [
+    { id:'g1', faction:'shadow', name:'نقابة الشفق', members:15, points:966 },
+    { id:'g2', faction:'shadow', name:'أخوية النيون', members:9, points:540 },
+    { id:'g3', faction:'tech', name:'دائرة المهندسين', members:17, points:910 },
+    { id:'g4', faction:'tech', name:'حارسو الشبكة', members:11, points:610 },
+    { id:'g5', faction:'blood', name:'محفل الدم', members:13, points:870 },
+    { id:'g6', faction:'blood', name:'همس الكاتدرائية', members:8, points:470 },
   ],
   giftCodes: { NIGHTFALL: { gold:500, shards:20 }, MOON: { gold:300, shards:15 } },
   dailyQuests: [
@@ -59,4 +103,10 @@ window.NIGHTFALL_DATA = {
     { id:'q2', name:'اربح معركتين في الساحة', target:2, reward:{ gold:150, shards:5 } },
     { id:'q3', name:'درّب إحصائية واحدة', target:1, reward:{ gold:100, shards:3 } },
   ],
+  allItems: function(){
+    return [].concat(this.weapons, this.armors, this.relics, this.gadgets, this.crafted);
+  },
+  findItem: function(id){
+    return this.allItems().find(function(x){ return x.id===id; }) || null;
+  },
 };

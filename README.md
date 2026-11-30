@@ -1,7 +1,7 @@
 # Shadow Factions: Nightfall — فصائل الظل: نايتفل
 
 Standalone, deployable web version of the Arabic RTL dark-fantasy RPG
-**Shadow Factions: Nightfall** (Muse artifact v19 recreation).
+**Shadow Factions: Nightfall** (Muse artifact v19 parity — v20).
 
 Arabic-only. Cloud-only save via Supabase (email sign-in, `public.profiles`).
 Top-up is **simulated only** in this build — no real money moves.
@@ -50,26 +50,41 @@ Run `supabase/schema.sql` in the Supabase SQL Editor. It creates
 `public.profiles` (with `snapshot jsonb` holding the full player state) and
 `public.pvp_queue`, with RLS so each player can only read/write their own row.
 
-## What is simplified vs the Muse artifact (v19)
+## What is in v20 (v19 parity)
 
-This is a faithful recreation, not a byte-for-byte export — the Muse
-fullstack artifact cannot be exported as a file, so the game was rebuilt
-as a static site + Supabase:
-
-- **Real PvP:** matchmaking runs through the `pvp_queue` table in Supabase.
-  If no real opponent is online within 45 seconds the game says so plainly
-  and refunds the 4 ⚡ entry energy. A bot is never presented as a real player;
-  practice-vs-bot is a separate, clearly labelled mode. Cross-player Elo
-  application for the *loser* needs a server function (not included) — the
-  winner's side is applied locally and saved to their cloud profile.
-- **Leaderboard / guilds / guild chat / wars:** leaderboard reads live
-  `profiles` rows; guilds, guild chat and seasonal guild wars are stored
-  in the player snapshot only in this build (no shared guild server yet).
-- **Notifications:** PWA install metadata is included; push notifications
-  only fire while the app is open (no service worker in a single-file bundle).
-- **Images:** 3D weapon/companion/hideout artwork from the Muse build is not
-  bundled here (it lives in the artifact); items use emoji + names. Drop
-  artwork into an `assets/` folder and reference it from `data.js` to restore it.
+- **Artwork — real 3D images, no emoji placeholders:** `assets/` holds 60
+  images: 21 weapons (16 gold + 4 shard-only premium + guild champion),
+  5 armors, 4 relics, 4 gadgets, 4 crafted Tier-4 items, 6 companions,
+  3 hideout buildings, 8 avatars, 4 faction heroes, moon boss. Every item,
+  companion, avatar and faction in `data.js` references its image.
+  Honest note: the Muse artifact's original image files cannot be exported
+  from the Muse bundle, so these are newly generated 3D renders in the same
+  dark neon-noir style — same items, same names, same stats, new renders.
+- **Real PvP:** matchmaking runs through the `pvp_queue` table in Supabase
+  (public SELECT on queue rows — level/elo only — so waiting players can see
+  each other; see `supabase/schema.sql`). The game polls every 5s; if no real
+  opponent is online within 45 seconds it says so plainly and refunds the
+  4 ⚡ entry energy. A bot is never presented as a real player; practice-vs-bot
+  is a separate, clearly labelled mode. Every match is recorded in
+  `pvp_matches` and resolved server-side by `netlify/functions/pvp-resolve.js`
+  (K=32 Elo, needs `SUPABASE_SERVICE_ROLE_KEY` in Netlify env vars), so the
+  LOSER's Elo + 30 gold are applied to their profile even if they are offline
+  — they are also claimed on next sign-in from `pvp_matches`.
+- **Guilds:** shared `guilds` / `guild_members` / `guild_chat` / `guild_wars`
+  tables — create/join/leave, donate gold for guild points, guild chat, and
+  seasonal guild wars (weekly points, champion sword + title for winners).
+- **Friend invites:** redeeming a friend's code gives the redeemer 150 gold
+  + 5 shards, and writes an `invite_credits` row so the inviter is credited
+  the same on their next sign-in.
+- **Full Moon Friday 20:00–22:00 Cairo:** rewards ×2, rare moon boss, countdown.
+- **King of the City:** weekly king = top real player by Elo, shown with crown
+  on the top bar; only the king can declare a 2-hour faction war.
+- **Faction / name cards:** faction card 150 shards, once per season, two-step
+  confirm, zeroes old faction war points and leaves the guild; name card
+  80 shards, once per season, rejects offensive names; first name change is free.
+- **PWA:** `sw.js` service worker caches the shell; notifications for full
+  energy / wars / Full Moon while the app is open. Closed-app push still
+  needs a push server (not included).
 - **Payments:** simulated only. Real payments need a gateway (Paymob for
   Egypt EGP / Xsolla for Egypt+Gulf) + a server webhook that verifies payment
   before granting shards — not wired in this build.
