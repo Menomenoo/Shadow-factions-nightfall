@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>فصائل الظل: نايتفل</title>
+<meta name="description" content="فصائل الظل: نايتفل — لعبة أدوار عربية في مدينة مظلمة. اختر فصيلك، احكم المدينة.">
+<meta name="theme-color" content="#0B0D13">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===== Auth gate ===== -->
+  <div id="auth-screen" class="screen active">
+    <div class="auth-card">
+      <div class="logo">🌙 فصائل الظل</div>
+      <h1>نايتفل</h1>
+      <p class="tagline">اختر فصيلك.. احكم المدينة</p>
+      <div id="auth-error" class="error hidden"></div>
+      <div id="auth-status" class="muted">سجّل دخولك بالإيميل — تقدّمك يُحفظ في السحابة فقط.</div>
+      <label>البريد الإلكتروني<input id="auth-email" type="email" placeholder="name@example.com" autocomplete="email"></label>
+      <label>كلمة المرور<input id="auth-password" type="password" placeholder="••••••••" autocomplete="current-password"></label>
+      <button id="btn-signin" class="btn primary">تسجيل الدخول</button>
+      <button id="btn-signup" class="btn ghost">إنشاء حساب جديد</button>
+      <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
+      <p class="fineprint">بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية داخل اللعبة. لا توجد مدفوعات حقيقية في هذه النسخة — الشحن تجريبي.</p>
+      <p id="config-warning" class="error hidden">إعدادات السحابة غير مكتملة. أضف SUPABASE_URL و SUPABASE_PUBLISHABLE_KEY في متغيرات بيئة Netlify ثم أعد النشر.</p>
+    </div>
+  </div>
+
+  <!-- ===== Onboarding / character creation ===== -->
+  <div id="onboarding-screen" class="screen">
+    <div class="auth-card">
+      <h2>أنشئ شخصيتك</h2>
+      <label>اسم اللاعب<input id="char-name" maxlength="16" placeholder="مثال: ظل الليل"></label>
+      <p class="muted">اختر فصيلك — لكل فصيل مكافأة +15%:</p>
+      <div id="faction-list" class="faction-grid"></div>
+      <button id="btn-create-char" class="btn primary">ابدأ اللعب</button>
+    </div>
+  </div>
+
+  <!-- ===== Main game ===== -->
+  <div id="game-screen" class="screen">
+    <header id="topbar">
+      <div class="top-left">
+        <div id="player-widget" class="player-widget" title="الإعدادات">
+          <span id="player-avatar" class="avatar">🌑</span>
+          <span id="player-name">—</span>
+        </div>
+        <span id="king-badge" class="king-badge hidden">👑 ملك المدينة</span>
+      </div>
+      <div class="resources">
+        <span>🪙 <b id="res-gold">0</b></span>
+        <span>💎 <b id="res-shards">0</b></span>
+        <span>⚡ <b id="res-energy">0</b></span>
+        <span>❤️ <b id="res-health">0</b></span>
+        <span>⭐ مستوى <b id="res-level">1</b> <span id="res-xp" class="muted"></span></span>
+      </div>
+      <button id="btn-settings-top" class="btn small">⚙️ الإعدادات</button>
+    </header>
+    <div id="slimbar" class="hidden">
+      <button id="btn-back" class="btn danger small">🔙 رجوع</button>
+      <span id="slim-title">—</span>
+      <span>🪙 <b id="slim-gold">0</b> &nbsp; 💎 <b id="slim-shards">0</b></span>
+    </div>
+    <div id="event-banner" class="banner hidden"></div>
+    <div id="king-banner" class="banner gold hidden"></div>
+
+    <main id="main">
+      <section id="screen-character" class="game-screen"></section>
+      <section id="screen-contracts" class="game-screen"></section>
+      <section id="screen-arena" class="game-screen"></section>
+      <section id="screen-citywar" class="game-screen"></section>
+      <section id="screen-market" class="game-screen"></section>
+      <section id="screen-companions" class="game-screen"></section>
+      <section id="screen-hideout" class="game-screen"></section>
+      <section id="screen-topup" class="game-screen"></section>
+      <section id="screen-leaderboard" class="game-screen"></section>
+      <section id="screen-quests" class="game-screen"></section>
+      <section id="screen-settings" class="game-screen"></section>
+    </main>
+
+    <nav id="bottomnav">
+      <button data-screen="character">👤 الشخصية</button>
+      <button data-screen="contracts">📜 العقود</button>
+      <button data-screen="arena">⚔️ الساحة</button>
+      <button data-screen="citywar">🏙️ حرب المدينة</button>
+      <button data-screen="market">🛒 السوق</button>
+      <button data-screen="companions">🐺 المرافقون</button>
+      <button data-screen="hideout">🏚️ المخبأ</button>
+      <button data-screen="topup">💎 الشحن</button>
+      <button data-screen="leaderboard">🏆 الرتب</button>
+      <button data-screen="quests">🎯 المهام</button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="modal" class="modal hidden"><div class="modal-card"><div id="modal-body"></div><button id="modal-close" class="btn primary">حسناً</button></div></div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

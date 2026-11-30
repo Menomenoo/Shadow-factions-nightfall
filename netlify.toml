@@ -1,0 +1,19 @@
+# Netlify config for Shadow Factions: Nightfall (standalone static build)
+[build]
+  publish = "."
+  command = "node scripts/build-config.js"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA-style fallback: all routes serve the game shell
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+    [headers.values]
+      X-Content-Type-Options = "nosniff"
+      Referrer-Policy = "strict-origin-when-cross-origin"
