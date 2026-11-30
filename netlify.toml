@@ -1,7 +1,7 @@
 # Netlify config for Shadow Factions: Nightfall (standalone static build)
 [build]
   publish = "."
-  command = "node scripts/build-config.js"
+  command = "node scripts/decode-assets.js && node scripts/build-config.js"
 
 [build.environment]
   NODE_VERSION = "20"

@@ -31,7 +31,7 @@ config warning instead of a fake login.
 ## Deploy to Netlify (5 minutes)
 
 1. Netlify → **Add new site → Import an existing project** → pick this GitHub repo.
-2. Build command: `node scripts/build-config.js` — Publish directory: `.`
+2. Build command: `node scripts/decode-assets.js && node scripts/build-config.js` — Publish directory: `.`
    (already set in `netlify.toml`, so defaults are fine).
 3. **Site settings → Environment variables** — add:
    - `SUPABASE_URL` = `https://ewdfqngdbuvmxyllfbjh.supabase.co`
@@ -53,7 +53,9 @@ Run `supabase/schema.sql` in the Supabase SQL Editor. It creates
 ## What is in v20 (v19 parity)
 
 - **Artwork — real 3D images, no emoji placeholders:** `assets/` holds 60
-  images: 21 weapons (16 gold + 4 shard-only premium + guild champion),
+  images (stored as `*.webp.b64` base64 text in Git because the GitHub
+  connector pushes UTF-8 text only; `scripts/decode-assets.js` decodes them
+  to real `.webp` files during the Netlify build and locally): 21 weapons (16 gold + 4 shard-only premium + guild champion),
   5 armors, 4 relics, 4 gadgets, 4 crafted Tier-4 items, 6 companions,
   3 hideout buildings, 8 avatars, 4 faction heroes, moon boss. Every item,
   companion, avatar and faction in `data.js` references its image.
