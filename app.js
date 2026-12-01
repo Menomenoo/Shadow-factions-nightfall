@@ -23,6 +23,10 @@ let pvpTimer = null, pvpPoll = null, pvpWaitingSince = null, guildsCache = D.gui
 function toast(msg){ const t=$('#toast'); if(!t) return; t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),3200); }
 function notify(title, body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} toast(title+' — '+body); }
 function showModal(html){ $('#modal-body').innerHTML=html; $('#modal').classList.remove('hidden'); }
+/* Top-level screens: #auth-screen, #onboarding-screen, #game-screen.
+   This was missing in the standalone build, so every call to it threw
+   and checkSession() wrongly reported "server unavailable". */
+function showScreen(sel){ $$('.screen').forEach(s=>s.classList.remove('active')); const el=$(sel); if(el) el.classList.add('active'); }
 $('#modal-close').onclick = ()=> $('#modal').classList.add('hidden');
 function err(msg){ const e=$('#auth-error'); e.textContent=msg; e.classList.remove('hidden'); }
 function fmt(n){ return (n||0).toLocaleString('ar-EG'); }
