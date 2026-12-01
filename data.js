@@ -148,6 +148,45 @@ window.NIGHTFALL_DATA = {
     { id:'q2', name:'اربح معركتين في الساحة', target:2, reward:{ gold:150, shards:5 } },
     { id:'q3', name:'درّب إحصائية واحدة', target:1, reward:{ gold:100, shards:3 } },
   ],
+  /* Daily Boss Challenge — one boss per weekday (0 = Sunday). HP scales
+     with player level in app.js; rewards are gold + shards + XP. */
+  dailyBosses: [
+    { name:'ذئب الظل العملاق', img:'cp3-shadow-wolf', desc:'ذئب ضخم يعوي في شوارع المدينة ليلاً.', baseHp:120, gold:250, shards:8 },
+    { name:'ساحرة الدم', img:'av3-blood-witch', desc:'ساحرة تلقي لعنة الدم على من يقترب.', baseHp:150, gold:300, shards:10 },
+    { name:'حارس النيون', img:'av6-neon-warrior', desc:'محارب مدرّع بدروع النيون المتوهجة.', baseHp:180, gold:350, shards:10 },
+    { name:'ملكة الليل', img:'av5-night-queen', desc:'ملكة تحكم الظلام من عرشها الأسود.', baseHp:210, gold:400, shards:12 },
+    { name:'سيد الدم', img:'av7-blood-lord', desc:'سيد يحكم الكاتدرائية القديمة بقبضة من حديد.', baseHp:240, gold:450, shards:12 },
+    { name:'سيد العدم', img:'av4-void-lord', desc:'كائن من الفراغ يبتلع الضوء نفسه.', baseHp:280, gold:500, shards:15 },
+    { name:'زعيم القمر', img:'moon-boss', desc:'وحش قمري نادر يظهر في أقوى أيام الأسبوع.', baseHp:320, gold:600, shards:20 },
+  ],
+  /* 7-day login rewards calendar — day 7 grants the title «المثابر». */
+  loginRewards: [
+    { day:1, gold:100, shards:0, energy:0 },
+    { day:2, gold:200, shards:3, energy:0 },
+    { day:3, gold:300, shards:5, energy:2 },
+    { day:4, gold:400, shards:5, energy:0 },
+    { day:5, gold:500, shards:10, energy:0 },
+    { day:6, gold:600, shards:10, energy:5 },
+    { day:7, gold:1000, shards:20, energy:5 },
+  ],
+  /* Earnable player titles — shown on the character card and leaderboard.
+     `check` is the achievement id that grants it; 'king' = weekly King;
+     'boss' = daily boss win; 'streak7' = 7-day login streak; 'gift' = daily gift. */
+  titles: [
+    { name:'أول فوز', desc:'اربح أول مباراة', check:'first-win' },
+    { name:'محارب المستوى 5', desc:'وصول إلى المستوى 5', check:'level-5' },
+    { name:'بطل المستوى 10', desc:'وصول إلى المستوى 10', check:'level-10' },
+    { name:'صياد العقود', desc:'أكمل 10 عقود', check:'contracts-10' },
+    { name:'أول غارة', desc:'اربح أول غارة', check:'first-raid' },
+    { name:'أول فوز حقيقي', desc:'اربح أول مباراة PvP حقيقية', check:'first-pvp' },
+    { name:'أول نقابة', desc:'انضم إلى نقابة لأول مرة', check:'first-guild' },
+    { name:'محارب الفصيل', desc:'اجمع 1000 نقطة حرب', check:'war-1000' },
+    { name:'صديق وفي', desc:'امتلك مرافقاً', check:'companion' },
+    { name:'سيد الشظايا', desc:'امتلك سلاحاً مميزاً من الشحن', check:'premium-weapon' },
+    { name:'صائد الزعماء', desc:'اهزم زعيم اليوم', check:'boss' },
+    { name:'المثابر', desc:'أكمل 7 أيام دخول متتالية', check:'streak7' },
+    { name:'ملك المدينة', desc:'تصدّر الترتيب الأسبوعي', check:'king' },
+  ],
   allItems: function(){
     return [].concat(this.weapons, this.armors, this.relics, this.gadgets, this.crafted);
   },

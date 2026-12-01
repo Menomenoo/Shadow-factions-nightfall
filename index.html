@@ -6,6 +6,7 @@
 <title>فصائل الظل: نايتفل</title>
 <meta name="description" content="فصائل الظل: نايتفل — لعبة أدوار عربية في مدينة مظلمة. اختر فصيلك، احكم المدينة.">
 <meta name="theme-color" content="#0B0D13">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="styles.css">
 <!-- Supabase JS bundled locally (supabase-js.js) so the game loads on
@@ -76,17 +77,19 @@
     <div id="king-banner" class="banner gold hidden"></div>
 
     <main id="main">
-      <section id="screen-character" class="game-screen"></section>
-      <section id="screen-contracts" class="game-screen"></section>
-      <section id="screen-arena" class="game-screen"></section>
-      <section id="screen-citywar" class="game-screen"></section>
-      <section id="screen-market" class="game-screen"></section>
-      <section id="screen-companions" class="game-screen"></section>
-      <section id="screen-hideout" class="game-screen"></section>
-      <section id="screen-topup" class="game-screen"></section>
-      <section id="screen-leaderboard" class="game-screen"></section>
-      <section id="screen-quests" class="game-screen"></section>
-      <section id="screen-settings" class="game-screen"></section>
+      <!-- Skeleton placeholders: shown while the cloud profile loads,
+           replaced by the real screens on first render. -->
+      <section id="screen-character" class="game-screen"><div class="skeleton skeleton-hero"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-block"></div><div class="skeleton skeleton-block"></div><p class="muted">جارٍ تحميل شخصيتك من السحابة…</p></section>
+      <section id="screen-contracts" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
+      <section id="screen-arena" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
+      <section id="screen-citywar" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
+      <section id="screen-market" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
+      <section id="screen-companions" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
+      <section id="screen-hideout" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
+      <section id="screen-topup" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
+      <section id="screen-leaderboard" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
+      <section id="screen-quests" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
+      <section id="screen-settings" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
     </main>
 
     <nav id="bottomnav">

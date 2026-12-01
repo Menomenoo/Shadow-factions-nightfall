@@ -195,3 +195,84 @@ body{background:radial-gradient(1200px 620px at 50% -12%,#1b1440 0%,#0b0d13 58%)
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .item h4{min-height:0}
 }
+
+/* ============================================================
+   v23 improvements — richer neon-noir, motion, new features
+   (daily rewards / boss / titles / activity / gift), lighter.
+   Palette unchanged: #0B0D13 / #141824, crimson + cyan + purple.
+   ============================================================ */
+
+/* ---- Layered depth: cards lift on hover, glow on focus ---- */
+.card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover{border-color:#3a4270;box-shadow:0 6px 24px #0008,0 0 0 1px #2a305022}
+.item{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.item:hover{transform:translateY(-3px);border-color:#3a4270;box-shadow:0 10px 26px #000a,0 0 18px #22d3ee14}
+.item:active{transform:translateY(0) scale(.98)}
+#bottomnav button{transition:color .15s ease,background .15s ease,border-color .15s ease}
+#bottomnav button:active{transform:scale(.94)}
+.btn{transition:filter .15s ease,transform .12s ease,box-shadow .15s ease}
+.btn:hover{box-shadow:0 4px 16px #0007}
+.btn:focus-visible,.faction:focus-visible,.avatar-opt:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* ---- Typography hierarchy: crisper headings, gradient screen titles ---- */
+.game-screen>h2{font-size:1.45em;letter-spacing:.2px;background:linear-gradient(90deg,#fff,#c7d2fe 60%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;border-inline-start-color:var(--cyan)}
+.card h3{letter-spacing:.1px}
+.char-name{text-shadow:0 2px 18px #e6395644}
+
+/* ---- Hero shine sweep + legendary shimmer ---- */
+.char-hero{position:relative;overflow:hidden}
+.char-hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#ffffff14 48%,#a855f722 52%,transparent 70%);background-size:250% 100%;animation:hero-shine 5.5s ease-in-out infinite}
+@keyframes hero-shine{0%{background-position:180% 0}55%{background-position:-80% 0}100%{background-position:-80% 0}}
+.item.legendary{position:relative;overflow:hidden;border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed55,0 0 22px #a855f733}
+.item.legendary::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 32%,#a855f72e 48%,#22d3ee26 54%,transparent 68%);background-size:250% 100%;animation:hero-shine 4.5s ease-in-out infinite}
+.item.legendary h4{color:#e9d5ff}
+.boss-card{border-color:#7c2d12;box-shadow:0 8px 32px #0009,0 0 28px #e6395622}
+.boss-card .item-img{max-height:220px}
+.boss-hp i{background:linear-gradient(90deg,#e63956,#f59e0b)!important;transition:width .4s ease}
+.king-badge{animation:pulse-glow 2.4s ease-in-out infinite}
+@keyframes pulse-glow{0%,100%{box-shadow:0 0 0 0 #f5c54200}50%{box-shadow:0 0 14px 2px #f5c54255}}
+
+/* ---- Screen entrance + modal/toast motion ---- */
+.game-screen.active{animation:fade-up .28s ease both}
+@keyframes fade-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.modal-card{animation:pop-in .22s ease both}
+@keyframes pop-in{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
+.toast{animation:toast-in .25s ease both}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ---- Skeleton / loading states ---- */
+.skeleton{position:relative;overflow:hidden;background:#1b2033;border-radius:10px;color:transparent!important}
+.skeleton::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff10,transparent);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-80% 0}}
+.skeleton-hero{height:118px;margin:12px 0}
+.skeleton-line{height:18px;margin:10px 0}
+.skeleton-block{height:84px;margin:12px 0}
+
+/* ---- v23 features: rewards calendar / titles / activity / gift ---- */
+.reward-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:12px 0}
+.reward-cell{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:.82em;text-align:center;line-height:1.5;min-height:96px}
+.reward-cell b{font-size:.95em}
+.reward-cell.today{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px #f5c54233;animation:pulse-glow 2.4s ease-in-out infinite}
+.reward-cell.claimed{border-color:var(--green);background:#14532d33}
+.reward-cell.locked{opacity:.55}
+@media(max-width:640px){.reward-grid{grid-template-columns:repeat(4,1fr)}.reward-cell{min-height:88px}}
+.titles-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.title-chip{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;color:var(--muted);font-family:inherit;font-size:.9em;font-weight:700;cursor:not-allowed;text-align:start}
+.title-chip span{font-size:.78em;font-weight:400;color:var(--muted)}
+.title-chip.owned{color:var(--text);cursor:pointer;border-color:#3a4270}
+.title-chip.owned:hover{border-color:var(--cyan);box-shadow:0 0 14px #22d3ee22}
+.title-chip.active{border-color:var(--gold);background:#713f1233;box-shadow:0 0 14px #f5c5422e}
+.activity-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);line-height:1.5}
+.activity-row:last-child{border-bottom:none}
+.activity-row span:first-child{min-width:0}
+.gift-card{border-color:#7c3aed;box-shadow:0 0 24px #a855f722}
+
+/* ---- Banners: subtle animated gradient ---- */
+.banner{background:linear-gradient(90deg,#3b0764,#7c2d12,#3b0764);background-size:200% 100%;animation:banner-slide 9s linear infinite}
+@keyframes banner-slide{from{background-position:0 0}to{background-position:200% 0}}
+
+/* ---- Respect reduced motion: no sweeps, shimmer, pulses or entrances ---- */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .game-screen.active{animation:none}
+}
