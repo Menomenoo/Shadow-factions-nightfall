@@ -67,10 +67,10 @@ function saveCloud(){
 function renderTop(){
   if(!state) return;
   $('#res-gold').textContent=fmt(state.gold); $('#res-shards').textContent=fmt(state.shards);
-  $('#res-energy').textContent=state.energy+'/'+state.maxEnergy; $('#res-health').textContent=state.health;
-  $('#res-level').textContent=state.level; $('#res-xp').textContent='('+state.xp+'/'+(state.level*100)+' XP)';
+  $('#res-energy').textContent=(state.energy??state.maxEnergy)+' / '+state.maxEnergy; $('#res-health').textContent=state.health??100;
+  $('#res-level').textContent=state.level; $('#res-xp').textContent='('+(state.xp??0)+'/'+(state.level*100)+' XP)';
   $('#slim-gold').textContent=fmt(state.gold); $('#slim-shards').textContent=fmt(state.shards);
-  $('#player-name').textContent=state.name;
+  $('#player-name').textContent=state.name||'لاعب';
   const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
   $('#player-avatar').innerHTML = av ? avatarImg(av) : '🌑';
   $('#king-badge').classList.toggle('hidden', !state.king);
@@ -129,7 +129,14 @@ async function loadProfile(){
   try{
     const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     if(error) throw error;
-    if(data && data.snapshot){ state = data.snapshot; profile=data; await claimPendingPvpResults(); await claimInviteCredits(); await saveCloud(); showGame(); }
+    if(data && data.snapshot){ /* Merge over defaults so old snapshots (e.g. from the Muse version) never show "undefined" for name/faction/energy. */
+      state = Object.assign(defaultState(data.username||'لاعب', data.faction||'shadow'), data.snapshot);
+      if(!state.name) state.name = data.username || 'لاعب';
+      if(!state.faction) state.faction = data.faction || 'shadow';
+      if(state.energy==null) state.energy = (data.energy!=null?data.energy:state.maxEnergy);
+      if(state.maxEnergy==null) state.maxEnergy = 20;
+      if(state.health==null) state.health = 100;
+      profile=data; await claimPendingPvpResults(); await claimInviteCredits(); await saveCloud(); showGame(); }
     else if(data){ state = defaultState(data.username||'لاعب', data.faction||'shadow'); state.gold=data.gold??state.gold; state.shards=data.shards??state.shards; showGame(); }
     else { showScreen('#onboarding-screen'); buildFactions(); }
   }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); showScreen('#auth-screen'); }
