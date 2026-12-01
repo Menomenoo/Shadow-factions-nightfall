@@ -278,7 +278,7 @@ function bossMaxHp(){ const b=bossOfToday(); const lvl=Math.max(1, Math.round(nu
 function ensureBossToday(){ const t=todayStr(); if(!state.boss || state.boss.date!==t){ const hp=bossMaxHp(); state.boss={ date:t, hp:hp, maxHp:hp, done:false }; } return state.boss; }
 function titlesHtml(){
   const owned = state.titles||[];
-  return `<div class="titles-row">${(D.titles||[]).map(t=>{ const has=owned.includes(t.name); const active=state.activeTitle===t.name; return `<button class="title-chip${has?' owned':''}${active?' active':''}" ${has?`onclick="window.__setTitle('${t.name}')"`:'disabled'} title="${t.desc}">${has?'🏅 ':'🔒 '}${t.name}${active?' ✅':''}<span>${t.desc}</span></button>`; }).join('')}</div><p class="muted">اضغط على لقب مملوك لعرضه على بطاقتك وفي الترتيب. الألقاب تُفتح بالإنجازات والزعماء وسلسلة الدخول.</p>`;
+  return `<div class="titles-row">${(D.titles||[]).map(t=>{ const has=owned.includes(t.name); const active=state.activeTitle===t.name; return `<button class="title-chip${has?' owned':''}${active?' active':''}" ${has?`onclick="window.__setTitle('${t.name}')"`:'disabled'} title="${t.desc}">${has?'🏅 ':'🔒 '}${t.name}${active?' ✅':''}</button>`; }).join('')}</div><p class="muted">اضغط على لقب مملوك لعرضه على بطاقتك.</p>`;
 }
 function activityHtml(){
   const acts=(state.activity||[]).slice().reverse();
@@ -470,13 +470,13 @@ function compDesc(c){
 }
 /* Daily event card (rotates by weekday) + 48h flash-event countdown. */
 const DAILY_EVENTS = [
-  { title:'يوم الخبرة المضاعفة', icon:'⭐', desc:'الخبرة من العقود والغارات والتحديات والزعيم مضاعفة 2x طوال اليوم. حدث جديد كل يوم عند منتصف الليل — والخصوم في الساحة يتطورون مع مستواك.' },
-  { title:'يوم الذهب المضاعف', icon:'🪙', desc:'الذهب من العقود والغارات مضاعف 2x طوال اليوم. حدث جديد كل يوم عند منتصف الليل — والخصوم في الساحة يتطورون مع مستواك.' },
-  { title:'يوم نقاط الحرب', icon:'⚔️', desc:'نقاط الحرب من الغارات والمبارزات مضاعفة 2x طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
-  { title:'يوم الصيد', icon:'🎯', desc:'فرصة سقوط العتاد من العقود مضاعفة طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
-  { title:'يوم المرافقين', icon:'🐾', desc:'مكافآت المرافقين مضاعفة طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
-  { title:'يوم النقابات', icon:'🏰', desc:'تبرعات النقابة تمنح ضعف النقاط طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
-  { title:'يوم الزعماء', icon:'👹', desc:'غنائم الزعماء مضاعفة طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
+  { title:'يوم الخبرة المضاعفة', icon:'⭐', desc:'الخبرة من العقود والغارات مضاعفة 2x طوال اليوم.' },
+  { title:'يوم الذهب المضاعف', icon:'🪙', desc:'الذهب من العقود والغارات مضاعف 2x طوال اليوم.' },
+  { title:'يوم نقاط الحرب', icon:'⚔️', desc:'نقاط الحرب من الغارات والمبارزات مضاعفة 2x طوال اليوم.' },
+  { title:'يوم الصيد', icon:'🎯', desc:'فرصة سقوط العتاد من العقود مضاعفة طوال اليوم.' },
+  { title:'يوم المرافقين', icon:'🐾', desc:'مكافآت المرافقين مضاعفة طوال اليوم.' },
+  { title:'يوم النقابات', icon:'🏰', desc:'تبرعات النقابة تمنح ضعف النقاط طوال اليوم.' },
+  { title:'يوم الزعماء', icon:'👹', desc:'غنائم الزعماء مضاعفة طوال اليوم.' },
 ];
 function dailyEvent(){ return DAILY_EVENTS[new Date().getDay()] || DAILY_EVENTS[0]; }
 function flashCountdown(){
@@ -501,8 +501,8 @@ function kingCardHtml(){
 window.__challengeKing = async ()=>{ toast('👑 تحدّيت ملك المدينة!'); await window.__raid(); };
 function eventCardsHtml(){
   const ev = dailyEvent();
-  return `<div class="card event-card-xp"><h3 class="event-title">حدث اليوم: ${ev.title}</h3><div class="event-body"><span class="event-2x">2x</span><p>${ev.desc}</p><span class="event-ic">${ev.icon}</span></div></div>
-  <div class="card event-card-flash"><h3 class="event-title">⚡ فعالية خاطفة — 48 ساعة فقط!</h3><p class="flash-timer">⏳ <b id="flash-countdown">${flashCountdown()}</b> فقط!</p><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<p>المرافقة النادرة «ذئبة القمر الدموي» (⚔️ 6+ قوة هجوم) متاحة الآن باللعب فقط: 1200 🪙 + 8 🧩، تختفي بنهاية العدّاد وتعود بعد دورة كاملة.</p></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
+  return `<div class="card event-card event-xp"><h3>حدث اليوم: ${ev.title} <span class="event-badge-2x">2x</span></h3><p>${ev.desc}</p></div>
+  <div class="card event-card event-flash"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><p><span class="event-countdown">⏳ <b id="flash-countdown">${flashCountdown()}</b> فقط!</span></p><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<p>المرافقة النادرة «ذئبة القمر الدموي» (⚔️ 6+ قوة هجوم) متاحة الآن باللعب فقط: 1200 🪙 + 8 🧩، تختفي بنهاية العدّاد وتعود بعد دورة كاملة.</p></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
 }
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; showModal('<h3>'+it.name+'</h3>'+imgTag(it.img,'item-img',it.name)+'<p>'+itemStatLine(it)+'</p><p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ if(!state.equipped[slot]) return; state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
@@ -742,7 +742,7 @@ function renderContracts(){
   const ac = state.activeContract;
   const activeHtml = ac ? (()=>{ const c=CONTRACT_DEFS.find(x=>x.id===ac.id)||{name:'عقد'}; const left=Math.max(0, ac.endsAt-Date.now()); const done=left<=0; return `<div class="card contract-card active-contract"><h3>⏳ عقد جارٍ: ${c.name}</h3><p>المكافأة: ${ac.reward} 🪙 + ${ac.xp||30} خبرة — الوقت المتبقي: <b id="contract-timer">${done?'انتهى الوقت!':Math.ceil(left/1000)+' ثانية'}</b></p>${done?`<button class="btn primary" onclick="window.__claimContract()">استلام المكافأة</button>`:`<button class="btn primary" disabled>استلام المكافأة (بعد انتهاء الوقت)</button>`}<button class="btn" onclick="window.__finishContractNow()">إنهاء فوري (5 🩸)</button></div>`; })() : '';
   $('#screen-contracts').innerHTML = `<h2 class="screen-title">العقود — الحالة</h2><p class="muted screen-sub">الحانة ترتّب المهام. عليك فقط أن تنجو بها.</p>
-  <div class="contracts-pills"><span class="pill">على اللوحة (${CONTRACT_DEFS.length})</span><button class="pill pill-btn" onclick="window.__refreshContracts()">↻ عقود جديدة · 20 🪙</button></div>
+  <div class="contracts-pills"><span class="pill">على اللوحة (${CONTRACT_DEFS.length})</span><button class="pill pill-btn" onclick="window.__refreshContracts()">🔄 عقود جديدة · 20 🪙</button></div>
   ${activeHtml}
   ${CONTRACT_DEFS.map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>⏱️ ${c.dur}</span><span class="cyan">⚡ ${c.energy} طاقة</span><span class="gold">${c.reward*mult} 🪙</span><span class="purple">${c.xp} خبرة ⭐</span></div><p class="contract-drop">🎁 فرصة سقوط العتاد ${c.drop}%</p><button class="btn primary accept-btn" ${ac?'disabled':''} onclick="window.__mission('${c.id}',${c.reward*mult},${c.energy},${c.durMs},${c.xp},${c.drop})">اقبل العقد</button></div>`).join('')}
   <div class="card"><h3>⚔️ غارة سريعة (قتال آلي ضد خصم)</h3><p>اربح ذهباً ونقاط حرب لفصيلك.</p><button class="btn primary" onclick="window.__raid()">اغزُ الآن (4 ⚡)</button></div>

@@ -780,3 +780,32 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .avatar-opt{padding:10px 4px}
   .avatar-opt .avatar-img{width:56px;height:56px}
 }
+
+/* ============================================================
+   v29 FIX (2026-12-01) — from Mina's 2 phone screenshots (17:40–17:41 EET)
+   1. EVENT CARD was unstyled: its markup used .event-card-xp /
+      .event-body / .event-2x / .event-ic, none of which exist in the
+      stylesheet — so the card rendered as loose stacked blocks
+      (title, lone "2x" line, long paragraph, icon at the bottom).
+      The markup now uses the real styled classes (.event-card
+      .event-xp + .event-badge-2x inline in the title), exactly like
+      the original's compact purple card; the flash card likewise
+      uses .event-card.event-flash + .event-countdown, and
+      .flash-body gets its flex layout.
+   2. TITLES were big two-line chips (name + full description each).
+      Chips are now compact single-line badges (name only; the
+      description stays in the title tooltip), like the original.
+   3. BOTTOM NAV overlap: the active tab's font-weight:900 made its
+      label wider than its 36px button, spilling into the neighbour
+      ("الشخصية" over "العقود"). Buttons now size to content
+      (flex-basis auto) and labels can never paint outside their
+      button; the active tab keeps its cyan colour + red indicator
+      but no longer goes extra-bold.
+   ============================================================ */
+.flash-body{display:flex;gap:10px;align-items:center}
+.flash-body p{margin:0;flex:1;min-width:0}
+.title-chip{flex-direction:row;align-items:center;gap:6px;padding:6px 10px;font-size:.82em}
+.title-chip span{display:none}
+#bottomnav button{flex:1 1 auto;min-width:0}
+#bottomnav .nav-lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bottomnav button.active{font-weight:700}
