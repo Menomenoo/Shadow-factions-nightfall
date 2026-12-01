@@ -598,3 +598,159 @@ input,select{max-width:100%}
   .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .gear-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* ============================================================
+   v26 FIX (2026-12-01) — from Mina's 4 screenshots (14:23–14:26 EET)
+   1. Top-bar fills were EMPTY: the HTML uses .bar-fill.health/.xp/
+      .energy but v25 CSS only defined .bar-health/.bar-xp/.energy-fill,
+      so the fills had no background at all. The real classes get the
+      gradients now; .bar-col was also missing its flex rule.
+   2. Title badge («المنقذ») and faction line were squeezed/clipped by
+      the flex top row — the row and the player widget now wrap, badges
+      never shrink, the faction line may wrap instead of being cut.
+   3. Bottom-nav label "الشخصية" wrapped to two lines — labels are
+      nowrap now (smaller on phones so all 10 fit).
+   4. Blood shards are 🩸 (red droplet) everywhere, never blue 💎
+      (the one remaining 💎 is the bottom-nav الشحن icon, exactly as
+      in the original).
+   5. Market weapons are single-column vertical cards like the
+      original: big whole image, name, +power, price, full-width
+      buy button. Price lines never break.
+   ============================================================ */
+.bar-fill.health{background:linear-gradient(90deg,#b91c1c,#ef4444)}
+.bar-fill.xp{background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.bar-fill.energy{background:linear-gradient(90deg,#0891b2,#22d3ee)}
+.bar-col{flex:1;min-width:0}
+.bar-label{font-size:.85em;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-row{flex-wrap:wrap}
+.player-widget{flex-wrap:wrap}
+.player-meta{flex-basis:150px}
+.player-name-row{flex-wrap:wrap;row-gap:4px}
+.title-badge,.vip-badge{flex-shrink:0}
+.faction-line{white-space:normal;overflow:visible;text-overflow:clip}
+#btn-settings-top{flex-shrink:0;max-width:none}
+#bottomnav button{font-size:.6em}
+#bottomnav .nav-lb{white-space:nowrap;overflow:visible}
+@media(min-width:720px){ #bottomnav button{font-size:.85em} }
+/* Market: single-column vertical cards, exactly like the original */
+.shop-grid{grid-template-columns:1fr}
+@media(min-width:720px){ .shop-grid{grid-template-columns:1fr} }
+.shop-card{display:flex;flex-direction:column}
+.shop-card .shop-img-wrap{margin-bottom:4px}
+.shard-price,.price{white-space:nowrap}
+.buy-btn{white-space:nowrap}
+
+/* ============================================================
+   v27 FIX (2026-12-01) — 15 more original screenshots
+   1. Bars BRIGHT and SOLID like the original (health solid red
+      170/170, XP solid purple 630/696, energy solid cyan 32/32) —
+      the v26 gradients still read dim; fills are now solid bright
+      colors with a glow, on the dark track.
+   2. King card, top-up cards, weekly leaderboard card, showcase
+      card, quest rows, arena rivals / weekly boss / skill /
+      nemesis cards — all shaped like the original screenshots.
+   ============================================================ */
+.bar-fill.health{background:#e11d48;box-shadow:0 0 8px #e11d4888}
+.bar-fill.xp{background:#a855f7;box-shadow:0 0 8px #a855f788}
+.bar-fill.energy{background:#06b6d4;box-shadow:0 0 8px #06b6d488}
+/* King of the City */
+.king-card{border:2px solid #d4a017;background:linear-gradient(180deg,#241d08,#141824)}
+.king-top{display:flex;gap:12px;align-items:flex-start}
+.king-text{flex:1;min-width:0}
+.king-text p{margin:6px 0}
+.king-name{color:#f5c542;margin:0;font-size:1.25em}
+.king-avatar{width:84px;height:84px;flex-shrink:0;border:3px solid #d4a017;border-radius:50%;overflow:hidden}
+.king-avatar .avatar-img{width:100%;height:100%;object-fit:cover}
+.king-challenge-btn{width:100%;background:#f59e0b;color:#1a1206;font-weight:900;padding:12px;margin-top:10px}
+.player-king-card{border:1px solid #2a3352;background:#141a2e}
+.player-king-name{margin:0;font-size:1.2em}
+.edit-profile-btn{width:100%;background:#e11d48;color:#fff;font-weight:900;padding:12px;margin-top:10px}
+/* Top-up */
+.topup-faction-card{border:2px solid #7c3aed;background:linear-gradient(180deg,#1d1030,#141824)}
+.topup-name-card{border:2px solid #0891b2;background:linear-gradient(180deg,#08222b,#141824)}
+.vip-card{border:2px solid #d4a017;background:linear-gradient(180deg,#241d08,#141824)}
+.topup-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.topup-head h3{margin:0}
+.topup-ic{font-size:2em;flex-shrink:0}
+.topup-faction-card h3{color:#c084fc}
+.topup-name-card h3{color:#22d3ee}
+.vip-card h3{color:#f5c542}
+.topup-current{color:#c084fc;font-weight:700}
+.topup-name-card .topup-current{color:#67e8f9}
+.vip-status{color:#4ade80;font-weight:900;font-size:1.1em}
+.topup-faction-btn{width:100%;background:#7c3aed;color:#fff;font-weight:900;padding:12px}
+.topup-faction-btn:disabled{background:#4c1d95;color:#a78bfa;opacity:.75}
+.topup-name-btn{width:100%;background:#06b6d4;color:#04222b;font-weight:900;padding:12px}
+.vip-renew-btn{width:100%;background:#f59e0b;color:#1a1206;font-weight:900;padding:12px}
+.pack-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.pack-card{position:relative;border:1px solid #2a3352;border-radius:14px;background:#141a2e;padding:16px 10px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pack-card.popular{border-color:#e11d48}
+.pack-drop{font-size:2.4em}
+.pack-num{font-size:1.9em;font-weight:900}
+.pack-unit{color:#9aa3b8}
+.pack-rate{color:#9aa3b8;font-size:.85em}
+.pack-price-btn{width:100%;background:#e11d48;color:#fff;font-weight:900;padding:10px;margin-top:8px}
+.popular-badge{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#e11d48;color:#fff;font-size:.8em;font-weight:900;padding:3px 12px;border-radius:999px;white-space:nowrap}
+/* Leaderboard */
+.weekly-card{border:2px solid #d4a017;background:linear-gradient(180deg,#241d08,#141824)}
+.weekly-title{color:#f5c542;margin:0 0 6px}
+.weekly-prizes{color:#fbbf24;font-weight:700}
+.lb-rank-row{display:flex;align-items:center;gap:10px;background:#0f1424;border:1px solid #232b45;border-radius:10px;padding:10px 12px;margin:8px 0}
+.lb-rank-row.top3{background:linear-gradient(90deg,#3a2c07,#141824);border-color:#d4a01755}
+.lb-medal{font-size:1.2em;min-width:28px;text-align:center}
+.lb-name{flex:1;min-width:0;font-weight:700}
+.lb-pts{color:#f5c542;white-space:nowrap}
+.showcase-card{border:2px solid #7f1d1d;background:linear-gradient(180deg,#2a0d12,#141824)}
+.showcase-top{display:flex;gap:12px;align-items:flex-start}
+.showcase-text{flex:1;min-width:0}
+.showcase-name{margin:0;font-size:1.3em}
+.showcase-avatar{width:84px;height:84px;flex-shrink:0;border:3px solid #d4a017;border-radius:50%;overflow:hidden}
+.showcase-avatar .avatar-img{width:100%;height:100%;object-fit:cover}
+.share-btn{width:100%;background:#e11d48;color:#fff;font-weight:900;padding:12px;margin-top:10px}
+.showcase-armor-card{border:1px solid #7c3aed}
+/* Quests */
+.quest-card h3{margin-top:0}
+.quest-item{padding:12px 2px;border-bottom:1px solid var(--line)}
+.quest-item:last-child{border-bottom:none}
+.quest-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.quest-top b{font-size:1.05em}
+.quest-bar{height:10px;border-radius:999px;background:#1B2033;overflow:hidden;border:1px solid var(--line);margin:8px 0 4px}
+.quest-bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8);border-radius:999px}
+.quest-bar i.done{background:linear-gradient(90deg,#16a34a,#4ade80)}
+.quest-meta{margin:2px 0;color:#c6cede}
+.quest-chip{flex-shrink:0;font-size:.85em;font-weight:900;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.quest-chip.ongoing{background:#14532d;color:#86efac}
+.quest-chip.claimed{background:#14532d;color:#86efac}
+.quest-claim-btn{background:#16a34a;color:#fff;font-weight:900}
+/* Arena */
+.rival-card{border:1px solid #2a3352}
+.rival-top{display:flex;gap:10px;align-items:flex-start}
+.rival-info{flex:1;min-width:0}
+.rival-info h3{margin:0;font-size:1.2em}
+.rival-info p{margin:4px 0}
+.rival-faction{color:#22d3ee;font-weight:700}
+.rival-power-chip{flex-shrink:0;background:#14532d;color:#86efac;font-weight:900;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.rival-actions{display:flex;gap:10px;margin-top:10px}
+.raid-btn{flex:1;background:#e11d48;color:#fff;font-weight:900;padding:11px}
+.challenge-btn{flex:1;background:#b45309;color:#fff;font-weight:900;padding:11px}
+.war-timer-card{padding:10px 14px;text-align:center}
+.war-timer-chip{background:#0f1424;border:1px solid #232b45;border-radius:8px;padding:4px 10px;white-space:nowrap}
+.boss-weekly-card{border:2px solid #d4a017;background:linear-gradient(180deg,#241d08,#141824)}
+.boss-weekly-tag{color:#f5c542;font-weight:700;margin:0 0 4px}
+.boss-weekly-card h3{margin:0 0 6px;font-size:1.3em}
+.boss-attack-btn{width:100%;background:#f59e0b;color:#1a1206;font-weight:900;padding:12px;margin:8px 0}
+.boss-hp-track{height:12px;margin:8px 0 4px}
+.boss-hp-fill{background:linear-gradient(90deg,#f43f5e,#fb923c)!important;box-shadow:0 0 8px #f43f5e88}
+.boss-hp-num{color:#fbbf24;font-weight:900;margin:2px 0}
+.skill-card{border:2px solid #7c3aed;background:linear-gradient(180deg,#1d1030,#141824)}
+.skill-card h3{color:#c084fc}
+.skill-toggle-btn{width:100%;background:#2e1065;color:#e9d5ff;font-weight:900;padding:11px;border:1px solid #7c3aed;margin:8px 0}
+.skill-charge-track{height:12px;margin:8px 0 4px}
+.skill-charge-fill{background:linear-gradient(90deg,#7c3aed,#c084fc)!important}
+.skill-charge-num{color:#c084fc;font-weight:700;margin:2px 0}
+.nemesis-card{border:2px solid #7f1d1d;background:linear-gradient(180deg,#2a0d12,#141824)}
+.nemesis-card h3{color:#fca5a5}
+.nemesis-level-chip{background:#0f1424;border:1px solid #7f1d1d;border-radius:8px;padding:4px 10px;font-weight:900}
+.nemesis-tag{display:inline-block;background:#0f1424;border:1px solid #232b45;border-radius:8px;padding:5px 10px;margin:3px 0}
+.nemesis-log{margin:8px 0}
+.nemesis-log p{margin:5px 0;color:#c6cede}

@@ -33,6 +33,7 @@ window.NIGHTFALL_DATA = {
     { id:'w14', name:'سيف الشفق', power:30, price:2700, kind:'gold', img:'w14-twilight-sword' },
     { id:'w15', name:'قوس الدم', power:29, price:2400, kind:'gold', img:'w15-blood-bow' },
     { id:'w16', name:'فأس النيون', power:31, price:3000, kind:'gold', img:'w16-neon-axe' },
+    { id:'w18', name:'نصل ملك الليل', power:16, price:1400, kind:'gold', img:'w11-void-sword' },
     { id:'w17', name:'سيف بطل حرب النقابات', power:36, price:0, kind:'exclusive', img:'w17-guild-champion-sword' },
     { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:300, kind:'shard', img:'p1-dawn-blade' },
     { id:'p2', name:'قوس القمر الدامي', power:35, price:450, kind:'shard', img:'p2-blood-moon-bow' },
@@ -42,7 +43,7 @@ window.NIGHTFALL_DATA = {
   armors: [
     { id:'a1', name:'درع الظل الخفيف', power:8, price:250, img:'a1-shadow-armor' },
     { id:'a2', name:'درع التقنية', power:12, price:600, img:'a2-tech-armor' },
-    { id:'a3', name:'عباءة الدم', power:16, price:1100, img:'a3-blood-cloak' },
+    { id:'a3', name:'درع قلب المدينة', power:16, price:1100, img:'a3-blood-cloak' },
     { id:'a4', name:'درع العدم', power:20, price:1800, img:'a4-void-armor' },
     { id:'a5', name:'درع ملك الليل', power:24, price:2600, img:'a5-night-king-armor' },
   ],
@@ -78,9 +79,9 @@ window.NIGHTFALL_DATA = {
     { id:'altar', name:'مذبح الدم / المفاعل', img:'hideout-altar' },
   ],
   shardPacks: [
-    { id:'s50', shards:50, egp:30 }, { id:'s120', shards:120, egp:60 },
-    { id:'s300', shards:300, egp:140 }, { id:'s650', shards:650, egp:280 },
-    { id:'s1500', shards:1500, egp:600, best:true },
+    { id:'s50', shards:50, egp:30, usd:0.99 }, { id:'s120', shards:120, egp:60, usd:1.99 },
+    { id:'s300', shards:300, egp:140, usd:4.99, best:true }, { id:'s650', shards:650, egp:280, usd:9.99 },
+    { id:'s1500', shards:1500, egp:600, usd:19.99 },
   ],
   districts: [
     { id:'downtown', name:'وسط المدينة', bonus:'+5% ذهب العقود للفصيل المسيطر' },
@@ -99,7 +100,7 @@ window.NIGHTFALL_DATA = {
   ],
   giftCodes: { NIGHTFALL: { gold:500, shards:20 }, MOON: { gold:300, shards:15 } },
   factionSkills: {
-    shadow: { name:'ضربة الظل القاتلة', desc:'ضربة خاطفة من الظلام تمنح +50 ذهب إضافي عند الفوز التالي.' },
+    shadow: { name:'ضربة الاغتيال', desc:'ضربة افتتاحية مدمّرة بقوة هجومك ×3. تُشحن بالعقود (15+) والغارات (20+) وضربات الزعيم (10+).' },
     tech: { name:'تفجير النيون', desc:'انفجار تقني مبهر يمنح +50 ذهب إضافي عند الفوز التالي.' },
     blood: { name:'نزيف الدم القرمزي', desc:'لعنة دم تضعف الخصم وتمنح +50 ذهب إضافي عند الفوز التالي.' },
     void: { name:'قبضة العدم', desc:'قبضة من الفراغ تبتلع الخصم وتمنح +50 ذهب إضافي عند الفوز التالي.' },
@@ -139,14 +140,16 @@ window.NIGHTFALL_DATA = {
     { id:'premium-weapon', name:'سيد الشظايا', desc:'امتلك سلاحاً مميزاً من الشحن (شظايا)', reward:{ gold:300, shards:5 } },
   ],
   weeklyQuests: [
-    { id:'wq1', name:'أكمل 15 عقداً هذا الأسبوع', target:15, reward:{ gold:300, shards:10 } },
-    { id:'wq2', name:'اربح 5 معارك في الساحة', target:5, reward:{ gold:250, shards:10 } },
-    { id:'wq3', name:'تبرع بـ 500 ذهب لنقابتك', target:500, reward:{ gold:200, shards:10 } },
+    { id:'wq1', name:'أسبوع العقود: أكمل 10 عقود', target:10, reward:{ gold:600, shards:0 } },
+    { id:'wq2', name:'رعب الفصائل: اربح 5 غارات', target:5, reward:{ gold:500, shards:5 } },
+    { id:'wq3', name:'خزينة ممتلئة: اكسب 3000 ذهب', target:3000, reward:{ gold:0, shards:8 } },
+    { id:'wq4', name:'مطارد الزعيم: اضرب الزعيم الأسبوعي 5 مرات', target:5, reward:{ gold:400, shards:0 } },
   ],
   dailyQuests: [
-    { id:'q1', name:'أكمل 3 عقود', target:3, reward:{ gold:200, shards:5 } },
-    { id:'q2', name:'اربح معركتين في الساحة', target:2, reward:{ gold:150, shards:5 } },
-    { id:'q3', name:'درّب إحصائية واحدة', target:1, reward:{ gold:100, shards:3 } },
+    { id:'q1', name:'منفّذ اليوم: أكمل عقدين', target:2, reward:{ gold:120, shards:0 } },
+    { id:'q2', name:'دم في الشوارع: اربح غارة واحدة', target:1, reward:{ gold:150, shards:0 } },
+    { id:'q3', name:'عرق التدريب: درّب 3 مرات', target:3, reward:{ gold:100, shards:0 } },
+    { id:'q4', name:'حصاد الليل: اكسب 400 ذهب', target:400, reward:{ gold:0, shards:2 } },
   ],
   /* Daily Boss Challenge — one boss per weekday (0 = Sunday). HP scales
      with player level in app.js; rewards are gold + shards + XP. */
