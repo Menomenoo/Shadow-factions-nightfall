@@ -107,6 +107,14 @@ function sanitizeState(s, row){
   s.inventory = Array.isArray(s.inventory) ? s.inventory.filter(x=>typeof x==='string' && !isBad(x)) : [];
   s.equipped = (s.equipped && typeof s.equipped==='object') ? s.equipped : {};
   ['weapon','armor','relic','gadget'].forEach(k=>{ if(isBad(s.equipped[k])) s.equipped[k]=null; });
+  /* v32 — Meno's equipped relic/gadget in the original ("شظية تاج نايتفل" /
+     "حذاء خطى الشبح", seen in her 2026-12-01 screenshots) were missing
+     from this rebuild's catalog, so an old save can carry ids no item
+     matches and the slots render empty. Map an unknown equipped relic id
+     to r5 and an unknown equipped gadget id to g5 — the only relic/gadget
+     the original has that this catalog lacked. Known ids are untouched. */
+  if(s.equipped.relic && !findItem(s.equipped.relic)) s.equipped.relic = 'r5';
+  if(s.equipped.gadget && !findItem(s.equipped.gadget)) s.equipped.gadget = 'g5';
   s.companions = Array.isArray(s.companions) ? s.companions.filter(x=>typeof x==='string' && !isBad(x)) : [];
   s.companionLevels = (s.companionLevels && typeof s.companionLevels==='object') ? s.companionLevels : {};
   Object.keys(s.companionLevels).forEach(k=>{ s.companionLevels[k]=Math.max(1, Math.round(num(s.companionLevels[k], 1))); });
@@ -364,6 +372,12 @@ function renderTop(){
   const health = Math.max(0, Math.round(num(state.health, 100)));
   const maxH = Math.max(1, Math.round(num(state.maxHealth, 100)));
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
+  const passXp = Math.max(0, Math.round(num(state.passXp, 0)));
+  const passLvl = Math.min(20, Math.floor(passXp/100)+1);
+  const passInLevel = passXp%100;
+  const passPremium = !!state.passPremium;
+  const passClaimed = state.passClaimed||[];
+  const passPaidClaimed = state.passPaidClaimed||[];
   /* Resources row — exact original order: gold, blood shards (red
      drop), scrap (puzzle pieces), war points (trophies), power.
      The ⚡ chip is the player's total POWER (قوة) — NOT war points:
@@ -456,11 +470,17 @@ function calcPowerFromStats(st, lvl){
 function itemStatLine(it){
   if(!it) return '';
   const p = Math.round(num(it.power,0));
-  if(D.weapons.find(x=>x.id===it.id)) return '+'+p+' قوة · +'+Math.max(1, Math.round(p/3))+' حدس';
-  if(D.armors.find(x=>x.id===it.id)) return '+'+p+' دفاع · +'+Math.max(1, Math.round(p/2.5))+' تحمّل';
-  if(D.relics.find(x=>x.id===it.id)) return '+'+p+' حدس · +'+Math.max(1, Math.round(p/3))+' قوة';
-  if(D.gadgets.find(x=>x.id===it.id)) return '+'+p+' تحمّل · +'+Math.max(1, Math.round(p/3))+' سرعة';
-  return '+'+p+' قوة';
+  /* v32 — the original shows "{stat} {n}+" (name first, trailing plus),
+     verified against Meno's equipped gear in her 2026-12-01 screenshots:
+     weapon 16 -> "16 قوة+ · 5 حدس+", armor 16 -> "16 دفاع+ · 6 تحمّل+",
+     relic 10 -> "10 حدس+ · 4 قوة+", gadget 9 -> "6 رشاقة+ · 1 دفاع+"
+     (the gadget's power stays 9 for the gear formulas — speed bonus 7,
+     crit +3 — but its displayed stats are the observed 6/1). */
+  if(D.weapons.find(x=>x.id===it.id)) return p+' قوة+ · '+Math.max(1, Math.round(p/3))+' حدس+';
+  if(D.armors.find(x=>x.id===it.id)) return p+' دفاع+ · '+Math.max(1, Math.round(p/2.5))+' تحمّل+';
+  if(D.relics.find(x=>x.id===it.id)) return p+' حدس+ · '+Math.max(1, Math.round(p/2.5))+' قوة+';
+  if(D.gadgets.find(x=>x.id===it.id)) return Math.round(p*2/3)+' رشاقة+ · '+Math.max(1, Math.round(p/9))+' دفاع+';
+  return p+' قوة+';
 }
 function itemTier(it){ return Math.max(1, Math.round(num(it.power,0)/4)); }
 function companionPower(c){ if(c.power) return Math.round(num(c.power, 0)); return c.kind==='shard' ? Math.max(5, Math.round(c.price/3.33)) : Math.max(5, Math.round(c.price/10)); }
@@ -660,8 +680,8 @@ function renderCharacter(){
     { k:'crit', name:'الحرجة', ic:'🎯', base:state.stats.crit, bonus:critBonus(), total:t.crit, desc:'فرصة الضربة الحرجة' },
   ];
   const slots = [
-    { slot:'weapon', label:'⚔️ سلاح' }, { slot:'armor', label:'🛡️ درع' },
-    { slot:'relic', label:'🔮 أثر' }, { slot:'gadget', label:'📡 أداة' },
+    { slot:'weapon', label:'سلاح ⚔️' }, { slot:'armor', label:'درع 🛡️' },
+    { slot:'relic', label:'أثر 🔮' }, { slot:'gadget', label:'أداة 📡' },
   ];
   $('#screen-character').innerHTML = `
   ${eventCardsHtml()}
@@ -967,13 +987,22 @@ function renderCityWar(){
   const fColor = { shadow:'#E63956', tech:'#22D3EE', blood:'#A855F7', void:'#6b7280' };
   const fIcon = { shadow:'🗡️', tech:'🛡️', blood:'🩸', void:'⚫' };
   const standings = D.factions.map(f=>{ const p=pts[f.id]; const pct=Math.round((p/total)*100); return `<div class="faction-row"><div class="faction-row-top"><span style="color:${fColor[f.id]};font-weight:900">${fIcon[f.id]} ${f.name}${f.id===state.faction?' (أنت)':''}</span><span>${fmt(p)} نقطة · ${pct}%</span></div><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div></div>`; }).join('');
+  /* v32 — district bars exactly like the original (seen in Mina's
+     2026-12-01 screenshot): one row per faction — name right, bar middle,
+     number left — in the order shadow/blood/void/tech, scaled to 600.
+     وسط المدينة values are the original's own (358/240/0/291 — they
+     already include her war points, so no +warPoints/10 there); the other
+     districts keep deterministic seeded values. */
+  const DISTRICT_POINTS = { downtown:{ shadow:358, blood:240, void:0, tech:291 } };
+  const DISTRICT_BAR_ORDER = ['shadow','blood','void','tech'];
   const districtsHtml = D.districts.map(d=>{
-    /* Deterministic per-district faction points (stable across reloads). */
-    const dp = {}; D.factions.forEach(f=>{ if(f.id==='void'){ dp[f.id]=0; return; } let h=0; const s=d.id+f.id; for(let i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i))%997; dp[f.id]=200 + (h%200); });
-    dp[state.faction] += Math.round(Math.max(0, Math.round(num(state.warPoints, 0)))/10);
+    const dp = {};
+    const fixed = DISTRICT_POINTS[d.id];
+    D.factions.forEach(f=>{ if(f.id==='void'){ dp[f.id]=0; return; } if(fixed && fixed[f.id]!=null){ dp[f.id]=fixed[f.id]; return; } let h=0; const s=d.id+f.id; for(let i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i))%997; dp[f.id]=200 + (h%200); });
+    if(!fixed) dp[state.faction] += Math.round(Math.max(0, Math.round(num(state.warPoints, 0)))/10);
     const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
     const mine = ctrl.id===state.faction;
-    const bars = D.factions.map(f=>`<div class="district-bar-row"><span style="color:${fColor[f.id]}">${f.name}</span><b>${dp[f.id]}</b></div><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/400)*100)))}%;background:${fColor[f.id]}"></i></div>`).join('');
+    const bars = DISTRICT_BAR_ORDER.map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
     return `<div class="card district-card${mine?' controlled':''}"><div class="district-head"><h3>${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</h3><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">${fIcon[ctrl.id]} ${ctrl.name}</span><span class="district-pill status">🔥 مدمرة / متنازع عليها</span></div></div><p class="gold">🎁 ${d.bonus}</p><p class="muted">🔥 حالة المنطقة: صراع محتدم — نقاط حرب الغارات هنا +25% — تتغير مع نتائج الحرب وقرارات اللاعبين.</p>${bars}<p class="${mine?'green':'muted'}">${mine?'✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.':'فصيلك لا يسيطر على هذه المنطقة بعد.'}</p></div>`;
   }).join('');
   $('#screen-citywar').innerHTML = `
@@ -1111,14 +1140,31 @@ function renderTopup(){
   </div>
   <h3 class="shop-section">🩸 باقات شظايا الدم — تُضاف فوراً</h3>
   <div class="pack-grid">${D.shardPacks.map(p=>`<div class="pack-card${p.best?' popular':''}">${p.best?'<span class="popular-badge">الأكثر شعبية</span>':''}<span class="pack-drop">🩸</span><b class="pack-num">${p.shards}</b><span class="pack-unit">شظية دم</span><span class="pack-rate">$${(p.usd/p.shards).toFixed(3)} / شظية</span><button class="btn pack-price-btn" onclick="window.__topup(${p.shards})">$${p.usd.toFixed(2)}</button></div>`).join('')}</div>
-  <div class="card"><div class="card-row"><div class="text"><h3>🎫 Battle Pass — 200 جنيه للموسم (تجريبي)</h3><p>20 مستوى، مسار مجاني ومدفوع. نقاطك: ${state.passXp||0}</p></div><button class="btn primary" onclick="window.__pass()">اشترِ (تجريبي)</button></div></div>
-  <div class="card"><h3>🎫 تقدم Battle Pass — المستوى ${Math.min(20, Math.floor(Math.max(0, Math.round(num(state.passXp, 0)))/100)+1)} من 20</h3><p>نقاطك: ${Math.max(0, Math.round(num(state.passXp, 0)))} — تكسب +20 نقطة عند كل عقد تستلمه وكل غارة تربحها.</p><div class="stat-bar"><i style="width:${Math.min(100, Math.round(((Math.max(0, Math.round(num(state.passXp, 0)))%100)/100)*100))}%"></i></div><p class="muted">${Math.max(0, Math.round(num(state.passXp, 0)))%100}/100 إلى المستوى التالي</p>${(()=>{ const lvl=Math.min(20, Math.floor(Math.max(0, Math.round(num(state.passXp, 0)))/100)+1); const claimed=state.passClaimed||[]; const todo=[]; for(let l=1;l<=lvl;l++) if(!claimed.includes(l)) todo.push(l); if(!todo.length) return '<p class="muted">استلمت كل مكافآت المستويات التي وصلت إليها.</p>'; return '<p>مستويات جاهزة للاستلام (100 🪙 + 5 🩸 لكل مستوى):</p><div class="equip-actions">'+todo.map(l=>`<button class="btn small" onclick="window.__claimPassLevel(${l})">استلم مستوى ${l}</button>`).join('')+'</div>'; })()}</div>
+  <div class="card pass-card"><h3 class="pass-title">🎫 Battle Pass الموسمي — الموسم 742</h3>
+  <p class="muted pass-sub">المستوى ${passLvl}/20 · ${passInLevel}/100 خبرة للمستوى التالي · الخبرة من العقود والغارات والتحديات والزعيم</p>
+  <div class="stat-bar pass-bar"><i style="width:${passInLevel}%"></i></div>
+  <button class="btn pass-premium-btn" ${passPremium?'disabled':''} onclick="window.__pass()">${passPremium?'المدفوع مفعّل ✓':'المدفوع · 6.99$'}</button>
+  ${Array.from({length:20},(_,i)=>i+1).map(l=>{ const reached=l<=passLvl; const fc=passClaimed.includes(l); const pc=passPaidClaimed.includes(l); return `<div class="pass-level-row"><span class="pass-lvl">م${l}</span><div class="pass-rewards"><span>مجاني: ${passRewardText(l,false)} ·</span><span>مدفوع: ${passRewardText(l,true)}</span></div><div class="pass-btns"><button class="pass-btn${fc?' claimed':''}" ${reached&&!fc?'':'disabled'} onclick="window.__claimPassFree(${l})">${fc?'✓':'مجاني'}</button><button class="pass-btn${pc?' claimed':''}" ${passPremium&&reached&&!pc?'':'disabled'} onclick="window.__claimPassPaid(${l})">${pc?'✓':(passPremium?'مدفوع':'🔒')}</button></div></div>`; }).join('')}</div>
   <div class="card"><div class="card-row"><div class="text"><h3>🎁 الحزمة المبدئية — مرة واحدة</h3><p>500 ذهب + 60 شظية + 8 خردة ظل.</p></div><button class="btn primary" onclick="window.__starter()">احصل عليها (تجريبي)</button></div></div>`;
 }
 window.__topup = async n=>{ state.shards+=n; logActivity('شحن تجريبي: +'+n+' 🩸'); await saveCloud(); renderTop(); renderTopup(); toast('تم الشحن التجريبي: +'+n+' شظية'); };
 window.__vip = async ()=>{ state.vipUntil=Date.now()+30*864e5; await saveCloud(); renderTop(); toast('تم تفعيل VIP لمدة 30 يوماً (تجريبي) — +10 طاقة قصوى'); };
 window.__pass = async ()=>{ state.passPremium=true; await saveCloud(); toast('تم تفعيل Battle Pass المميز (تجريبي)'); };
-window.__claimPassLevel = async lvl=>{ const cur=Math.min(20, Math.floor(Math.max(0, Math.round(num(state.passXp, 0)))/100)+1); if(lvl<1||lvl>20||lvl>cur) return toast('لم تصل إلى هذا المستوى بعد'); state.passClaimed=state.passClaimed||[]; if(state.passClaimed.includes(lvl)) return toast('استلمت هذا المستوى من قبل'); state.passClaimed.push(lvl); state.gold+=100; state.shards+=5; await saveCloud(); renderTop(); renderTopup(); toast('استلمت مكافأة المستوى '+lvl+': +100 ذهب، +5 شظايا'); };
+/* v32 — Battle Pass rewards exactly like the original (seen in Mina's
+   2026-12-01 screenshot): free and paid rewards rotate gold/scrap/shards
+   across levels, amounts growing every 3 levels. L1 free 100🪙 / paid
+   10🩸, L2 free 5🧩 / paid 150🪙, L3 free 5🩸 / paid 10🧩, L4 free 150🪙. */
+function passReward(l, paid){
+  const c = Math.floor((l-1)/3), i = (l-1)%3;
+  const freeTypes = [{k:'gold',ic:'🪙',label:'ذهب',amt:100+50*c},{k:'scrap',ic:'🧩',label:'خردة',amt:5+5*c},{k:'shards',ic:'🩸',label:'شظية',amt:5+5*c}];
+  const paidTypes = [{k:'shards',ic:'🩸',label:'شظية',amt:10+5*c},{k:'gold',ic:'🪙',label:'ذهب',amt:150+50*c},{k:'scrap',ic:'🧩',label:'خردة',amt:10+5*c}];
+  return (paid?paidTypes:freeTypes)[i];
+}
+function passRewardText(l, paid){ const r=passReward(l,paid); return r.amt+' '+r.ic+' '+r.label; }
+function grantPassReward(r){ if(r.k==='gold') state.gold+=r.amt; else if(r.k==='shards') state.shards+=r.amt; else state.scrap=(state.scrap||0)+r.amt; }
+function passCurLevel(){ return Math.min(20, Math.floor(Math.max(0, Math.round(num(state.passXp, 0)))/100)+1); }
+window.__claimPassFree = async lvl=>{ const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return toast('لم تصل إلى هذا المستوى بعد'); state.passClaimed=state.passClaimed||[]; if(state.passClaimed.includes(lvl)) return toast('استلمت المكافأة المجانية لهذا المستوى من قبل'); state.passClaimed.push(lvl); grantPassReward(passReward(lvl,false)); await saveCloud(); renderTop(); renderTopup(); toast('استلمت مكافأة المستوى '+lvl+' المجانية: '+passRewardText(lvl,false)); };
+window.__claimPassPaid = async lvl=>{ if(!state.passPremium) return toast('المسار المدفوع مقفل — اشترِ المدفوع أولاً'); const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return toast('لم تصل إلى هذا المستوى بعد'); state.passPaidClaimed=state.passPaidClaimed||[]; if(state.passPaidClaimed.includes(lvl)) return toast('استلمت المكافأة المدفوعة لهذا المستوى من قبل'); state.passPaidClaimed.push(lvl); grantPassReward(passReward(lvl,true)); await saveCloud(); renderTop(); renderTopup(); toast('استلمت مكافأة المستوى '+lvl+' المدفوعة: '+passRewardText(lvl,true)); };
 window.__buyCard = async kind=>{ const price=kind==='faction'?150:80; if(state.shards<price) return toast('شظايا غير كافية'); if(kind==='faction' && (state.factionCard||0)>=1) return toast('لديك بطاقة فصيل بالفعل — استخدمها أولاً'); if(kind==='name' && (state.nameCard||0)>=1) return toast('لديك بطاقة اسم بالفعل'); state.shards-=price; if(kind==='faction') state.factionCard=(state.factionCard||0)+1; else state.nameCard=(state.nameCard||0)+1; await saveCloud(); renderTop(); renderTopup(); toast('تم شراء البطاقة'); };
 window.__useFactionCard = async (fid)=>{
   if(!state.factionCard) return toast('لا تملك بطاقة تغيير فصيل');

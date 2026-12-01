@@ -892,3 +892,37 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #btn-settings-top{padding:6px 8px;font-size:.82em}
 .faction-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85em}
 .bar-label{margin:0 0 2px}
+
+/* ============================================================
+   v32 FIX (2026-12-01) — from Mina's 3 original screenshots
+   (19:50 EET) compared screen-by-screen with the players code:
+   (1) Gear stat lines were "+16 قوة" (plus first); the original is
+   "قوة 16+" (name first, trailing plus) — itemStatLine() fixed in
+   app.js. (2) City War district bars were name+number on one row
+   with the bar below, in faction order shadow/tech/blood/void; the
+   original has ONE row per faction (name right, bar middle, number
+   left), order shadow/blood/void/tech, scaled to 600, and وسط المدينة
+   reads exactly 358/240/0/291. (3) Battle Pass was two generic cards
+   with the same reward every level; the original is ONE purple card
+   "Battle Pass الموسمي — الموسم 742" with a 6.99$ premium button and
+   20 level rows (م1..م20, free reward line + paid reward line, small
+   ✓/🔒 square buttons) with rotating gold/scrap/shard rewards.
+   ============================================================ */
+.district-bar-row{display:flex;align-items:center;gap:8px;font-weight:700;margin:6px 0}
+.district-bar-row .db-name{min-width:86px;text-align:right;white-space:nowrap}
+.district-bar-row .db-num{min-width:34px;text-align:left}
+.district-bar{flex:1 1 auto;width:auto;min-width:0;height:8px;margin:0}
+.pass-card{border-color:#a855f755}
+.pass-title{color:#c084fc;margin:0 0 4px}
+.pass-sub{margin:0 0 8px}
+.pass-bar{height:10px}
+.pass-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.pass-premium-btn{width:100%;background:#a855f7;color:#fff;font-weight:900;padding:12px;margin:8px 0 12px;border:none}
+.pass-premium-btn:disabled{background:#6b21a8;color:#e9d5ff}
+.pass-level-row{display:flex;align-items:center;gap:10px;background:#0F1320;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.pass-lvl{color:#c084fc;font-weight:900;font-size:1.05em;min-width:28px;text-align:center}
+.pass-rewards{flex:1;display:flex;flex-direction:column;gap:2px;font-size:.88em}
+.pass-btns{display:flex;gap:6px}
+.pass-btn{min-width:38px;padding:7px 6px;border-radius:8px;border:1px solid #ffffff22;background:#1B2033;color:#e5e7eb;font-weight:800;font-size:.78em;cursor:pointer;white-space:nowrap}
+.pass-btn.claimed{background:#14532d;border-color:#22c55e;color:#bbf7d0}
+.pass-btn:disabled{opacity:.55;cursor:default}

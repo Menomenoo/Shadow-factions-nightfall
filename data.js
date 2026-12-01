@@ -53,12 +53,20 @@ window.NIGHTFALL_DATA = {
     { id:'r2', name:'قلب الدم', power:12, price:1200, kind:'gold', img:'r2-blood-heart' },
     { id:'r3', name:'حجر العدم', power:14, price:1600, kind:'gold', img:'r3-void-stone' },
     { id:'r4', name:'تاج الليل', power:16, price:2200, kind:'gold', img:'r4-night-crown' },
+    /* v32 — Meno's equipped relic in the original (seen 2026-12-01 in her
+       screenshots): "شظية تاج نايتفل", power 10 (shows "10 حدس+ · 4 قوة+"). */
+    { id:'r5', name:'شظية تاج نايتفل', power:10, price:900, kind:'gold', img:'r4-night-crown' },
   ],
   gadgets: [
     { id:'g1', name:'درون الاستطلاع', power:8, price:700, kind:'gold', img:'g1-scout-drone' },
     { id:'g2', name:'جهاز التخفي', power:10, price:1000, kind:'gold', img:'g2-cloak-device' },
     { id:'g3', name:'معزز النيون', power:12, price:1400, kind:'gold', img:'g3-neon-booster' },
     { id:'g4', name:'قنبلة الدخان', power:9, price:900, kind:'gold', img:'g4-smoke-bomb' },
+    /* v32 — Meno's equipped gadget in the original (seen 2026-12-01 in her
+       screenshots): "حذاء خطى الشبح", power 9 for the formulas (speed
+       bonus 7, crit +3) but displays "6 رشاقة+ · 1 دفاع+" — see
+       itemStatLine(). Image is a new 3D render (assets/g5-ghost-boots). */
+    { id:'g5', name:'حذاء خطى الشبح', power:9, price:900, kind:'gold', img:'g5-ghost-boots' },
   ],
   crafted: [
     { id:'c1', name:'نصل الظل المصنوع', power:30, price:0, kind:'craft', img:'c1-crafted-blade', scrap:8, gold:1500 },
