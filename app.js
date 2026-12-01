@@ -67,7 +67,7 @@ function saveCloud(){
 function renderTop(){
   if(!state) return;
   $('#res-gold').textContent=fmt(state.gold); $('#res-shards').textContent=fmt(state.shards);
-  $('#res-energy').textContent=(state.energy??state.maxEnergy)+' / '+state.maxEnergy; $('#res-health').textContent=state.health??100;
+  $('#res-energy').textContent=(state.energy??state.maxEnergy)+'/'+state.maxEnergy; $('#res-health').textContent=state.health??100;
   $('#res-level').textContent=state.level; $('#res-xp').textContent='('+(state.xp??0)+'/'+(state.level*100)+' XP)';
   $('#slim-gold').textContent=fmt(state.gold); $('#slim-shards').textContent=fmt(state.shards);
   $('#player-name').textContent=state.name||'لاعب';
@@ -185,8 +185,8 @@ function fullMoonCountdown(){
 }
 function updateBanners(){
   const b=$('#event-banner');
-  if(isFullMoonNow()){ b.textContent='🌕 ليلة البدر الآن! المكافآت ×2 وزعيم قمري نادر لمدة ساعتين!'; notify('ليلة البدر','المكافآت ×2 الآن'); }
-  else b.textContent='🌕 ليلة البدر كل جمعة 20:00 بتوقيت القاهرة — مكافآت ×2. القادمة '+fullMoonCountdown()+'.';
+  if(isFullMoonNow()){ b.textContent='🌕 ليلة البدر الآن! المكافآت ×2 — زعيم قمري نادر'; notify('ليلة البدر','المكافآت ×2 الآن'); }
+  else b.textContent='🌕 ليلة البدر كل جمعة 20:00 — مكافآت ×2 • '+fullMoonCountdown();
   b.classList.remove('hidden');
   const kb=$('#king-banner'); kb.textContent='👑 ملك المدينة هذا الأسبوع: '+(kingCache?kingCache.name:'—'); kb.classList.remove('hidden');
 }
@@ -217,13 +217,21 @@ function renderCharacter(){
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
   const comp = D.companions.find(c=>c.id===state.activeCompanion);
+  const xpNeed = state.level*100, xpPct = Math.min(100, Math.round(((state.xp??0)/xpNeed)*100));
   $('#screen-character').innerHTML = `
-  <h2>${av?avatarImg(av):''} ${state.name} ${state.activeTitle?`<span class="badge">${state.activeTitle}</span>`:''} ${state.king?'👑':''}</h2>
-  <div class="card"><div class="card-row"><div class="text"><h3>بطاقة اللاعب</h3>
-  <p><b>${state.name}</b> — ${f.name} (${f.bonus})<br>المستوى ${state.level} • القوة ${totalPower()} • Elo ${state.elo}<br>انتصارات ${state.wins} • هزائم ${state.losses} • سلسلة ${state.streak}<br>نقاط الحرب ${state.warPoints} • نقاط الموسم ${state.seasonPoints} • نقاط البطولة ${state.tournamentPoints}<br>المرافق النشط: ${comp?comp.name+' (مستوى '+(state.companionLevels[comp.id]||1)+')':'لا يوجد'}</p></div>
-  ${f.img?imgTag(f.img,'faction-img',f.name):''}</div></div>
+  <div class="card char-hero">${av?avatarImg(av):'<span class="avatar">🌑</span>'}
+    <div style="min-width:0;flex:1">
+      <p class="char-name">${state.name||'لاعب'} ${state.activeTitle?`<span class="badge">${state.activeTitle}</span>`:''} ${state.king?'👑':''}</p>
+      <span class="faction-pill">${f.name} — ${f.bonus}</span>
+      <p class="char-sub">المستوى ${state.level} • القوة ${totalPower()} • Elo ${state.elo}<br>الخبرة ${state.xp??0}/${xpNeed} (${xpPct}٪)</p>
+      <div class="stat-bar"><i style="width:${xpPct}%"></i></div>
+    </div>
+  </div>
+  <div class="card"><h3>بطاقة اللاعب</h3>
+  <p>انتصارات ${state.wins} • هزائم ${state.losses} • سلسلة ${state.streak}<br>نقاط الحرب ${state.warPoints} • نقاط الموسم ${state.seasonPoints} • نقاط البطولة ${state.tournamentPoints}<br>المرافق النشط: ${comp?comp.name+' (مستوى '+(state.companionLevels[comp.id]||1)+')':'لا يوجد'}</p>
+  ${f.img?imgTag(f.img,'faction-img',f.name):''}</div>
   <div class="card"><h3>الإحصائيات (التدريب يكلف ذهباً ويزيد مع المستوى)</h3>
-    ${Object.entries({attack:'هجوم',defense:'دفاع',speed:'سرعة',crit:'حرجة',stamina:'تحمّل'}).map(([k,label])=>`<div>${label}: <b>${state.stats[k]}</b> <button class="btn small" onclick="window.__train('${k}')">درّب (${Math.round(50*Math.pow(1.38,state.stats[k]))} 🪙)</button></div>`).join('')}
+    <div class="stat-grid">${Object.entries({attack:'هجوم',defense:'دفاع',speed:'سرعة',crit:'حرجة',stamina:'تحمّل'}).map(([k,label])=>`<div class="stat-cell"><span>${label}: <b>${state.stats[k]}</b></span><button class="btn small" onclick="window.__train('${k}')">درّب (${Math.round(50*Math.pow(1.38,state.stats[k]))} 🪙)</button></div>`).join('')}</div>
   </div>
   <div class="card"><h3>المعدات</h3>
     <p>السلاح: ${state.equipped.weapon? (findItem(state.equipped.weapon)||{}).name : 'لا يوجد'} — الدرع: ${state.equipped.armor? (findItem(state.equipped.armor)||{}).name : 'لا يوجد'} — الأثر: ${state.equipped.relic? (findItem(state.equipped.relic)||{}).name : 'لا يوجد'} — الأداة: ${state.equipped.gadget? (findItem(state.equipped.gadget)||{}).name : 'لا يوجد'}</p>

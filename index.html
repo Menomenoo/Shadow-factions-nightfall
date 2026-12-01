@@ -49,12 +49,15 @@
   <!-- ===== Main game ===== -->
   <div id="game-screen" class="screen">
     <header id="topbar">
-      <div class="top-left">
-        <div id="player-widget" class="player-widget" title="الإعدادات">
-          <span id="player-avatar" class="avatar">🌑</span>
-          <span id="player-name">—</span>
+      <div class="top-row">
+        <div class="top-left">
+          <div id="player-widget" class="player-widget" title="الإعدادات">
+            <span id="player-avatar" class="avatar">🌑</span>
+            <span id="player-name">—</span>
+          </div>
+          <span id="king-badge" class="king-badge hidden">👑 ملك المدينة</span>
         </div>
-        <span id="king-badge" class="king-badge hidden">👑 ملك المدينة</span>
+        <button id="btn-settings-top" class="btn small">⚙️ الإعدادات</button>
       </div>
       <div class="resources">
         <span>🪙 <b id="res-gold">0</b></span>
@@ -63,7 +66,6 @@
         <span>❤️ <b id="res-health">0</b></span>
         <span>⭐ مستوى <b id="res-level">1</b> <span id="res-xp" class="muted"></span></span>
       </div>
-      <button id="btn-settings-top" class="btn small">⚙️ الإعدادات</button>
     </header>
     <div id="slimbar" class="hidden">
       <button id="btn-back" class="btn danger small">🔙 رجوع</button>
