@@ -384,3 +384,217 @@ input,select{max-width:100%}
 .faction{border-radius:14px}
 .avatar-opt{border-radius:14px}
 
+
+/* ============================================================
+   v25 PIXEL-FAITHFUL MATCH TO THE ORIGINAL (2026-12-01)
+   Reference: 11 phone screenshots of the original Muse version.
+   This block is LAST so it wins over v8/v23/v24 where the
+   original differs. Palette unchanged: #0B0D13 / #141824,
+   crimson #E63956 / cyan #22D3EE / purple #A855F7 / gold.
+   - Login: dark bg, city icon, two-tone title, cyan نايتفل,
+     rounded auth card with red/dark tabs.
+   - Top bar: avatar 56px gold ring, title badge, red faction
+     line, gold VIP badge, plain resources row, health/XP/energy
+     bars. Top bar stays STACKED on desktop too (the original's
+     top bar is a vertical stack, not the old one-row layout).
+   - Bottom nav: keep v24 fixed 10-across (icon above label);
+     active = cyan text + red top indicator.
+   - Screen titles: plain white bold (the original has NO
+     gradient text or accent bar on titles).
+   - Old #event-banner / #king-banner are replaced by in-screen
+     event cards and are hidden.
+   ============================================================ */
+
+/* ---- Login screen (matches original exactly) ---- */
+#auth-screen{background:#0B0D13;min-height:100vh;align-items:flex-start;justify-content:center;padding:18px 14px 40px}
+#auth-screen.active{display:flex}
+.auth-wrap{width:100%;max-width:480px;margin-top:4vh;text-align:center}
+.auth-city{font-size:64px;line-height:1;margin-bottom:6px}
+.auth-title{font-size:58px;line-height:1.05;font-weight:900;margin:0;letter-spacing:0}
+.auth-title .red{color:var(--red)}
+.auth-title .white{color:#fff}
+.auth-nightfall{font-size:26px;font-weight:900;color:var(--cyan);margin:2px 0 12px}
+.auth-desc{color:var(--muted);font-size:.95em;line-height:1.7;margin:0 0 18px}
+.auth-card{margin:0 auto;padding:20px;background:#141824;border:1px solid var(--line);border-radius:20px;text-align:start;box-shadow:0 8px 30px #0008}
+.auth-tabs{display:flex;gap:10px;margin-bottom:16px}
+.auth-tab{flex:1;padding:13px 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-family:inherit;font-weight:800;font-size:1em;cursor:pointer}
+.auth-tab.active{background:var(--red);border-color:var(--red);color:#fff}
+.auth-label{display:block;font-weight:700;margin:12px 0 6px;text-align:start}
+.auth-input{height:56px;border-radius:12px;background:#0F1320}
+.auth-submit{height:56px;font-size:1.05em;border-radius:12px;margin-top:18px}
+.auth-error{margin-top:12px}
+.auth-foot{margin-top:16px;color:var(--muted);font-size:.85em;text-align:center}
+.auth-toggle{color:var(--cyan);cursor:pointer;font-weight:800}
+.auth-mode-btn{margin-top:10px}
+#auth-screen .auth-card h2{font-size:1.35em;font-weight:900;margin:0 0 2px}
+#auth-screen .auth-card .muted{margin:0 0 6px}
+
+/* ---- Top bar (original stack: player row / resources / bars / energy) ---- */
+#topbar{gap:8px;padding:12px 14px 10px}
+.player-widget{gap:12px}
+.player-avatar,.slim-avatar{width:56px;height:56px;flex-shrink:0;border-radius:50%;border:2px solid var(--gold);object-fit:cover;display:inline-flex;align-items:center;justify-content:center;font-size:1.8em;background:#1B2033;overflow:hidden}
+.avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.player-meta{min-width:0;flex:1;line-height:1.45}
+.player-name-row{display:flex;align-items:center;gap:8px;min-width:0}
+#player-name{font-size:1.1em;font-weight:900;max-width:46vw}
+.title-badge{background:#7c3aed;color:#fff;border-radius:999px;padding:2px 10px;font-size:.78em;font-weight:800;white-space:nowrap}
+.faction-line{color:var(--red);font-weight:800;font-size:.92em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vip-badge{background:var(--gold);color:#1a1200;border-radius:999px;padding:2px 10px;font-size:.8em;font-weight:900;white-space:nowrap}
+#btn-settings-top{flex-shrink:0}
+.resources{flex-wrap:nowrap;justify-content:space-between;width:100%;gap:4px}
+.resources span{background:none;border:none;padding:0;font-size:1em;white-space:nowrap}
+.resources b{font-weight:900}
+.res-gold b{color:var(--gold)} .res-shards b{color:#F87171}
+.res-scrap b{color:#4ADE80} .res-trophies b{color:var(--gold)}
+.res-energy b{color:var(--cyan)}
+.top-bars{display:flex;gap:10px;width:100%}
+.top-bar-item{flex:1;min-width:0}
+.top-bar-label{font-size:.85em;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{height:10px;border-radius:999px;background:#1B2033;overflow:hidden;border:1px solid var(--line)}
+.bar-fill{display:block;height:100%;border-radius:999px;transition:width .4s ease}
+.bar-health{background:linear-gradient(90deg,#b91c1c,#ef4444)}
+.bar-xp{background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.energy-wrap{width:100%}
+.energy-label{display:flex;justify-content:space-between;font-size:.85em;font-weight:700;margin-bottom:3px}
+.energy-bar{height:12px;border-radius:999px;background:#1B2033;overflow:hidden;border:1px solid var(--line)}
+.energy-fill{display:block;height:100%;background:linear-gradient(90deg,#0891b2,#22d3ee);border-radius:999px;transition:width .4s ease}
+.energy-state{color:var(--cyan)}
+@media(min-width:720px){
+  #topbar{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:12px 16px 10px}
+  .top-row{width:100%}
+  .resources{width:100%;flex-wrap:nowrap;font-size:1em}
+  #player-name{max-width:300px}
+}
+
+/* ---- Slim bar (immersive screens) ---- */
+#slimbar{height:48px}
+.slim-avatar{width:38px;height:38px;font-size:1.2em}
+.slim-title{font-weight:900;font-size:1.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.slim-res{display:flex;gap:12px;font-weight:900;white-space:nowrap}
+.slim-res .res-gold b{color:var(--gold)} .slim-res .res-shards b{color:#F87171}
+#btn-back{background:var(--red);border-color:var(--red);color:#fff}
+
+/* ---- Screen titles: plain white bold, like the original ---- */
+.game-screen>h2,.screen-title{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;-webkit-text-fill-color:var(--text)!important;color:var(--text);font-size:1.35em;font-weight:900;text-align:start;margin:.5em 0 .6em}
+.section-title{font-size:1.15em;font-weight:900;color:var(--text);margin:1em 0 .5em}
+.section-title-center{font-size:1.15em;font-weight:900;color:var(--text);text-align:center;margin:1em 0 .5em}
+.screen-sub{margin:0 0 10px}
+.cyan{color:var(--cyan)} .gold{color:var(--gold)} .purple{color:var(--purple)}
+.green{color:var(--green)}
+
+/* ---- Old banners replaced by in-screen event cards ---- */
+#event-banner,#king-banner{display:none!important}
+
+/* ---- Bottom nav: active = cyan text + red top indicator (v24 keeps 10-across) ---- */
+#bottomnav button.active{color:var(--cyan);font-weight:900;border-top-color:var(--red);background:#1B2033}
+
+/* ---- Event cards (top of Character screen) ---- */
+.event-card{border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:0 4px 18px #0007}
+.event-xp{background:linear-gradient(135deg,#4c1d95,#6d28d9);border:1px solid #7c3aed}
+.event-flash{background:linear-gradient(135deg,#7f1d1d,#b91c1c);border:1px solid #dc2626}
+.event-card h3{margin:0 0 4px;font-size:1.05em}
+.event-card p{margin:4px 0}
+.event-badge-2x{background:#a855f7;color:#fff;border-radius:8px;padding:2px 10px;font-weight:900;margin-inline-start:8px}
+.event-countdown{background:#0B0D13;border:1px solid #ffffff33;border-radius:999px;padding:4px 12px;font-weight:900;white-space:nowrap}
+.flash-thumb{width:56px;height:56px;border-radius:12px;object-fit:cover;vertical-align:middle;margin-inline-end:10px}
+
+/* ---- Character: training rows + equipped gear grid ---- */
+.train-card{padding:6px 14px}
+.train-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.train-row:last-child{border-bottom:none}
+.train-ic{font-size:1.5em;flex-shrink:0}
+.train-info{flex:1;min-width:0;line-height:1.5}
+.train-name{font-weight:800;font-size:1.05em}
+.train-num{color:var(--cyan);font-size:1.25em}
+.train-btn{flex-shrink:0;background:transparent;border:1.5px solid var(--gold);color:var(--gold);border-radius:999px;padding:9px 14px;font-family:inherit;font-weight:900;font-size:.9em;cursor:pointer;white-space:nowrap}
+.gear-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gear-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;min-width:0}
+.gear-slot{font-weight:800;color:var(--muted);font-size:.9em;margin-bottom:8px}
+.gear-img-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.gear-img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.gear-name{font-weight:900;margin:10px 0 2px;overflow-wrap:break-word}
+.gear-stats{color:var(--cyan);font-weight:700;font-size:.9em}
+.gear-empty{color:var(--muted);padding:24px 0;text-align:center}
+.unequip-btn{margin-top:10px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 16px;font-family:inherit;font-weight:800;cursor:pointer}
+.view-full{position:absolute;bottom:8px;left:8px;background:#000c;border:1px solid #ffffff33;border-radius:999px;padding:3px 10px;font-size:.78em;font-weight:700;cursor:pointer;white-space:nowrap}
+.info-lines{display:flex;flex-direction:column;gap:6px;line-height:1.6}
+.faction-img{width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#000;margin-top:10px}
+
+/* ---- Contracts ---- */
+.contracts-pills{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
+.pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:800;font-size:.9em}
+.pill-btn{cursor:pointer;font-family:inherit;color:var(--text)}
+.contract-card{padding:16px}
+.contract-name{font-size:1.15em;font-weight:900;margin:0 0 4px}
+.contract-desc{margin:0 0 12px}
+.contract-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-weight:800;margin-bottom:8px}
+.contract-drop{color:var(--muted);margin:0 0 12px}
+.accept-btn{height:56px;font-size:1.05em;border-radius:12px}
+.active-contract{border-color:var(--gold);box-shadow:0 0 20px #f5c54222}
+
+/* ---- City War ---- */
+.standings-card{padding:16px}
+.standings-title{text-align:center;color:var(--muted);font-weight:800;margin:0 0 12px}
+.faction-row{margin-bottom:12px}
+.faction-row-top{display:flex;justify-content:space-between;gap:10px;font-weight:800;margin-bottom:5px;flex-wrap:wrap}
+.district-card{padding:16px}
+.district-card.controlled{border-color:var(--red);box-shadow:0 0 0 1px #e6395655,0 0 24px #e6395622}
+.district-head{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.district-head h3{margin:0;font-size:1.15em}
+.district-pills{display:flex;gap:8px;flex-wrap:wrap}
+.district-pill{border-radius:999px;padding:4px 12px;font-weight:800;font-size:.85em}
+.district-pill.status{background:#7f1d1d;color:#fecaca}
+.district-bar-row{display:flex;justify-content:space-between;font-weight:700;margin:8px 0 3px}
+.district-bar{height:8px}
+
+/* ---- Companions (immersive, big single-column cards) ---- */
+.companion-list{display:flex;flex-direction:column;gap:14px}
+.comp-card{padding:14px}
+.comp-img-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.comp-img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.rarity-badge{position:absolute;top:10px;right:10px;display:block;border-radius:8px;padding:3px 10px;font-size:.78em;font-weight:900;margin-bottom:4px}
+.rarity-badge.epic{background:#7c3aed;color:#fff;top:10px}
+.rarity-badge.exclusive{background:var(--red);color:#fff;top:42px}
+.rarity-badge.premium{background:var(--gold);color:#1a1200;top:74px}
+.power-chip{position:absolute;bottom:10px;left:10px;background:#000c;border:1px solid #ffffff33;border-radius:999px;padding:4px 12px;font-weight:900;font-size:.85em}
+.comp-name{font-size:1.25em;font-weight:900;margin:12px 0 2px}
+.comp-bonus{color:var(--cyan);font-weight:800;margin:4px 0}
+.comp-desc{font-style:italic;line-height:1.7}
+.buy-red{background:var(--red);color:#fff;border-color:var(--red)}
+.buy-gold{background:var(--gold);color:#1a1200;border-color:var(--gold)}
+.buy-btn{height:52px;font-size:1.02em;border-radius:12px}
+
+/* ---- Hideout (building cards with 10-segment level bar) ---- */
+.building-list{display:flex;flex-direction:column;gap:14px}
+.building-card{padding:14px}
+.building-img-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.building-img{width:100%;aspect-ratio:16/9;object-fit:contain;display:block}
+.building-name{font-size:1.25em;font-weight:900;margin:12px 0 8px}
+.level-segs{display:flex;gap:4px;margin-bottom:6px}
+.level-segs i{flex:1;height:8px;border-radius:999px;background:#1B2033;border:1px solid var(--line)}
+.level-segs i.on{background:var(--red);border-color:var(--red)}
+.building-level{color:var(--red);font-weight:900;margin:4px 0}
+.building-desc{margin:4px 0}
+.building-cur{font-weight:800;margin:6px 0 12px}
+.upgrade-btn{background:#7f1d1d;border:1px solid var(--red);color:#fca5a5;font-weight:900;height:52px;border-radius:12px}
+
+/* ---- Market: gold deal card + shop grids ---- */
+.deal-banner{text-align:center;color:var(--muted);font-weight:800;padding:10px 4px}
+.deal-card{border:1.5px solid var(--gold);box-shadow:0 0 24px #f5c54222;padding:14px}
+.deal-img-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.deal-img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.deal-off{position:absolute;top:10px;right:10px;background:var(--gold);color:#1a1200;border-radius:999px;padding:4px 12px;font-weight:900}
+.deal-name{font-size:1.2em;font-weight:900;margin:12px 0 2px}
+.deal-old{margin:4px 0 12px}
+.shop-section{font-size:1.1em;font-weight:900;margin:1.2em 0 .6em}
+.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.shop-card{padding:12px}
+.shop-img-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.shop-img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.shop-power{color:var(--cyan);font-weight:800;margin:8px 0 2px}
+.shard-price{color:var(--cyan);font-weight:900;margin:2px 0}
+.price{color:var(--gold);font-weight:900;margin:2px 0}
+@media(min-width:720px){
+  .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gear-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

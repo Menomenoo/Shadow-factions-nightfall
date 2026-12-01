@@ -18,21 +18,35 @@
 </head>
 <body>
 <div id="app">
-  <!-- ===== Auth gate ===== -->
+  <!-- ===== Auth gate — matches the original login screen exactly:
+       city icon, huge two-tone title فصائل (red) الظل (white),
+       نايتفل in cyan, description, then the auth card. ===== -->
   <div id="auth-screen" class="screen active">
-    <div class="auth-card">
-      <div class="logo">🌙 فصائل الظل</div>
-      <h1>نايتفل</h1>
-      <p class="tagline">اختر فصيلك.. احكم المدينة</p>
-      <div id="auth-error" class="error hidden"></div>
-      <div id="auth-status" class="muted">سجّل دخولك بالإيميل — تقدّمك يُحفظ في السحابة فقط.</div>
-      <label>البريد الإلكتروني<input id="auth-email" type="email" placeholder="name@example.com" autocomplete="email"></label>
-      <label>كلمة المرور<input id="auth-password" type="password" placeholder="••••••••" autocomplete="current-password"></label>
-      <button id="btn-signin" class="btn primary">تسجيل الدخول</button>
-      <button id="btn-signup" class="btn ghost">إنشاء حساب جديد</button>
-      <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
-      <p class="fineprint">بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية داخل اللعبة. لا توجد مدفوعات حقيقية في هذه النسخة — الشحن تجريبي.</p>
-      <p id="config-warning" class="error hidden">إعدادات السحابة غير مكتملة. أضف SUPABASE_URL و SUPABASE_PUBLISHABLE_KEY في متغيرات بيئة Netlify ثم أعد النشر.</p>
+    <div class="auth-wrap">
+      <div class="auth-city">🌃</div>
+      <h1 class="auth-title"><span class="auth-title-red">فصائل</span> <span class="auth-title-white">الظل</span></h1>
+      <div class="auth-sub">نايتفل</div>
+      <p class="auth-desc">سجّل دخولك ببريدك الإلكتروني لتدخل المدينة وتبدأ اللعب — حرب فصائل ليلية، أسلحة أسطورية، نقابات وبطولات أسبوعية بانتظارك.</p>
+      <div class="auth-card">
+        <div class="auth-card-head">
+          <h2>تسجيل الدخول</h2>
+          <span class="auth-card-ic">🌃</span>
+        </div>
+        <p class="auth-card-sub">ادخل ببريدك الإلكتروني وكلمة المرور لتبدأ اللعب، أو أنشئ حساباً جديداً في ثوانٍ.</p>
+        <div id="auth-error" class="error hidden"></div>
+        <div id="auth-status" class="muted auth-status">سجّل دخولك بالإيميل — تقدّمك يُحفظ في السحابة فقط.</div>
+        <div class="auth-tabs">
+          <button id="btn-signin" class="auth-tab active">تسجيل الدخول</button>
+          <button id="btn-signup" class="auth-tab">إنشاء حساب</button>
+        </div>
+        <label class="auth-label" for="auth-email">البريد الإلكتروني</label>
+        <input id="auth-email" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email">
+        <label class="auth-label" for="auth-password">كلمة المرور</label>
+        <input id="auth-password" type="password" dir="ltr" placeholder="••••••••" autocomplete="current-password">
+        <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
+        <p class="fineprint">بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية داخل اللعبة. لا توجد مدفوعات حقيقية في هذه النسخة — الشحن تجريبي.</p>
+        <p id="config-warning" class="error hidden">إعدادات السحابة غير مكتملة. أضف SUPABASE_URL و SUPABASE_PUBLISHABLE_KEY في متغيرات بيئة Netlify ثم أعد النشر.</p>
+      </div>
     </div>
   </div>
 
@@ -49,32 +63,51 @@
 
   <!-- ===== Main game ===== -->
   <div id="game-screen" class="screen">
+    <!-- Top bar — exact original layout:
+         row 1: avatar (gold ring) + name + title badge + faction·level (red) + VIP badge | settings button
+         row 2: five resources in one row (gold, blood shards, scrap, trophies, war-energy)
+         row 3: health bar + XP bar side by side
+         row 4: full-width energy bar -->
     <header id="topbar">
       <div class="top-row">
-        <div class="top-left">
-          <div id="player-widget" class="player-widget" title="الإعدادات">
-            <span id="player-avatar" class="avatar">🌑</span>
-            <span id="player-name">—</span>
-          </div>
-          <span id="king-badge" class="king-badge hidden">👑 ملك المدينة</span>
+        <div id="player-widget" class="player-widget" title="الإعدادات">
+          <span id="player-avatar" class="avatar">🌑</span>
+          <span class="player-meta">
+            <span class="player-name-row"><span id="player-name">—</span><span id="title-badge" class="title-badge hidden">«المنقذ»</span></span>
+            <span id="faction-line" class="faction-line">—</span>
+          </span>
+          <span id="vip-badge" class="vip-badge hidden">👑 VIP · 30 يوم</span>
         </div>
         <button id="btn-settings-top" class="btn small">⚙️ الإعدادات</button>
       </div>
-      <div class="resources">
-        <span>🪙 <b id="res-gold">0</b></span>
-        <span>💎 <b id="res-shards">0</b></span>
-        <span>⚡ <b id="res-energy">0</b></span>
-        <span>❤️ <b id="res-health">0</b></span>
-        <span>⭐ مستوى <b id="res-level">1</b> <span id="res-xp" class="muted"></span></span>
+      <div class="resources" id="resources-row">
+        <span class="res res-gold"><b id="res-gold">0</b> 🪙</span>
+        <span class="res res-shards"><b id="res-shards">0</b> 🩸</span>
+        <span class="res res-scrap"><b id="res-scrap">0</b> 🧩</span>
+        <span class="res res-trophies"><b id="res-trophies">0</b> 🏆</span>
+        <span class="res res-energybank"><b id="res-energybank">0</b> ⚡</span>
       </div>
+      <div class="top-bars">
+        <div class="bar-col">
+          <div class="bar-label"><span>الصحة <b id="bar-health-num">0/0</b></span> ❤️</div>
+          <div class="bar-track"><i id="bar-health" class="bar-fill health"></i></div>
+        </div>
+        <div class="bar-col">
+          <div class="bar-label"><span>الخبرة <b id="bar-xp-num">0/0</b></span> ⭐</div>
+          <div class="bar-track"><i id="bar-xp" class="bar-fill xp"></i></div>
+        </div>
+      </div>
+      <div class="bar-label energy-label"><span>الطاقة <b id="bar-energy-num">0/0</b> · <span id="bar-energy-state">ممتلئة</span></span> ⚡</div>
+      <div class="bar-track energy-track"><i id="bar-energy" class="bar-fill energy"></i></div>
     </header>
+    <!-- Slim bar (immersive screens) — original: avatar + screen name,
+         gold + shards, red رجوع button on the far side -->
     <div id="slimbar" class="hidden">
-      <button id="btn-back" class="btn danger small">🔙 رجوع</button>
+      <span id="slim-avatar" class="avatar slim-avatar">🌑</span>
       <span id="slim-title">—</span>
-      <span>🪙 <b id="slim-gold">0</b> &nbsp; 💎 <b id="slim-shards">0</b></span>
+      <span class="slim-res"><span class="res res-gold">🪙 <b id="slim-gold">0</b></span> <span class="res res-shards">🩸 <b id="slim-shards">0</b></span></span>
+      <button id="btn-back" class="btn danger small">→ رجوع</button>
     </div>
-    <div id="event-banner" class="banner hidden"></div>
-    <div id="king-banner" class="banner gold hidden"></div>
 
     <main id="main">
       <!-- Skeleton placeholders: shown while the cloud profile loads,
@@ -92,17 +125,20 @@
       <section id="screen-settings" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
     </main>
 
+    <!-- Bottom nav — original order and labels (icon above label, all 10
+         side-by-side): الشخصية، العقود، الساحة، مرافق، المهام، المخبأ،
+         الحرب، السوق، الشحن، الترتيب -->
     <nav id="bottomnav">
       <button data-screen="character"><span class="nav-ic">👤</span><span class="nav-lb">الشخصية</span></button>
       <button data-screen="contracts"><span class="nav-ic">📜</span><span class="nav-lb">العقود</span></button>
       <button data-screen="arena"><span class="nav-ic">⚔️</span><span class="nav-lb">الساحة</span></button>
-      <button data-screen="citywar"><span class="nav-ic">🏙️</span><span class="nav-lb">حرب المدينة</span></button>
+      <button data-screen="companions"><span class="nav-ic">🐾</span><span class="nav-lb">مرافق</span></button>
+      <button data-screen="quests"><span class="nav-ic">📋</span><span class="nav-lb">المهام</span></button>
+      <button data-screen="hideout"><span class="nav-ic">🏰</span><span class="nav-lb">المخبأ</span></button>
+      <button data-screen="citywar"><span class="nav-ic">🏙️</span><span class="nav-lb">الحرب</span></button>
       <button data-screen="market"><span class="nav-ic">🛒</span><span class="nav-lb">السوق</span></button>
-      <button data-screen="companions"><span class="nav-ic">🐺</span><span class="nav-lb">المرافقون</span></button>
-      <button data-screen="hideout"><span class="nav-ic">🏚️</span><span class="nav-lb">المخبأ</span></button>
       <button data-screen="topup"><span class="nav-ic">💎</span><span class="nav-lb">الشحن</span></button>
-      <button data-screen="leaderboard"><span class="nav-ic">🏆</span><span class="nav-lb">الرتب</span></button>
-      <button data-screen="quests"><span class="nav-ic">🎯</span><span class="nav-lb">المهام</span></button>
+      <button data-screen="leaderboard"><span class="nav-ic">🏆</span><span class="nav-lb">الترتيب</span></button>
     </nav>
   </div>
 

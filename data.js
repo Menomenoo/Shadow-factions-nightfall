@@ -5,7 +5,7 @@
    the renderer tries .webp then .png). No emoji placeholders for items. */
 window.NIGHTFALL_DATA = {
   factions: [
-    { id:'shadow', name:'صيادو الظلال', bonus:'+15% هجوم / فرصة حرجة', desc:'صيادون يضربون من الظلام.', img:'faction-shadow' },
+    { id:'shadow', name:'صيادو الظل', bonus:'+15% هجوم / فرصة حرجة', desc:'صيادون يضربون من الظلام.', img:'faction-shadow' },
     { id:'tech', name:'حرّاس التقنية', bonus:'+15% ذهب / مخبأ', desc:'مهندسو المدينة وحماة أسرارها.', img:'faction-tech' },
     { id:'blood', name:'سحرة الدم', bonus:'+15% طاقة / مهارة', desc:'سحرة يحوّلون الدم إلى قوة.', img:'faction-blood' },
     { id:'void', name:'أسياد العدم', bonus:'فصيل سري — يُفتح بشروط خفية', desc:'الفصيل الرابع السري. لا يظهر إلا لمن يستحقه.', img:'faction-void', secret:true },
@@ -69,11 +69,11 @@ window.NIGHTFALL_DATA = {
     { id:'cp2', name:'غراب الليل', bonus:'+10% خبرة', price:600, kind:'gold', img:'cp2-night-raven' },
     { id:'cp3', name:'ذئب الظل', bonus:'+8 هجوم', price:900, kind:'gold', img:'cp3-shadow-wolf' },
     { id:'cp4', name:'درون الحارس التقني', bonus:'+8 دفاع', price:1200, kind:'gold', img:'cp4-tech-drone' },
-    { id:'cp5', name:'عفريت الدم', bonus:'+12% فرصة حرجة', price:150, kind:'shard', img:'cp5-blood-imp' },
+    { id:'cp5', name:'عفريت الدم', bonus:'+12% فرصة حرجة', price:220, power:45, kind:'shard', img:'cp5-blood-imp' },
     { id:'cp6', name:'تنين الليل الصغير', bonus:'+5 طاقة قصوى', price:300, kind:'shard', img:'cp6-night-dragon' },
   ],
   hideoutBuildings: [
-    { id:'vault', name:'الخزنة', img:'hideout-vault' },
+    { id:'vault', name:'الخزنة الرئيسية', img:'hideout-vault' },
     { id:'security', name:'شبكة الأمان', img:'hideout-security' },
     { id:'altar', name:'مذبح الدم / المفاعل', img:'hideout-altar' },
   ],
@@ -173,6 +173,7 @@ window.NIGHTFALL_DATA = {
      `check` is the achievement id that grants it; 'king' = weekly King;
      'boss' = daily boss win; 'streak7' = 7-day login streak; 'gift' = daily gift. */
   titles: [
+    { name:'المنقذ', desc:'أنقذ المدينة في ليلة البدر', check:'first-win' },
     { name:'أول فوز', desc:'اربح أول مباراة', check:'first-win' },
     { name:'محارب المستوى 5', desc:'وصول إلى المستوى 5', check:'level-5' },
     { name:'بطل المستوى 10', desc:'وصول إلى المستوى 10', check:'level-10' },
