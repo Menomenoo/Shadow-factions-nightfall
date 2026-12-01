@@ -24,8 +24,8 @@
   <div id="auth-screen" class="screen active">
     <div class="auth-wrap">
       <div class="auth-city">🌃</div>
-      <h1 class="auth-title"><span class="auth-title-red">فصائل</span> <span class="auth-title-white">الظل</span></h1>
-      <div class="auth-sub">نايتفل</div>
+      <h1 class="auth-title"><span class="red">فصائل</span> <span class="white">الظل</span></h1>
+      <div class="auth-nightfall">نايتفل</div>
       <p class="auth-desc">سجّل دخولك ببريدك الإلكتروني لتدخل المدينة وتبدأ اللعب — حرب فصائل ليلية، أسلحة أسطورية، نقابات وبطولات أسبوعية بانتظارك.</p>
       <div class="auth-card">
         <div class="auth-card-head">
@@ -34,17 +34,15 @@
         </div>
         <p class="auth-card-sub">ادخل ببريدك الإلكتروني وكلمة المرور لتبدأ اللعب، أو أنشئ حساباً جديداً في ثوانٍ.</p>
         <div id="auth-error" class="error hidden"></div>
-        <div id="auth-status" class="muted auth-status">سجّل دخولك بالإيميل — تقدّمك يُحفظ في السحابة فقط.</div>
         <div class="auth-tabs">
           <button id="btn-signin" class="auth-tab active">تسجيل الدخول</button>
           <button id="btn-signup" class="auth-tab">إنشاء حساب</button>
         </div>
         <label class="auth-label" for="auth-email">البريد الإلكتروني</label>
-        <input id="auth-email" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email">
+        <input id="auth-email" class="auth-input" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email">
         <label class="auth-label" for="auth-password">كلمة المرور</label>
-        <input id="auth-password" type="password" dir="ltr" placeholder="••••••••" autocomplete="current-password">
+        <input id="auth-password" class="auth-input" type="password" dir="ltr" placeholder="••••••••" autocomplete="current-password">
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
-        <p class="fineprint">بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية داخل اللعبة. لا توجد مدفوعات حقيقية في هذه النسخة — الشحن تجريبي.</p>
         <p id="config-warning" class="error hidden">إعدادات السحابة غير مكتملة. أضف SUPABASE_URL و SUPABASE_PUBLISHABLE_KEY في متغيرات بيئة Netlify ثم أعد النشر.</p>
       </div>
     </div>
@@ -103,10 +101,10 @@
     <!-- Slim bar (immersive screens) — original: avatar + screen name,
          gold + shards, red رجوع button on the far side -->
     <div id="slimbar" class="hidden">
+      <button id="btn-back" class="btn danger small">→ رجوع</button>
       <span id="slim-avatar" class="avatar slim-avatar">🌑</span>
       <span id="slim-title">—</span>
-      <span class="slim-res"><span class="res res-gold">🪙 <b id="slim-gold">0</b></span> <span class="res res-shards">🩸 <b id="slim-shards">0</b></span></span>
-      <button id="btn-back" class="btn danger small">→ رجوع</button>
+      <span class="slim-res"><span class="res res-gold"><b id="slim-gold">0</b> 🪙</span> <span class="res res-shards"><b id="slim-shards">0</b> 🩸</span></span>
     </div>
 
     <main id="main">

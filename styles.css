@@ -432,7 +432,7 @@ input,select{max-width:100%}
 /* ---- Top bar (original stack: player row / resources / bars / energy) ---- */
 #topbar{gap:8px;padding:12px 14px 10px}
 .player-widget{gap:12px}
-.player-avatar,.slim-avatar{width:56px;height:56px;flex-shrink:0;border-radius:50%;border:2px solid var(--gold);object-fit:cover;display:inline-flex;align-items:center;justify-content:center;font-size:1.8em;background:#1B2033;overflow:hidden}
+#player-avatar,.slim-avatar{width:56px;height:56px;flex-shrink:0;border-radius:50%;border:2px solid var(--gold);object-fit:cover;display:inline-flex;align-items:center;justify-content:center;font-size:1.8em;background:#1B2033;overflow:hidden}
 .avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .player-meta{min-width:0;flex:1;line-height:1.45}
 .player-name-row{display:flex;align-items:center;gap:8px;min-width:0}
@@ -809,3 +809,60 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #bottomnav button{flex:1 1 auto;min-width:0}
 #bottomnav .nav-lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bottomnav button.active{font-weight:700}
+
+/* ============================================================
+   v30 FIX (2026-12-01) — full screen-by-screen audit against
+   Mina's 26 original screenshots (14:05 + 14:35). Biggest wins:
+   login title now actually red/white/cyan (HTML used classes
+   that had no CSS); bottom nav stays visible on immersive
+   screens like the original; slim bar order/labels fixed;
+   top-bar avatar 56px gold ring (selector was a class, the
+   element uses an id); market deal is the real one (نصل الشظية
+   الصدئ, 180→108); event card = centered title + big icon +
+   centered desc + 2x pill at the left; king/showcase cards
+   un-mirrored; contracts pills spread + stats order; arena
+   skill-before-boss + centered boss/nemesis; city-war title
+   and per-district raid button removed, standings bases match
+   the original (1189/1258/1150/0); gear/market stat lines use
+   the +16 form with tier on the same line; companions badges,
+   name, bonus, maroon button and gold border fixed; hideout
+   coin after the number; top-up green banner + centered card
+   texts; leaderboard weekly card centered; quests headers
+   centered with muted suffix and reward-first meta line;
+   red buttons flat crimson like the original; cyan title bar
+   only on the contracts title.
+   ============================================================ */
+.auth-card-head{display:flex;align-items:center;justify-content:space-between}
+.player-widget{flex-wrap:nowrap;gap:8px}
+#player-name{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bottomnav button.active{background:transparent;box-shadow:inset 0 3px 0 var(--red)}
+.btn.primary{background:var(--red)}
+.game-screen>h2{border-inline-start:none;padding-inline-start:0}
+.screen-title{border-inline-start:4px solid var(--cyan);padding-inline-start:12px}
+.event-xp h3{text-align:center}
+.event-xp p{text-align:center}
+.event-body{display:flex;align-items:center;gap:10px}
+.event-ic{font-size:2.6em;flex-shrink:0}
+.event-body p{flex:1;text-align:center;margin:0}
+.event-flash>p{text-align:center}
+.flash-thumb{width:88px;height:88px}
+.king-top{flex-direction:row-reverse}
+.king-text p{text-align:center}
+.showcase-top{flex-direction:row-reverse}
+.train-ic{font-size:2em}
+.unequip-btn{align-self:center}
+.contracts-pills{justify-content:space-between}
+.district-head{flex-direction:row;justify-content:space-between;align-items:flex-start}
+.district-pills{flex-direction:column;align-items:flex-end}
+.deal-banner{color:var(--gold)}
+.buy-red{background:#7f1d1d;border-color:#991b1b;color:#fca5a5}
+.weekly-card{text-align:center}
+.quest-head{text-align:center}
+.boss-weekly-card{text-align:center}
+.boss-attack-btn{width:62%;margin:8px auto;display:block}
+.nemesis-card{text-align:center}
+.nemesis-learn{background:#0f1424;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+.topup-faction-card p,.topup-name-card p,.vip-card p{text-align:center}
+.topup-head{align-items:center}
+.comp-card.legendary{border:2px solid var(--gold)}
+.banner-green{background:#052e16;border:1px solid #166534;color:#bbf7d0;border-radius:12px;padding:10px 12px;text-align:center;font-weight:700;margin:10px 0}

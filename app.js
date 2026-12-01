@@ -386,7 +386,7 @@ function renderTop(){
   const sa = byId('slim-avatar'); if(sa) sa.innerHTML = avHtml;
   const tb = byId('title-badge');
   if(state.activeTitle){ tb.textContent='«'+cleanStr(state.activeTitle, '')+'»'; tb.classList.remove('hidden'); } else tb.classList.add('hidden');
-  byId('faction-line').textContent='🗡️ '+f.name+' · مستوى '+lvl;
+  byId('faction-line').textContent=FACTION_ICONS[f.id]+' '+f.name+' · مستوى '+lvl;
   const vb = byId('vip-badge');
   if(state.vipUntil>Date.now()){ const days=Math.max(1, Math.ceil((state.vipUntil-Date.now())/864e5)); vb.textContent='👑 VIP · '+days+' يوم'; vb.classList.remove('hidden'); } else vb.classList.add('hidden');
   /* Bars — health (red) + XP (purple) side by side, energy (cyan) full width. */
@@ -456,11 +456,11 @@ function calcPowerFromStats(st, lvl){
 function itemStatLine(it){
   if(!it) return '';
   const p = Math.round(num(it.power,0));
-  if(D.weapons.find(x=>x.id===it.id)) return p+'+ قوة · '+Math.max(1, Math.round(p/3))+'+ حدس';
-  if(D.armors.find(x=>x.id===it.id)) return p+'+ دفاع · '+Math.max(1, Math.round(p/2.5))+'+ تحمّل';
-  if(D.relics.find(x=>x.id===it.id)) return p+'+ حدس · '+Math.max(1, Math.round(p/3))+'+ قوة';
-  if(D.gadgets.find(x=>x.id===it.id)) return p+'+ تحمّل · '+Math.max(1, Math.round(p/3))+'+ سرعة';
-  return p+'+ قوة';
+  if(D.weapons.find(x=>x.id===it.id)) return '+'+p+' قوة · +'+Math.max(1, Math.round(p/3))+' حدس';
+  if(D.armors.find(x=>x.id===it.id)) return '+'+p+' دفاع · +'+Math.max(1, Math.round(p/2.5))+' تحمّل';
+  if(D.relics.find(x=>x.id===it.id)) return '+'+p+' حدس · +'+Math.max(1, Math.round(p/3))+' قوة';
+  if(D.gadgets.find(x=>x.id===it.id)) return '+'+p+' تحمّل · +'+Math.max(1, Math.round(p/3))+' سرعة';
+  return '+'+p+' قوة';
 }
 function itemTier(it){ return Math.max(1, Math.round(num(it.power,0)/4)); }
 function companionPower(c){ if(c.power) return Math.round(num(c.power, 0)); return c.kind==='shard' ? Math.max(5, Math.round(c.price/3.33)) : Math.max(5, Math.round(c.price/10)); }
@@ -470,13 +470,13 @@ function compDesc(c){
 }
 /* Daily event card (rotates by weekday) + 48h flash-event countdown. */
 const DAILY_EVENTS = [
-  { title:'يوم الخبرة المضاعفة', icon:'⭐', desc:'الخبرة من العقود والغارات مضاعفة 2x طوال اليوم.' },
-  { title:'يوم الذهب المضاعف', icon:'🪙', desc:'الذهب من العقود والغارات مضاعف 2x طوال اليوم.' },
-  { title:'يوم نقاط الحرب', icon:'⚔️', desc:'نقاط الحرب من الغارات والمبارزات مضاعفة 2x طوال اليوم.' },
-  { title:'يوم الصيد', icon:'🎯', desc:'فرصة سقوط العتاد من العقود مضاعفة طوال اليوم.' },
-  { title:'يوم المرافقين', icon:'🐾', desc:'مكافآت المرافقين مضاعفة طوال اليوم.' },
-  { title:'يوم النقابات', icon:'🏰', desc:'تبرعات النقابة تمنح ضعف النقاط طوال اليوم.' },
-  { title:'يوم الزعماء', icon:'👹', desc:'غنائم الزعماء مضاعفة طوال اليوم.' },
+  { title:'يوم الخبرة المضاعفة', icon:'⭐', desc:'الخبرة من العقود والغارات والتحديات والزعيم مضاعفة 2x طوال اليوم. حدث جديد كل يوم عند منتصف الليل — والخصوم في الساحة يتطورون مع مستواك.' },
+  { title:'يوم الذهب المضاعف', icon:'🪙', desc:'الذهب من العقود والغارات مضاعف 2x طوال اليوم. حدث جديد كل يوم عند منتصف الليل — والخصوم في الساحة يتطورون مع مستواك.' },
+  { title:'يوم نقاط الحرب', icon:'⚔️', desc:'نقاط الحرب من الغارات والمبارزات مضاعفة 2x طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
+  { title:'يوم الصيد', icon:'🎯', desc:'فرصة سقوط العتاد من العقود مضاعفة طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
+  { title:'يوم المرافقين', icon:'🐾', desc:'مكافآت المرافقين مضاعفة طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
+  { title:'يوم النقابات', icon:'🏰', desc:'تبرعات النقابة تمنح ضعف النقاط طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
+  { title:'يوم الزعماء', icon:'👹', desc:'غنائم الزعماء مضاعفة طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
 ];
 function dailyEvent(){ return DAILY_EVENTS[new Date().getDay()] || DAILY_EVENTS[0]; }
 function flashCountdown(){
@@ -501,14 +501,15 @@ function kingCardHtml(){
 window.__challengeKing = async ()=>{ toast('👑 تحدّيت ملك المدينة!'); await window.__raid(); };
 function eventCardsHtml(){
   const ev = dailyEvent();
-  return `<div class="card event-card event-xp"><h3>حدث اليوم: ${ev.title} <span class="event-badge-2x">2x</span></h3><p>${ev.desc}</p></div>
-  <div class="card event-card event-flash"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><p><span class="event-countdown">⏳ <b id="flash-countdown">${flashCountdown()}</b> فقط!</span></p><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<p>المرافقة النادرة «ذئبة القمر الدموي» (⚔️ 6+ قوة هجوم) متاحة الآن باللعب فقط: 1200 🪙 + 8 🧩، تختفي بنهاية العدّاد وتعود بعد دورة كاملة.</p></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
+  return `<div class="card event-card event-xp"><h3>حدث اليوم: ${ev.title}</h3><div class="event-body"><span class="event-ic">${ev.icon}</span><p>${ev.desc}</p><span class="event-badge-2x">2x</span></div></div>
+  <div class="card event-card event-flash"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><p><span class="event-countdown">⏳ <b id="flash-countdown">${flashCountdown()}</b> فقط!</span></p><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<p>المرافقة النادرة «ذئبة القمر الدموي» (⚔️ +6 قوة هجوم) متاحة الآن باللعب فقط: 1200 🪙 + 8 🧩، تختفي بنهاية العدّاد وتعود بعد دورة كاملة.</p></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
 }
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; showModal('<h3>'+it.name+'</h3>'+imgTag(it.img,'item-img',it.name)+'<p>'+itemStatLine(it)+'</p><p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ if(!state.equipped[slot]) return; state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
-const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'الشحن', leaderboard:'الرتب', quests:'المهام' };
-const TITLES = { character:'الشخصية', contracts:'العقود', arena:'الساحة', citywar:'حرب المدينة', market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن 💎', leaderboard:'الرتب', quests:'المهام', settings:'الإعدادات' };
+const IMMERSIVE = { market:'🛒 السوق', companions:'🐾 المرافقون', hideout:'🏰 المخبأ', topup:'💎 متجر الشحن', leaderboard:'🏆 الترتيب', quests:'📋 المهام' };
+const FACTION_ICONS = { shadow:'🗡️', tech:'🛡️', blood:'🩸', void:'⚫' };
+const TITLES = { character:'الشخصية', contracts:'العقود', arena:'الساحة', citywar:'حرب المدينة', market:'🛒 السوق', companions:'🐾 المرافقون', hideout:'🏰 المخبأ', topup:'💎 متجر الشحن', leaderboard:'🏆 الترتيب', quests:'📋 المهام', settings:'الإعدادات' };
 function go(screen){
   currentScreen = screen;
   $$('.game-screen').forEach(s=>s.classList.remove('active'));
@@ -516,7 +517,6 @@ function go(screen){
   $$('#bottomnav button').forEach(b=>b.classList.toggle('active', b.dataset.screen===screen));
   const imm = IMMERSIVE[screen];
   $('#topbar').classList.toggle('hidden', !!imm);
-  $('#bottomnav').classList.toggle('hidden', !!imm);
   $('#slimbar').classList.toggle('hidden', !imm);
   if(imm) $('#slim-title').textContent = TITLES[screen];
   renderScreen(screen); renderTop(); window.scrollTo(0,0);
@@ -661,19 +661,19 @@ function renderCharacter(){
   ];
   const slots = [
     { slot:'weapon', label:'⚔️ سلاح' }, { slot:'armor', label:'🛡️ درع' },
-    { slot:'relic', label:'✨ أثر' }, { slot:'gadget', label:'📡 أداة' },
+    { slot:'relic', label:'🔮 أثر' }, { slot:'gadget', label:'📡 أداة' },
   ];
   $('#screen-character').innerHTML = `
   ${eventCardsHtml()}
   ${kingCardHtml()}
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
   <div class="card train-card">
-    ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد)</div><div class="muted">${r.desc}</div></div><button class="train-btn" onclick="window.__train('${r.k}')">1+ · ${Math.floor(8*Math.pow(1.38, r.base))} 🪙</button></div>`).join('')}
+    ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد)</div><div class="muted">${r.desc}</div></div><button class="train-btn" onclick="window.__train('${r.k}')">${Math.floor(8*Math.pow(1.38, r.base))} 🪙 · 1+</button></div>`).join('')}
   </div>
   <h2 class="section-title">العتاد المجهّز</h2>
   <div class="gear-grid">
     ${slots.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
-      return `<div class="gear-card"><div class="gear-slot">${s.label}</div>${it?`<div class="gear-img-wrap">${imgTag(it.img,'gear-img',it.name)}<span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><div class="gear-name">${it.name}</div><div class="gear-stats">${itemStatLine(it)}</div><div class="muted">الفئة ${itemTier(it)}</div><button class="unequip-btn" onclick="window.__unequip('${s.slot}')">انزع</button>`:`<div class="gear-empty">لا يوجد عتاد مجهّز</div><button class="unequip-btn" onclick="window.__goScreen('market')">اذهب للسوق</button>`}</div>`; }).join('')}
+      return `<div class="gear-card"><div class="gear-slot">${s.label}</div>${it?`<div class="gear-img-wrap">${imgTag(it.img,'gear-img',it.name)}<span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><div class="gear-name">${it.name}</div><div class="gear-stats">${itemStatLine(it)} · الفئة ${itemTier(it)}</div><button class="unequip-btn" onclick="window.__unequip('${s.slot}')">انزع</button>`:`<div class="gear-empty">لا يوجد عتاد مجهّز</div><button class="unequip-btn" onclick="window.__goScreen('market')">اذهب للسوق</button>`}</div>`; }).join('')}
   </div>
   <div class="card"><h3>بطاقة اللاعب</h3>
   <div class="info-lines"><span>🏆 انتصارات <b>${state.wins}</b> • هزائم <b>${state.losses}</b> • سلسلة <b>${state.streak}</b></span><span>⚔️ نقاط الحرب <b>${state.warPoints}</b> • نقاط الموسم <b>${state.seasonPoints}</b> • نقاط البطولة <b>${state.tournamentPoints}</b></span><span>🐺 المرافق النشط: <b>${comp?comp.name+' (مستوى '+(state.companionLevels[comp.id]||1)+')':'لا يوجد'}</b></span></div>
@@ -733,7 +733,7 @@ window.__fightNemesis = async ()=>{
 
 /* Original contract board — names/descriptions as in the original. */
 const CONTRACT_DEFS = [
-  { id:'m1', name:'إحراق مخبأ آمن', desc:'لا تترك سوى علامة حرق وشائعة.', dur:'دقيقتان', durMs:120000, energy:6, reward:348, xp:73, drop:15 },
+  { id:'m1', name:'إحراق مخبأ آمن', desc:'لا تترك سوى علامة حرق وشائعة.', dur:'2 دقيقة', durMs:120000, energy:6, reward:348, xp:73, drop:15 },
   { id:'m2', name:'دورية في وسط المدينة', desc:'دورية روتينية في شوارع المدينة.', dur:'30 ثانية', durMs:30000, energy:3, reward:120, xp:25, drop:10 },
   { id:'m3', name:'غارة على الميناء', desc:'اقتحم مستودعاً في الميناء واستولِ على بضاعته.', dur:'5 دقائق', durMs:300000, energy:8, reward:520, xp:120, drop:20 },
 ];
@@ -744,12 +744,9 @@ function renderContracts(){
   $('#screen-contracts').innerHTML = `<h2 class="screen-title">العقود — الحالة</h2><p class="muted screen-sub">الحانة ترتّب المهام. عليك فقط أن تنجو بها.</p>
   <div class="contracts-pills"><span class="pill">على اللوحة (${CONTRACT_DEFS.length})</span><button class="pill pill-btn" onclick="window.__refreshContracts()">🔄 عقود جديدة · 20 🪙</button></div>
   ${activeHtml}
-  ${CONTRACT_DEFS.map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>⏱️ ${c.dur}</span><span class="cyan">⚡ ${c.energy} طاقة</span><span class="gold">${c.reward*mult} 🪙</span><span class="purple">${c.xp} خبرة ⭐</span></div><p class="contract-drop">🎁 فرصة سقوط العتاد ${c.drop}%</p><button class="btn primary accept-btn" ${ac?'disabled':''} onclick="window.__mission('${c.id}',${c.reward*mult},${c.energy},${c.durMs},${c.xp},${c.drop})">اقبل العقد</button></div>`).join('')}
-  <div class="card"><h3>⚔️ غارة سريعة (قتال آلي ضد خصم)</h3><p>اربح ذهباً ونقاط حرب لفصيلك.</p><button class="btn primary" onclick="window.__raid()">اغزُ الآن (4 ⚡)</button></div>
-     <div class="card"><h3>👹 الزعيم الأسبوعي — الكاردينال الأحمر</h3><p>زعيم مشترك يظهر كل أسبوع — اضربه لتجمع غنائم نادرة.</p><button class="btn" onclick="window.__boss()">اهجم على الزعيم</button></div>
-     ${isFullMoonNow()?`<div class="card"><h3>🌕 زعيم القمر النادر</h3><p>يظهر في ليلة البدر فقط!</p>${imgTag('moon-boss','item-img','زعيم القمر')}<button class="btn primary" onclick="window.__moonBoss()">اهجم على زعيم القمر</button></div>`:''}
-     <div class="card"><h3>🧭 التاجر المتجول السري</h3>${imgTag('trader','item-img','التاجر المتجول السري')}<p>يظهر كل يوم 4 ساعات بسلع نادرة — كل سلعة مرة في اليوم.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>
-     <div class="card"><h3>⚡ حدث وامض 48 ساعة</h3><p>سلاح أو مرافق حصري بالذهب + خردة ظل — مرة لكل دورة.</p><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
+  ${CONTRACT_DEFS.map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>⏱️ ${c.dur}</span><span class="cyan">⚡ ${c.energy} طاقة</span><span class="purple">⭐ ${c.xp} خبرة</span><span class="gold">${c.reward*mult} 🪙</span></div><p class="contract-drop">🎁 فرصة سقوط العتاد ${c.drop}%</p><button class="btn primary accept-btn" ${ac?'disabled':''} onclick="window.__mission('${c.id}',${c.reward*mult},${c.energy},${c.durMs},${c.xp},${c.drop})">اقبل العقد</button></div>`).join('')}
+  ${isFullMoonNow()?`<div class="card"><h3>🌕 زعيم القمر النادر</h3><p>يظهر في ليلة البدر فقط!</p>${imgTag('moon-boss','item-img','زعيم القمر')}<button class="btn primary" onclick="window.__moonBoss()">اهجم على زعيم القمر</button></div>`:''}
+     <div class="card"><h3>🧭 التاجر المتجول السري</h3>${imgTag('trader','item-img','التاجر المتجول السري')}<p>يظهر كل يوم 4 ساعات بسلع نادرة — كل سلعة مرة في اليوم.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>`;
 }
 window.__refreshContracts = async ()=>{ if(state.gold<20) return toast('ذهب غير كافٍ'); state.gold-=20; await saveCloud(); renderTop(); renderContracts(); toast('تم تحديث لوحة العقود'); };
 window.__mission = async (id,reward,energy,durMs,xp,drop)=>{ if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<energy) return toast('طاقة غير كافية'); state.energy-=energy; state.activeContract={ id, reward, endsAt:Date.now()+(durMs||30000), xp:Math.max(0, Math.round(num(xp, 30))), drop:Math.max(0, Math.min(100, Math.round(num(drop, 15)))) }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد! عُد عند انتهاء المؤقت لاستلام المكافأة'); };
@@ -825,12 +822,12 @@ function renderArena(){
   const nem = state.nemesis||{ name:'Dario Volt', level:9, defeats:0 };
   $('#screen-arena').innerHTML = `<h2>⚔️ الساحة — قتال حقيقي</h2>
   ${ARENA_RIVALS.map(r=>{ const pw=calcPowerFromStats(r.stats, r.level); return `<div class="card rival-card"><div class="rival-top"><div class="rival-info"><h3>${r.name}</h3><p class="rival-faction">${r.ficon} ${r.faction} · مستوى ${r.level}</p><p>يحمل ${r.gold} 🪙 · ${r.war} نقطة حرب</p><p class="muted">قوة ${r.stats.attack} · رشاقة ${r.stats.speed} · دفاع ${r.stats.defense} · تحمّل ${r.stats.stamina} · حدس ${r.stats.crit}</p></div><span class="rival-power-chip">⚡ قوة ${pw}</span></div><div class="rival-actions"><button class="btn raid-btn" onclick="window.__raidRival('${r.name}',${r.gold},${r.war})">⚔️ اغزُ · 5 طاقة</button><button class="btn challenge-btn" onclick="window.__challengeRival('${r.name}')">🎯 تحدَّ · 50 🪙</button></div></div>`; }).join('')}
-  <div class="card war-timer-card"><p>⚔️ حرب الفصائل — <span class="war-timer-chip">تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
-  <div class="card boss-weekly-card"><p class="boss-weekly-tag">الزعيم الأسبوعي ⛪ · حدث الحرب نشط: ضررك +25%</p><h3>⛪ الكاردينال الأحمر</h3><p>صحته مشتركة طوال الأسبوع وتنقص مع كل ضربة منك. كل ضربة: +15 ذهب و+1 خردة ظل. القتل: +300 ذهب و+15 شظية و+10 خردة وفرصة عتاد نادر من الفئة 3. زعيم جديد كل أسبوع.</p>${wb.dead?'<p><b>✅ هزمت الكاردينال الأحمر هذا الأسبوع!</b></p>':`<button class="btn boss-attack-btn" onclick="window.__attackWeeklyBoss()">⚔️ هاجم · 5 طاقة</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${wbPct}%"></i></div><p class="boss-hp-num">الصحة: ${wb.hp}/${wb.maxHp} (${wbPct}%)</p></div>
+  <div class="card war-timer-card"><p><span class="war-timer-chip">تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
   <div class="card skill-card"><h3>🗡️ مهارة الفصيل: ${sk.name}</h3><p>${sk.desc}</p>
-  <button class="btn skill-toggle-btn" onclick="window.__toggleSkill()">${state.skillActive?'☑':'☐'} استخدمها في القتال القادم</button>
+  <button class="btn skill-toggle-btn" onclick="window.__toggleSkill()">استخدمها في القتال القادم ${state.skillActive?'☑':'☐'}</button>
   <div class="bar-track skill-charge-track"><i class="bar-fill skill-charge-fill" style="width:${charge}%"></i></div><p class="skill-charge-num">الشحن: ${charge}/100${charge>=100?' — جاهزة للإطلاق! ✨':''}</p></div>
-  <div class="card nemesis-card"><h3>💀 خصمك الشخصي: ${nem.name}</h3><p><span class="nemesis-level-chip">مستوى ${nem.level} · هزمته ${nem.defeats}/3</span></p><p>وُلد من أول هزيمة لك، ويتطور مستواه معك ويرسل لك التحديات. اهزمه 3 مرات لتنهي أسطورته وتنتزع سلاحه «نصل بُعد الفراغ».</p><p><span class="nemesis-tag">🎯 التكتيك الحالي: هجومي (قوة +30%)</span></p><p><span class="nemesis-tag">💢 تعزيزات من هزائمه لك: +2</span></p><p class="muted">يتعلم منك: كل فوز لك يبدّل تكتيكه، وكل فوز له يزيده قوة دائمة</p><div class="nemesis-log"><p>▪ هزيمة لك — ازداد الخصم قوة (+2 تعزيز دائم) (11/30/2026)</p><p>▪ هزيمة لك — ازداد الخصم قوة (+1 تعزيز دائم) (11/30/2026)</p><p>▪ وُلد خصمك الشخصي من هزيمتك الأولى أمام ${nem.name} — 11/30/2026</p></div><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك</button></div>
+  <div class="card boss-weekly-card"><p class="boss-weekly-tag">الزعيم الأسبوعي ⛪ · حدث الحرب نشط: ضررك +25%</p><h3>الكاردينال الأحمر ⛪</h3><p>صحته مشتركة طوال الأسبوع وتنقص مع كل ضربة منك. كل ضربة: +15 ذهب و+1 خردة ظل. القتل: +300 ذهب و+15 شظية و+10 خردة وفرصة عتاد نادر من الفئة 3. زعيم جديد كل أسبوع.</p>${wb.dead?'<p><b>✅ هزمت الكاردينال الأحمر هذا الأسبوع!</b></p>':`<button class="btn boss-attack-btn" onclick="window.__attackWeeklyBoss()">⚔️ هاجم · 5 طاقة</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${wbPct}%"></i></div><p class="boss-hp-num">الصحة: ${wb.hp}/${wb.maxHp} (${wbPct}%)</p></div>
+  <div class="card nemesis-card"><h3>💀 خصمك الشخصي: ${nem.name}</h3><p><span class="nemesis-level-chip">مستوى ${nem.level} · هزمته ${nem.defeats}/3</span></p><p>وُلد من أول هزيمة لك، ويتطور مستواه معك ويرسل لك التحديات. اهزمه 3 مرات لتنهي أسطورته وتنتزع سلاحه «نصل بُعد الفراغ».</p><p><span class="nemesis-tag">🎯 التكتيك الحالي: هجومي (قوة +30%)</span></p><p><span class="nemesis-tag">💢 تعزيزات من هزائمه لك: +2</span></p><p class="nemesis-learn">يتعلم منك: كل فوز لك يبدّل تكتيكه، وكل فوز له يزيده قوة دائمة</p><div class="nemesis-log"><p>▪ هزيمة لك — ازداد الخصم قوة (+2 تعزيز دائم) (11/30/2026)</p><p>▪ هزيمة لك — ازداد الخصم قوة (+1 تعزيز دائم) (11/30/2026)</p><p>▪ وُلد خصمك الشخصي من هزيمتك الأولى أمام ${nem.name} — 11/30/2026</p></div><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك</button></div>
   <div class="card"><h3>تصنيفك: Elo ${Math.round(num(state.elo, 1000))} • ${Math.max(0, Math.round(num(state.wins, 0)))} فوز / ${Math.max(0, Math.round(num(state.losses, 0)))} خسارة • أفضل سلسلة ${Math.max(0, Math.round(num(state.streak, 0)))}</h3>
   <p>ادخل طابور المطابقة وسيقابلك السيرفر مع لاعب حقيقي آخر متصل الآن بنفس المستوى والتصنيف تقريباً. الدخول يكلف 4 ⚡. إذا لم يوجد خصم خلال 45 ثانية تُسترد طاقتك كاملة.</p>
   <button class="btn primary" id="btn-pvp-join">🔍 ابحث عن خصم حقيقي</button>
@@ -957,7 +954,7 @@ window.__practice = async ()=>{ if(state.energy<2) return toast('طاقة غير
 /* Faction standings: seeded base (the city lives even while you are away)
    + your own war points added to your faction. */
 function factionPoints(){
-  const base = { shadow: 1050, tech: 1150, blood: 1080, void: 0 };
+  const base = { shadow: 1113, tech: 1258, blood: 1150, void: 0 };
   const pts = {};
   D.factions.forEach(f=>{ pts[f.id] = Math.max(0, Math.round(num(base[f.id], 0))) + (f.id===state.faction ? Math.max(0, Math.round(num(state.warPoints, 0))) : 0); });
   return pts;
@@ -977,9 +974,9 @@ function renderCityWar(){
     const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
     const mine = ctrl.id===state.faction;
     const bars = D.factions.map(f=>`<div class="district-bar-row"><span style="color:${fColor[f.id]}">${f.name}</span><b>${dp[f.id]}</b></div><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/400)*100)))}%;background:${fColor[f.id]}"></i></div>`).join('');
-    return `<div class="card district-card${mine?' controlled':''}"><div class="district-head"><h3>${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</h3><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">${fIcon[ctrl.id]} ${ctrl.name}</span><span class="district-pill status">🔥 مدمرة / متنازع عليها</span></div></div><p class="gold">🎁 ${d.bonus}</p><p class="muted">🔥 حالة المنطقة: صراع محتدم — نقاط حرب الغارات هنا +25% — تتغير مع نتائج الحرب وقرارات اللاعبين.</p>${bars}<p class="${mine?'green':'muted'}">${mine?'✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.':'فصيلك لا يسيطر على هذه المنطقة بعد.'}</p><button class="btn small" onclick="window.__raid()">غارة هنا</button></div>`;
+    return `<div class="card district-card${mine?' controlled':''}"><div class="district-head"><h3>${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</h3><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">${fIcon[ctrl.id]} ${ctrl.name}</span><span class="district-pill status">🔥 مدمرة / متنازع عليها</span></div></div><p class="gold">🎁 ${d.bonus}</p><p class="muted">🔥 حالة المنطقة: صراع محتدم — نقاط حرب الغارات هنا +25% — تتغير مع نتائج الحرب وقرارات اللاعبين.</p>${bars}<p class="${mine?'green':'muted'}">${mine?'✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.':'فصيلك لا يسيطر على هذه المنطقة بعد.'}</p></div>`;
   }).join('');
-  $('#screen-citywar').innerHTML = `<h2 class="screen-title">🏙️ حرب المدينة</h2>
+  $('#screen-citywar').innerHTML = `
   <div class="card standings-card"><p class="standings-title">السيطرة على المدينة — ${leader.name} في المقدمة</p>${standings}</div>
   ${districtsHtml}
   <div class="card"><h3>⚔️ حرب فصائل — ${state.king?'أنت ملك المدينة! يمكنك إعلان الحرب':'يعلنها ملك المدينة فقط'}</h3><p>حرب لمدة ساعتين: +50% نقاط حرب من الغارات والمبارزات.</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
@@ -1011,22 +1008,22 @@ window.__postGuildChat = async ()=>{ const inp=$('#guild-chat-input'); const tex
 function shopCard(it, btnHtml){
   const isShard = it.kind==='shard';
   const priceHtml = isShard ? `<p class="shard-price">${it.price} 🩸 (شحن فقط)</p>` : it.price ? `<p class="price">${it.price} 🪙</p>` : `<p class="muted">حصري — لا يُباع</p>`;
-  return `<div class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap">${imgTag(it.img,'shop-img',it.name)}<span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><h4>${it.name}</h4><p class="shop-power">+${Math.round(num(it.power,0))} قوة</p>${priceHtml}${btnHtml||''}</div>`;
+  return `<div class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap">${imgTag(it.img,'shop-img',it.name)}<span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><h4>${it.name}</h4><p class="shop-power">${itemStatLine(it)}</p>${priceHtml}${btnHtml||''}</div>`;
 }
 function renderMarket(){
   const goldW = D.weapons.filter(w=>w.kind==='gold');
   const shardW = D.weapons.filter(w=>w.kind==='shard');
   const exclusive = D.weapons.filter(w=>w.kind==='exclusive'||w.kind==='nemesis');
-  const deal = D.weapons.find(w=>w.id==='w2');
+  const deal = D.weapons.find(w=>w.id==='deal1');
   $('#screen-market').innerHTML = `<div class="deal-banner">⏰ عروض اليوم المحدودة — خصم 40% (تتغيّر كل يوم)</div>
-  <div class="card deal-card"><div class="deal-img-wrap">${imgTag(deal.img,'deal-img',deal.name)}<span class="deal-off">-40%</span><span class="view-full" onclick="window.__viewItem('${deal.id}')">🔍 عرض كامل</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">+${Math.round(num(deal.power,0))} قوة</p><p class="muted deal-old">السعر الأصلي: <s>${deal.price} 🪙</s></p><button class="btn buy-gold" onclick="window.__buy('${deal.id}',312,'gold')">اشترِ الآن · 312 🪙</button></div>
+  <div class="card deal-card"><div class="deal-img-wrap">${imgTag(deal.img,'deal-img',deal.name)}<span class="deal-off">-40%</span><span class="view-full" onclick="window.__viewItem('${deal.id}')">🔍 عرض كامل</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${deal.price} 🪙</s></p><button class="btn buy-gold" onclick="window.__buy('${deal.id}',108,'gold')">اشترِ الآن · 108 🪙</button></div>
   <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة حصرية (جوائز)</h3><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>
   <h3 class="shop-section">دروع</h3><div class="grid shop-grid">${D.armors.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">آثار (Relics)</h3><div class="grid shop-grid">${D.relics.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">آثار</h3><div class="grid shop-grid">${D.relics.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
   <h3 class="shop-section">أدوات (Gadgets)</h3><div class="grid shop-grid">${D.gadgets.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">🔨 صناعة (Tier-4) — خردة ظل + ذهب</h3><div class="grid shop-grid">${D.crafted.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">صناعة (${a.scrap} خردة + ${a.gold} 🪙)</button>`)).join('')}</div>
+  <h3 class="shop-section">🔨 صناعة — خردة ظل + ذهب</h3><div class="grid shop-grid">${D.crafted.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">صناعة (${a.scrap} خردة + ${a.gold} 🪙)</button>`)).join('')}</div>
   <div class="card"><h3>🏪 سوق اللاعبين</h3><p>اعرض سلعة من مخزونك للبيع، أو اشترِ من لاعبين آخرين.</p><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`;
   loadPlayerMarket();
 }
@@ -1052,17 +1049,16 @@ window.__buyListing = async (lid,price,itemId)=>{ if(state.gold<price) return to
 function renderCompanions(){
   $('#screen-companions').innerHTML = `<div class="companion-list">` +
     D.companions.map(c=>{ const owned=state.companions.includes(c.id); const lvl=state.companionLevels[c.id]||1; const power=companionPower(c);
-      const badges = c.kind==='shard' ? `<span class="rarity-badge epic">ملحمي</span><span class="rarity-badge exclusive">🩸 حصري للشحن</span><span class="rarity-badge premium">Premium</span>` : '';
+      const badges = c.kind==='shard' ? `<span class="rarity-badge epic">ملحمي</span><span class="rarity-badge exclusive">💎 حصري للشحن</span><span class="rarity-badge premium">Premium</span>` : '';
       let action='';
       if(owned) action=`<div class="equip-actions"><button class="btn" onclick="window.__activateComp('${c.id}')">${state.activeCompanion===c.id?'نشط ✅':'تفعيل'}</button><button class="btn small" onclick="window.__upgradeComp('${c.id}')">ترقية (${lvl*150} 🪙) — مستوى ${lvl}</button></div>`;
-      else if(c.kind==='shard' && Math.round(num(state.shards, 0)) < c.price) action=`<button class="btn buy-red" disabled>يتطلب الشحن · ${c.price} 🩸 (لديك ${Math.round(num(state.shards, 0))})</button><button class="btn buy-gold" onclick="window.__goScreen('topup')">🩸 اشحن شظايا الدم من متجر الشحن</button>`;
+      else if(c.kind==='shard' && Math.round(num(state.shards, 0)) < c.price) action=`<button class="btn buy-red" disabled>يتطلب الشحن · ${c.price} 🩸 (لديك ${Math.round(num(state.shards, 0))})</button><button class="btn buy-gold" onclick="window.__goScreen('topup')">💎 اشحن شظايا الدم من متجر الشحن</button>`;
       else action=`<button class="btn primary buy-btn" onclick="window.__recruit('${c.id}',${c.price},'${c.kind}')">${c.kind==='shard'?'تجنيد · '+c.price+' 🩸':'تجنيد · '+c.price+' 🪙'}</button>`;
-      return `<div class="card comp-card"><div class="comp-img-wrap">${imgTag(c.img,'comp-img',c.name)}${badges}<span class="power-chip">⚡ قوة ${power}</span><span class="view-full" onclick="window.__viewCompanion('${c.id}')">🔍 عرض كامل</span></div>
+      return `<div class="card comp-card${c.kind==='shard'?' legendary':''}"><div class="comp-img-wrap">${imgTag(c.img,'comp-img',c.name)}${badges}<span class="power-chip">⚡ قوة ${power}</span></div>
       <h3 class="comp-name">${c.name}</h3><p class="comp-bonus">${c.bonus}</p>
       <p class="muted comp-desc">${compDesc(c)}</p>
       ${action}</div>`; }).join('') + `</div>`;
 }
-window.__viewCompanion = id=>{ const c=D.companions.find(x=>x.id===id); if(!c) return; showModal('<h3>'+c.name+'</h3>'+imgTag(c.img,'item-img',c.name)+'<p>'+c.bonus+'</p><p class="muted">'+compDesc(c)+'</p>'); };
 window.__recruit = async (id,price,kind)=>{ if(kind==='gold'&&state.gold<price) return toast('ذهب غير كافٍ'); if(kind==='shard'&&state.shards<price) return toast('شظايا غير كافية'); if(kind==='gold') state.gold-=price; else state.shards-=price; state.companions.push(id); state.companionLevels[id]=1; state.activeCompanion=id; await saveCloud(); renderTop(); renderCompanions(); toast('تم التجنيد!'); };
 window.__activateComp = async id=>{ state.activeCompanion=id; await saveCloud(); renderCompanions(); };
 window.__upgradeComp = async id=>{ const lvl=state.companionLevels[id]||1; if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=lvl*150; if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.companionLevels[id]=lvl+1; await saveCloud(); renderTop(); renderCompanions(); toast('تمت ترقية المرافق إلى مستوى '+(lvl+1)); };
@@ -1072,7 +1068,7 @@ function hideoutCost(level){ return Math.round(384 * Math.pow(1.76, Math.max(0, 
 function renderHideout(){
   const bld = (k)=>{ const b=D.hideoutBuildings.find(x=>x.id===k); const lvl=Math.max(1, Math.round(num(state.hideout[k], 1))); const cost=hideoutCost(lvl);
     const descs = { vault:'يحمي +500 ذهب من الغارات لكل مستوى.', security:'يقلل سرقة الذهب من الغارات لكل مستوى.', altar:'+30 ذهب/ساعة يُخزَّن، +2 طاقة قصوى، وتجديد طاقة أسرع لكل مستوى.' };
-    const cur = k==='vault' ? `يحمي حالياً 🪙 ${200 + 500*lvl} من الغارات` : k==='altar' ? `يولّد حالياً 🪙 ${30*lvl}/ساعة · الطاقة القصوى ${Math.max(1, Math.round(num(state.maxEnergy, 20)))}` : `يقلل السرقة حالياً ${10*lvl}% من الغارات`;
+    const cur = k==='vault' ? `يحمي حالياً ${200 + 500*lvl} 🪙 من الغارات` : k==='altar' ? `يولّد حالياً ${30*lvl} 🪙/ساعة · الطاقة القصوى ${Math.max(1, Math.round(num(state.maxEnergy, 20)))}` : `يقلل السرقة حالياً ${10*lvl}% من الغارات`;
     const segs = Array.from({length:10},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('');
     return `<div class="card building-card"><div class="building-img-wrap">${b?imgTag(b.img,'building-img',b.name):''}<span class="view-full" onclick="window.__viewBuilding('${k}')">🔍 عرض كامل</span></div>
     <h3 class="building-name">${b?b.name:k}</h3>
@@ -1096,15 +1092,15 @@ function renderTopup(){
   const vipActive = state.vipUntil>Date.now();
   const vipDays = vipActive ? Math.max(1, Math.ceil((state.vipUntil-Date.now())/864e5)) : 0;
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
-  $('#screen-topup').innerHTML = `<p class="muted">تجريبي — مجاني في هذه النسخة، والدفع الحقيقي سيبدأ مع الإطلاق الرسمي. لا يتحرك مال حقيقي هنا.</p>
+  $('#screen-topup').innerHTML = `<p class="banner-green">أسلحة الشحن الأسطورية هي الأقوى في اللعبة — وبعضها لا يوجد إلا في هذا المتجر.</p>
   <div class="card topup-faction-card"><div class="topup-head"><h3>بطاقة تغيير الفصيل</h3><span class="topup-ic">🔄</span></div>
     <p>غيّر فصيلك إلى أحد الفصائل الثلاثة الأساسية واحصل فوراً على مكافأته +15%. <b>قبل أن تقرر، اقرأ جيداً:</b> التغيير يُصفّر نقاط حرب فصيلك القديم ونقاطك الموسمية وبطولاتك، ويُخرجك من نقابتك الحالية، ومتاح مرة واحدة فقط في الموسم، ولا يعمل أثناء حرب فصائل جارية.</p>
-    <p class="topup-current">فصيلك الحالي: 🗡️ ${f.name} · نقاط حربك الآن: ${Math.max(0, Math.round(num(state.warPoints, 0)))}</p>
+    <p class="topup-current">فصيلك الحالي: ${FACTION_ICONS[f.id]} ${f.name} · نقاط حربك الآن: ${Math.max(0, Math.round(num(state.warPoints, 0)))}</p>
     ${shards>=150 ? `<button class="btn topup-faction-btn" onclick="window.__buyCard('faction')">اشترِ البطاقة · 150 🩸</button>` : `<button class="btn topup-faction-btn" disabled>تحتاج 150 🩸 (لديك ${shards})</button>`}
   </div>
   ${state.factionCard?`<div class="card"><h3>استخدم بطاقة تغيير الفصيل</h3>${D.factions.filter(f=>!f.secret && f.id!==state.faction).map(f=>`<button class="btn small" onclick="window.__useFactionCard('${f.id}')">${f.name}</button>`).join(' ')}</div>`:''}
   <div class="card topup-name-card"><div class="topup-head"><h3>بطاقة تغيير الاسم</h3><span class="topup-ic">✏️</span></div>
-    <p>اسمك الحالي: <b>${cleanStr(state.name, 'لاعب')}</b>. تغيير الاسم من الإعدادات مجاني مرة واحدة فقط! بعدها تحتاج هذه البطاقة — وتُستخدم مرة واحدة في الموسم. الأسماء المكررة أو المسيئة مرفوضة دائماً.</p>
+    <p>اسمك الحالي: <b>${cleanStr(state.name, 'لاعب')}</b>. تغيير الاسم من الإعدادات مجاني مرة واحدة فقط؛ بعدها تحتاج هذه البطاقة — وتُستخدم مرة واحدة في الموسم. الأسماء المكررة أو المسيئة مرفوضة دائماً.</p>
     <p class="topup-current">${state.freeNameChangeUsed ? 'استخدمت تغييرك المجاني — هذه البطاقة هي طريقك الوحيد هذا الموسم.' : 'ما زال لديك تغيير اسم مجاني واحد في الإعدادات — وفّر شظاياك الآن.'}</p>
     <button class="btn topup-name-btn" onclick="window.__buyCard('name')">اشترِ البطاقة · 80 🩸</button>
   </div>
@@ -1149,10 +1145,10 @@ function renderLeaderboard(){
   const weeklyPts = Math.max(0, Math.round(num(state.tournamentPoints, 0)));
   $('#screen-leaderboard').innerHTML = `<div class="card weekly-card"><h3 class="weekly-title">🏆 البطولة الأسبوعية — نقاطك هذا الأسبوع: ${weeklyPts}</h3>
   <p class="weekly-prizes">الجوائز: 🥇 +500 🪙 · 20 🩸 &nbsp; 🥈 +300 🪙 · 12 🩸 &nbsp; 🥉 +150 🪙 · 6 🩸</p>
-  <p class="muted">كل نقطة حرب من الغارات والتحديات، وكل ضربة زعيم (3+)، تُحسب هنا. الترتيب يُحسم نهاية الأسبوع ويُتوَّج البطل في قاعة المشاهير.</p>
+  <p class="muted">كل نقطة حرب من الغارات والتحديات، وكل ضربة زعيم (+3)، تُحسب هنا. الترتيب يُحسم نهاية الأسبوع ويُتوَّج البطل في قاعة المشاهير.</p>
   ${WEEKLY_SEEDS.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}"><span class="lb-medal">${r.medal}</span><span class="lb-name">${r.name}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>
-  <div class="card showcase-card"><div class="showcase-top"><div class="showcase-text"><h3 class="showcase-name">${cleanStr(state.name, 'لاعب')}</h3><p>🗡️ ${f.name} · مستوى ${Math.max(1, Math.round(num(state.level, 1)))} · ⚡ قوة ${calcPower()}</p><p class="muted">${Math.max(0, Math.round(num(state.warPoints, 0)))} نقطة حرب · ${Math.max(0, Math.round(num(state.wins, 0)))} فوز · ترتيبك 13#</p></div><div class="showcase-avatar">${avatarImg(av)}</div></div><button class="btn share-btn" onclick="window.__shareCard()">📤 شارك بطاقتك</button></div>
-  ${showArmor?`<div class="card showcase-armor-card"><div class="shop-img-wrap">${imgTag(showArmor.img,'shop-img',showArmor.name)}<span class="view-full" onclick="window.__viewItem('${showArmor.id}')">🔍 عرض كامل</span></div><h3>${showArmor.name}</h3><p class="shop-power">+${Math.round(num(showArmor.power,0))} قوة</p></div>`:''}
+  <div class="card showcase-card"><div class="showcase-top"><div class="showcase-avatar">${avatarImg(av)}</div><div class="showcase-text"><h3 class="showcase-name">${cleanStr(state.name, 'لاعب')}</h3><p>${FACTION_ICONS[f.id]} ${f.name} · مستوى ${Math.max(1, Math.round(num(state.level, 1)))} · ⚡ قوة ${calcPower()}</p><p class="muted">${Math.max(0, Math.round(num(state.warPoints, 0)))} نقطة حرب · ${Math.max(0, Math.round(num(state.wins, 0)))} فوز · ترتيبك 13#</p></div></div><button class="btn share-btn" onclick="window.__shareCard()">📤 شارك بطاقتك</button></div>
+  ${showArmor?`<div class="card showcase-armor-card"><div class="shop-img-wrap">${imgTag(showArmor.img,'shop-img',showArmor.name)}<span class="view-full" onclick="window.__viewItem('${showArmor.id}')">🔍 عرض كامل</span></div><h3>${showArmor.name}</h3><p class="shop-power">${itemStatLine(showArmor)} · الفئة ${itemTier(showArmor)}</p></div>`:''}
   <div class="card"><h3>🏆 ترتيب اللاعبين الحقيقيين</h3><div id="lb-list"><p class="muted">جارٍ التحميل…</p></div></div>`;
   loadLadderInto('#lb-list');
 }
@@ -1176,11 +1172,11 @@ function renderQuests(){
     const chip = claimed ? '<span class="quest-chip claimed">✅ استُلمت</span>'
       : done ? '<button class="btn small quest-claim-btn" onclick="'+claimCall+'">استلم</button>'
       : '<span class="quest-chip ongoing">جارية...</span>';
-    return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">${Math.min(Math.max(0, Math.round(num(prog, 0))),q.target)}/${q.target} · المكافأة: ${rewardTxt}</p></div>`;
+    return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">المكافأة: ${rewardTxt} · ${Math.min(Math.max(0, Math.round(num(prog, 0))),q.target)}/${q.target}</p></div>`;
   };
   $('#screen-quests').innerHTML = `
-  <div class="card quest-card"><h3>📅 المهام اليومية (تتجدّد كل يوم)</h3>${D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')"); }).join('')}</div>
-  <div class="card quest-card"><h3>🗓️ المهام الأسبوعية (تتجدّد كل أسبوع)</h3>${D.weeklyQuests.map(q=>{ const prog=weeklyProgress(q.id); const claimed=!!(state.weeklyClaimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimWeekly('"+q.id+"')"); }).join('')}</div>
+  <div class="card quest-card"><h3 class="quest-head">📅 المهام اليومية <span class="muted">(تتجدّد كل يوم)</span></h3>${D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')"); }).join('')}</div>
+  <div class="card quest-card"><h3 class="quest-head">🗓️ المهام الأسبوعية <span class="muted">(تتجدّد كل أسبوع)</span></h3>${D.weeklyQuests.map(q=>{ const prog=weeklyProgress(q.id); const claimed=!!(state.weeklyClaimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimWeekly('"+q.id+"')"); }).join('')}</div>
   <div class="card"><h3>🎡 عجلة الحظ اليومية</h3><button class="btn" onclick="window.__wheel()">أدر العجلة (مرة في اليوم)</button></div>
   ${loginRewardHtml()}
   ${dailyGiftHtml()}
