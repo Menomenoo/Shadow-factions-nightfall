@@ -228,7 +228,7 @@ function renderCharacter(){
     </div>
   </div>
   <div class="card"><h3>بطاقة اللاعب</h3>
-  <p>انتصارات ${state.wins} • هزائم ${state.losses} • سلسلة ${state.streak}<br>نقاط الحرب ${state.warPoints} • نقاط الموسم ${state.seasonPoints} • نقاط البطولة ${state.tournamentPoints}<br>المرافق النشط: ${comp?comp.name+' (مستوى '+(state.companionLevels[comp.id]||1)+')':'لا يوجد'}</p>
+  <div class="info-lines"><span>🏆 انتصارات <b>${state.wins}</b> • هزائم <b>${state.losses}</b> • سلسلة <b>${state.streak}</b></span><span>⚔️ نقاط الحرب <b>${state.warPoints}</b> • نقاط الموسم <b>${state.seasonPoints}</b> • نقاط البطولة <b>${state.tournamentPoints}</b></span><span>🐺 المرافق النشط: <b>${comp?comp.name+' (مستوى '+(state.companionLevels[comp.id]||1)+')':'لا يوجد'}</b></span></div>
   ${f.img?imgTag(f.img,'faction-img',f.name):''}</div>
   <div class="card"><h3>الإحصائيات (التدريب يكلف ذهباً ويزيد مع المستوى)</h3>
     <div class="stat-grid">${Object.entries({attack:'هجوم',defense:'دفاع',speed:'سرعة',crit:'حرجة',stamina:'تحمّل'}).map(([k,label])=>`<div class="stat-cell"><span>${label}: <b>${state.stats[k]}</b></span><button class="btn small" onclick="window.__train('${k}')">درّب (${Math.round(50*Math.pow(1.38,state.stats[k]))} 🪙)</button></div>`).join('')}</div>
@@ -236,7 +236,7 @@ function renderCharacter(){
   <div class="card"><h3>المعدات</h3>
     <p>السلاح: ${state.equipped.weapon? (findItem(state.equipped.weapon)||{}).name : 'لا يوجد'} — الدرع: ${state.equipped.armor? (findItem(state.equipped.armor)||{}).name : 'لا يوجد'} — الأثر: ${state.equipped.relic? (findItem(state.equipped.relic)||{}).name : 'لا يوجد'} — الأداة: ${state.equipped.gadget? (findItem(state.equipped.gadget)||{}).name : 'لا يوجد'}</p>
     <p class="muted">خردة الظل: ${state.scrap||0} — المخزون: ${state.inventory.length? state.inventory.map(id=>{const it=findItem(id); return it?it.name:id;}).join('، ') : 'فارغ — اشترِ من السوق.'}</p>
-    ${state.inventory.map(id=>{ const it=findItem(id); return `<button class="btn small" onclick="window.__equip('${id}')">تجهيز ${it?it.name:id}</button> <button class="btn small" onclick="window.__enhance('${id}')">تطوير +1</button> <button class="btn small" onclick="window.__sell('${id}')">بيع</button>`; }).join(' ')}
+    <div class="equip-actions">${state.inventory.map(id=>{ const it=findItem(id); return `<button class="btn small" onclick="window.__equip('${id}')">تجهيز ${it?it.name:id}</button><button class="btn small" onclick="window.__enhance('${id}')">تطوير +1</button><button class="btn small" onclick="window.__sell('${id}')">بيع</button>`; }).join('')}</div>
   </div>
   <div class="card"><h3>📖 القصة — 6 فصول</h3><p>فصل ${Math.min(6, Math.floor(state.level/2)+1)} من 6 — أكمل العقود والمعارك لفتح الفصول والأحياء الجديدة. همس العدم يزداد مع اقترابك من الفصيل السري.</p>
   <button class="btn" onclick="window.__readChapter()">اقرأ الفصل التالي</button></div>
@@ -305,8 +305,8 @@ async function loadLadder(){
   if(!sb){ el.innerHTML='<p class="muted">الترتيب متاح بعد ضبط السحابة.</p>'; return; }
   try{
     const { data } = await sb.from('profiles').select('username, snapshot').order('level',{ascending:false}).limit(10);
-    const rows=(data||[]).map(p=>{ const s=p.snapshot||{}; return `<div>${p.username||'لاعب'} — مستوى ${s.level||1} • Elo ${s.elo||1000}</div>`; }).join('') || '<p class="muted">لا يوجد لاعبون بعد — كن أولهم.</p>';
-    el.innerHTML = rows + `<div><b>${state.name} — مستوى ${state.level} • Elo ${state.elo}</b> (أنت)</div>`;
+    const rows=(data||[]).map(p=>{ const s=p.snapshot||{}; return `<div class="lb-row"><span>${p.username||'لاعب'} — مستوى ${s.level||1} • Elo ${s.elo||1000}</span></div>`; }).join('') || '<p class="muted">لا يوجد لاعبون بعد — كن أولهم.</p>';
+    el.innerHTML = rows + `<div class="lb-row"><b>${state.name} — مستوى ${state.level} • Elo ${state.elo}</b> <span>(أنت)</span></div>`;
   }catch(e){ el.innerHTML='<p class="muted">تعذّر تحميل الترتيب.</p>'; }
 }
 function eloAfter(winnerElo, loserElo){
@@ -439,7 +439,7 @@ function renderHideout(){
   $('#screen-hideout').innerHTML = `<h2>🏚️ المخبأ — ${state.name}</h2>
   <div class="card"><div class="card-row"><div class="text"><h3>عرض المخبأ</h3><p>السمة الحالية: <b>${state.hideout.theme}</b> — شارك مخبأك مع أصدقائك.</p></div><button class="btn" onclick="window.__shareHideout()">مشاركة</button></div></div>
   ${bld('vault','الخزنة')}${bld('security','شبكة الأمان')}${bld('altar','مذبح الدم / المفاعل')}
-  <div class="card"><h3>🎨 ثيمات المخبأ (5)</h3>${['قمري بنفسجي','نيون أحمر','ظل أزرق','دم قرمزي','ذهبي ملكي'].map(t=>`<button class="btn small" onclick="window.__theme('${t}')">${t}</button>`).join(' ')}<p class="muted">الثيم الملكي يحتاج مجموع مستويات المخبأ 9+.</p></div>
+  <div class="card"><h3>🎨 ثيمات المخبأ (5)</h3><div class="equip-actions">${['قمري بنفسجي','نيون أحمر','ظل أزرق','دم قرمزي','ذهبي ملكي'].map(t=>`<button class="btn small" onclick="window.__theme('${t}')">${t}</button>`).join('')}</div><p class="muted">الثيم الملكي يحتاج مجموع مستويات المخبأ 9+.</p></div>
   <div class="card"><h3>💰 دخل سلبي</h3><p>المفاعل جمع ذهباً أثناء غيابك.</p><button class="btn" onclick="window.__collect()">اجمع الذهب</button></div>`;
 }
 window.__shareHideout = ()=>{ showModal(`<h3>مخبأ ${state.name}</h3><p>السمة: ${state.hideout.theme}<br>الخزنة ${state.hideout.vault} • الأمان ${state.hideout.security} • المذبح ${state.hideout.altar}</p>`); };
@@ -476,12 +476,12 @@ function renderLeaderboard(){
 async function loadLadderInto(sel){
   const el=$(sel); if(!el||!sb) return;
   try{ const { data } = await sb.from('profiles').select('username, snapshot').order('level',{ascending:false}).limit(20);
-    el.innerHTML=(data||[]).map((p,i)=>{ const s=p.snapshot||{}; const av=D.avatars.find(a=>a.id===(s.avatar||'av1')); return `<div class="card"><b>#${i+1}</b> ${av?avatarImg(av):''} ${p.username||'لاعب'} — مستوى ${s.level||1} • Elo ${s.elo||1000} ${i===0?'👑 ملك المدينة':''}</div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
+    el.innerHTML=(data||[]).map((p,i)=>{ const s=p.snapshot||{}; const av=D.avatars.find(a=>a.id===(s.avatar||'av1')); return `<div class="card lb-row"><b>#${i+1}</b> ${av?avatarImg(av):''} <span>${p.username||'لاعب'} — مستوى ${s.level||1} • Elo ${s.elo||1000} ${i===0?'👑 ملك المدينة':''}</span></div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
   }catch(e){ el.innerHTML='<p class="muted">تعذّر تحميل الترتيب.</p>'; }
 }
 function renderQuests(){
   $('#screen-quests').innerHTML = `<h2>🎯 المهام</h2>
-  <div class="card"><h3>مهام يومية</h3>${D.dailyQuests.map(q=>{ const done=(state.quests[q.id]||0)>=q.target; return `<div>${q.name} — ${state.quests[q.id]||0}/${q.target} ${done?'<b>✅ مكتملة</b>':''} — المكافأة ${q.reward.gold} 🪙 + ${q.reward.shards} 💎 ${done?`<button class="btn small" onclick="window.__claimQuest('${q.id}',${q.reward.gold},${q.reward.shards})">استلم</button>`:''}</div>`; }).join('')}</div>
+  <div class="card"><h3>مهام يومية</h3>${D.dailyQuests.map(q=>{ const done=(state.quests[q.id]||0)>=q.target; return `<div class="quest-row"><span>${q.name} — ${state.quests[q.id]||0}/${q.target} ${done?'<b>✅ مكتملة</b>':''} — المكافأة ${q.reward.gold} 🪙 + ${q.reward.shards} 💎</span> ${done?`<button class="btn small" onclick="window.__claimQuest('${q.id}',${q.reward.gold},${q.reward.shards})">استلم</button>`:''}</div>`; }).join('')}</div>
   <div class="card"><h3>🎡 عجلة الحظ اليومية</h3><button class="btn" onclick="window.__wheel()">أدر العجلة (مرة في اليوم)</button></div>
   <div class="card"><h3>🔥 سلسلة الدخول: ${state.loginStreak} يوم</h3><button class="btn" onclick="window.__login()">استلم مكافأة الدخول اليومية</button></div>
   <div class="card"><h3>🏆 الإنجازات والألقاب الدائمة</h3><p>أول فوز، مستوى 5، 10 عقود، أول غارة، ملك المدينة، أول أسياد العدم — كل لقب يمنح مكافأة دائمة.</p>${['أول فوز','محارب المستوى 5','صياد العقود','ملك المدينة','أول أسياد العدم'].map(t=>`<button class="btn small" onclick="window.__setTitle('${t}')">${t}</button>`).join(' ')}</div>
@@ -497,7 +497,7 @@ function renderSettings(){
   <div class="card"><h3>الاسم والصورة</h3>
     <label>اسم العرض<input id="set-name" value="${state.name.replace(/"/g,'')}" maxlength="16"></label>
     <p class="muted">تغيير الاسم المجاني مرة واحدة فقط عند الإنشاء؛ بعدها تحتاج بطاقة تغيير اسم (80 💎، مرة في الموسم). لديك: ${state.nameCard||0} بطاقة. استخدمت هذا الموسم: ${state.nameChangesThisSeason||0}</p>
-    <div class="avatar-grid">${D.avatars.map(a=>`<div class="avatar-opt ${a.id===av?'selected':''}" data-av="${a.id}" title="${a.name}">${avatarImg(a)}<div style="font-size:.45em">${a.name}</div></div>`).join('')}</div>
+    <div class="avatar-grid">${D.avatars.map(a=>`<div class="avatar-opt ${a.id===av?'selected':''}" data-av="${a.id}" title="${a.name}">${avatarImg(a)}<div style="font-size:.8em">${a.name}</div></div>`).join('')}</div>
     <button class="btn primary" id="btn-save-settings">💾 حفظ</button>
     <p class="muted">الصوت والموسيقى والشرح التعليمي هنا أيضاً.</p>
     <label><input type="checkbox" id="set-sound" ${state.sound!==false?'checked':''} style="width:auto"> الصوت والموسيقى</label>

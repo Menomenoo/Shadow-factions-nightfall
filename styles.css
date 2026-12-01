@@ -108,3 +108,73 @@ h3{font-size:1.08em;margin:.5em 0}
 #player-avatar .avatar-img{width:44px;height:44px}
 #screen-leaderboard .avatar-img{width:32px;height:32px;display:inline-block;vertical-align:middle}
 #screen-character .char-hero .avatar-img{width:96px;height:96px}
+
+/* ---- v22 full visual-match pass: unify EVERY screen to the original Muse look ----
+   Dark neon-noir: bg #0B0D13, panels #141824, crimson + cyan + purple accents,
+   Cairo font, generous 16px card padding, 14px radius, full (uncropped) images. */
+body{background:radial-gradient(1200px 620px at 50% -12%,#1b1440 0%,#0b0d13 58%) fixed,var(--bg)}
+.btn{transition:filter .15s ease,transform .1s ease}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,#e63956,#8b1e3f);border-color:#e63956;box-shadow:0 4px 18px #e6395633}
+.btn.primary:hover{filter:brightness(1.12)}
+.btn:hover{filter:brightness(1.15)}
+.auth-card{box-shadow:0 12px 44px #000b,0 0 0 1px #2a3050}
+.logo{background:linear-gradient(90deg,var(--cyan),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.game-screen>h2{border-inline-start:4px solid var(--red);padding-inline-start:12px;font-size:1.35em}
+.game-screen h3{font-size:1.12em}
+/* Full 3D images, never cropped (the original shows them whole) */
+.item-img{object-fit:contain;aspect-ratio:1;background:radial-gradient(circle at 50% 38%,#232a4a,#0b0d13 78%);padding:6px}
+.faction-img{object-fit:contain;max-height:200px;background:radial-gradient(circle at 50% 38%,#232a4a,#0b0d13 78%);padding:6px}
+/* Item cards: even heights, button pinned to the bottom, full width */
+.grid{gap:14px}
+.item{display:flex;flex-direction:column}
+.item h4{font-size:1.02em;line-height:1.4;margin:.3em 0;min-height:2.6em}
+.item p{margin:.3em 0;line-height:1.5}
+.item .btn{width:100%;margin-top:auto}
+.item .price,.item .shard-price{font-size:1.05em}
+/* Card rows: image is a fixed thumb, text + action never squeeze */
+.card-row{align-items:center}
+.card-row .item-img{width:112px;height:112px;flex:0 0 112px;margin:0}
+.card-row .text{min-width:0}
+.card-row .btn{white-space:nowrap}
+/* Character hero: neon ring + glow, XP bar cyan->purple */
+.char-hero{background:linear-gradient(160deg,#1a1030,#141824 55%);border-color:#3b2a63;box-shadow:0 8px 32px #0009,0 0 32px #a855f722}
+.char-hero .avatar-img{border:2px solid var(--red);box-shadow:0 0 18px #e6395666}
+.char-hero .stat-bar i{background:linear-gradient(90deg,var(--cyan),var(--purple))}
+.info-lines{display:grid;gap:4px;line-height:1.9}
+.info-lines span b{color:var(--gold)}
+.equip-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.equip-actions .btn{width:auto;margin:0}
+/* Leaderboard / arena ladder rows: one tidy flex row each */
+.lb-row{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.lb-row .avatar-img{width:40px;height:40px;flex-shrink:0}
+.lb-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Quest rows: name left, claim button right, hairline separators */
+.quest-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.quest-row:last-child{border-bottom:none}
+.quest-row span{min-width:0;line-height:1.6}
+.quest-row .btn{flex-shrink:0;white-space:nowrap}
+/* Slim bar: title ellipsizes instead of pushing gold off-screen */
+#slimbar{gap:8px}
+#slim-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+/* Settings avatars: readable names, roomy grid */
+.avatar-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+.avatar-opt{padding:12px 6px}
+.avatar-opt div{font-size:.8em!important;line-height:1.4}
+/* Faction picker: readable, selected glows */
+.faction b{display:block;margin-top:6px;font-size:1.05em}
+.faction .muted{display:block;margin:4px 0;line-height:1.6}
+.faction.selected{box-shadow:0 0 0 1px var(--red),0 0 24px #e6395633}
+/* Stat cells: train button never wraps awkwardly */
+.stat-cell .btn{white-space:nowrap;flex-shrink:0}
+/* Modal + toast depth */
+.modal-card{max-height:86vh;overflow-y:auto;box-shadow:0 16px 48px #000c}
+.toast{box-shadow:0 8px 30px #000c;font-weight:700}
+/* Top bar polish */
+#topbar{box-shadow:0 4px 20px #0008}
+.top-row .btn.small{white-space:nowrap}
+@media(max-width:640px){
+  .card-row .item-img{width:88px;height:88px;flex-basis:88px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .item h4{min-height:0}
+}
