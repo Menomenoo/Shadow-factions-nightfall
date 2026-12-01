@@ -76,7 +76,7 @@
           </span>
           <span id="vip-badge" class="vip-badge hidden">👑 VIP · 30 يوم</span>
         </div>
-        <button id="btn-settings-top" class="btn small">⚙️ الإعدادات</button>
+        <button id="btn-settings-top" class="btn small icon-btn" aria-label="الإعدادات">⚙️</button>
       </div>
       <div class="resources" id="resources-row">
         <span class="res res-gold"><b id="res-gold">0</b> 🪙</span>
@@ -87,16 +87,13 @@
       </div>
       <div class="top-bars">
         <div class="bar-col">
-          <div class="bar-label"><span>الصحة <b id="bar-health-num">0/0</b></span> ❤️</div>
-          <div class="bar-track"><i id="bar-health" class="bar-fill health"></i></div>
+          <div class="bar-line"><span class="bar-ic">❤️</span><b id="bar-health-num">0/0</b><div class="bar-track"><i id="bar-health" class="bar-fill health"></i></div></div>
         </div>
         <div class="bar-col">
-          <div class="bar-label"><span>الخبرة <b id="bar-xp-num">0/0</b></span> ⭐</div>
-          <div class="bar-track"><i id="bar-xp" class="bar-fill xp"></i></div>
+          <div class="bar-line"><span class="bar-ic">⭐</span><b id="bar-xp-num">0/0</b><div class="bar-track"><i id="bar-xp" class="bar-fill xp"></i></div></div>
         </div>
       </div>
-      <div class="bar-label energy-label"><span>الطاقة <b id="bar-energy-num">0/0</b> · <span id="bar-energy-state">ممتلئة</span></span> ⚡</div>
-      <div class="bar-track energy-track"><i id="bar-energy" class="bar-fill energy"></i></div>
+      <div class="bar-line energy-line"><span class="bar-ic">⚡</span><b id="bar-energy-num">0/0</b><span id="bar-energy-state" class="bar-state">ممتلئة</span><div class="bar-track energy-track"><i id="bar-energy" class="bar-fill energy"></i></div></div>
     </header>
     <!-- Slim bar (immersive screens) — original: avatar + screen name,
          gold + shards, red رجوع button on the far side -->

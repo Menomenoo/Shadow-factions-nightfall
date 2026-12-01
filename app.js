@@ -163,6 +163,14 @@ function sanitizeState(s, row){
   s.inviteCode = cleanStr(s.inviteCode, 'NF-'+Math.random().toString(36).slice(2,7).toUpperCase());
   s.avatar = cleanStr(s.avatar, 'av1');
   s.activeTitle = cleanStr(s.activeTitle, '');
+  /* v33 — repair a corrupted activeTitle: Meno's players save carried
+     activeTitle "a3" (an armor id, not a title) and the top bar showed
+     «a3» instead of her title. A title is valid only if it is a known
+     title name; anything else falls back to 'المنقذ' when owned, else
+     the badge hides. Unknown entries are dropped from the owned list. */
+  const KNOWN_TITLES = (D.titles||[]).map(t=>t.name).concat(['بطل حرب النقابات الموسمي','ملك المدينة','المثابر','صائد الزعماء','أول أسياد العدم']);
+  if(s.activeTitle && !KNOWN_TITLES.includes(s.activeTitle)) s.activeTitle = (Array.isArray(s.titles) && s.titles.includes('المنقذ')) ? 'المنقذ' : '';
+  if(Array.isArray(s.titles)) s.titles = s.titles.filter(t=>KNOWN_TITLES.includes(t));
   s.guild = cleanStr(s.guild, null); s.guildId = cleanStr(s.guildId, null);
   s.activeCompanion = cleanStr(s.activeCompanion, null);
   s.freeNameChangeUsed = !!s.freeNameChangeUsed; s.passPremium = !!s.passPremium;
@@ -489,14 +497,16 @@ function compDesc(c){
   return d[c.id]||c.bonus;
 }
 /* Daily event card (rotates by weekday) + 48h flash-event countdown. */
+/* v33 — pro UI: one short sentence per event (the old descs repeated a
+   second sentence on every card and filled the screen). */
 const DAILY_EVENTS = [
-  { title:'يوم الخبرة المضاعفة', icon:'⭐', desc:'الخبرة من العقود والغارات والتحديات والزعيم مضاعفة 2x طوال اليوم. حدث جديد كل يوم عند منتصف الليل — والخصوم في الساحة يتطورون مع مستواك.' },
-  { title:'يوم الذهب المضاعف', icon:'🪙', desc:'الذهب من العقود والغارات مضاعف 2x طوال اليوم. حدث جديد كل يوم عند منتصف الليل — والخصوم في الساحة يتطورون مع مستواك.' },
-  { title:'يوم نقاط الحرب', icon:'⚔️', desc:'نقاط الحرب من الغارات والمبارزات مضاعفة 2x طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
-  { title:'يوم الصيد', icon:'🎯', desc:'فرصة سقوط العتاد من العقود مضاعفة طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
-  { title:'يوم المرافقين', icon:'🐾', desc:'مكافآت المرافقين مضاعفة طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
-  { title:'يوم النقابات', icon:'🏰', desc:'تبرعات النقابة تمنح ضعف النقاط طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
-  { title:'يوم الزعماء', icon:'👹', desc:'غنائم الزعماء مضاعفة طوال اليوم. حدث جديد كل يوم عند منتصف الليل.' },
+  { title:'يوم الخبرة المضاعفة', icon:'⭐', desc:'الخبرة من العقود والغارات والتحديات والزعيم مضاعفة 2x طوال اليوم.' },
+  { title:'يوم الذهب المضاعف', icon:'🪙', desc:'الذهب من العقود والغارات مضاعف 2x طوال اليوم.' },
+  { title:'يوم نقاط الحرب', icon:'⚔️', desc:'نقاط الحرب من الغارات والمبارزات مضاعفة 2x طوال اليوم.' },
+  { title:'يوم الصيد', icon:'🎯', desc:'فرصة سقوط العتاد من العقود مضاعفة طوال اليوم.' },
+  { title:'يوم المرافقين', icon:'🐾', desc:'مكافآت المرافقين مضاعفة طوال اليوم.' },
+  { title:'يوم النقابات', icon:'🏰', desc:'تبرعات النقابة تمنح ضعف النقاط طوال اليوم.' },
+  { title:'يوم الزعماء', icon:'👹', desc:'غنائم الزعماء مضاعفة طوال اليوم.' },
 ];
 function dailyEvent(){ return DAILY_EVENTS[new Date().getDay()] || DAILY_EVENTS[0]; }
 function flashCountdown(){
@@ -515,14 +525,18 @@ function kingCardHtml(){
   const kingAv = D.avatars.find(a=>a.id==='av5')||av;
   const kingName = state.king ? cleanStr(state.name, 'لاعب') : 'Petra Hale';
   const kingIsMe = !!state.king;
-  return `<div class="card king-card"><div class="king-top"><div class="king-text"><h3 class="king-name">${kingName} 👑</h3><p>أقوى لاعب في المدينة هذا الأسبوع — اسمه وصورته يتصدران الواجهة الرئيسية لكل اللاعبين حتى نهاية الأسبوع. القوة = نقاط الحرب + المستوى.</p></div><div class="king-avatar">${avatarImg(kingAv)}</div></div><button class="btn king-challenge-btn" onclick="window.__challengeKing()">⚔️ تحدَّ الملك</button></div>
-  <div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>الصورة: ${av?av.name:''} · 🗡️ ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p><p class="muted">اسمك وصورتك يظهران في الشريط العلوي وفي الترتيب والساحة.</p></div><div class="king-avatar">${avatarImg(av)}</div></div><button class="btn edit-profile-btn" onclick="window.__goScreen('settings')">⚙️ تعديل الاسم والصورة</button></div>`;
+  return `<div class="card king-card"><div class="king-top"><div class="king-text"><h3 class="king-name">${kingName} 👑</h3><p>أقوى لاعب في المدينة هذا الأسبوع.</p></div><div class="king-avatar">${avatarImg(kingAv)}</div></div><button class="btn king-challenge-btn" onclick="window.__challengeKing()">⚔️ تحدَّ الملك</button></div>
+  <div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>الصورة: ${av?av.name:''} · 🗡️ ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p></div><div class="king-avatar">${avatarImg(av)}</div></div><button class="btn edit-profile-btn" onclick="window.__goScreen('settings')">⚙️ تعديل الاسم والصورة</button></div>`;
 }
 window.__challengeKing = async ()=>{ toast('👑 تحدّيت ملك المدينة!'); await window.__raid(); };
 function eventCardsHtml(){
   const ev = dailyEvent();
-  return `<div class="card event-card event-xp"><h3>حدث اليوم: ${ev.title}</h3><div class="event-body"><span class="event-ic">${ev.icon}</span><p>${ev.desc}</p><span class="event-badge-2x">2x</span></div></div>
-  <div class="card event-card event-flash"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><p><span class="event-countdown">⏳ <b id="flash-countdown">${flashCountdown()}</b> فقط!</span></p><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<p>المرافقة النادرة «ذئبة القمر الدموي» (⚔️ +6 قوة هجوم) متاحة الآن باللعب فقط: 1200 🪙 + 8 🧩، تختفي بنهاية العدّاد وتعود بعد دورة كاملة.</p></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
+  /* v34 — modern strip layout: icon + title + one line + 2x pill in a
+     single row (was: centered title, then a separate body row). The
+     flash countdown moves into the title row (was: its own centered
+     line) so the card loses a full row of height. */
+  return `<div class="card event-card event-xp"><div class="event-strip"><span class="event-ic">${ev.icon}</span><div class="event-txt"><h3>حدث اليوم: ${ev.title}</h3><p>${ev.desc}</p></div><span class="event-badge-2x">2x</span></div></div>
+  <div class="card event-card event-flash"><div class="flash-head"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><span class="event-countdown">⏳ <b id="flash-countdown">${flashCountdown()}</b></span></div><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<p>«ذئبة القمر الدموي» (⚔️ +6 قوة هجوم) — باللعب فقط: 1200 🪙 + 8 🧩.</p></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
 }
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; showModal('<h3>'+it.name+'</h3>'+imgTag(it.img,'item-img',it.name)+'<p>'+itemStatLine(it)+'</p><p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ if(!state.equipped[slot]) return; state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
@@ -688,7 +702,7 @@ function renderCharacter(){
   ${kingCardHtml()}
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
   <div class="card train-card">
-    ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد)</div><div class="muted">${r.desc}</div></div><button class="train-btn" onclick="window.__train('${r.k}')">${Math.floor(8*Math.pow(1.38, r.base))} 🪙 · 1+</button></div>`).join('')}
+    ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد · ${r.desc})</div></div><button class="train-btn" onclick="window.__train('${r.k}')">${Math.floor(8*Math.pow(1.38, r.base))} 🪙 · 1+</button></div>`).join('')}
   </div>
   <h2 class="section-title">العتاد المجهّز</h2>
   <div class="gear-grid">
@@ -1123,13 +1137,13 @@ function renderTopup(){
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   $('#screen-topup').innerHTML = `<p class="banner-green">أسلحة الشحن الأسطورية هي الأقوى في اللعبة — وبعضها لا يوجد إلا في هذا المتجر.</p>
   <div class="card topup-faction-card"><div class="topup-head"><h3>بطاقة تغيير الفصيل</h3><span class="topup-ic">🔄</span></div>
-    <p>غيّر فصيلك إلى أحد الفصائل الثلاثة الأساسية واحصل فوراً على مكافأته +15%. <b>قبل أن تقرر، اقرأ جيداً:</b> التغيير يُصفّر نقاط حرب فصيلك القديم ونقاطك الموسمية وبطولاتك، ويُخرجك من نقابتك الحالية، ومتاح مرة واحدة فقط في الموسم، ولا يعمل أثناء حرب فصائل جارية.</p>
+    <p>غيّر فصيلك إلى أحد الفصائل الثلاثة الأساسية واحصل فوراً على مكافأته +15%. التغيير يُصفّر نقاط حرب فصيلك القديم، ومتاح مرة واحدة في الموسم، ولا يعمل أثناء حرب فصائل جارية.</p>
     <p class="topup-current">فصيلك الحالي: ${FACTION_ICONS[f.id]} ${f.name} · نقاط حربك الآن: ${Math.max(0, Math.round(num(state.warPoints, 0)))}</p>
     ${shards>=150 ? `<button class="btn topup-faction-btn" onclick="window.__buyCard('faction')">اشترِ البطاقة · 150 🩸</button>` : `<button class="btn topup-faction-btn" disabled>تحتاج 150 🩸 (لديك ${shards})</button>`}
   </div>
   ${state.factionCard?`<div class="card"><h3>استخدم بطاقة تغيير الفصيل</h3>${D.factions.filter(f=>!f.secret && f.id!==state.faction).map(f=>`<button class="btn small" onclick="window.__useFactionCard('${f.id}')">${f.name}</button>`).join(' ')}</div>`:''}
   <div class="card topup-name-card"><div class="topup-head"><h3>بطاقة تغيير الاسم</h3><span class="topup-ic">✏️</span></div>
-    <p>اسمك الحالي: <b>${cleanStr(state.name, 'لاعب')}</b>. تغيير الاسم من الإعدادات مجاني مرة واحدة فقط؛ بعدها تحتاج هذه البطاقة — وتُستخدم مرة واحدة في الموسم. الأسماء المكررة أو المسيئة مرفوضة دائماً.</p>
+    <p>اسمك الحالي: <b>${cleanStr(state.name, 'لاعب')}</b>. تغيير الاسم من الإعدادات مجاني مرة واحدة فقط؛ بعدها تحتاج هذه البطاقة — مرة واحدة في الموسم.</p>
     <p class="topup-current">${state.freeNameChangeUsed ? 'استخدمت تغييرك المجاني — هذه البطاقة هي طريقك الوحيد هذا الموسم.' : 'ما زال لديك تغيير اسم مجاني واحد في الإعدادات — وفّر شظاياك الآن.'}</p>
     <button class="btn topup-name-btn" onclick="window.__buyCard('name')">اشترِ البطاقة · 80 🩸</button>
   </div>

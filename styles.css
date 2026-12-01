@@ -926,3 +926,69 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .pass-btn{min-width:38px;padding:7px 6px;border-radius:8px;border:1px solid #ffffff22;background:#1B2033;color:#e5e7eb;font-weight:800;font-size:.78em;cursor:pointer;white-space:nowrap}
 .pass-btn.claimed{background:#14532d;border-color:#22c55e;color:#bbf7d0}
 .pass-btn:disabled{opacity:.55;cursor:default}
+
+/* ============================================================
+   v33 FIX (2026-12-01) — "make it professional, better than the
+   original" (Mina, 19:11 EET): the UI felt ugly and text-filled.
+   (1) The top bar showed «a3» as the title badge — the players save
+   carried activeTitle "a3" (an armor id, not a title); sanitizeState
+   in app.js now validates the title against known titles and falls
+   back to «المنقذ». (2) Text volume cut everywhere it was repeated:
+   daily-event descs are one short sentence, flash card is one line,
+   king card is one line, training rows merge base/bonus/desc into one
+   muted line, top-up card paragraphs shortened. (3) Top bar squeezed
+   a little more, event cards tightened.
+   ============================================================ */
+#topbar{padding:6px 10px 5px;gap:4px}
+.event-card{padding:12px}
+.event-card h3{margin:0 0 6px}
+.event-card p{margin:0}
+.event-body p{line-height:1.45}
+.flash-body p{line-height:1.45}
+.train-row{padding:9px 0}
+
+/* ============================================================
+   v34 FIX (2026-12-02) — "make it modern, put all your expertise
+   in" (Mina, 01:12 EET): her 01:11 screenshot still showed the OLD
+   home screen — because v33 was never published (its GitHub
+   approval card expired untapped), so the phone still runs v32.
+   This pass ships v33's fixes AND a modern redesign of the home
+   screen, the part she actually looks at:
+   (1) TOP BAR: the 5-row resources+bars block becomes 3 rows —
+   profile row, icon-only resources row, and bars where the number
+   sits ON the same line as its thin 7px bar (no separate label
+   rows, no "الصحة/الخبرة/الطاقة" words — the icons say it).
+   Settings becomes an icon-only ⚙️ button. (2) EVENT CARDS: the
+   daily event is now one horizontal strip (icon + title + one line
+   + 2x pill); the flash countdown moves into the title row instead
+   of its own centered line. (3) THEME: cards get a soft vertical
+   gradient + 16px radius, event cards get rich purple/red
+   gradients, primary buttons get a crimson gradient + glow.
+   Fixed boundaries kept: Arabic only, blood shards 🩸, full-width
+   market cards, cloud-only save, real PvP, 10-item bottom nav.
+   ============================================================ */
+#topbar{padding:6px 10px 6px;gap:5px}
+#topbar .icon-btn{padding:7px 10px;font-size:1.05em}
+#topbar .resources{display:flex;justify-content:space-between;gap:4px 10px;font-size:.85em}
+#topbar .top-bars{display:flex;gap:10px}
+#topbar .bar-col{flex:1;min-width:0}
+#topbar .bar-line{display:flex;align-items:center;gap:6px}
+#topbar .bar-line .bar-track{flex:1;min-width:0;height:7px}
+#topbar .bar-line b{font-size:.82em;white-space:nowrap}
+#topbar .bar-line .bar-ic{font-size:.9em;line-height:1}
+#topbar .bar-state{font-size:.78em;color:var(--muted);white-space:nowrap}
+#topbar .energy-line{margin-top:1px}
+.card{border-radius:16px;background:linear-gradient(180deg,#151a2b,#0e1220);border-color:#ffffff12}
+.event-card{padding:12px 14px}
+.event-card.event-xp{background:linear-gradient(135deg,#4c1d95,#6d28d9 60%,#7c3aed)}
+.event-card.event-flash{background:linear-gradient(135deg,#7f1d1d,#b91c1c 60%,#dc2626)}
+.event-strip{display:flex;align-items:center;gap:10px}
+.event-strip .event-ic{font-size:1.9em;line-height:1;flex:0 0 auto}
+.event-txt{flex:1;min-width:0}
+.event-txt h3{margin:0;font-size:.98em;text-align:start}
+.event-txt p{margin:2px 0 0;font-size:.86em;line-height:1.45}
+.flash-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.flash-head h3{margin:0;font-size:.98em}
+.flash-head .event-countdown{flex:0 0 auto;padding:3px 10px;font-size:.85em}
+.flash-thumb{width:64px;height:64px}
+.btn.primary{background:linear-gradient(180deg,#ef4444,#b91c1c);box-shadow:0 4px 14px #b91c1c55}
