@@ -169,7 +169,12 @@ function sanitizeState(s, row){
      title name; anything else falls back to 'المنقذ' when owned, else
      the badge hides. Unknown entries are dropped from the owned list. */
   const KNOWN_TITLES = (D.titles||[]).map(t=>t.name).concat(['بطل حرب النقابات الموسمي','ملك المدينة','المثابر','صائد الزعماء','أول أسياد العدم']);
-  if(s.activeTitle && !KNOWN_TITLES.includes(s.activeTitle)) s.activeTitle = (Array.isArray(s.titles) && s.titles.includes('المنقذ')) ? 'المنقذ' : '';
+  if(s.activeTitle && !KNOWN_TITLES.includes(s.activeTitle)){ if(!Array.isArray(s.titles)) s.titles=[]; if(!s.titles.includes('المنقذ')) s.titles.push('المنقذ'); s.activeTitle='المنقذ'; }
+  /* v35 — the badge was STILL missing on Mina's phone (01:25 EET):
+     her players save owns no 'المنقذ', so the v33 fallback hid the
+     badge. 'المنقذ' is the original's starter title (Meno shows it
+     from level 4), so a save with no title at all gets it seeded. */
+  if(!s.activeTitle){ if(!Array.isArray(s.titles)) s.titles=[]; if(!s.titles.includes('المنقذ')) s.titles.push('المنقذ'); s.activeTitle='المنقذ'; }
   if(Array.isArray(s.titles)) s.titles = s.titles.filter(t=>KNOWN_TITLES.includes(t));
   s.guild = cleanStr(s.guild, null); s.guildId = cleanStr(s.guildId, null);
   s.activeCompanion = cleanStr(s.activeCompanion, null);
@@ -211,7 +216,7 @@ function defaultState(name, faction){
     vipUntil:0, passPremium:false, passXp:0,
     factionCard:0, nameCard:0, nameChangesThisSeason:0, factionChangesThisSeason:0, freeNameChangeUsed:false,
     elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0,
-    guild:null, guildId:null, titles:[], activeTitle:'',
+    guild:null, guildId:null, titles:['المنقذ'], activeTitle:'المنقذ',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:1, createdAt:Date.now(),
     nemesis:null, legendQuests:{}, merchantBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false,
@@ -536,7 +541,7 @@ function eventCardsHtml(){
      flash countdown moves into the title row (was: its own centered
      line) so the card loses a full row of height. */
   return `<div class="card event-card event-xp"><div class="event-strip"><span class="event-ic">${ev.icon}</span><div class="event-txt"><h3>حدث اليوم: ${ev.title}</h3><p>${ev.desc}</p></div><span class="event-badge-2x">2x</span></div></div>
-  <div class="card event-card event-flash"><div class="flash-head"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><span class="event-countdown">⏳ <b id="flash-countdown">${flashCountdown()}</b></span></div><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<p>«ذئبة القمر الدموي» (⚔️ +6 قوة هجوم) — باللعب فقط: 1200 🪙 + 8 🧩.</p></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
+  <div class="card event-card event-flash"><div class="flash-head"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><span class="event-countdown">⏳ <b id="flash-countdown">${flashCountdown()}</b></span></div><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<div class="flash-text"><p>«ذئبة القمر الدموي» (⚔️ +6 قوة هجوم)</p><p class="flash-price">باللعب فقط: 1200 🪙 + 8 🧩</p></div></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
 }
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; showModal('<h3>'+it.name+'</h3>'+imgTag(it.img,'item-img',it.name)+'<p>'+itemStatLine(it)+'</p><p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ if(!state.equipped[slot]) return; state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };

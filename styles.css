@@ -992,3 +992,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .flash-head .event-countdown{flex:0 0 auto;padding:3px 10px;font-size:.85em}
 .flash-thumb{width:64px;height:64px}
 .btn.primary{background:linear-gradient(180deg,#ef4444,#b91c1c);box-shadow:0 4px 14px #b91c1c55}
+
+/* ============================================================
+   v35 FIX (2026-12-02) — Mina's 01:25 EET screenshot proved v34
+   is live and much cleaner, but two details were still off:
+   (1) The title badge was MISSING entirely: her players save owns
+   no 'المنقذ', so the v33 fallback hid the badge. 'المنقذ' is the
+   original's starter title, so a save with no title now gets it
+   seeded (sanitizeState + defaultState in app.js). (2) The flash
+   price wrapped with an orphan "8 🧩" on its own line — the price
+   now sits on its own bold line under the companion name.
+   ============================================================ */
+.flash-text{flex:1;min-width:0}
+.flash-text p{margin:0;line-height:1.45}
+.flash-price{margin-top:2px !important;font-weight:700}
