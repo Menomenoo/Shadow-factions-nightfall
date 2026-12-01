@@ -29,7 +29,65 @@ function showModal(html){ $('#modal-body').innerHTML=html; $('#modal').classList
 function showScreen(sel){ $$('.screen').forEach(s=>s.classList.remove('active')); const el=$(sel); if(el) el.classList.add('active'); }
 $('#modal-close').onclick = ()=> $('#modal').classList.add('hidden');
 function err(msg){ const e=$('#auth-error'); e.textContent=msg; e.classList.remove('hidden'); }
-function fmt(n){ return (n||0).toLocaleString('ar-EG'); }
+function fmt(n){ const v=Number(n); return (Number.isFinite(v)?Math.round(v):0).toLocaleString('ar-EG'); }
+/* Old cloud saves (from the Muse version) can carry EXPLICIT bad values:
+   null, NaN, and even the literal strings "null" / "undefined" / "NaN"
+   (stringified when the old save was written). A plain spread over
+   defaults does NOT fix those — "null" is a truthy string, so ?? and ||
+   pass it through and the screen literally renders "null"/"undefined"/"NaN".
+   Every field must be sanitized with these helpers before it is rendered
+   or saved back to the cloud. */
+function isBad(v){ if(v===null||v===undefined) return true; if(typeof v==='number') return !Number.isFinite(v); if(typeof v==='string'){ const t=v.trim().toLowerCase(); return t===''||t==='null'||t==='undefined'||t==='nan'; } return true; }
+function num(v, fb){ const n=Number(v); return Number.isFinite(n)?n:fb; }
+function cleanStr(v, fb){ return (typeof v==='string' && !isBad(v)) ? v.trim() : fb; }
+function sanitizeState(s, row){
+  if(!s || typeof s!=='object') s = {};
+  const d = defaultState('لاعب','shadow');
+  /* Profile-row columns are the fallback for the core fields when the
+     snapshot value is bad (e.g. snapshot.name === "undefined" while the
+     row username is the real name "Meno"). */
+  const nameFb = (row && cleanStr(row.username, null)) || 'لاعب';
+  if(isBad(s.name)) s.name = (row && !isBad(row.username)) ? String(row.username).trim() : nameFb;
+  const factionIds = D.factions.map(f=>f.id);
+  if(!factionIds.includes(s.faction)) s.faction = (row && factionIds.includes(row.faction)) ? row.faction : 'shadow';
+  if(isBad(s.energy) && row) s.energy = row.energy;
+  if(isBad(s.health) && row) s.health = row.health;
+  if(isBad(s.gold) && row) s.gold = row.gold;
+  if(isBad(s.shards) && row) s.shards = row.shards;
+  if(isBad(s.level) && row) s.level = row.level;
+  if(isBad(s.xp) && row) s.xp = row.xp;
+  const nums = { level:1, xp:0, gold:500, shards:20, energy:20, maxEnergy:20, health:100, maxHealth:100, elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0, scrap:0, legacy:0, season:1, vipUntil:0, passXp:0, factionCard:0, nameCard:0, nameChangesThisSeason:0, factionChangesThisSeason:0, flashClaimedCycle:-1 };
+  Object.keys(nums).forEach(k=>{ s[k]=num(s[k], nums[k]); });
+  s.level=Math.max(1, Math.round(s.level)); s.xp=Math.max(0, Math.round(s.xp));
+  s.energy=Math.max(0, Math.round(s.energy)); s.maxEnergy=Math.max(1, Math.round(s.maxEnergy));
+  if(s.energy>s.maxEnergy) s.energy=s.maxEnergy;
+  s.health=Math.max(0, Math.round(s.health)); s.maxHealth=Math.max(1, Math.round(s.maxHealth));
+  s.stats = (s.stats && typeof s.stats==='object') ? s.stats : {};
+  ['attack','defense','speed','crit','stamina'].forEach(k=>{ s.stats[k]=Math.max(0, Math.round(num(s.stats[k], 5))); });
+  s.inventory = Array.isArray(s.inventory) ? s.inventory.filter(x=>typeof x==='string' && !isBad(x)) : [];
+  s.equipped = (s.equipped && typeof s.equipped==='object') ? s.equipped : {};
+  ['weapon','armor','relic','gadget'].forEach(k=>{ if(isBad(s.equipped[k])) s.equipped[k]=null; });
+  s.companions = Array.isArray(s.companions) ? s.companions.filter(x=>typeof x==='string' && !isBad(x)) : [];
+  s.companionLevels = (s.companionLevels && typeof s.companionLevels==='object') ? s.companionLevels : {};
+  Object.keys(s.companionLevels).forEach(k=>{ s.companionLevels[k]=Math.max(1, Math.round(num(s.companionLevels[k], 1))); });
+  s.hideout = (s.hideout && typeof s.hideout==='object') ? s.hideout : {};
+  ['vault','security','altar'].forEach(k=>{ s.hideout[k]=Math.max(1, Math.round(num(s.hideout[k], 1))); });
+  s.hideout.theme = cleanStr(s.hideout.theme, 'قمري بنفسجي');
+  s.quests = (s.quests && typeof s.quests==='object') ? s.quests : {};
+  s.achievements = (s.achievements && typeof s.achievements==='object') ? s.achievements : {};
+  s.giftCodes = Array.isArray(s.giftCodes) ? s.giftCodes : [];
+  s.merchantBought = Array.isArray(s.merchantBought) ? s.merchantBought : [];
+  s.inviteCode = cleanStr(s.inviteCode, 'NF-'+Math.random().toString(36).slice(2,7).toUpperCase());
+  s.avatar = cleanStr(s.avatar, 'av1');
+  s.activeTitle = cleanStr(s.activeTitle, '');
+  s.guild = cleanStr(s.guild, null); s.guildId = cleanStr(s.guildId, null);
+  s.activeCompanion = cleanStr(s.activeCompanion, null);
+  s.freeNameChangeUsed = !!s.freeNameChangeUsed; s.passPremium = !!s.passPremium;
+  s.starterClaimed = !!s.starterClaimed; s.king = !!s.king;
+  s.wheelDate = cleanStr(s.wheelDate, '');
+  if(s.nemesis && typeof s.nemesis==='object'){ s.nemesis.level=Math.max(1, Math.round(num(s.nemesis.level, s.level+2))); s.nemesis.defeats=Math.max(0, Math.round(num(s.nemesis.defeats, 0))); s.nemesis.name=cleanStr(s.nemesis.name, 'داريو فولت'); }
+  return s;
+}
 /* Image helper: every item/avatar/faction has a real 3D image in assets/.
    img = file stem; try .webp, then .png. No emoji placeholder for items. */
 function imgTag(stem, cls, alt){
@@ -53,9 +111,9 @@ function defaultState(name, faction){
     inviteRedeemed:false, legacy:0, king:false, season:1, createdAt:Date.now(),
     nemesis:null, legendQuests:{}, merchantBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false };
 }
-function totalPower(){ if(!state) return 0; let p = state.stats.attack*2 + state.stats.defense;
-  ['weapon','armor','relic','gadget'].forEach(slot=>{ const id=state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=it.power; } });
-  return p; }
+function totalPower(){ if(!state) return 0; const st=(state.stats&&typeof state.stats==='object')?state.stats:{}; let p = num(st.attack,5)*2 + num(st.defense,5);
+  ['weapon','armor','relic','gadget'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=num(it.power,0); } });
+  return Math.max(0, Math.round(p)); }
 function gainXp(n){ state.xp += n; const need = state.level*100; if(state.xp>=need){ state.level++; state.xp-=need; state.maxEnergy+=1; toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } }
 function saveCloud(){
   if(!sb || !user || !state) return Promise.resolve();
@@ -66,11 +124,13 @@ function saveCloud(){
 }
 function renderTop(){
   if(!state) return;
+  sanitizeState(state, profile);
+  const maxE = Math.max(1, Math.round(num(state.maxEnergy, 20)));
   $('#res-gold').textContent=fmt(state.gold); $('#res-shards').textContent=fmt(state.shards);
-  $('#res-energy').textContent=(state.energy??state.maxEnergy)+'/'+state.maxEnergy; $('#res-health').textContent=state.health??100;
-  $('#res-level').textContent=state.level; $('#res-xp').textContent='('+(state.xp??0)+'/'+(state.level*100)+' XP)';
+  $('#res-energy').textContent=Math.min(Math.max(0, Math.round(num(state.energy, maxE))), maxE)+'/'+maxE; $('#res-health').textContent=Math.max(0, Math.round(num(state.health, 100)));
+  $('#res-level').textContent=Math.max(1, Math.round(num(state.level, 1))); $('#res-xp').textContent='('+Math.max(0, Math.round(num(state.xp, 0)))+'/'+(Math.max(1, Math.round(num(state.level, 1)))*100)+' XP)';
   $('#slim-gold').textContent=fmt(state.gold); $('#slim-shards').textContent=fmt(state.shards);
-  $('#player-name').textContent=state.name||'لاعب';
+  $('#player-name').textContent=cleanStr(state.name, 'لاعب');
   const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
   $('#player-avatar').innerHTML = av ? avatarImg(av) : '🌑';
   $('#king-badge').classList.toggle('hidden', !state.king);
@@ -108,9 +168,9 @@ async function claimPendingPvpResults(){
   try{
     const { data } = await sb.from('pvp_matches').select('*').eq('loser_id', user.id).eq('loser_claimed', false);
     for(const m of (data||[])){
-      if(state){ state.elo = m.loser_elo_after; state.losses = (state.losses||0)+1; state.streak = 0; state.gold = (state.gold||0)+ (m.loser_gold||30); }
+      if(state){ state.elo = num(m.loser_elo_after, state.elo); state.losses = Math.max(0, Math.round(num(state.losses, 0)))+1; state.streak = 0; state.gold = Math.max(0, Math.round(num(state.gold, 0))) + Math.max(0, Math.round(num(m.loser_gold, 30))); }
       await sb.from('pvp_matches').update({ loser_claimed:true }).eq('id', m.id);
-      toast('نتيجة مباراة حقيقية سابقة: Elo أصبح '+m.loser_elo_after+'، +'+(m.loser_gold||30)+' ذهب تعزية');
+      toast('نتيجة مباراة حقيقية سابقة: Elo أصبح '+num(m.loser_elo_after, state?state.elo:1000)+'، +'+Math.max(0, Math.round(num(m.loser_gold, 30)))+' ذهب تعزية');
     }
   }catch(e){}
 }
@@ -129,19 +189,19 @@ async function loadProfile(){
   try{
     const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     if(error) throw error;
-    if(data && data.snapshot){ /* Merge over defaults so old snapshots (e.g. from the Muse version) never show "undefined" for name/faction/energy. */
-      state = Object.assign(defaultState(data.username||'لاعب', data.faction||'shadow'), data.snapshot);
-      if(!state.name) state.name = data.username || 'لاعب';
-      if(!state.faction) state.faction = data.faction || 'shadow';
-      if(state.energy==null) state.energy = (data.energy!=null?data.energy:state.maxEnergy);
-      if(state.maxEnergy==null) state.maxEnergy = 20;
-      if(state.health==null) state.health = 100;
-      profile=data; await claimPendingPvpResults(); await claimInviteCredits(); await saveCloud(); showGame(); }
-    else if(data){ state = defaultState(data.username||'لاعب', data.faction||'shadow'); state.gold=data.gold??state.gold; state.shards=data.shards??state.shards; showGame(); }
+    if(data && data.snapshot){ /* Sanitize (not just spread over defaults): old
+      snapshots can hold explicit nulls and the literal strings "null" /
+      "undefined" / "NaN", which a spread keeps. sanitizeState() replaces
+      every bad value — falling back to the profile-row columns (e.g. the
+      real username "Meno") — and the saveCloud() below writes the cleaned
+      state back, so the bad values are gone from the cloud for good. */
+      state = sanitizeState(Object.assign(defaultState(cleanStr(data.username, 'لاعب'), 'shadow'), data.snapshot), data);
+      profile=data; await claimPendingPvpResults(); await claimInviteCredits(); sanitizeState(state, data); await saveCloud(); showGame(); }
+    else if(data){ state = sanitizeState(defaultState(cleanStr(data.username, 'لاعب'), 'shadow'), data); showGame(); }
     else { showScreen('#onboarding-screen'); buildFactions(); }
   }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); showScreen('#auth-screen'); }
 }
-function showGame(){ showScreen('#game-screen'); updateBanners(); loadKing(); go('character'); }
+function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-screen'); updateBanners(); loadKing(); go('character'); }
 $('#btn-retry-auth').onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); checkSession(); };
 $('#btn-signin').onclick = async ()=>{
   const email=$('#auth-email').value.trim(), pw=$('#auth-password').value;
@@ -181,12 +241,12 @@ function fullMoonCountdown(){
   const now=new Date(); const d=new Date(now); d.setUTCDate(now.getUTCDate()+((5-now.getUTCDay()+7)%7)); d.setUTCHours(18,0,0,0);
   if(d<now) d.setUTCDate(d.getUTCDate()+7);
   const h=Math.floor((d-now)/36e5), m=Math.floor(((d-now)%36e5)/6e4);
-  return 'بعد '+h+' ساعة و '+m+' دقيقة';
+  return 'بعد '+h+' س و '+m+' د';
 }
 function updateBanners(){
   const b=$('#event-banner');
   if(isFullMoonNow()){ b.textContent='🌕 ليلة البدر الآن! المكافآت ×2 — زعيم قمري نادر'; notify('ليلة البدر','المكافآت ×2 الآن'); }
-  else b.textContent='🌕 ليلة البدر كل جمعة 20:00 — مكافآت ×2 • '+fullMoonCountdown();
+  else b.textContent='🌕 ليلة البدر كل جمعة 20:00 • مكافآت ×2 • '+fullMoonCountdown();
   b.classList.remove('hidden');
   const kb=$('#king-banner'); kb.textContent='👑 ملك المدينة هذا الأسبوع: '+(kingCache?kingCache.name:'—'); kb.classList.remove('hidden');
 }
@@ -195,7 +255,7 @@ async function loadKing(){
   if(!sb) return;
   try{
     const { data } = await sb.from('profiles').select('username, snapshot').order('level',{ascending:false}).limit(1);
-    if(data && data.length){ const s=data[0].snapshot||{}; kingCache={ name:data[0].username||'لاعب', elo:s.elo||1000 }; state.king = (kingCache.name===state.name); }
+    if(data && data.length){ const s=(data[0].snapshot&&typeof data[0].snapshot==='object')?data[0].snapshot:{}; kingCache={ name:cleanStr(data[0].username, 'لاعب'), elo:num(s.elo, 1000) }; state.king = (kingCache.name===cleanStr(state.name, 'لاعب')); }
   }catch(e){}
   updateBanners();
 }
@@ -214,16 +274,19 @@ function itemCard(it, btnHtml){
   return `<div class="item">${imgTag(it.img,'item-img',it.name)}<h4>${it.name}</h4><p>القوة ${it.power}</p>${price}${btnHtml||''}</div>`;
 }
 function renderCharacter(){
+  if(!state) return;
+  sanitizeState(state, profile);
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
-  const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
+  const av = D.avatars.find(a=>a.id===(cleanStr(state.avatar, 'av1')));
   const comp = D.companions.find(c=>c.id===state.activeCompanion);
-  const xpNeed = state.level*100, xpPct = Math.min(100, Math.round(((state.xp??0)/xpNeed)*100));
+  const lvl = Math.max(1, Math.round(num(state.level, 1)));
+  const xpNeed = lvl*100, xpPct = Math.min(100, Math.round((Math.max(0, num(state.xp, 0))/xpNeed)*100));
   $('#screen-character').innerHTML = `
   <div class="card char-hero">${av?avatarImg(av):'<span class="avatar">🌑</span>'}
     <div style="min-width:0;flex:1">
-      <p class="char-name">${state.name||'لاعب'} ${state.activeTitle?`<span class="badge">${state.activeTitle}</span>`:''} ${state.king?'👑':''}</p>
+      <p class="char-name">${cleanStr(state.name, 'لاعب')} ${state.activeTitle?`<span class="badge">${cleanStr(state.activeTitle, '')}</span>`:''} ${state.king?'👑':''}</p>
       <span class="faction-pill">${f.name} — ${f.bonus}</span>
-      <p class="char-sub">المستوى ${state.level} • القوة ${totalPower()} • Elo ${state.elo}<br>الخبرة ${state.xp??0}/${xpNeed} (${xpPct}٪)</p>
+      <p class="char-sub">المستوى ${lvl} • القوة ${totalPower()} • Elo ${Math.round(num(state.elo, 1000))}<br>الخبرة ${Math.max(0, Math.round(num(state.xp, 0)))}/${xpNeed} (${xpPct}٪)</p>
       <div class="stat-bar"><i style="width:${xpPct}%"></i></div>
     </div>
   </div>
@@ -288,7 +351,7 @@ window.__flash = async ()=>{ const cycle=Math.floor(Date.now()/1728e5); if(state
 /* ---------- Arena: real PvP ---------- */
 function renderArena(){
   $('#screen-arena').innerHTML = `<h2>⚔️ الساحة — قتال حقيقي</h2>
-  <div class="card"><h3>تصنيفك: Elo ${state.elo} • ${state.wins} فوز / ${state.losses} خسارة • أفضل سلسلة ${state.streak}</h3>
+  <div class="card"><h3>تصنيفك: Elo ${Math.round(num(state.elo, 1000))} • ${Math.max(0, Math.round(num(state.wins, 0)))} فوز / ${Math.max(0, Math.round(num(state.losses, 0)))} خسارة • أفضل سلسلة ${Math.max(0, Math.round(num(state.streak, 0)))}</h3>
   <p>ادخل طابور المطابقة وسيقابلك السيرفر مع لاعب حقيقي آخر متصل الآن بنفس المستوى والتصنيف تقريباً. الدخول يكلف 4 ⚡. إذا لم يوجد خصم خلال 45 ثانية تُسترد طاقتك كاملة.</p>
   <button class="btn primary" id="btn-pvp-join">🔍 ابحث عن خصم حقيقي</button>
   <p id="pvp-status" class="muted"></p>
@@ -305,8 +368,8 @@ async function loadLadder(){
   if(!sb){ el.innerHTML='<p class="muted">الترتيب متاح بعد ضبط السحابة.</p>'; return; }
   try{
     const { data } = await sb.from('profiles').select('username, snapshot').order('level',{ascending:false}).limit(10);
-    const rows=(data||[]).map(p=>{ const s=p.snapshot||{}; return `<div class="lb-row"><span>${p.username||'لاعب'} — مستوى ${s.level||1} • Elo ${s.elo||1000}</span></div>`; }).join('') || '<p class="muted">لا يوجد لاعبون بعد — كن أولهم.</p>';
-    el.innerHTML = rows + `<div class="lb-row"><b>${state.name} — مستوى ${state.level} • Elo ${state.elo}</b> <span>(أنت)</span></div>`;
+    const rows=(data||[]).map(p=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; return `<div class="lb-row"><span>${cleanStr(p.username, 'لاعب')} — مستوى ${Math.max(1, Math.round(num(s.level, 1)))} • Elo ${Math.round(num(s.elo, 1000))}</span></div>`; }).join('') || '<p class="muted">لا يوجد لاعبون بعد — كن أولهم.</p>';
+    el.innerHTML = rows + `<div class="lb-row"><b>${cleanStr(state.name, 'لاعب')} — مستوى ${Math.max(1, Math.round(num(state.level, 1)))} • Elo ${Math.round(num(state.elo, 1000))}</b> <span>(أنت)</span></div>`;
   }catch(e){ el.innerHTML='<p class="muted">تعذّر تحميل الترتيب.</p>'; }
 }
 function eloAfter(winnerElo, loserElo){
@@ -436,13 +499,13 @@ window.__activateComp = async id=>{ state.activeCompanion=id; await saveCloud();
 window.__upgradeComp = async id=>{ const lvl=state.companionLevels[id]||1; if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=lvl*150; if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.companionLevels[id]=lvl+1; await saveCloud(); renderTop(); renderCompanions(); toast('تمت ترقية المرافق إلى مستوى '+(lvl+1)); };
 function renderHideout(){
   const bld = (k,label)=>{ const b=D.hideoutBuildings.find(x=>x.id===k); return `<div class="card"><div class="card-row">${b?imgTag(b.img,'item-img',label):''}<div class="text"><h3>${label} — المستوى ${state.hideout[k]}</h3><p>الترقية تكلف ${Math.round(300*Math.pow(1.6,state.hideout[k]))} 🪙</p></div><button class="btn primary" onclick="window.__upgradeHideout('${k}')">ترقية</button></div></div>`; };
-  $('#screen-hideout').innerHTML = `<h2>🏚️ المخبأ — ${state.name}</h2>
+  $('#screen-hideout').innerHTML = `<h2>🏚️ المخبأ — ${cleanStr(state.name, 'لاعب')}</h2>
   <div class="card"><div class="card-row"><div class="text"><h3>عرض المخبأ</h3><p>السمة الحالية: <b>${state.hideout.theme}</b> — شارك مخبأك مع أصدقائك.</p></div><button class="btn" onclick="window.__shareHideout()">مشاركة</button></div></div>
   ${bld('vault','الخزنة')}${bld('security','شبكة الأمان')}${bld('altar','مذبح الدم / المفاعل')}
   <div class="card"><h3>🎨 ثيمات المخبأ (5)</h3><div class="equip-actions">${['قمري بنفسجي','نيون أحمر','ظل أزرق','دم قرمزي','ذهبي ملكي'].map(t=>`<button class="btn small" onclick="window.__theme('${t}')">${t}</button>`).join('')}</div><p class="muted">الثيم الملكي يحتاج مجموع مستويات المخبأ 9+.</p></div>
   <div class="card"><h3>💰 دخل سلبي</h3><p>المفاعل جمع ذهباً أثناء غيابك.</p><button class="btn" onclick="window.__collect()">اجمع الذهب</button></div>`;
 }
-window.__shareHideout = ()=>{ showModal(`<h3>مخبأ ${state.name}</h3><p>السمة: ${state.hideout.theme}<br>الخزنة ${state.hideout.vault} • الأمان ${state.hideout.security} • المذبح ${state.hideout.altar}</p>`); };
+window.__shareHideout = ()=>{ showModal(`<h3>مخبأ ${cleanStr(state.name, 'لاعب')}</h3><p>السمة: ${cleanStr(state.hideout.theme, 'قمري بنفسجي')}<br>الخزنة ${Math.max(1, Math.round(num(state.hideout.vault, 1)))} • الأمان ${Math.max(1, Math.round(num(state.hideout.security, 1)))} • المذبح ${Math.max(1, Math.round(num(state.hideout.altar, 1)))}</p>`); };
 window.__upgradeHideout = async k=>{ const cost=Math.round(300*Math.pow(1.6,state.hideout[k])); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.hideout[k]++; await saveCloud(); renderTop(); renderHideout(); toast('تمت الترقية!'); };
 window.__theme = async t=>{ if(t==='ذهبي ملكي' && (state.hideout.vault+state.hideout.security+state.hideout.altar)<9) return toast('الثيم الملكي يحتاج مجموع مستويات 9+'); state.hideout.theme=t; await saveCloud(); renderHideout(); toast('تم تغيير السمة إلى '+t); };
 window.__collect = async ()=>{ const g=50*state.hideout.vault; state.gold+=g; await saveCloud(); renderTop(); toast('جمعت '+g+' ذهب'); };
@@ -451,9 +514,9 @@ function renderTopup(){
   <div class="grid">${D.shardPacks.map(p=>`<div class="item"><h4>${p.shards} 💎 ${p.best?'⭐ أفضل قيمة':''}</h4><p class="price">${p.egp} جنيه (تجريبي)</p><button class="btn primary" onclick="window.__topup(${p.shards})">شراء (تجريبي)</button></div>`).join('')}</div>
   <div class="card"><div class="card-row"><div class="text"><h3>👑 VIP شهري — 150 جنيه (تجريبي)</h3><p>+10 طاقة قصوى، +25% ذهب، إنهاء فوري بنصف السعر، لمدة 30 يوماً. ${state.vipUntil>Date.now()?'✅ مفعّل حتى '+new Date(state.vipUntil).toLocaleDateString('ar-EG'):''}</p></div><button class="btn primary" onclick="window.__vip()">اشترك (تجريبي)</button></div></div>
   <div class="card"><div class="card-row"><div class="text"><h3>🎫 Battle Pass — 200 جنيه للموسم (تجريبي)</h3><p>20 مستوى، مسار مجاني ومدفوع. نقاطك: ${state.passXp||0}</p></div><button class="btn primary" onclick="window.__pass()">اشترِ (تجريبي)</button></div></div>
-  <div class="card"><div class="card-row"><div class="text"><h3>🔄 بطاقة تغيير الفصيل — 150 💎</h3><p>مرة واحدة في الموسم، بتأكيد من خطوتين، تُصفّر نقاط حرب فصيلك القديم، وممنوعة أثناء حرب جارية. لديك: ${state.factionCard||0} بطاقة — استخدمت هذا الموسم: ${state.factionChangesThisSeason||0}</p></div><button class="btn primary" onclick="window.__buyCard('faction')">شراء البطاقة</button></div></div>
+  <div class="card"><div class="card-row"><div class="text"><h3>🔄 بطاقة تغيير الفصيل — 150 💎</h3><p>مرة واحدة في الموسم، بتأكيد من خطوتين، تُصفّر نقاط حرب فصيلك القديم، وممنوعة أثناء حرب جارية. لديك: ${Math.round(num(state.factionCard, 0))} بطاقة — استخدمت هذا الموسم: ${Math.round(num(state.factionChangesThisSeason, 0))}</p></div><button class="btn primary" onclick="window.__buyCard('faction')">شراء البطاقة</button></div></div>
   ${state.factionCard?`<div class="card"><h3>استخدم بطاقة تغيير الفصيل</h3>${D.factions.filter(f=>!f.secret && f.id!==state.faction).map(f=>`<button class="btn small" onclick="window.__useFactionCard('${f.id}')">${f.name}</button>`).join(' ')}</div>`:''}
-  <div class="card"><div class="card-row"><div class="text"><h3>✏️ بطاقة تغيير الاسم — 80 💎</h3><p>مرة واحدة في الموسم، وترفض الأسماء المكررة أو المسيئة. لديك: ${state.nameCard||0} بطاقة — استخدمت هذا الموسم: ${state.nameChangesThisSeason||0}</p></div><button class="btn primary" onclick="window.__buyCard('name')">شراء البطاقة</button></div></div>
+  <div class="card"><div class="card-row"><div class="text"><h3>✏️ بطاقة تغيير الاسم — 80 💎</h3><p>مرة واحدة في الموسم، وترفض الأسماء المكررة أو المسيئة. لديك: ${Math.round(num(state.nameCard, 0))} بطاقة — استخدمت هذا الموسم: ${Math.round(num(state.nameChangesThisSeason, 0))}</p></div><button class="btn primary" onclick="window.__buyCard('name')">شراء البطاقة</button></div></div>
   <div class="card"><div class="card-row"><div class="text"><h3>🎁 الحزمة المبدئية — مرة واحدة</h3><p>500 ذهب + 60 شظية + 8 خردة ظل.</p></div><button class="btn primary" onclick="window.__starter()">احصل عليها (تجريبي)</button></div></div>`;
 }
 window.__topup = async n=>{ state.shards+=n; await saveCloud(); renderTop(); renderTopup(); toast('تم الشحن التجريبي: +'+n+' شظية'); };
@@ -476,14 +539,14 @@ function renderLeaderboard(){
 async function loadLadderInto(sel){
   const el=$(sel); if(!el||!sb) return;
   try{ const { data } = await sb.from('profiles').select('username, snapshot').order('level',{ascending:false}).limit(20);
-    el.innerHTML=(data||[]).map((p,i)=>{ const s=p.snapshot||{}; const av=D.avatars.find(a=>a.id===(s.avatar||'av1')); return `<div class="card lb-row"><b>#${i+1}</b> ${av?avatarImg(av):''} <span>${p.username||'لاعب'} — مستوى ${s.level||1} • Elo ${s.elo||1000} ${i===0?'👑 ملك المدينة':''}</span></div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
+    el.innerHTML=(data||[]).map((p,i)=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; const av=D.avatars.find(a=>a.id===(cleanStr(s.avatar, 'av1'))); return `<div class="card lb-row"><b>#${i+1}</b> ${av?avatarImg(av):''} <span>${cleanStr(p.username, 'لاعب')} — مستوى ${Math.max(1, Math.round(num(s.level, 1)))} • Elo ${Math.round(num(s.elo, 1000))} ${i===0?'👑 ملك المدينة':''}</span></div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
   }catch(e){ el.innerHTML='<p class="muted">تعذّر تحميل الترتيب.</p>'; }
 }
 function renderQuests(){
   $('#screen-quests').innerHTML = `<h2>🎯 المهام</h2>
-  <div class="card"><h3>مهام يومية</h3>${D.dailyQuests.map(q=>{ const done=(state.quests[q.id]||0)>=q.target; return `<div class="quest-row"><span>${q.name} — ${state.quests[q.id]||0}/${q.target} ${done?'<b>✅ مكتملة</b>':''} — المكافأة ${q.reward.gold} 🪙 + ${q.reward.shards} 💎</span> ${done?`<button class="btn small" onclick="window.__claimQuest('${q.id}',${q.reward.gold},${q.reward.shards})">استلم</button>`:''}</div>`; }).join('')}</div>
+  <div class="card"><h3>مهام يومية</h3>${D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const done=qv>=q.target; return `<div class="quest-row"><span>${q.name} — ${qv}/${q.target} ${done?'<b>✅ مكتملة</b>':''} — المكافأة ${q.reward.gold} 🪙 + ${q.reward.shards} 💎</span> ${done?`<button class="btn small" onclick="window.__claimQuest('${q.id}',${q.reward.gold},${q.reward.shards})">استلم</button>`:''}</div>`; }).join('')}</div>
   <div class="card"><h3>🎡 عجلة الحظ اليومية</h3><button class="btn" onclick="window.__wheel()">أدر العجلة (مرة في اليوم)</button></div>
-  <div class="card"><h3>🔥 سلسلة الدخول: ${state.loginStreak} يوم</h3><button class="btn" onclick="window.__login()">استلم مكافأة الدخول اليومية</button></div>
+  <div class="card"><h3>🔥 سلسلة الدخول: ${Math.max(0, Math.round(num(state.loginStreak, 1)))} يوم</h3><button class="btn" onclick="window.__login()">استلم مكافأة الدخول اليومية</button></div>
   <div class="card"><h3>🏆 الإنجازات والألقاب الدائمة</h3><p>أول فوز، مستوى 5، 10 عقود، أول غارة، ملك المدينة، أول أسياد العدم — كل لقب يمنح مكافأة دائمة.</p>${['أول فوز','محارب المستوى 5','صياد العقود','ملك المدينة','أول أسياد العدم'].map(t=>`<button class="btn small" onclick="window.__setTitle('${t}')">${t}</button>`).join(' ')}</div>
   <div class="card"><h3>🌕 حدث ليلة البدر</h3><p>كل جمعة 20:00–22:00 بتوقيت القاهرة: مكافآت ×2 وزعيم قمري نادر. ${isFullMoonNow()?'الحدث جارٍ الآن!':'القادم '+fullMoonCountdown()}</p></div>`;
 }
@@ -495,8 +558,8 @@ function renderSettings(){
   const av = state.avatar||'av1';
   $('#screen-settings').innerHTML = `<h2>⚙️ الإعدادات</h2>
   <div class="card"><h3>الاسم والصورة</h3>
-    <label>اسم العرض<input id="set-name" value="${state.name.replace(/"/g,'')}" maxlength="16"></label>
-    <p class="muted">تغيير الاسم المجاني مرة واحدة فقط عند الإنشاء؛ بعدها تحتاج بطاقة تغيير اسم (80 💎، مرة في الموسم). لديك: ${state.nameCard||0} بطاقة. استخدمت هذا الموسم: ${state.nameChangesThisSeason||0}</p>
+    <label>اسم العرض<input id="set-name" value="${cleanStr(state.name, 'لاعب').replace(/"/g,'')}" maxlength="16"></label>
+    <p class="muted">تغيير الاسم المجاني مرة واحدة فقط عند الإنشاء؛ بعدها تحتاج بطاقة تغيير اسم (80 💎، مرة في الموسم). لديك: ${Math.round(num(state.nameCard, 0))} بطاقة. استخدمت هذا الموسم: ${Math.round(num(state.nameChangesThisSeason, 0))}</p>
     <div class="avatar-grid">${D.avatars.map(a=>`<div class="avatar-opt ${a.id===av?'selected':''}" data-av="${a.id}" title="${a.name}">${avatarImg(a)}<div style="font-size:.8em">${a.name}</div></div>`).join('')}</div>
     <button class="btn primary" id="btn-save-settings">💾 حفظ</button>
     <p class="muted">الصوت والموسيقى والشرح التعليمي هنا أيضاً.</p>
