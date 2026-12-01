@@ -7,10 +7,12 @@
 <meta name="description" content="فصائل الظل: نايتفل — لعبة أدوار عربية في مدينة مظلمة. اختر فصيلك، احكم المدينة.">
 <meta name="theme-color" content="#0B0D13">
 <link rel="manifest" href="manifest.json">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Supabase JS bundled locally (supabase-js.js) so the game loads on
+     slow/blocked mobile networks with no external CDN dependency.
+     Google Fonts loads non-blocking; system fonts are the fallback. -->
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script src="supabase-js.js"></script>
 <script src="config.js"></script>
 </head>
 <body>
