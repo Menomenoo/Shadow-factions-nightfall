@@ -866,3 +866,29 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .topup-head{align-items:center}
 .comp-card.legendary{border:2px solid var(--gold)}
 .banner-green{background:#052e16;border:1px solid #166534;color:#bbf7d0;border-radius:12px;padding:10px 12px;text-align:center;font-weight:700;margin:10px 0}
+
+/* ============================================================
+   v31 FIX (2026-12-01) — from Mina's 18:29 phone screenshot:
+   the top bar took ~35% of the screen (vs ~20% in the
+   original). Root cause: .top-row had flex-wrap:wrap (v26) and
+   the player widget (56px avatar + 150px meta + VIP pill) plus
+   the settings button totalled ~435px on a 360px phone, so the
+   settings button dropped to its own row, adding a whole extra
+   row plus padding. The original fits avatar + name + title
+   badge + faction line + VIP pill + settings pill on ONE row.
+   Fix: nowrap row, 40px avatar (the original's is ~40px, not
+   56), compact VIP/settings pills, tight gaps and paddings, and
+   the faction line can never wrap. Top bar is now ~6 compact
+   rows like the original: player row / resources / health+XP
+   labels / health+XP bars / energy label / energy bar.
+   ============================================================ */
+#topbar{padding:8px 10px 6px;gap:5px}
+.top-row{flex-wrap:nowrap;gap:4px}
+.player-widget{gap:5px}
+#player-avatar{width:40px;height:40px;font-size:1.3em}
+#player-avatar .avatar-img{width:100%;height:100%}
+#player-name{max-width:90px}
+.vip-badge{padding:2px 7px;font-size:.75em}
+#btn-settings-top{padding:6px 8px;font-size:.82em}
+.faction-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85em}
+.bar-label{margin:0 0 2px}
