@@ -276,3 +276,111 @@ body{background:radial-gradient(1200px 620px at 50% -12%,#1b1440 0%,#0b0d13 58%)
   *,*::before,*::after{animation:none!important;transition:none!important}
   .game-screen.active{animation:none}
 }
+
+/* ============================================================
+   v24 LAYOUT FIX + INTERFACE UNIFICATION (2026-12-01)
+   Phone screenshots (13:29–13:30 EET) showed the Character screen
+   scrolled sideways with cards/text cut off on the right edge, the
+   stat grid running off-screen, and the bottom nav scrolling so
+   only 4–5 items were visible. Root causes:
+   - .stat-grid used repeat(2,1fr) with white-space:nowrap train
+     buttons: grid tracks cannot shrink below min-content, so the
+     grid grew wider than the phone.
+   - #bottomnav used overflow-x:auto + min-width:76px buttons
+     (760px total) so most items hid off-screen.
+   - .card-row .text had min-width:11rem, squeezing cards wide.
+   Fix: every layout container gets min-width:0, all grids use
+   minmax(0,1fr), overflow-x is clipped (not just hidden, so RTL
+   cannot scroll sideways either), and the bottom nav is a FIXED
+   bar with ALL 10 items side-by-side, icon above label, flex:1.
+   Interface is unified to the original Muse look on every screen:
+   #0B0D13 bg, #141824 panels, crimson/cyan/purple accents, Cairo,
+   14px card radius, 16px card padding, same button/title styles.
+   ============================================================ */
+
+/* ---- 1. Kill ALL horizontal overflow, every screen ---- */
+html{overflow-x:hidden;overflow-x:clip;max-width:100vw}
+body{overflow-x:hidden;overflow-x:clip;max-width:100vw}
+#app,.screen,#game-screen,main,header,nav,section,div{min-width:0}
+.game-screen,.card,.card-row,.stat-grid,.stat-cell,.grid,.item,
+.info-lines,.lb-row,.quest-row,.activity-row,.reward-grid,
+.titles-row,.avatar-grid,.faction-grid,.equip-actions,
+.banner,.toast,.modal-card,.auth-card{max-width:100%;min-width:0}
+img{max-width:100%}
+p,span,h1,h2,h3,h4{overflow-wrap:break-word}
+.info-lines span,.char-sub,.muted{overflow-wrap:anywhere}
+
+/* ---- 2. Bottom nav: FIXED, all 10 items side-by-side, never scrolls ---- */
+#bottomnav{overflow:hidden;overflow-x:hidden;justify-content:stretch;padding:4px 2px calc(10px + env(safe-area-inset-bottom,0px))}
+#bottomnav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:7px 1px 6px;font-size:.62em;line-height:1.25;white-space:normal}
+#bottomnav .nav-ic{display:block;font-size:1.5em;line-height:1.1}
+#bottomnav .nav-lb{display:block;text-align:center;overflow-wrap:break-word;max-width:100%}
+@media(min-width:720px){
+  #bottomnav button{flex:1 1 0;font-size:.85em;padding:10px 4px 9px}
+  #bottomnav .nav-ic{font-size:1.35em}
+}
+/* Content must always clear the fixed nav */
+.game-screen{padding-bottom:180px}
+
+/* ---- 3. Stat grid: fits any phone, buttons shrink, never overflows ---- */
+.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stat-cell{min-width:0;flex-wrap:wrap;gap:6px}
+.stat-cell span{min-width:0;overflow-wrap:anywhere}
+.stat-cell .btn{white-space:normal;flex-shrink:1;min-width:0;font-size:.8em;padding:7px 9px;line-height:1.35;text-align:center}
+
+/* ---- 4. Card rows: text wraps, image never pushes content off-screen ---- */
+.card-row{min-width:0}
+.card-row .text{min-width:0;flex:1 1 0}
+.card-row .btn{white-space:normal;max-width:100%}
+
+/* ---- 5. Item grids: columns can shrink to the viewport ---- */
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}
+@media(max-width:640px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card{padding:14px 12px}
+  .char-hero{padding:14px 12px;gap:10px}
+  .char-hero .avatar,.char-hero .avatar-img{width:72px;height:72px}
+  .char-name{font-size:1.25em}
+  .resources{font-size:.8em;gap:4px}
+  .resources span{padding:3px 7px}
+  .reward-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .avatar-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}
+  .auth-card{margin:6vh 12px;padding:22px}
+  .item h4{font-size:.95em}
+  .lb-row{padding:10px 8px}
+}
+
+/* ---- 6. Top bar: nothing clipped, pills wrap inside the viewport ---- */
+#topbar{min-width:0;max-width:100vw}
+.top-row{min-width:0}
+.top-row>*{min-width:0}
+#btn-settings-top{flex-shrink:0;max-width:42%}
+#player-name{max-width:30vw}
+#king-badge{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+.resources span{min-width:0}
+#slimbar>*{min-width:0}
+#btn-back{flex-shrink:0}
+
+/* ---- 7. Interface unification — every screen, same as the original ---- */
+/* Screen headers: one consistent style (title + crimson accent bar) */
+.game-screen>h2{margin:.5em 0 .6em}
+.game-screen h3{color:var(--text)}
+/* Cards: same radius/padding/shadow everywhere */
+.card{border-radius:14px}
+/* Buttons: one system — primary crimson gradient, ghost, small */
+.btn.small{padding:8px 12px;font-size:.9em;border-radius:9px}
+.equip-actions .btn{max-width:100%;overflow-wrap:anywhere}
+/* List rows: same hairline-separated tidy rows on every screen */
+.lb-row,.quest-row,.activity-row{flex-wrap:wrap}
+/* Inputs/selects: same look on auth, onboarding, settings, market */
+input,select{max-width:100%}
+/* Banners: single line, ellipsis, never push content */
+.banner{max-width:100vw}
+/* Modal + toast: same depth, never wider than the phone */
+.modal-card{width:92vw;max-width:480px}
+.toast{max-width:92vw}
+/* Faction picker + avatars: same card language as the rest */
+.faction{border-radius:14px}
+.avatar-opt{border-radius:14px}
+
