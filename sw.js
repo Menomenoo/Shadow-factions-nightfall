@@ -1,7 +1,9 @@
 /* Nightfall service worker — offline shell cache + in-app notifications.
    Push notifications while the app is closed need a push server; this SW
    caches the shell so the game loads offline and shows local notifications
-   scheduled by the open app (energy full / war / Full Moon). */
+   scheduled by the open app (energy full / war / Full Moon).
+   v28 re-run: Pages deploy #11 failed on a transient GitHub artifact
+   fetch error ("Found 0 artifact(s)"); this no-op change re-triggers it. */
 const CACHE = 'nightfall-v28';
 const CORE = ['./', './index.html', './styles.css', './data.js', './app.js', './config.js', './supabase-js.js', './manifest.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
