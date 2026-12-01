@@ -754,3 +754,29 @@ input,select{max-width:100%}
 .nemesis-tag{display:inline-block;background:#0f1424;border:1px solid #232b45;border-radius:8px;padding:5px 10px;margin:3px 0}
 .nemesis-log{margin:8px 0}
 .nemesis-log p{margin:5px 0;color:#c6cede}
+
+/* ============================================================
+   v28 FIX (2026-12-01) — from Mina's 2 phone screenshots (16:49 EET)
+   1. GHOST TEXT: content scrolling under the sticky top bar showed
+      through it (boss card text on Contracts, name-change text on
+      Settings). Root cause: #topbar/#slimbar used #0E1220f2 — a
+      95%-opaque background. Both bars are now fully SOLID.
+   2. GIANT TEXT: card/avatar text rendered ~1.7x bigger than CSS
+      on her phone — Android Chrome font boosting. Disabled with
+      text-size-adjust:100% on html (user zoom still works).
+   3. AVATAR NAMES: .avatar-opt is font-size:2em, so the name div's
+      .8em computed to ~26px. Names are now a fixed 12px, one line,
+      ellipsis — like the original's tidy grid.
+   4. WANDERING TRADER: the card was text-only; it now shows the
+      new 3D trader portrait (assets/trader.webp).
+   ============================================================ */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#topbar,#slimbar{background:#0E1220}
+.avatar-opt div{font-size:12px!important;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media(max-width:640px){
+  .game-screen>h2,.screen-title{font-size:1.25em}
+  .card h3{font-size:1.05em}
+  .card p{font-size:.95em;line-height:1.65}
+  .avatar-opt{padding:10px 4px}
+  .avatar-opt .avatar-img{width:56px;height:56px}
+}
