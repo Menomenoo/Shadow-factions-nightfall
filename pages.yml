@@ -1,0 +1,49 @@
+# Shadow Factions: Nightfall — deploy the standalone game to GitHub Pages.
+# Second host alongside Netlify (Netlify times out on the owner's Egyptian 4G).
+# The Supabase values below are the PUBLIC client values already shipped in
+# the live site's config.js (publishable/anon key only). No secret or
+# service-role key is used anywhere in this repo or workflow.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build site (decode artwork, inject public Supabase config)
+        env:
+          SUPABASE_URL: https://ewdfqngdbuvmxyllfbjh.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_7zXNmSa9KoTznBRE3qSWdQ_45YKy8if
+        run: node scripts/decode-assets.js && node scripts/build-config.js
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        
