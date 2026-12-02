@@ -200,10 +200,27 @@ function sanitizeState(s, row){
 }
 /* Image helper: every item/avatar/faction has a real 3D image in assets/.
    img = file stem; try .webp, then .png. No emoji placeholder for items. */
+/* v39 — images must NEVER silently vanish. The old onerror chain tried
+   a .png that does not exist anywhere, then display:none — so one
+   transient failure on slow 4G hid the image for good (Mina: "كل صور
+   فى لعبة مش ظاهرة", 2026-12-02 20:40 EET; server-side all 62 assets
+   return HTTP 200 on both hosts, so the failure was client-side).
+   Now: retry the webp once (cache-busted), and if it still fails show
+   a placeholder box with an emoji instead of hiding. Also dropped
+   loading="lazy": on slow networks below-the-fold market/hideout
+   images looked permanently missing; eager loading lets them arrive. */
 function imgTag(stem, cls, alt){
   if(!stem) return '';
-  return '<img class="'+(cls||'item-img')+'" src="assets/'+stem+'.webp" alt="'+(alt||'')+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'assets/'+stem+'.png\';this.onerror=function(){this.style.display=\'none\'}">';
+  return '<img class="'+(cls||'item-img')+'" src="assets/'+stem+'.webp" alt="'+(alt||'')+'" decoding="async" onerror="window.__imgRetry(this,\''+stem+'\')">';
 }
+window.__imgRetry = (el, stem)=>{
+  if(!el.dataset.retried){ el.dataset.retried='1'; setTimeout(()=>{ el.src='assets/'+stem+'.webp?r=1'; }, 600); return; }
+  const em = /^w|^p/.test(stem)?'⚔️':/^a/.test(stem)?'🛡️':/^r/.test(stem)?'🔮':/^g/.test(stem)?'📡':/^c/.test(stem)?'🔨':/^cp/.test(stem)?'🐾':stem.indexOf('hideout')===0?'🏰':stem.indexOf('av')===0?'👤':stem.indexOf('faction')===0?'⚔️':stem==='trader'?'🧙':stem==='moon-boss'?'🌕':'🗡️';
+  const ph = document.createElement('div');
+  ph.className = (el.className||'item-img') + ' img-fallback';
+  ph.textContent = em;
+  el.replaceWith(ph);
+};
 function avatarImg(av){ return av && av.img ? imgTag(av.img,'avatar-img',av.name) : '🌑'; }
 function findItem(id){ return D.findItem(id); }
 function allWeapons(){ return D.weapons; }
@@ -702,9 +719,11 @@ function renderCharacter(){
     { slot:'weapon', label:'سلاح ⚔️' }, { slot:'armor', label:'درع 🛡️' },
     { slot:'relic', label:'أثر 🔮' }, { slot:'gadget', label:'أداة 📡' },
   ];
+  const power = 4*(t.attack+t.speed+t.defense+t.stamina+t.crit)+12*lvl;
   $('#screen-character').innerHTML = `
   ${eventCardsHtml()}
   ${kingCardHtml()}
+  <div class="card hero-frame"><div class="hero-img-wrap">${imgTag('hero-blood-warrior','hero-img','بطل الظل')}</div><div class="hero-title">${f.name} — أسطوري</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ⚡ قوة ${power}</div></div>
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
   <div class="card train-card">
     ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد · ${r.desc})</div></div><button class="train-btn" onclick="window.__train('${r.k}')">${Math.floor(8*Math.pow(1.38, r.base))} 🪙 · 1+</button></div>`).join('')}

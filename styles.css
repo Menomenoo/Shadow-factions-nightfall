@@ -1039,3 +1039,25 @@ body{background:radial-gradient(900px 480px at 50% -10%,#4A0D12 0%,#0A0507 62%) 
 .deal-banner{background:linear-gradient(90deg,#4A0D12,#7A1420);color:#F5D67A}
 .toast{border-color:var(--red)}
 .char-hero .avatar-img{border-color:var(--red);box-shadow:0 0 18px #C81E3A66}
+
+/* ============================================================
+   v39 (2026-12-02 20:40 EET) — Mina: "الصور مش ظاهرة" + "عاوز
+   زى واجهة انت صممتها 100%". Two parts:
+   (1) IMAGE FIX — imgTag no longer hides on error (see app.js);
+   the empty image slot now uses a blood-tinted gradient instead
+   of the old blue one, and failed images fall back to an emoji
+   box (.img-fallback) instead of disappearing.
+   (2) MOCKUP FIDELITY — the gothic mockup's look comes from its
+   artwork, not just colors: the page background is now the
+   blood-moon castle art (dark overlay keeps text readable) and
+   the Character screen opens with the big framed hero warrior
+   card (gold title, 5 stars), the mockup's centerpiece.
+   ============================================================ */
+body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('assets/bg-blood-moon.webp');background-size:cover;background-position:center top;background-attachment:fixed}
+.hero-frame{padding:10px;border:2px solid #7A1420;outline:1px solid #E8B84B;outline-offset:-7px;box-shadow:0 0 0 1px #000,0 0 28px #7F1D1D55}
+.hero-img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;border-radius:8px}
+.hero-title{text-align:center;font-size:1.25em;font-weight:900;margin:10px 0 2px;background:linear-gradient(90deg,#E8B84B,#C81E3A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-stars{text-align:center;color:var(--gold);letter-spacing:4px;font-size:1.05em}
+.hero-sub{text-align:center;margin-top:4px}
+.img-fallback{display:flex;align-items:center;justify-content:center;font-size:3em;min-height:120px;background:#1B0A0E;border:1px solid #4A1620;border-radius:10px}
+.item-img{background:radial-gradient(circle at 50% 38%,#3D0A12,#0A0507 78%)}
