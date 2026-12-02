@@ -181,6 +181,44 @@ window.NIGHTFALL_DATA = {
     { day:6, gold:600, shards:10, energy:5 },
     { day:7, gold:1000, shards:20, energy:5 },
   ],
+  /* v41 — cosmetics catalog (paid with blood shards, simulated top-up):
+     3 avatar frames (CSS-only), 2 hero skins (new 3D art), 2 hideout
+     themes (CSS gradients). Owned state lives in the snapshot. */
+  cosmetics: {
+    frames: [
+      { id:'gold', name:'إطار ذهبي', price:60 },
+      { id:'blood', name:'إطار دموي', price:60 },
+      { id:'neon', name:'إطار نيون', price:60 },
+    ],
+    skins: [
+      { id:'gold', name:'مظهر المحارب الذهبي', price:150, img:'skin-gold-warrior' },
+      { id:'ninja', name:'مظهر نينجا الظل', price:150, img:'skin-shadow-ninja' },
+    ],
+    hideoutThemes: [
+      { id:'gold', name:'سمة الذهب الملكي', price:80 },
+      { id:'shadow', name:'سمة ظل الليل', price:80 },
+    ],
+  },
+  /* v41 — seasonal story: the season villain is the Red Cardinal, 4
+     chapters, each a short text + a boss fight, unlocking in order.
+     Rewards: title «بطل الموسم» + the blood frame, granted on completion. */
+  seasonStory: {
+    villain:'الكاردينال الأحمر', villainImg:'villain-cardinal',
+    chapters: [
+      { title:'الفصل 1: همس الكاتدرائية', text:'وصلتك رسالة مجهولة: الكاردينال الأحمر يجمع جيشاً تحت الكاتدرائية القديمة.', req:'contracts', reqN:2, reqText:'أكمل عقدين' },
+      { title:'الفصل 2: كلاب الحرب', text:'أرسل الكاردينال كلابه لتصطادك في الشوارع. أظهر لهم أنك لست فريسة.', req:'raids', reqN:1, reqText:'اربح غارة واحدة' },
+      { title:'الفصل 3: عين القمر', text:'في ليلة مظلمة ظهر وحش القمر — رسول الكاردينال — يبحث عنك.', req:'boss', reqN:1, reqText:'اهزم زعيم اليوم' },
+      { title:'الفصل 4: وجهاً لوجه', text:'دخلت الكاتدرائية. الكاردينال الأحمر واقف أمامك — هذه نهايته أو نهايتك.', req:'cardinal', reqN:1, reqText:'اهزم الكاردينال الأحمر' },
+    ],
+  },
+  /* v41 — weekly co-op raid bosses, rotating by ISO week. Shared HP pool:
+     every player's damage is recorded in raid_contributions; when the
+     pool hits zero, contributors split the rewards by damage share. */
+  raidBosses: [
+    { name:'زعيم القمر الدموي', img:'raid-boss', desc:'وحش قمري عملاق يبتلع ضوء المدينة.', baseHp:50000, gold:800, shards:20 },
+    { name:'سيد العدم الأعظم', img:'raid-boss', desc:'كائن من الفراغ يحاول فتح بوابة العدم.', baseHp:60000, gold:1000, shards:25 },
+    { name:'سيد الدم الأكبر', img:'raid-boss', desc:'سيد الكاتدرائية يجمع دماء المدينة كلها.', baseHp:70000, gold:1200, shards:30 },
+  ],
   /* Earnable player titles — shown on the character card and leaderboard.
      `check` is the achievement id that grants it; 'king' = weekly King;
      'boss' = daily boss win; 'streak7' = 7-day login streak; 'gift' = daily gift. */
@@ -199,6 +237,8 @@ window.NIGHTFALL_DATA = {
     { name:'صائد الزعماء', desc:'اهزم زعيم اليوم', check:'boss' },
     { name:'المثابر', desc:'أكمل 7 أيام دخول متتالية', check:'streak7' },
     { name:'ملك المدينة', desc:'تصدّر الترتيب الأسبوعي', check:'king' },
+    { name:'فاتح البرج', desc:'اصعد إلى الطابق 25 في برج الظل', check:'tower25' },
+    { name:'بطل الموسم', desc:'أكمل قصة الموسم', check:'season-story' },
   ],
   allItems: function(){
     return [].concat(this.weapons, this.armors, this.relics, this.gadgets, this.crafted);

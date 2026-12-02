@@ -1061,3 +1061,44 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 .hero-sub{text-align:center;margin-top:4px}
 .img-fallback{display:flex;align-items:center;justify-content:center;font-size:3em;min-height:120px;background:#1B0A0E;border:1px solid #4A1620;border-radius:10px}
 .item-img{background:radial-gradient(circle at 50% 38%,#3D0A12,#0A0507 78%)}
+
+/* ================= v41 — new features ================= */
+/* Character entry cards (tower / dungeon / story / community). */
+.entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.entry-card{cursor:pointer;text-align:center;padding:14px 8px;margin:0}
+.entry-card .entry-ic{display:block;font-size:1.8em;margin-bottom:4px}
+.entry-card b{display:block;font-size:1em}
+.entry-card .muted{font-size:.82em}
+/* Cosmetic avatar frames — ring around #player-avatar, king/showcase avatars. */
+.frame-gold{box-shadow:0 0 0 2px var(--gold),0 0 16px #f5c54288 !important;border-color:var(--gold) !important}
+.frame-blood{box-shadow:0 0 0 2px var(--red),0 0 16px #e6395688 !important;border-color:var(--red) !important}
+.frame-neon{box-shadow:0 0 0 2px var(--cyan),0 0 16px #22d3ee88 !important;border-color:var(--cyan) !important}
+.frame-demo{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);font-size:1.4em;flex-shrink:0}
+/* Live war map. */
+.live-dot{color:#ff5b6e;font-weight:900;animation:live-blink 1.2s infinite}
+@keyframes live-blink{0%,100%{opacity:1}50%{opacity:.35}}
+.live-district-row{display:flex;align-items:center;gap:8px;margin:8px 0}
+.live-district-row .bar-track{flex:1}
+.live-district-row b{white-space:nowrap;font-size:.85em}
+/* Tower / dungeon / raid bars and rooms. */
+.tower-bar i,.raid-bar i{background:linear-gradient(90deg,var(--red),var(--purple))}
+.dungeon-room.cleared{opacity:.75;border-color:var(--green)}
+.dungeon-room.current{border-color:var(--cyan);box-shadow:0 0 14px #22d3ee33}
+/* Community chat + friends. */
+.chat-msg{margin:6px 0;padding:6px 10px;background:var(--panel2);border-radius:8px;word-break:break-word}
+.chat-send{display:flex;gap:8px;margin-top:10px}
+.chat-send input{flex:1}
+.friend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+/* Seasonal story. */
+.story-chapter.done{border-color:var(--green);opacity:.85}
+/* Cosmetics shop. */
+.cosmetic-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cosmetic-row>span:nth-child(2){flex:1}
+.cosmetic-thumb{width:56px;height:56px;object-fit:cover;border-radius:10px;flex-shrink:0}
+.theme-demo{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);flex-shrink:0}
+.theme-demo.theme-gold{background:linear-gradient(135deg,#3a2a05,#F5C542)}
+.theme-demo.theme-shadow{background:linear-gradient(135deg,#0B0D13,#4c1d95)}
+.hideout-theme-gold .building-card{background:linear-gradient(160deg,#241a05,#141824);border-color:#8a6d1f}
+.hideout-theme-shadow .building-card{background:linear-gradient(160deg,#150829,#141824);border-color:#6d28d9}
+/* Player market rows. */
+.market-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}

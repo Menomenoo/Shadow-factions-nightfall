@@ -136,3 +136,73 @@ drop policy if exists "market public select" on public.market_listings;
 create policy "market public select" on public.market_listings for select using (true);
 drop policy if exists "market own write" on public.market_listings;
 create policy "market own write" on public.market_listings for all using (auth.uid() = seller_id) with check (auth.uid() = seller_id);
+
+-- Raid contributions: one row per player per week for the raid boss damage.
+create table if not exists public.raid_contributions (
+  id uuid primary key default gen_random_uuid(),
+  player_id uuid references auth.users(id) on delete cascade,
+  player_name text, week_key text, damage int default 0,
+  created_at timestamptz default now()
+);
+alter table public.raid_contributions enable row level security;
+drop policy if exists "raid contributions public select" on public.raid_contributions;
+create policy "raid contributions public select" on public.raid_contributions for select using (true);
+drop policy if exists "raid contributions own insert" on public.raid_contributions;
+create policy "raid contributions own insert" on public.raid_contributions for insert with check (auth.uid() = player_id);
+
+-- District control: war points per faction per district.
+create table if not exists public.district_control (
+  district_id text, faction_id text, points int default 0,
+  updated_at timestamptz default now(),
+  primary key (district_id, faction_id)
+);
+alter table public.district_control enable row level security;
+drop policy if exists "district control public select" on public.district_control;
+create policy "district control public select" on public.district_control for select using (true);
+drop policy if exists "district control public write" on public.district_control;
+create policy "district control public write" on public.district_control for all using (true) with check (true);
+
+-- Global chat: public chat for all players.
+create table if not exists public.global_chat (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid references auth.users(id) on delete cascade,
+  author_name text, text text, created_at timestamptz default now()
+);
+alter table public.global_chat enable row level security;
+drop policy if exists "global chat public select" on public.global_chat;
+create policy "global chat public select" on public.global_chat for select using (true);
+drop policy if exists "global chat insert" on public.global_chat;
+create policy "global chat insert" on public.global_chat for insert with check (auth.uid() = author_id);
+
+-- Market credits: when a player's market listing sells, a row is written
+-- so the seller is credited on their next sign-in.
+create table if not exists public.market_credits (
+  id uuid primary key default gen_random_uuid(),
+  seller_id uuid references auth.users(id) on delete cascade,
+  buyer_name text, item_id text, amount int default 0,
+  claimed boolean default false,
+  created_at timestamptz default now()
+);
+alter table public.market_credits enable row level security;
+drop policy if exists "market credits insert" on public.market_credits;
+create policy "market credits insert" on public.market_credits for insert with check (true);
+drop policy if exists "market credits own" on public.market_credits;
+create policy "market credits own" on public.market_credits for select using (auth.uid() = seller_id);
+drop policy if exists "market credits claim" on public.market_credits;
+create policy "market credits claim" on public.market_credits for update using (auth.uid() = seller_id) with check (auth.uid() = seller_id);
+
+-- Push subscriptions: one web-push subscription per player (server-side only).
+create table if not exists public.push_subscriptions (
+  player_id uuid primary key references auth.users(id) on delete cascade,
+  subscription jsonb,
+  created_at timestamptz default now(), updated_at timestamptz default now()
+);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists "push subscriptions own select" on public.push_subscriptions;
+create policy "push subscriptions own select" on public.push_subscriptions for select using (auth.uid() = player_id);
+drop policy if exists "push subscriptions own insert" on public.push_subscriptions;
+create policy "push subscriptions own insert" on public.push_subscriptions for insert with check (auth.uid() = player_id);
+drop policy if exists "push subscriptions own update" on public.push_subscriptions;
+create policy "push subscriptions own update" on public.push_subscriptions for update using (auth.uid() = player_id) with check (auth.uid() = player_id);
+drop policy if exists "push subscriptions own delete" on public.push_subscriptions;
+create policy "push subscriptions own delete" on public.push_subscriptions for delete using (auth.uid() = player_id);

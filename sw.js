@@ -4,7 +4,7 @@
    scheduled by the open app (energy full / war / Full Moon).
    v28 re-run: Pages deploy #11 failed on a transient GitHub artifact
    fetch error ("Found 0 artifact(s)"); this no-op change re-triggers it. */
-const CACHE = 'nightfall-v40';
+const CACHE = 'nightfall-v41';
 const CORE = ['./', './index.html', './styles.css', './data.js', './app.js', './config.js', './supabase-js.js', './manifest.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -21,6 +21,16 @@ self.addEventListener('fetch', (e) => {
      in __imgRetry can work. */
   }).catch(() => (e.request.mode === 'navigate' ? caches.match('./index.html') : Promise.reject(new TypeError('network failed'))))));
 });
-self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(clients.openWindow('./')); });
+/* v41 — real push: show the notification the push server sent, and open
+   the game when it is tapped. The digest is sent by the scheduled
+   netlify/functions/push-digest.js using the VAPID keys. */
+self.addEventListener('push', (e) => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch (err) {}
+  const title = data.title || 'فصائل الظل: نايتفل';
+  const body = data.body || 'طاقتك ممتلئة وعقود جديدة بانتظارك في نايتفل!';
+  e.waitUntil(self.registration.showNotification(title, { body, icon: './assets/faction-shadow.webp', badge: './assets/faction-shadow.webp', data: { url: './' } }));
+});
+self.addEventListener('notificationclick', (e) => { e.notification.close(); const url = (e.notification.data && e.notification.data.url) || './'; e.waitUntil(clients.openWindow(url)); });
 // v31 deploy retry
 // v39 deploy retry — Pages missed the v39 push event, re-trigger
