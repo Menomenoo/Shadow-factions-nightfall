@@ -1059,19 +1059,34 @@ function shopCard(it, btnHtml){
   return `<div class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap">${imgTag(it.img,'shop-img',it.name)}<span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><h4>${it.name}</h4><p class="shop-power">${itemStatLine(it)}</p>${priceHtml}${btnHtml||''}</div>`;
 }
 function renderMarket(){
-  const goldW = D.weapons.filter(w=>w.kind==='gold');
-  const shardW = D.weapons.filter(w=>w.kind==='shard');
-  const exclusive = D.weapons.filter(w=>w.kind==='exclusive'||w.kind==='nemesis');
+  /* v36 — market prices verified against Mina's ORIGINAL screenshots
+     (2026-12-02, subagent extraction from the 14:05/14:28 batches):
+     deal 180→108 ✓, gold w3 900 / w4 1400 / w5 2200 / w6 1700 ✓,
+     premium p1 300 / p2 450 ✓ (numbers match; the ORIGINAL shows
+     shards with a BLUE 💎 diamond — the players version keeps the
+     red 🩸 droplet per Mina's standing instruction, do not switch
+     silently), crafted c3/c4 fixed to the original's 1500 🪙 + 12 🧩
+     (players had 2000+10 / 2500+12). Everything else (other gold
+     weapons, p3/p4, all armors/relics/gadgets, c1/c2) has NO
+     screenshot price evidence and stays estimated. The original's
+     own gold order is NOT power-sorted (20,24,28,26…); the
+     weakest→strongest sort here is Mina's requested change, and the
+     shard section was moved ABOVE gold so the shard weapons are
+     seen first. */
+  const byPower=(a,b)=>a.power-b.power;
+  const goldW = D.weapons.filter(w=>w.kind==='gold').sort(byPower);
+  const shardW = D.weapons.filter(w=>w.kind==='shard').sort(byPower);
+  const exclusive = D.weapons.filter(w=>w.kind==='exclusive'||w.kind==='nemesis').sort(byPower);
   const deal = D.weapons.find(w=>w.id==='deal1');
   $('#screen-market').innerHTML = `<div class="deal-banner">⏰ عروض اليوم المحدودة — خصم 40% (تتغيّر كل يوم)</div>
   <div class="card deal-card"><div class="deal-img-wrap">${imgTag(deal.img,'deal-img',deal.name)}<span class="deal-off">-40%</span><span class="view-full" onclick="window.__viewItem('${deal.id}')">🔍 عرض كامل</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${deal.price} 🪙</s></p><button class="btn buy-gold" onclick="window.__buy('${deal.id}',108,'gold')">اشترِ الآن · 108 🪙</button></div>
-  <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
+  <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة حصرية (جوائز)</h3><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>
-  <h3 class="shop-section">دروع</h3><div class="grid shop-grid">${D.armors.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">آثار</h3><div class="grid shop-grid">${D.relics.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">أدوات (Gadgets)</h3><div class="grid shop-grid">${D.gadgets.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">🔨 صناعة — خردة ظل + ذهب</h3><div class="grid shop-grid">${D.crafted.map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">صناعة (${a.scrap} خردة + ${a.gold} 🪙)</button>`)).join('')}</div>
+  <h3 class="shop-section">دروع</h3><div class="grid shop-grid">${[...D.armors].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">آثار</h3><div class="grid shop-grid">${[...D.relics].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">أدوات (Gadgets)</h3><div class="grid shop-grid">${[...D.gadgets].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">🔨 صناعة — خردة ظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">صناعة (${a.scrap} خردة + ${a.gold} 🪙)</button>`)).join('')}</div>
   <div class="card"><h3>🏪 سوق اللاعبين</h3><p>اعرض سلعة من مخزونك للبيع، أو اشترِ من لاعبين آخرين.</p><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`;
   loadPlayerMarket();
 }

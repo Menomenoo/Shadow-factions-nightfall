@@ -71,8 +71,8 @@ window.NIGHTFALL_DATA = {
   crafted: [
     { id:'c1', name:'نصل الظل المصنوع', power:30, price:0, kind:'craft', img:'c1-crafted-blade', scrap:8, gold:1500 },
     { id:'c2', name:'درع الشبح', power:22, price:0, kind:'craft', img:'c2-ghost-armor', scrap:8, gold:1500 },
-    { id:'c3', name:'أثر العين الساهرة', power:18, price:0, kind:'craft', img:'c3-watching-eye-relic', scrap:10, gold:2000 },
-    { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:2500 },
+    { id:'c3', name:'أثر العين الساهرة', power:18, price:0, kind:'craft', img:'c3-watching-eye-relic', scrap:12, gold:1500 },
+    { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:1500 },
   ],
   companions: [
     { id:'cp1', name:'قط الظلال', bonus:'+10% ذهب', price:400, kind:'gold', img:'cp1-shadow-cat' },
