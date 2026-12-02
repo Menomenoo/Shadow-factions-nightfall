@@ -1070,9 +1070,11 @@ function renderMarket(){
      weapons, p3/p4, all armors/relics/gadgets, c1/c2) has NO
      screenshot price evidence and stays estimated. The original's
      own gold order is NOT power-sorted (20,24,28,26…); the
-     weakest→strongest sort here is Mina's requested change, and the
-     shard section was moved ABOVE gold so the shard weapons are
-     seen first. */
+     weakest→strongest sort here is Mina's requested change.
+     v37 (Mina's correction, 2026-12-02 20:06 EET): the shard
+     section goes BELOW the gold weapons, like the original
+     (deal → gold → shard) — it was briefly above gold in the
+     first v36 build and she corrected it. */
   const byPower=(a,b)=>a.power-b.power;
   const goldW = D.weapons.filter(w=>w.kind==='gold').sort(byPower);
   const shardW = D.weapons.filter(w=>w.kind==='shard').sort(byPower);
@@ -1080,8 +1082,8 @@ function renderMarket(){
   const deal = D.weapons.find(w=>w.id==='deal1');
   $('#screen-market').innerHTML = `<div class="deal-banner">⏰ عروض اليوم المحدودة — خصم 40% (تتغيّر كل يوم)</div>
   <div class="card deal-card"><div class="deal-img-wrap">${imgTag(deal.img,'deal-img',deal.name)}<span class="deal-off">-40%</span><span class="view-full" onclick="window.__viewItem('${deal.id}')">🔍 عرض كامل</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${deal.price} 🪙</s></p><button class="btn buy-gold" onclick="window.__buy('${deal.id}',108,'gold')">اشترِ الآن · 108 🪙</button></div>
-  <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة حصرية (جوائز)</h3><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>
   <h3 class="shop-section">دروع</h3><div class="grid shop-grid">${[...D.armors].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
   <h3 class="shop-section">آثار</h3><div class="grid shop-grid">${[...D.relics].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
