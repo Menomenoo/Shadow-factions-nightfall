@@ -23,3 +23,4 @@ self.addEventListener('fetch', (e) => {
 });
 self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(clients.openWindow('./')); });
 // v31 deploy retry
+// v39 deploy retry — Pages missed the v39 push event, re-trigger
