@@ -1172,6 +1172,16 @@ window.__upgradeHideout = async k=>{ const cost=hideoutCost(state.hideout[k]); i
 window.__theme = async t=>{ if(t==='ذهبي ملكي' && (state.hideout.vault+state.hideout.security+state.hideout.altar)<9) return toast('الثيم الملكي يحتاج مجموع مستويات 9+'); state.hideout.theme=t; await saveCloud(); renderHideout(); toast('تم تغيير السمة إلى '+t); };
 window.__collect = async ()=>{ const g=50*state.hideout.vault; state.gold+=g; trackGold(g); await saveCloud(); renderTop(); toast('جمعت '+g+' ذهب'); };
 function renderTopup(){
+  /* v40 — these were only defined inside renderTop() (const, function
+     scope), so renderTopup threw ReferenceError: passLvl is not defined
+     and the screen stayed on its "جارٍ التحميل…" skeleton forever
+     (Mina's 21:08 screenshot). Defined locally here now. */
+  const passXp = Math.max(0, Math.round(num(state.passXp, 0)));
+  const passLvl = Math.min(20, Math.floor(passXp/100)+1);
+  const passInLevel = passXp%100;
+  const passPremium = !!state.passPremium;
+  const passClaimed = state.passClaimed||[];
+  const passPaidClaimed = state.passPaidClaimed||[];
   const shards = Math.round(num(state.shards, 0));
   const vipActive = state.vipUntil>Date.now();
   const vipDays = vipActive ? Math.max(1, Math.ceil((state.vipUntil-Date.now())/864e5)) : 0;
@@ -1327,7 +1337,13 @@ window.__tutorial = ()=>{ showModal('<h3>الشرح السريع</h3><p>1) أك�
 window.__enableNotif = async ()=>{ try{ const p=await Notification.requestPermission(); toast(p==='granted'?'تم تفعيل الإشعارات':'لم يتم تفعيل الإشعارات'); }catch(e){ toast('الإشعارات غير متاحة في هذا المتصفح'); } };
 
 /* ---------- Boot ---------- */
-if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').then(reg=>{ reg.update().catch(()=>{}); }).catch(()=>{}); });
+  /* v40 — auto-reload on update: Mina's phone kept running stale cached
+     versions because nothing ever reloaded when a new SW took over.
+     Reload once per session when the new worker activates. */
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ if(!sessionStorage.getItem('nf-sw-reloaded')){ sessionStorage.setItem('nf-sw-reloaded','1'); location.reload(); } }catch(e){} });
+}
 // Energy regen + in-app notifications while open.
 setInterval(()=>{ if(!state) return; if(state.energy<state.maxEnergy){ state.energy++; if(state.energy===state.maxEnergy) notify('الطاقة ممتلئة','طاقتك عادت كاملة — عُد للعب!'); saveSoon(); renderTop(); } }, 60000);
 // Timed-contract countdown: updates #contract-timer every second; re-renders
