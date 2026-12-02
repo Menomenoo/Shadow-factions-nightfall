@@ -119,6 +119,17 @@ function sanitizeState(s, row){
      the original has that this catalog lacked. Known ids are untouched. */
   if(s.equipped.relic && !findItem(s.equipped.relic)) s.equipped.relic = 'r5';
   if(s.equipped.gadget && !findItem(s.equipped.gadget)) s.equipped.gadget = 'g5';
+  /* v45 — the catalog was rebuilt from the original's screenshots: the
+     old ids w18 (نصل ملك الليل, was a gold weapon), deal1 (the deal
+     card), a3 (درع قلب المدينة, was an armor) and r1 (أثر العين
+     الساهرة, was a relic) are now crafted / regular items under new
+     ids. Remap them so old saves keep their gear (Meno's equipped
+     weapon was w18 → c1). Other retired ids (old w1–w16, a1/a2/a4/a5,
+     r2–r4, g1–g4) have no original equivalent and stay in the
+     inventory as-is. */
+  const ID45 = { w18:'c1', deal1:'w-rust-shard-blade', a3:'c2', r1:'c3' };
+  s.inventory = [...new Set(s.inventory.map(id=>ID45[id]||id))];
+  ['weapon','armor','relic','gadget'].forEach(k=>{ if(ID45[s.equipped[k]]) s.equipped[k]=ID45[s.equipped[k]]; });
   s.companions = Array.isArray(s.companions) ? s.companions.filter(x=>typeof x==='string' && !isBad(x)) : [];
   s.companionLevels = (s.companionLevels && typeof s.companionLevels==='object') ? s.companionLevels : {};
   Object.keys(s.companionLevels).forEach(k=>{ s.companionLevels[k]=Math.max(1, Math.round(num(s.companionLevels[k], 1))); });
@@ -744,6 +755,23 @@ function renderTop(){
    The standalone catalog stores a single `power` per item; the original
    shows per-stat bonuses, so they are derived from power the same way
    everywhere (weapon -> قوة, armor -> دفاع, relic -> حدس, gadget -> تحمّل). */
+/* v45 — the original's security building: "+1 دفاع لكل مستوى، يعمل
+   دائماً." (hideout screenshot 709fa564). Wired into the defense total. */
+function hideoutSecLvl(){ return Math.max(0, Math.round(num(state && state.hideout && state.hideout.security, 1))); }
+/* v45 — the gadget's real defense bonus from `stats` (g5: 1). The old
+   round(power/4) over-counted it by exactly 1 (round(9/4)=2), which is
+   why the v25 defense total still worked — that extra 1 was the
+   security building's +1 in disguise. With the real value here, the
+   security term above is genuine and Meno's defense stays 16+1+1=18. */
+function gadgetDefBonus(g){
+  if(!g) return 0;
+  if(g.stats){ const d=g.stats.find(s=>s[0]==='defense'); if(d) return Math.round(num(d[1],0)); }
+  return Math.round(num(g.power,0)/4);
+}
+/* v45 — the vault's raid protection (original: "يحمي +500 ذهب من
+   الغارات لكل مستوى. يحمي حالياً 1200 🪙" at level 2 — the 200 base
+   is the existing formula that reproduces the observed 1200). */
+function vaultProtected(){ return 200 + 500*Math.max(1, Math.round(num(state && state.hideout && state.hideout.vault, 1))); }
 function gearBonus(){
   const eq = state.equipped||{};
   const w = eq.weapon?findItem(eq.weapon):null, a = eq.armor?findItem(eq.armor):null,
@@ -752,10 +780,13 @@ function gearBonus(){
      (attack 38 = 12+26, speed 14 = 7+7, defense 25 = 7+18, stamina
      14 = 8+6, with weapon 16 / armor 16 / relic 10 / gadget 9):
      attack = weapon + relic, defense = armor + round(gadget/4),
-     speed = gadget - 2, stamina = round(armor/2.5). */
+     speed = gadget - 2, stamina = round(armor/2.5). v45: the
+     security building adds +1 defense/level (original: "+1 دفاع لكل
+     مستوى، يعمل دائماً") — with the real per-stat gear (armor 16 +
+     gadget 1 + security 1) Meno's defense is still 7+18 = 25. */
   return {
     attack: (w?num(w.power,0):0) + (r?num(r.power,0):0),
-    defense: (a?num(a.power,0):0) + Math.round((g?num(g.power,0):0)/4),
+    defense: (a?num(a.power,0):0) + gadgetDefBonus(g) + hideoutSecLvl(),
     speed: Math.max(0, (g?num(g.power,0):0) - 2),
     stamina: Math.round((a?num(a.power,0):0)/2.5),
   };
@@ -795,22 +826,31 @@ function calcPowerFromStats(st, lvl){
   const sum=Math.max(0,Math.round(num(s.attack,0)))+Math.max(0,Math.round(num(s.defense,0)))+Math.max(0,Math.round(num(s.speed,0)))+Math.max(0,Math.round(num(s.stamina,0)))+Math.max(0,Math.round(num(s.crit,0)));
   return Math.max(0, Math.round(sum*4 + Math.max(1,Math.round(num(lvl,1)))*12));
 }
+const STAT_LABELS = { attack:'قوة', speed:'رشاقة', defense:'دفاع', stamina:'تحمّل', crit:'حدس' };
 function itemStatLine(it){
   if(!it) return '';
+  /* v45 — the original's cards show the real per-stat bonuses, stored
+     in `stats` (ordered [stat, bonus] pairs, primary stat first, as
+     transcribed from the screenshots into v45-catalog.md). Items
+     without `stats` (shard weapons p1–p4, chain/named/tournament
+     prizes) fall back to the old v25 derivation from `power`. */
+  if(it.stats && it.stats.length) return it.stats.map(s=>(STAT_LABELS[s[0]]||s[0])+' '+Math.round(num(s[1],0))+'+').join(' · ');
   const p = Math.round(num(it.power,0));
-  /* v32 — the original shows "{stat} {n}+" (name first, trailing plus),
-     verified against Meno's equipped gear in her 2026-12-01 screenshots:
-     weapon 16 -> "16 قوة+ · 5 حدس+", armor 16 -> "16 دفاع+ · 6 تحمّل+",
-     relic 10 -> "10 حدس+ · 4 قوة+", gadget 9 -> "6 رشاقة+ · 1 دفاع+"
-     (the gadget's power stays 9 for the gear formulas — speed bonus 7,
-     crit +3 — but its displayed stats are the observed 6/1). */
   if(D.weapons.find(x=>x.id===it.id)) return p+' قوة+ · '+Math.max(1, Math.round(p/3))+' حدس+';
   if(D.armors.find(x=>x.id===it.id)) return p+' دفاع+ · '+Math.max(1, Math.round(p/2.5))+' تحمّل+';
   if(D.relics.find(x=>x.id===it.id)) return p+' حدس+ · '+Math.max(1, Math.round(p/2.5))+' قوة+';
   if(D.gadgets.find(x=>x.id===it.id)) return Math.round(p*2/3)+' رشاقة+ · '+Math.max(1, Math.round(p/9))+' دفاع+';
   return p+' قوة+';
 }
-function itemTier(it){ return Math.max(1, Math.round(num(it.power,0)/4)); }
+function itemTier(it){
+  if(!it) return 'شائع';
+  if(it.tier) return it.tier;
+  /* Derived fallback for items without an explicit tier (shard weapons,
+     chain/named/tournament prizes): the original's tier boundaries by
+     rank power — شائع ≤5, ممتاز ≤11, نادر ≤16, ملحمي ≤21, else أسطوري. */
+  const p = Math.max(0, Math.round(num(it.power,0)));
+  if(p<=5) return 'شائع'; if(p<=11) return 'ممتاز'; if(p<=16) return 'نادر'; if(p<=21) return 'ملحمي'; return 'أسطوري';
+}
 function companionPower(c){ if(c.power) return Math.round(num(c.power, 0)); return c.kind==='shard' ? Math.max(5, Math.round(c.price/3.33)) : Math.max(5, Math.round(c.price/10)); }
 function compDesc(c){
   const d={ cp1:'قط صغير يتحرك في الظلام — يعرف أين يختبئ الذهب.', cp2:'غراب يرى كل شيء من فوق المدينة.', cp3:'ذئب وفيّ يقاتل بجانبك في أصعب المعارك.', cp4:'درون تقني يمسح المنطقة ويحميك من الكمائن.', cp5:'مخلوق صغير بضحكة شريرة — يعرف أين تنغز الضربة القاتلة.', cp6:'تنين صغير يتنفس ناراً زرقاء ويحرسك ليلاً.' };
@@ -857,7 +897,7 @@ function eventCardsHtml(){
   return `<div class="card event-card event-xp"><div class="event-strip"><span class="event-medal">${ev.icon}</span><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p></div><span class="event-badge-2x">2x</span></div></div>
   <div class="card event-card event-flash"><div class="flash-head"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><span class="event-countdown">ينتهي خلال: ⏳ <b id="flash-countdown">${flashCountdown()}</b></span></div><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<div class="flash-text"><p>«ذئبة القمر الدموي» (⚔️ +6 قوة هجوم)</p><p class="flash-price">باللعب فقط: 1200 🪙 + 8 🧩</p></div></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
 }
-window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p><p class="muted">الفئة '+itemTier(it)+'</p>'); };
+window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p>'+(it.rank?'<p class="muted">في الترتيب #'+it.rank+' · قوة '+Math.round(num(it.power,0))+'</p>':'')+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ if(!state.equipped[slot]) return; state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
 const IMMERSIVE = { market:'🛒 السوق', companions:'🐾 المرافقون', hideout:'🏰 المخبأ', topup:'💎 متجر الشحن', leaderboard:'🏆 الترتيب', quests:'📋 المهام', tower:'🗼 برج الظل', dungeon:'🕳️ الزنزانة اليومية', community:'👥 المجتمع', story:'📖 قصة الموسم' };
@@ -1091,7 +1131,7 @@ function renderCharacter(){
   ${state.nemesis?`<div class="card"><h3>😈 خصمك الشخصي: ${state.nemesis.name} (مستوى ${state.nemesis.level})</h3><p>هزائمك أمامه: ${state.nemesis.defeats} — اهزمه 3 مرات واحصل على سلاحه «نصل بُعد الفراغ».</p><p class="nemesis-learn">${nemesisLearnedLine()}</p><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك</button></div>`:''}`;
 }
 window.__train = async k=>{ const cost=trainCost(state.stats[k]); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.stats[k]++; state.quests.q3=(state.quests.q3||0)+1; logActivity('درّبت إحصائية — '+({attack:'هجوم',defense:'دفاع',speed:'سرعة',crit:'حرجة',stamina:'تحمّل'}[k]||k)+' أصبح '+state.stats[k]); await saveCloud(); renderTop(); renderCharacter(); toast('تم التدريب!'); };
-window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.relics.find(a=>a.id===id)) state.equipped.relic=id; else if(D.gadgets.find(a=>a.id===id)) state.equipped.gadget=id; await saveCloud(); renderTop(); renderCharacter(); };
+window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.relics.find(a=>a.id===id)) state.equipped.relic=id; else if(D.gadgets.find(a=>a.id===id)) state.equipped.gadget=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; await saveCloud(); renderTop(); renderCharacter(); };
 window.__enhance = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const lvl=(state.enhance||{})[id]||0; if(lvl>=5) return toast('وصل للحد الأقصى +5'); const cost=200*(lvl+1); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.enhance=state.enhance||{}; state.enhance[id]=lvl+1; await saveCloud(); renderTop(); renderCharacter(); toast('تم التطوير إلى +'+(lvl+1)); };
 window.__sell = async id=>{ if(id==='w19-named') return toast('سلاحك الأسطوري مرتبط بك ولا يُباع'); const it=findItem(id); if(!it||!it.price) return toast('لا يمكن بيعه'); state.gold+=Math.floor(it.price/2); state.inventory=state.inventory.filter(x=>x!==id); await saveCloud(); renderTop(); renderCharacter(); toast('بعت '+it.name+' بنصف السعر'); };
 window.__readChapter = async ()=>{ state.gold+=100; const xpGot=gainXp(40); await saveCloud(); renderTop(); renderCharacter(); toast('قرأت فصلاً جديداً: +100 ذهب، +'+xpGot+' خبرة'); };
@@ -1150,17 +1190,26 @@ function nemesisLearnedLine(){
 /* Original contract board — names/descriptions as in the original. */
 const CONTRACT_DEFS = [
   { id:'m1', name:'إحراق مخبأ آمن', desc:'لا تترك سوى علامة حرق وشائعة.', dur:'2 دقيقة', durMs:120000, energy:6, reward:348, xp:73, drop:15 },
-  { id:'m2', name:'دورية في وسط المدينة', desc:'دورية روتينية في شوارع المدينة.', dur:'30 ثانية', durMs:30000, energy:3, reward:120, xp:25, drop:10 },
+  /* v45 — توصيل الدفتر الأسود is the one contract visible in Mina's
+     original screenshot (9b45834b): 30s, 3 energy, 131 gold, 32 XP,
+     8% loot chance. m1/m3 have no screenshot evidence yet — their
+     values are the old estimates. */
+  { id:'m2', name:'توصيل الدفتر الأسود', desc:'انقل دفترًا عبر وسط المدينة دون أن يتعقّبك أحد.', dur:'30 ثانية', durMs:30000, energy:3, reward:131, xp:32, drop:8 },
   { id:'m3', name:'غارة على الميناء', desc:'اقتحم مستودعاً في الميناء واستولِ على بضاعته.', dur:'5 دقائق', durMs:300000, energy:8, reward:520, xp:120, drop:20 },
 ];
 function renderContracts(){
   const mult = isFullMoonNow()?2:1;
   const ac = state.activeContract;
   const activeHtml = ac ? (()=>{ const c=CONTRACT_DEFS.find(x=>x.id===ac.id)||{name:'عقد'}; const left=Math.max(0, ac.endsAt-Date.now()); const done=left<=0; return `<div class="card contract-card active-contract"><h3>⏳ عقد جارٍ: ${c.name}</h3><p>المكافأة: ${ac.reward} 🪙 + ${ac.xp||30} خبرة — الوقت المتبقي: <b id="contract-timer">${done?'انتهى الوقت!':Math.ceil(left/1000)+' ثانية'}</b></p>${done?`<button class="btn primary" onclick="window.__claimContract()">استلام المكافأة</button>`:`<button class="btn primary" disabled>استلام المكافأة (بعد انتهاء الوقت)</button>`}<button class="btn" onclick="window.__finishContractNow()">إنهاء فوري (5 🩸)</button></div>`; })() : '';
-  $('#screen-contracts').innerHTML = `<h2 class="screen-title">العقود — الحالة</h2><p class="muted screen-sub">الحانة ترتّب المهام. عليك فقط أن تنجو بها.</p>
-  <div class="contracts-pills"><span class="pill">على اللوحة (${CONTRACT_DEFS.length})</span><button class="pill pill-btn" onclick="window.__refreshContracts()">🔄 عقود جديدة · 20 🪙</button></div>
+  /* v45 — title and layout matched to the original's contracts screen
+     (screenshot 9b45834b): "العقود — الحانة", board label as plain bold
+     text, refresh as a dark pill button, stats in a 2x2 grid in the
+     original's order (duration / energy / gold / XP), drop chance as
+     its own line. */
+  $('#screen-contracts').innerHTML = `<h2 class="screen-title">العقود — الحانة</h2><p class="muted screen-sub">الحانة ترتّب المهام. عليك فقط أن تنجو بها.</p>
+  <div class="contracts-pills"><span class="contracts-board-label">على اللوحة (${CONTRACT_DEFS.length})</span><button class="btn contracts-refresh-btn" onclick="window.__refreshContracts()">↻ عقود جديدة · 20 🪙</button></div>
   ${activeHtml}
-  ${CONTRACT_DEFS.map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>⏱️ ${c.dur}</span><span class="cyan">⚡ ${c.energy} طاقة</span><span class="purple">⭐ ${c.xp} خبرة</span><span class="gold">${c.reward*mult} 🪙</span></div><p class="contract-drop">🎁 فرصة سقوط العتاد ${c.drop}%</p><button class="btn primary accept-btn" ${ac?'disabled':''} onclick="window.__mission('${c.id}',${c.reward*mult},${c.energy},${c.durMs},${c.xp},${c.drop})">اقبل العقد</button></div>`).join('')}
+  ${CONTRACT_DEFS.map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>⏱️ ${c.dur}</span><span class="cyan">⚡ ${c.energy} طاقة</span><span class="gold">${c.reward*mult} 🪙</span><span class="purple">⭐ ${c.xp} خبرة</span></div><p class="contract-drop">فرصة سقوط العتاد ${c.drop}% 🎁</p><button class="btn primary accept-btn" ${ac?'disabled':''} onclick="window.__mission('${c.id}',${c.reward*mult},${c.energy},${c.durMs},${c.xp},${c.drop})">اقبل العقد</button></div>`).join('')}
   ${isFullMoonNow()?`<div class="card"><h3>🌕 زعيم القمر النادر</h3><p>يظهر في ليلة البدر فقط!</p>${imgTag('moon-boss','item-img','زعيم القمر')}<button class="btn primary" onclick="window.__moonBoss()">اهجم على زعيم القمر</button></div>`:''}
      <div class="card"><h3>🧭 التاجر المتجول السري</h3>${imgTag('trader','item-img','التاجر المتجول السري')}<p>يظهر كل يوم 4 ساعات بسلع نادرة — كل سلعة مرة في اليوم.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>`;
 }
@@ -1198,9 +1247,13 @@ window.__raidRival = async (name, gold, warPts)=>{
     await saveCloud(); renderTop(); renderArena();
     toast('🏆 غزوت '+name+' بنجاح! سرقت '+take+' ذهب');
   } else {
-    state.health=Math.max(1, state.health-20); state.gold=Math.max(0, state.gold-50);
+    /* v45 — the vault protects gold from raids (original: "يحمي +500
+       ذهب من الغارات لكل مستوى"): only gold above the protected
+       amount can be lost, up to the usual 50. */
+    const loss=Math.max(0, Math.min(50, state.gold-vaultProtected()));
+    state.health=Math.max(1, state.health-20); state.gold=Math.max(0, state.gold-loss);
     await saveCloud(); renderTop(); renderArena();
-    toast('💥 '+name+' صدّ غارتك — خسرت 20 صحة و50 ذهب');
+    toast(loss>0 ? '💥 '+name+' صدّ غارتك — خسرت 20 صحة و'+loss+' ذهب' : '💥 '+name+' صدّ غارتك — خسرت 20 صحة (خزنتك حمت ذهبك)');
   }
 };
 /* Gold-bet challenge against a named rival (original: 50 gold stake). */
@@ -1741,43 +1794,61 @@ window.__claimChampionSword = async ()=>{ if(Math.max(0, Math.round(num(state.gu
 window.__postGuildChat = async ()=>{ const inp=$('#guild-chat-input'); const text=(inp.value||'').trim(); if(!text) return; if(sb){ try{ await sb.from('guild_chat').insert({ guild_id:state.guildId, author_id:user.id, author_name:state.name, text }); }catch(e){} } inp.value=''; loadGuildChat(); };
 
 /* ---------- Market / Companions / Hideout / Top-up ---------- */
+/* v45 — tier badge + button colors, as in the original (buy buttons are
+   tier-colored: شائع grey, ممتاز green, نادر blue, ملحمي purple,
+   أسطوري gold). */
+const TIER_CLS = { 'شائع':'t-common', 'ممتاز':'t-good', 'نادر':'t-rare', 'ملحمي':'t-epic', 'أسطوري':'t-legend' };
+function tierBtnCls(it){ return TIER_CLS[itemTier(it)] || 't-common'; }
+/* v45 — the original shows on every card the item currently equipped in
+   that slot ("المجهّز الآن: نصل ملك الليل (قوة 16+ · حدس 5+)"). */
+function equippedLineFor(it){
+  if(!it || !state || !state.equipped) return '';
+  const slot = D.weapons.find(x=>x.id===it.id) ? 'weapon' : D.armors.find(x=>x.id===it.id) ? 'armor' : D.relics.find(x=>x.id===it.id) ? 'relic' : D.gadgets.find(x=>x.id===it.id) ? 'gadget' : (it.slot || null);
+  if(!slot) return '';
+  const eqId = state.equipped[slot]; if(!eqId) return '';
+  const eq = findItem(eqId); if(!eq) return '';
+  return `<p class="equipped-now">المجهّز الآن: ${namedItemName(eq)} (${itemStatLine(eq)})</p>`;
+}
 function shopCard(it, btnHtml){
+  if(!it) return '';
   const isShard = it.kind==='shard';
+  const tier = itemTier(it);
+  const typeLabel = D.armors.find(a=>a.id===it.id) ? ' · درع' : D.gadgets.find(a=>a.id===it.id) ? ' · أداة' : '';
   const priceHtml = isShard ? `<p class="shard-price">${it.price} 🩸 (شحن فقط)</p>` : it.price ? `<p class="price">${it.price} 🪙</p>` : `<p class="muted">حصري — لا يُباع</p>`;
-  return `<div class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap">${imgTag(it.img,'shop-img',it.name)}<span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><h4>${it.name}</h4><p class="shop-power">${itemStatLine(it)}</p>${priceHtml}${btnHtml||''}</div>`;
+  return `<div class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap">${imgTag(it.img,'shop-img',it.name)}<span class="tier-badge ${TIER_CLS[tier]||'t-common'}">${tier}${typeLabel}</span><span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><h4>${it.name}</h4><p class="shop-power">${itemStatLine(it)}</p>${it.rank?`<p class="item-rank">في الترتيب #${it.rank} · قوة ${Math.round(num(it.power,0))}</p>`:''}${it.quote?`<p class="item-quote">«${it.quote}»</p>`:''}${equippedLineFor(it)}${priceHtml}${btnHtml||''}</div>`;
 }
 function renderMarket(){
-  /* v36 — market prices verified against Mina's ORIGINAL screenshots
-     (2026-12-02, subagent extraction from the 14:05/14:28 batches):
-     deal 180→108 ✓, gold w3 900 / w4 1400 / w5 2200 / w6 1700 ✓,
-     premium p1 300 / p2 450 ✓ (numbers match; the ORIGINAL shows
+  /* v45 — the market catalog is the original's, rebuilt from Mina's 30
+     screenshots (see v45-catalog.md): same names, tiers, per-stat
+     bonuses, quotes and confirmed prices; interpolated prices are
+     flagged in data.js. The deal rotates daily among the 3 original
+     deals (D.deals). Order: deal → gold → shard → prizes → armors →
+     relics → gadgets → crafted, each weakest→strongest by power
+     (Mina's rule; the original's own rank order is not power-sorted —
+     e.g. #2 has power 3 and #3 has power 2 — but the rank line on
+     each card still shows the original rank). The ORIGINAL shows
      shards with a BLUE 💎 diamond — the players version keeps the
      red 🩸 droplet per Mina's standing instruction, do not switch
-     silently), crafted c3/c4 fixed to the original's 1500 🪙 + 12 🧩
-     (players had 2000+10 / 2500+12). Everything else (other gold
-     weapons, p3/p4, all armors/relics/gadgets, c1/c2) has NO
-     screenshot price evidence and stays estimated. The original's
-     own gold order is NOT power-sorted (20,24,28,26…); the
-     weakest→strongest sort here is Mina's requested change.
-     v37 (Mina's correction, 2026-12-02 20:06 EET): the shard
-     section goes BELOW the gold weapons, like the original
-     (deal → gold → shard) — it was briefly above gold in the
-     first v36 build and she corrected it. */
+     silently. */
   const byPower=(a,b)=>a.power-b.power;
   const goldW = D.weapons.filter(w=>w.kind==='gold').sort(byPower);
   const shardW = D.weapons.filter(w=>w.kind==='shard').sort(byPower);
   const exclusive = D.weapons.filter(w=>w.kind==='exclusive'||w.kind==='nemesis').sort(byPower);
-  const deal = D.weapons.find(w=>w.id==='deal1');
+  /* v45 — the deal rotates daily among the 3 original deals (D.deals):
+     the day number picks the deal, so it changes every day. */
+  const dealDef = (D.deals||[])[Math.floor(Date.now()/864e5)%Math.max(1,(D.deals||[]).length)] || null;
+  const deal = dealDef ? findItem(dealDef.itemId) : null;
+  const dealHtml = (deal && dealDef) ? `<div class="card deal-card"><div class="deal-img-wrap">${imgTag(deal.img,'deal-img',deal.name)}<span class="deal-off">-40%</span><span class="view-full" onclick="window.__viewItem('${deal.id}')">🔍 عرض كامل</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${dealDef.oldPrice} 🪙</s></p><button class="btn buy-gold" onclick="window.__buy('${deal.id}',${dealDef.price},'gold')">اشترِ الآن · ${dealDef.price} 🪙</button></div>` : '';
   $('#screen-market').innerHTML = `<div class="deal-banner">⏰ عروض اليوم المحدودة — خصم 40% (تتغيّر كل يوم)</div>
-  <div class="card deal-card"><div class="deal-img-wrap">${imgTag(deal.img,'deal-img',deal.name)}<span class="deal-off">-40%</span><span class="view-full" onclick="window.__viewItem('${deal.id}')">🔍 عرض كامل</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${deal.price} 🪙</s></p><button class="btn buy-gold" onclick="window.__buy('${deal.id}',108,'gold')">اشترِ الآن · 108 🪙</button></div>
-  <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
+  ${dealHtml}
+  <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة حصرية (جوائز)</h3><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>
-  <h3 class="shop-section">دروع</h3><div class="grid shop-grid">${[...D.armors].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">آثار</h3><div class="grid shop-grid">${[...D.relics].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">أدوات (Gadgets)</h3><div class="grid shop-grid">${[...D.gadgets].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">دروع</h3><div class="grid shop-grid">${[...D.armors].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">آثار</h3><div class="grid shop-grid">${[...D.relics].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">أدوات (Gadgets)</h3><div class="grid shop-grid">${[...D.gadgets].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
   ${namedForgeCardHtml()}
-  <h3 class="shop-section">🔨 صناعة — خردة ظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">صناعة (${a.scrap} خردة + ${a.gold} 🪙)</button>`)).join('')}</div>
+  <h3 class="shop-section">🔨 صناعة — خردة ظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">صناعة (${a.scrap} خردة + ${a.gold} 🪙)</button>`)).join('')}</div>
   <div class="card"><h3>🏪 سوق اللاعبين</h3><p>اعرض سلعة من مخزونك للبيع، أو اشترِ من لاعبين آخرين.</p><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`;
   loadPlayerMarket();
 }
@@ -1792,6 +1863,9 @@ async function loadPlayerMarket(){
     `<p>اعرض للبيع: ${state.inventory.map(id=>{ const it=findItem(id); return `<button class="btn small" onclick="window.__listItem('${id}')">اعرض ${it?it.name:id}</button>`; }).join(' ')||'مخزونك فارغ'}</p>`;
 }
 window.__buy = async (id,price,kind)=>{
+  /* v45 — the original shows «تملكه» instead of a price for items the
+     player already owns; never charge for a duplicate. */
+  if((state.inventory||[]).includes(id)) return toast('تملكه بالفعل ✓');
   if(kind==='gold' && state.gold<price) return toast('ذهب غير كافٍ');
   if(kind==='shard' && state.shards<price) return toast('شظايا غير كافية — اشحن من متجر الشحن (تجريبي)');
   if(kind==='gold') state.gold-=price; else state.shards-=price;
@@ -1799,7 +1873,7 @@ window.__buy = async (id,price,kind)=>{
   logActivity('اشتريت «'+(findItem(id)?findItem(id).name:id)+'»');
   await saveCloud(); renderTop(); renderMarket(); toast('تم الشراء!');
 };
-window.__craft = async (id,scrap,gold)=>{ if((state.scrap||0)<scrap) return toast('خردة ظل غير كافية ('+scrap+' مطلوبة)'); if(state.gold<gold) return toast('ذهب غير كافٍ'); state.scrap-=scrap; state.gold-=gold; state.inventory.push(id); await saveCloud(); renderTop(); renderMarket(); toast('🔨 صنعت قطعة Tier-4!'); };
+window.__craft = async (id,scrap,gold)=>{ if((state.inventory||[]).includes(id)) return toast('صنعته بالفعل ✓'); if((state.scrap||0)<scrap) return toast('خردة ظل غير كافية ('+scrap+' مطلوبة)'); if(state.gold<gold) return toast('ذهب غير كافٍ'); state.scrap-=scrap; state.gold-=gold; state.inventory.push(id); await saveCloud(); renderTop(); renderMarket(); toast('🔨 صنعت قطعة Tier-4!'); };
 window.__listItem = async (id)=>{ if(id==='w19-named') return toast('سلاحك الأسطوري مرتبط بك ولا يُباع'); const it=findItem(id); window.__pendingListId=id; showModal('<h3>اعرض «'+(it?it.name:id)+'» للبيع</h3><label>سعر البيع بالذهب<input id="list-price" type="number" min="1" value="500"></label><button class="btn primary" onclick="window.__confirmListItem()">تأكيد العرض</button>'); };
 window.__confirmListItem = async ()=>{ const id=window.__pendingListId; if(!id) return; const price=Math.max(1, parseInt(($('#list-price')||{}).value,10)||500); $('#modal').classList.add('hidden'); if(sb){ try{ await sb.from('market_listings').insert({ seller_id:user.id, seller_name:state.name, item_id:id, price }); }catch(e){ return toast('تعذّر العرض — السوق يحتاج جدول market_listings'); } } state.inventory=state.inventory.filter(x=>x!==id); await saveCloud(); loadPlayerMarket(); toast('تم عرض السلعة في سوق اللاعبين بـ '+price+' 🪙'); };
 window.__buyListing = async (lid,price,itemId,sellerId,sellerName)=>{
@@ -1859,8 +1933,13 @@ function renderHideout(){
   const pending = minePending();
   const rate = mineRate();
   const bld = (k)=>{ const b=D.hideoutBuildings.find(x=>x.id===k); const lvl=Math.max(1, Math.round(num(state.hideout[k], 1))); const cost=hideoutCost(lvl);
-    const descs = { vault:'يحمي +500 ذهب من الغارات لكل مستوى.', security:'يقلل سرقة الذهب من الغارات لكل مستوى.', altar:'+30 ذهب/ساعة يُخزَّن، +2 طاقة قصوى، وتجديد طاقة أسرع لكل مستوى.' };
-    const cur = k==='vault' ? `يحمي حالياً ${200 + 500*lvl} 🪙 من الغارات` : k==='altar' ? `يولّد حالياً ${30*lvl} 🪙/ساعة · الطاقة القصوى ${Math.max(1, Math.round(num(state.maxEnergy, 20)))}` : `يقلل السرقة حالياً ${10*lvl}% من الغارات`;
+    /* v45 — building texts are the original's verbatim (hideout
+       screenshots 01b45465 / a27cceb5 / 709fa564). The altar's "+2 طاقة
+       قصوى" stays text-only: the original's observed energy cap
+       (32/32 at level 5 with altar L1 and VIP active) does NOT include
+       it — v27 — so calcMaxEnergy is untouched. */
+    const descs = { vault:'يحمي +500 ذهب من الغارات لكل مستوى.', security:'+1 دفاع لكل مستوى، يعمل دائماً.', altar:'+30 ذهب/ساعة يُخزَّن، +2 طاقة قصوى، وتجديد طاقة أسرع لكل مستوى.' };
+    const cur = k==='vault' ? `يحمي حالياً ${vaultProtected()} 🪙 من الغارات` : k==='altar' ? `يولّد حالياً ${30*lvl} 🪙/ساعة` : `يمنح حالياً +${lvl} دفاع`;
     const segs = Array.from({length:10},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('');
     return `<div class="card building-card"><div class="building-img-wrap">${b?imgTag(b.img,'building-img',b.name):''}<span class="view-full" onclick="window.__viewBuilding('${k}')">🔍 عرض كامل</span></div>
     <h3 class="building-name">${b?b.name:k}</h3>

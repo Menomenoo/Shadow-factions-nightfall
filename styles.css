@@ -1241,3 +1241,24 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 .king-card{border:1px solid #a8842c!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px #000,0 4px 18px #0009!important;background:linear-gradient(180deg,#241d08,#141824)!important}
 .player-king-card{border:1px solid #a8842c!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px #000,0 4px 18px #0009!important;background:linear-gradient(180deg,#1c0a10,#12060a)!important}
 .king-avatar{box-shadow:0 0 14px #d4a01755}
+
+/* v45 — original market cards: tier badge, quote, rank, equipped line,
+   tier-colored buy buttons (the original colors its buy buttons by
+   tier: شائع grey, ممتاز green, نادر blue, ملحمي purple, أسطوري gold). */
+.tier-badge{position:absolute;top:10px;right:10px;border-radius:8px;padding:3px 10px;font-size:.78em;font-weight:900;color:#fff}
+.tier-badge.t-common{background:#64748b}.tier-badge.t-good{background:#22c55e}.tier-badge.t-rare{background:#3b82f6}.tier-badge.t-epic{background:#a855f7}.tier-badge.t-legend{background:#f59e0b;color:#1a1200}
+.item-quote{color:var(--muted);font-style:italic;margin:4px 0;font-size:.92em}
+.item-rank{color:var(--muted);font-weight:700;margin:4px 0;font-size:.9em}
+.equipped-now{color:var(--gold);font-weight:800;margin:4px 0;font-size:.9em}
+.btn.t-common{background:#64748b;border-color:#64748b;color:#fff}
+.btn.t-good{background:#22c55e;border-color:#22c55e;color:#fff}
+.btn.t-rare{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.btn.t-epic{background:#a855f7;border-color:#a855f7;color:#fff}
+.btn.t-legend{background:#f59e0b;border-color:#f59e0b;color:#1a1200}
+/* v45 — contracts screen, matched to the original's screenshot
+   (9b45834b): board label as plain bold text, dark pill refresh
+   button, drop chance in plain white text. */
+.contracts-pills{justify-content:space-between}
+.contracts-board-label{font-weight:900;font-size:1.05em}
+.contracts-refresh-btn{width:auto;margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:800;font-size:.9em}
+.contract-drop{color:var(--text);font-weight:800}

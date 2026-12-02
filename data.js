@@ -17,25 +17,41 @@ window.NIGHTFALL_DATA = {
     { id:'av7', name:'سيد الدم', img:'av7-blood-lord' }, { id:'av8', name:'عميلة الشبح', img:'av8-ghost-agent' },
   ],
   weapons: [
-    { id:'w1', name:'سيف الظل', power:12, price:300, kind:'gold', img:'w1-shadow-sword' },
-    { id:'deal1', name:'نصل الشظية الصدئ', power:2, price:180, kind:'deal', img:'w2-night-dagger' },
-    { id:'w2', name:'خنجر الليل', power:15, price:520, kind:'gold', img:'w2-night-dagger' },
-    { id:'w3', name:'بندقية النيون', power:20, price:900, kind:'gold', img:'w3-neon-rifle' },
-    { id:'w4', name:'فأس الدم', power:24, price:1400, kind:'gold', img:'w4-blood-axe' },
-    { id:'w5', name:'رمح العدم', power:28, price:2200, kind:'gold', img:'w5-void-spear' },
-    { id:'w6', name:'قوس الظلال', power:26, price:1700, kind:'gold', img:'w6-shadow-bow' },
-    { id:'w7', name:'سيف النيون', power:30, price:2600, kind:'gold', img:'w7-neon-sword' },
-    { id:'w8', name:'خنجر الدم', power:31, price:2900, kind:'gold', img:'w8-blood-dagger' },
-    { id:'w9', name:'مطرقة الظل', power:32, price:3200, kind:'gold', img:'w9-shadow-hammer' },
-    { id:'w10', name:'رمح القمر', power:33, price:3600, kind:'gold', img:'w10-moon-spear' },
-    { id:'w11', name:'سيف العدم', power:34, price:4000, kind:'gold', img:'w11-void-sword' },
-    { id:'w12', name:'نصل الغسق', power:30, price:2800, kind:'gold', img:'w12-dusk-blade' },
-    { id:'w13', name:'نصل بُعد الفراغ', power:33, price:0, kind:'nemesis', img:'w13-dimensional-blade' },
-    { id:'w14', name:'سيف الشفق', power:30, price:2700, kind:'gold', img:'w14-twilight-sword' },
-    { id:'w15', name:'قوس الدم', power:29, price:2400, kind:'gold', img:'w15-blood-bow' },
-    { id:'w16', name:'فأس النيون', power:31, price:3000, kind:'gold', img:'w16-neon-axe' },
-    { id:'w18', name:'نصل ملك الليل', power:16, price:1400, kind:'gold', img:'w11-void-sword' },
-    { id:'w17', name:'سيف بطل حرب النقابات', power:36, price:0, kind:'exclusive', img:'w17-guild-champion-sword' },
+    /* v45 — the market catalog rebuilt from Mina's 30 screenshots of the
+       ORIGINAL (2026-12-02, see v45-catalog.md): same names, tiers,
+       per-stat bonuses (`stats` = ordered [stat, bonus] pairs, display
+       order = the card's order, primary stat first), quotes and
+       confirmed prices. `power` is the rank power on the card (the sum
+       of the bonuses) AND the input to the v25 gear formulas — those
+       formulas were reverse-engineered from Meno's observed totals
+       (attack 38 / speed 14 / defense 25 / stamina 14 / crit 23,
+       power 516 @ L5), so `power` is NOT recomputed from `stats` for
+       relics/gadgets/crafted where the two differ. Prices without a
+       screenshot are interpolated on the confirmed price curve and
+       flagged in v45-catalog.md — do not present them as confirmed. */
+    { id:'w-rusty-pistol', name:'مسدس الخردة الصدئ', rank:1, power:1, price:120, kind:'gold', img:'w-rusty-pistol', tier:'شائع', stats:[['attack',1]], quote:'يصدر صوتًا أكثر مما يصيب.' },
+    { id:'w-back-alley-knife', name:'سكين الأزقة الخلفية', rank:2, power:3, price:240, kind:'gold', img:'w-back-alley-knife', tier:'شائع', stats:[['attack',2],['speed',1]], quote:'صغيرة، صامتة، وكافية.' },
+    { id:'w-rust-shard-blade', name:'نصل الشظية الصدئ', rank:3, power:2, price:180, kind:'gold', img:'w-rust-shard-blade', tier:'شائع', stats:[['attack',2]], quote:'انتُزع من حرب عصابات على الأرصفة.' },
+    { id:'w-neon-tanto', name:'تانتو النيون', rank:4, power:4, price:300, kind:'gold', img:'w-neon-tanto', tier:'شائع', stats:[['attack',3],['speed',1]], quote:'حدّه يطنّ عند 40 هرتز.' },
+    { id:'w-dock-axe', name:'فأس عامل الأرصفة', rank:5, power:4, price:320, kind:'gold', img:'w-dock-axe', tier:'شائع', stats:[['attack',4]], quote:'بُنيت لتفكيك الصناديق، والسفن، والناس.' },
+    { id:'w-compound-bow', name:'قوس الصيد المركّب', rank:6, power:7, price:540, kind:'gold', img:'w-compound-bow', tier:'ممتاز', stats:[['attack',5],['speed',2]], quote:'لا صوت سوى حفيف الوتر.' },
+    { id:'w-enchanted-staff', name:'عصا الملف المسحور', rank:7, power:9, price:900, kind:'gold', img:'w-enchanted-staff', tier:'ممتاز', stats:[['crit',7],['attack',2]], quote:'عتاد قياسي لسحرة الدم.' },
+    { id:'w-void-rifle', name:'بندقية مستدعي الفراغ', rank:8, power:8, price:720, kind:'gold', img:'w-void-rifle', tier:'ممتاز', stats:[['attack',6],['crit',2]], quote:'تطلق رصاصات تهمس.' },
+    { id:'w-twin-neon', name:'سيوف النيون المزدوجة', rank:9, power:10, price:1100, kind:'gold', img:'w-twin-neon', tier:'ممتاز', stats:[['attack',7],['speed',3]], quote:'تصلان يتوهجان بلونين مختلفين — كي يعرفوا من قتلهم.' },
+    { id:'w-reaper-scythe', name:'منجل الحاصد الصامت', rank:10, power:12, price:1500, kind:'gold', img:'w-reaper-scythe', tier:'نادر', stats:[['attack',10],['speed',2]], quote:'الحصاد في نايتفال لا علاقة له بالقمح.' },
+    { id:'w-crimson-executioner', name:'الجلّاد القرمزي', rank:11, power:14, price:2000, kind:'gold', img:'w-crimson-executioner', tier:'نادر', stats:[['attack',11],['crit',3]], quote:'مالك واحد. مئة نهاية.' },
+    { id:'w-lunar-plasma', name:'قاذف البلازما القمري', rank:12, power:15, price:2400, kind:'gold', img:'w-lunar-plasma', tier:'نادر', stats:[['attack',12],['crit',3]], quote:'يحرق الهواء قبل أن يحرق الهدف.' },
+    { id:'w13', name:'نصل بُعد الفراغ', rank:13, power:19, price:0, kind:'nemesis', img:'w13-dimensional-blade', tier:'ملحمي', stats:[['attack',15],['crit',4]], quote:'حدّه موجود في مكانين في وقت واحد.' },
+    { id:'w-starwar-hammer', name:'مطرقة حرب النجوم', rank:14, power:19, price:3950, kind:'gold', img:'w-starwar-hammer', tier:'ملحمي', stats:[['attack',17],['stamina',2]], quote:'وزنها كنجم صغير منطفئ.' },
+    { id:'w-doom-launcher', name:'قاذفة ليل القيامة', rank:15, power:30, price:4500, kind:'gold', img:'w-doom-launcher', tier:'أسطوري', stats:[['attack',18],['speed',6],['crit',6]], quote:'تظهر في سوق الليل 48 ساعة فقط كل دورة — قوة تنافس أسلحة الشحن، وثمنها لعبٌ لا مال.' },
+    { id:'w-worldsend-bow', name:'قوس نهاية العالم', rank:16, power:33, price:0, kind:'exclusive', img:'w-worldsend-bow', tier:'أسطوري', stats:[['attack',18],['speed',10],['crit',5]], quote:'قوسٌ صُنع لسهم واحد أخير. يُفتح عبر سلسلة مهام "السهم…' },
+    { id:'w-first-king-blade', name:'نصل أول ملك', rank:17, power:32, price:0, kind:'exclusive', img:'w-first-king-blade', tier:'أسطوري', stats:[['attack',21],['speed',5],['crit',6]], quote:'سيف أول ملوك نايتفال. لا يُشترى — يُستحق عبر سلسلة مهام "إرث الملك".' },
+    { id:'w-black-fate-spear', name:'رمح القدر الأسود', rank:18, power:26, price:4200, kind:'gold', img:'w-black-fate-spear', tier:'أسطوري', stats:[['attack',20],['crit',6]], quote:'السلاح الأسطوري الذي أنهى حرب الفصائل الأولى. يُقال إنه يختار حامله.' },
+    { id:'w17', name:'سيف بطل حرب النقابات', rank:19, power:33, price:0, kind:'exclusive', img:'w17-guild-champion-sword', tier:'أسطوري', stats:[['attack',20],['speed',7],['crit',6]], quote:'سلاح حصري لا يُباع ولا يُشترى — يُمنح فقط لأعضاء النقابة الفائزة بحرب النقابات الموسمية.' },
+    /* Chain reward (not in the market): سيف الشفق — its price/tier are
+       not in the screenshots; kind 'exclusive' so it shows with the
+       prizes, never for sale. */
+    { id:'w14', name:'سيف الشفق', power:30, price:0, kind:'exclusive', img:'w14-twilight-sword' },
     { id:'w19-named', name:'سلاح أسطوري باسمك', power:38, price:0, kind:'exclusive', img:'w19-named' },
     { id:'w20-tournament', name:'سيف بطل البطولة', power:37, price:0, kind:'exclusive', img:'p4-king-sword' },
     { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:300, kind:'shard', img:'p1-dawn-blade' },
@@ -44,37 +60,50 @@ window.NIGHTFALL_DATA = {
     { id:'p4', name:'سيف ملك المدينة', power:36, price:800, kind:'shard', img:'p4-king-sword' },
   ],
   armors: [
-    { id:'a1', name:'درع الظل الخفيف', power:8, price:250, img:'a1-shadow-armor' },
-    { id:'a2', name:'درع التقنية', power:12, price:600, img:'a2-tech-armor' },
-    { id:'a3', name:'درع قلب المدينة', power:16, price:1100, img:'a3-blood-cloak' },
-    { id:'a4', name:'درع العدم', power:20, price:1800, img:'a4-void-armor' },
-    { id:'a5', name:'درع ملك الليل', power:24, price:2600, img:'a5-night-king-armor' },
+    /* v45 — from the original's screenshots: 3 armors only. بدلة نسيج
+       الكيفلار has no visible tier badge in any screenshot, so its
+       tier is derived from power (شائع). `power` = the defense bonus,
+       which also feeds the v25 armor formulas (defense full, stamina
+       power/2.5 — reproduces the real تحمّل for 2 of the 3 armors). */
+    { id:'a-kevlar', name:'بدلة نسيج الكيفلار', power:3, price:280, img:'a-kevlar-vest', stats:[['defense',3],['stamina',1]] },
+    { id:'a-guard-plates', name:'درع ألواح الحرّاس', power:6, price:760, img:'a-guard-plates', tier:'ممتاز', stats:[['defense',6],['stamina',3]], quote:'فائض حرّاس التقنية، ما زال دافئًا.' },
+    { id:'a-abyss-plate', name:'بدلة درع السبح', power:11, price:2100, img:'a-abyss-plate', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'صُقّحت تحت الكاتدرائية القديمة.' },
   ],
   relics: [
-    { id:'r1', name:'أثر العين الساهرة', power:10, price:800, kind:'gold', img:'r1-watching-eye' },
-    { id:'r2', name:'قلب الدم', power:12, price:1200, kind:'gold', img:'r2-blood-heart' },
-    { id:'r3', name:'حجر العدم', power:14, price:1600, kind:'gold', img:'r3-void-stone' },
-    { id:'r4', name:'تاج الليل', power:16, price:2200, kind:'gold', img:'r4-night-crown' },
-    /* v32 — Meno's equipped relic in the original (seen 2026-12-01 in her
-       screenshots): "شظية تاج نايتفل", power 10 (shows "10 حدس+ · 4 قوة+"). */
-    { id:'r5', name:'شظية تاج نايتفل', power:10, price:900, kind:'gold', img:'r4-night-crown' },
+    /* v45 — no standalone relics section exists in the original's
+       screenshots. The only relics seen are رمز قديس المترو (deal of
+       the day) and شظية تاج نايتفل (Meno's equipped relic, verified
+       2026-12-01: "10 حدس+ · 4 قوة+"). The old r1–r4 had no original
+       evidence and are gone (r1 أثر العين الساهرة moved to crafted). */
+    { id:'r-metro', name:'رمز قديس المترو', power:2, price:300, kind:'gold', img:'r-metro-saint', stats:[['crit',2],['stamina',2]] },
+    { id:'r5', name:'شظية تاج نايتفل', power:10, price:900, kind:'gold', img:'r4-night-crown', stats:[['crit',10],['attack',4]] },
   ],
   gadgets: [
-    { id:'g1', name:'درون الاستطلاع', power:8, price:700, kind:'gold', img:'g1-scout-drone' },
-    { id:'g2', name:'جهاز التخفي', power:10, price:1000, kind:'gold', img:'g2-cloak-device' },
-    { id:'g3', name:'معزز النيون', power:12, price:1400, kind:'gold', img:'g3-neon-booster' },
-    { id:'g4', name:'قنبلة الدخان', power:9, price:900, kind:'gold', img:'g4-smoke-bomb' },
-    /* v32 — Meno's equipped gadget in the original (seen 2026-12-01 in her
-       screenshots): "حذاء خطى الشبح", power 9 for the formulas (speed
-       bonus 7, crit +3) but displays "6 رشاقة+ · 1 دفاع+" — see
-       itemStatLine(). Image is a new 3D render (assets/g5-ghost-boots). */
-    { id:'g5', name:'حذاء خطى الشبح', power:9, price:900, kind:'gold', img:'g5-ghost-boots' },
+    /* v45 — 2 gadgets only, from the screenshots. حذاء خطى الشبح's
+       price is unreadable (Meno owns it — the button says «تملكه»);
+       900 is the old estimate, kept and flagged in v45-catalog.md. */
+    { id:'g5', name:'حذاء خطى الشبح', power:9, price:900, kind:'gold', img:'g5-ghost-boots', tier:'ممتاز', stats:[['speed',6],['defense',1]], quote:'الخطوات تُباع منفصلة.' },
+    { id:'g-ghost-matrix', name:'مصفوفة عباءة الشبح', power:12, price:2000, kind:'gold', img:'g-ghost-matrix', tier:'نادر', stats:[['speed',10],['defense',3]], quote:'الكاميرات ترى الطقس، لا تراك.' },
   ],
   crafted: [
-    { id:'c1', name:'نصل الظل المصنوع', power:30, price:0, kind:'craft', img:'c1-crafted-blade', scrap:8, gold:1500 },
-    { id:'c2', name:'درع الشبح', power:22, price:0, kind:'craft', img:'c2-ghost-armor', scrap:8, gold:1500 },
-    { id:'c3', name:'أثر العين الساهرة', power:18, price:0, kind:'craft', img:'c3-watching-eye-relic', scrap:12, gold:1500 },
-    { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:1500 },
+    /* v45 — the original's workshop: 4 ملحمي pieces, 1500 🪙 + 12 🧩
+       each. `slot` is the gear slot a crafted piece equips into (the
+       original lets you equip crafted gear — نصل ملك الليل is Meno's
+       equipped weapon). `power` stays the v25 formula input (see the
+       weapons comment) — c1/c2 keep the values their old entries had
+       (16/16), c3/c4 keep 18/24. */
+    { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:1500, slot:'armor', tier:'ملحمي', stats:[['speed',15],['defense',5]], quote:'ترتديه فتصبح المدينة أبطأ منك.' },
+    { id:'c3', name:'أثر العين الساهرة', power:18, price:0, kind:'craft', img:'c3-watching-eye-relic', scrap:12, gold:1500, slot:'relic', tier:'ملحمي', stats:[['crit',15],['attack',5]], quote:'يرى ما سيحدث بعد ثلاث ثوانٍ. يكفي.' },
+    { id:'c1', name:'نصل ملك الليل', power:16, price:0, kind:'craft', img:'c1-night-king-blade', scrap:12, gold:1500, slot:'weapon', tier:'ملحمي', stats:[['attack',16],['crit',5]], quote:'صانعه حدّاد لم يرَ الشمس منذ عقد. أُصنع فقط، لا يُباع.' },
+    { id:'c2', name:'درع قلب المدينة', power:16, price:0, kind:'craft', img:'c2-city-heart-armor', scrap:12, gold:1500, slot:'armor', tier:'ملحمي', stats:[['defense',16],['stamina',6]], quote:'ألواح مصهورة من خزائن الفصائل الثلاث معًا.' },
+  ],
+  /* v45 — deal of the day (عروض اليوم المحدودة, −40%, rotates daily):
+     the 3 deals from the original's screenshots, in the screenshots'
+     order. Each deal is a discount on a regular catalog item. */
+  deals: [
+    { itemId:'a-kevlar', price:168, oldPrice:280 },
+    { itemId:'w-rust-shard-blade', price:108, oldPrice:180 },
+    { itemId:'r-metro', price:180, oldPrice:300 },
   ],
   companions: [
     { id:'cp1', name:'قط الظلال', bonus:'+10% ذهب', price:400, kind:'gold', img:'cp1-shadow-cat' },
