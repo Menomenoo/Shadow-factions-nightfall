@@ -725,7 +725,8 @@ function renderTop(){
   const sa = byId('slim-avatar'); if(sa) sa.innerHTML = avHtml;
   const tb = byId('title-badge');
   if(state.activeTitle){ tb.textContent='«'+cleanStr(state.activeTitle, '')+'»'; tb.classList.remove('hidden'); } else tb.classList.add('hidden');
-  byId('faction-line').textContent=FACTION_ICONS[f.id]+' '+f.name+' · مستوى '+lvl;
+  byId('level-badge').textContent='مستوى '+lvl;
+  byId('faction-line').textContent=FACTION_ICONS[f.id]+' '+f.name;
   /* v43 — compact VIP label in the name row (crown + "VIP" only, NO day
      count — Mina: "مش لازم تحدد كام يوم"). It hides when VIP expires. */
   const vb = byId('vip-badge');
@@ -850,12 +851,11 @@ function kingCardHtml(){
 window.__challengeKing = async ()=>{ toast('👑 تحدّيت ملك المدينة!'); await window.__raid(); };
 function eventCardsHtml(){
   const ev = dailyEvent();
-  /* v34 — modern strip layout: icon + title + one line + 2x pill in a
-     single row (was: centered title, then a separate body row). The
-     flash countdown moves into the title row (was: its own centered
-     line) so the card loses a full row of height. */
-  return `<div class="card event-card event-xp"><div class="event-strip"><span class="event-ic">${ev.icon}</span><div class="event-txt"><h3>حدث اليوم: ${ev.title}</h3><p>${ev.desc}</p></div><span class="event-badge-2x">2x</span></div></div>
-  <div class="card event-card event-flash"><div class="flash-head"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><span class="event-countdown">⏳ <b id="flash-countdown">${flashCountdown()}</b></span></div><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<div class="flash-text"><p>«ذئبة القمر الدموي» (⚔️ +6 قوة هجوم)</p><p class="flash-price">باللعب فقط: 1200 🪙 + 8 🧩</p></div></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
+  /* v44 — mockup look: ornate dark frame, circular gold-ringed
+     medallion for the daily event icon, bold title, one short line,
+     and the real countdown / reward line. Tap behavior unchanged. */
+  return `<div class="card event-card event-xp"><div class="event-strip"><span class="event-medal">${ev.icon}</span><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p></div><span class="event-badge-2x">2x</span></div></div>
+  <div class="card event-card event-flash"><div class="flash-head"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><span class="event-countdown">ينتهي خلال: ⏳ <b id="flash-countdown">${flashCountdown()}</b></span></div><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<div class="flash-text"><p>«ذئبة القمر الدموي» (⚔️ +6 قوة هجوم)</p><p class="flash-price">باللعب فقط: 1200 🪙 + 8 🧩</p></div></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>`;
 }
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p><p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ if(!state.equipped[slot]) return; state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };

@@ -1168,3 +1168,76 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 #player-name{max-width:130px}
 .player-name-row .vip-badge{padding:1px 7px;font-size:.72em;flex-shrink:0}
 .faction-line{display:block;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+
+/* ============================================================
+   v44 FIX (2026-12-02) — from Mina's gothic-blood mockup (23:09 EET):
+   "خليها شبه دة — شظايا الدم والذهب والطاقة شبه في الصورة، واللقب
+   والمستوى" + "خلى شكل الأحداث شبه صور".
+   1. Top header restyled to the mockup: big name, avatar in a gold
+      ornate frame, badges row under the name with exactly three
+      badges — مستوى N (blue), «اللقب» (red), 👑 VIP (gold, crown +
+      letters only, NO day count). Faction line stays its own
+      full-width row (v43 fix kept). No fixed heights, no
+      overflow:hidden anywhere on the header path.
+   2. Stats become the mockup's four ornate panels (الصحة / الطاقة /
+      شظايا الدم / الذهب), 2x2 on narrow phones, 4-in-a-row on wide
+      screens. All numbers are the same live ids renderTop updates.
+      XP stays as a slim bar under the panels; scrap/trophies/power
+      stay in a slim row under it.
+   3. Game title in gothic gold (no title element existed inside
+      #game-screen before, so this is not a duplicate).
+   4. Event + king cards restyled to the mockup's ornate dark frame
+      with a circular gold-ringed side image/medallion, bold title,
+      one short line, real countdown/reward line. Tap behavior kept.
+   This block is last in the file, so it wins over earlier rules.
+   NOTE: no headless Chromium/playwright exists in this environment,
+   so no real narrow-viewport render was possible — Mina's phone
+   test is still needed to confirm the look.
+   ============================================================ */
+/* --- header: big name, gold-framed avatar, badges row --- */
+#topbar #player-avatar{width:76px;height:76px;font-size:2.2em;border:3px solid #d4a017;box-shadow:0 0 0 2px #140709,0 0 18px #d4a01766;background:#1a0b10}
+#topbar #player-avatar .avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.player-meta{gap:3px}
+#player-name{max-width:none;font-size:1.6em;font-weight:900;line-height:1.2;color:#fdf6e3;text-shadow:0 2px 12px #e6395544}
+.player-badges{display:flex;align-items:center;flex-wrap:wrap;gap:6px;row-gap:4px;min-width:0}
+.level-badge{background:#1d4ed8;color:#fff;border-radius:999px;padding:2px 10px;font-size:.78em;font-weight:800;white-space:nowrap;flex-shrink:0;box-shadow:0 0 8px #1d4ed855}
+#topbar .title-badge{background:#b91c1c}
+#topbar .vip-badge{background:linear-gradient(180deg,#f5c542,#d4a017)}
+/* --- gothic gold game title --- */
+.game-title{text-align:center;font-size:1.9em;font-weight:900;line-height:1.3;color:#f5c542;background:linear-gradient(180deg,#ffe9a8,#d4a017 60%,#9c7a1e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 24px #e6395533;margin:2px 0}
+/* --- four ornate stat panels --- */
+.stat-panels{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:100%}
+@media(min-width:721px){ .stat-panels{grid-template-columns:repeat(4,1fr)} }
+.stat-panel{display:flex;gap:8px;align-items:center;background:linear-gradient(180deg,#1c0a10,#12060a);border:1px solid #a8842c;border-radius:10px;padding:10px;box-shadow:inset 0 0 0 1px #000,0 4px 14px #0009;min-width:0}
+.panel-ic{font-size:1.7em;line-height:1;flex-shrink:0}
+.panel-body{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.panel-label{font-size:.82em;color:var(--muted)}
+.panel-num{font-size:1.15em;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
+.panel-health .panel-num{color:#f87171}
+.panel-energy .panel-num{color:#22d3ee}
+.panel-shards .panel-num{color:#ef4444}
+.panel-gold .panel-num{color:#f5c542}
+.panel-track{height:8px;width:100%}
+.panel-energy .bar-state{font-size:.75em;color:var(--muted)}
+/* --- slim XP bar + slim resources row --- */
+.top-xp{display:flex;align-items:center;gap:6px;width:100%}
+.top-xp .bar-track{flex:1;min-width:0;height:7px}
+.top-xp b,.top-xp .xp-label{font-size:.82em;white-space:nowrap}
+.slim-resources{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;width:100%;font-size:.85em;color:var(--muted)}
+.slim-resources .res{white-space:nowrap}
+.slim-resources b{font-weight:900;color:#fdf6e3}
+/* --- event cards: ornate dark frame, circular side image --- */
+.event-card{background:linear-gradient(180deg,#1c0a10,#12060a)!important;border:1px solid #a8842c!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px #000,0 4px 18px #0009!important}
+.event-strip{display:flex;gap:10px;align-items:center}
+.event-medal{width:64px;height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:2em;border:2px solid #d4a017;border-radius:50%;background:#1a0b10;box-shadow:0 0 14px #d4a01755}
+.event-txt{flex:1;min-width:0}
+.event-txt h3{color:#fdf6e3}
+.flash-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between}
+.flash-head h3{color:#fdf6e3}
+.event-countdown{font-size:.85em;color:#f5c542;white-space:nowrap}
+.flash-thumb{width:72px!important;height:72px!important;border-radius:50%!important;border:2px solid #d4a017;box-shadow:0 0 14px #d4a01755}
+.flash-price{color:#f5c542;font-weight:700}
+/* --- king cards: same ornate frame --- */
+.king-card{border:1px solid #a8842c!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px #000,0 4px 18px #0009!important;background:linear-gradient(180deg,#241d08,#141824)!important}
+.player-king-card{border:1px solid #a8842c!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px #000,0 4px 18px #0009!important;background:linear-gradient(180deg,#1c0a10,#12060a)!important}
+.king-avatar{box-shadow:0 0 14px #d4a01755}

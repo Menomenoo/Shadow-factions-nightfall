@@ -61,40 +61,34 @@
 
   <!-- ===== Main game ===== -->
   <div id="game-screen" class="screen">
-    <!-- Top bar — exact original layout:
-         row 1: avatar + name + title badge + compact "👑 VIP" (crown +
-         letters only, NO day count) | settings button
-         row 2: faction line on its own full-width row (v43: never clipped)
-         row 3: five resources in one row (gold, blood shards, scrap, trophies, war-energy)
-         row 4: health bar + XP bar side by side
-         row 5: full-width energy bar -->
+    <!-- Top bar — v44 mockup layout (gothic-blood, from Mina's mockup):
+         header: big name + badges row (مستوى / «اللقب» / 👑 VIP, no days)
+         + faction line on its own row | settings button
+         gothic gold game title
+         four ornate stat panels: الصحة / الطاقة / شظايا الدم / الذهب
+         slim XP bar + slim row for scrap / trophies / power.
+         All numbers are live ids updated by renderTop(). -->
     <header id="topbar">
       <div class="top-row">
         <div id="player-widget" class="player-widget" title="الإعدادات">
           <span id="player-avatar" class="avatar">🌑</span>
           <span class="player-meta">
-            <span class="player-name-row"><span id="player-name">—</span><span id="title-badge" class="title-badge hidden">«المنقذ»</span><span id="vip-badge" class="vip-badge hidden">👑 VIP</span></span>
+            <span id="player-name">—</span>
+            <span class="player-badges"><span id="level-badge" class="level-badge">مستوى 1</span><span id="title-badge" class="title-badge hidden">«المنقذ»</span><span id="vip-badge" class="vip-badge hidden">👑 VIP</span></span>
             <span id="faction-line" class="faction-line">—</span>
           </span>
         </div>
         <button id="btn-settings-top" class="btn small icon-btn" aria-label="الإعدادات">⚙️</button>
       </div>
-      <div class="resources" id="resources-row">
-        <span class="res res-gold"><b id="res-gold">0</b> 🪙</span>
-        <span class="res res-shards"><b id="res-shards">0</b> 🩸</span>
-        <span class="res res-scrap"><b id="res-scrap">0</b> 🧩</span>
-        <span class="res res-trophies"><b id="res-trophies">0</b> 🏆</span>
-        <span class="res res-energybank"><b id="res-energybank">0</b> ⚡</span>
+      <div class="game-title">فصائل الظل: نايتفل</div>
+      <div class="stat-panels">
+        <div class="stat-panel panel-health"><span class="panel-ic">❤️</span><div class="panel-body"><span class="panel-label">الصحة</span><b id="bar-health-num" class="panel-num">0/0</b><div class="bar-track panel-track"><i id="bar-health" class="bar-fill health"></i></div></div></div>
+        <div class="stat-panel panel-energy"><span class="panel-ic">⚡</span><div class="panel-body"><span class="panel-label">الطاقة</span><b id="bar-energy-num" class="panel-num">0/0</b><span id="bar-energy-state" class="bar-state">ممتلئة</span><div class="bar-track panel-track"><i id="bar-energy" class="bar-fill energy"></i></div></div></div>
+        <div class="stat-panel panel-shards"><span class="panel-ic">🩸</span><div class="panel-body"><span class="panel-label">شظايا الدم</span><b id="res-shards" class="panel-num">0</b></div></div>
+        <div class="stat-panel panel-gold"><span class="panel-ic">🪙</span><div class="panel-body"><span class="panel-label">الذهب</span><b id="res-gold" class="panel-num">0</b></div></div>
       </div>
-      <div class="top-bars">
-        <div class="bar-col">
-          <div class="bar-line"><span class="bar-ic">❤️</span><b id="bar-health-num">0/0</b><div class="bar-track"><i id="bar-health" class="bar-fill health"></i></div></div>
-        </div>
-        <div class="bar-col">
-          <div class="bar-line"><span class="bar-ic">⭐</span><b id="bar-xp-num">0/0</b><div class="bar-track"><i id="bar-xp" class="bar-fill xp"></i></div></div>
-        </div>
-      </div>
-      <div class="bar-line energy-line"><span class="bar-ic">⚡</span><b id="bar-energy-num">0/0</b><span id="bar-energy-state" class="bar-state">ممتلئة</span><div class="bar-track energy-track"><i id="bar-energy" class="bar-fill energy"></i></div></div>
+      <div class="top-xp"><span class="bar-ic">⭐</span><span class="xp-label">الخبرة</span><b id="bar-xp-num">0/0</b><div class="bar-track"><i id="bar-xp" class="bar-fill xp"></i></div></div>
+      <div class="slim-resources"><span class="res res-scrap"><b id="res-scrap">0</b> 🧩</span><span class="res res-trophies"><b id="res-trophies">0</b> 🏆</span><span class="res res-energybank"><b id="res-energybank">0</b> ⚡</span></div>
     </header>
     <!-- Slim bar (immersive screens) — original: avatar + screen name,
          gold + shards, red رجوع button on the far side -->
