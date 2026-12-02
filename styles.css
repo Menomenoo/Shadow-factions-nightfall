@@ -1262,3 +1262,268 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 .contracts-board-label{font-weight:900;font-size:1.05em}
 .contracts-refresh-btn{width:auto;margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:800;font-size:.9em}
 .contract-drop{color:var(--text);font-weight:800}
+
+/* ============================================================
+   v46 ROYAL GOLD LIGHT (2026-12-03) — Mina picked palette 1
+   (ذهبي ملكي فاتح) from the 3 v46 mockups: warm ivory page
+   #F7F1E3, deep navy cards #16233F, gold accent #D4AF37,
+   crimson buttons #C0392B. Compact header, NO game title.
+   This block is LAST so it wins over v8/v22–v45.
+   Mockup artifacts NOT copied: no purple XP tail (solid gold),
+   no «سوق سلاح مميز —» line, nav stays 10 items.
+   ============================================================ */
+
+/* ---- 1. Palette 1 tokens ---- */
+:root{--bg:#F7F1E3;--panel:#16233F;--panel2:#1E2C4A;--line:#D9CFAF;--text:#16233F;--muted:#6B7280;--red:#C0392B;--gold:#D4AF37;--cyan:#2E86C1;--purple:#D4AF37;--green:#22C55E}
+
+/* ---- 2. Kill the dark page backgrounds (v39 blood-moon image,
+   v22/v38 radial gradients) — flat warm ivory everywhere ---- */
+html,body{background:#F7F1E3;background-image:none!important}
+body{background:#F7F1E3;background-image:none!important}
+
+/* ---- 3. TEXT CONTRAST: body text is navy, but cards are navy,
+   so every card-like surface sets its own text to white ---- */
+.card,.item,.auth-card,.modal-card,.gear-card,.shop-card,.comp-card,.building-card,.deal-card,.contract-card,.district-card,.standings-card,.train-card,.pass-card,.king-card,.player-king-card,.showcase-card,.rival-card,.skill-card,.nemesis-card,.boss-weekly-card,.topup-faction-card,.topup-name-card,.vip-card,.weekly-card,.pack-card,.entry-card,.lb-rank-row,.reward-cell,.chat-msg,.dungeon-room,.pass-level-row,.faction,.avatar-opt,.title-chip,.activity-row,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row,.legend-card,.mega-card,.quest-item,.gift-card,.boss-card,.war-timer-card{color:#FFFFFF}
+/* Muted text INSIDE navy surfaces: muted gold-cream (page-level
+   .muted stays var(--muted) = #6B7280 on the light page) */
+.card .muted,.item .muted,.auth-card .muted,.modal-card .muted,.gear-card .muted,.shop-card .muted,.comp-card .muted,.building-card .muted,.contract-card .muted,.district-card .muted,.train-card .muted,.pass-card .muted,.king-card .muted,.rival-card .muted,.skill-card .muted,.nemesis-card .muted,.topup-faction-card .muted,.topup-name-card .muted,.vip-card .muted,.weekly-card .muted,.pack-card .muted,.entry-card .muted{color:#C9BFA6}
+/* .screen-sub sits on the LIGHT page, so it stays grey */
+.screen-sub{color:#6B7280}
+
+/* ---- 4. Buttons / inputs ---- */
+.btn{background:#FFFDF6;border-color:#D9CFAF;color:#16233F}
+.btn.primary,.btn.danger{background:#C0392B;border-color:#C0392B;color:#fff;box-shadow:none}
+.btn.ghost{background:transparent;color:#16233F}
+input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
+.auth-input{background:#FFFFFF}
+
+/* ---- 5. Header (compact v46, solid cream — v28 ghost-text lesson) ---- */
+#topbar{background:#FFFDF6;border-bottom:1px solid #D9CFAF;padding:8px 10px 6px;gap:5px}
+.game-title{display:none!important}
+#topbar #player-avatar{width:44px;height:44px;font-size:1.3em;border:2px solid #D4AF37;box-shadow:0 0 12px #D4AF3766}
+#player-name{font-size:1.1em;color:#16233F;text-shadow:none}
+.faction-line{color:#16233F}
+.level-badge{background:#1d4ed8;color:#fff}
+#topbar .title-badge{background:#C0392B}
+#topbar .vip-badge{background:linear-gradient(180deg,#F5C542,#D4AF37);color:#16233F}
+.stat-panels{grid-template-columns:repeat(4,1fr)!important}
+.stat-panel{background:#16233F;border:1px solid #2C3E63;border-radius:10px;padding:8px 6px;box-shadow:none}
+.panel-label{color:#C9BFA6;font-size:.72em}
+.panel-num{font-size:.95em;color:#FFFFFF}
+.panel-health .panel-num{color:#FF6B7A}
+.panel-energy .panel-num{color:#7FB3D5}
+.panel-shards .panel-num{color:#FF6B7A}
+.panel-gold .panel-num{color:#D4AF37}
+.panel-ic{font-size:1.3em}
+.panel-track{height:6px}
+.top-xp b,.top-xp .xp-label{color:#16233F}
+.slim-resources{color:#6B7280}
+.slim-resources b{color:#16233F}
+#slimbar{background:#FFFDF6;border-bottom:1px solid #D9CFAF}
+.bar-track{background:#D9CFAF;border-color:#D9CFAF}
+.bar-fill.health{background:#E63956;box-shadow:none}
+.bar-fill.energy{background:#2E86C1;box-shadow:none}
+.bar-fill.xp{background:#D4AF37;box-shadow:none}
+.bar-health{background:#E63956}
+.bar-xp{background:#D4AF37}
+.energy-fill{background:#2E86C1}
+.quest-bar i{background:#2E86C1}
+.quest-bar i.done{background:#22C55E}
+.tower-bar i,.raid-bar i{background:linear-gradient(90deg,#E63956,#D4AF37)}
+.stat-bar i{background:linear-gradient(90deg,#E63956,#D4AF37)}
+.char-hero .stat-bar i{background:linear-gradient(90deg,#2E86C1,#D4AF37)}
+.boss-hp-fill{background:linear-gradient(90deg,#f43f5e,#fb923c)!important}
+.skill-charge-fill{background:linear-gradient(90deg,#D4AF37,#F5C542)!important}
+
+/* ---- 6. Bottom nav: navy bar, cream icons, gold active ---- */
+#bottomnav{background:#16233F;border-top:1px solid #D4AF37}
+#bottomnav button{color:#F5EDD8}
+#bottomnav button.active{color:#D4AF37;border-top-color:#D4AF37;background:#1E2C4A;box-shadow:inset 0 3px 0 #D4AF37}
+
+/* ---- 7. Cards / surfaces ---- */
+.card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#2C3E63;box-shadow:0 2px 10px #16233F22}
+.card:hover{border-color:#D4AF37}
+.item{background:#1E2C4A;border-color:#2C3E63}
+.item:hover{border-color:#D4AF37;box-shadow:0 10px 26px #16233F33}
+.auth-card{background:#16233F;border-color:#2C3E63}
+.modal-card{background:#16233F;border-color:#2C3E63}
+.toast{background:#16233F;border-color:#D4AF37;color:#FFFFFF}
+.modal{background:rgba(22,35,63,.55)}
+.error{background:#FDECEA;border-color:#C0392B;color:#C0392B}
+.skeleton{background:#EDE6D6}
+.banner{background:#16233F;color:#F5EDD8}
+.banner.gold{background:#D4AF37;color:#16233F}
+.game-screen>h2,.screen-title{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;-webkit-text-fill-color:#16233F!important;color:#16233F!important;border-inline-start:4px solid #D4AF37}
+.logo{background:linear-gradient(90deg,#D4AF37,#C0392B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auth-title .red{color:#C0392B;text-shadow:none}
+.auth-title .white{color:#16233F}
+.auth-nightfall{background:linear-gradient(90deg,#B8912A,#C0392B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auth-desc{color:#6B7280}
+.auth-tab{background:#1E2C4A;color:#FFFFFF}
+.auth-tab.active{background:#C0392B;border-color:#C0392B}
+#auth-screen{background:#F7F1E3}
+.char-hero{background:linear-gradient(160deg,#1E2C4A,#16233F);border-color:#D4AF37;box-shadow:0 8px 32px #16233F22}
+.char-hero .avatar-img{border-color:#D4AF37;box-shadow:0 0 18px #D4AF3766}
+.char-hero::after{background:linear-gradient(115deg,transparent 30%,#ffffff14 48%,#D4AF3722 52%,transparent 70%)}
+.hero-frame{border-color:#D4AF37;outline-color:#D4AF37}
+.hero-title{background:linear-gradient(90deg,#D4AF37,#C0392B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-stars{color:#D4AF37}
+.img-fallback{background:#1E2C4A;border-color:#2C3E63}
+.item-img{background:radial-gradient(circle at 50% 38%,#1E2C4A,#16233F 78%)}
+.faction-img{background:radial-gradient(circle at 50% 38%,#1E2C4A,#16233F 78%)}
+.faction{background:#1E2C4A}
+.faction.selected{border-color:#D4AF37;background:#1E2C4A;box-shadow:0 0 0 1px #D4AF37,0 0 24px #D4AF3733}
+.faction-pill{background:linear-gradient(90deg,#16233F,#1E2C4A);border-color:#D4AF37}
+.avatar-opt{background:#1E2C4A}
+.avatar-opt.selected{border-color:#D4AF37}
+.stat-cell{background:#1E2C4A}
+.train-btn{border-color:#D4AF37;color:#D4AF37}
+.gear-stats{color:#7FB3D5}
+.unequip-btn{background:#1E2C4A;color:#FFFFFF}
+.view-full{background:#16233Fcc;color:#FFFFFF}
+.level-segs i{background:#D9CFAF;border-color:#D9CFAF}
+.level-segs i.on{background:#C0392B;border-color:#C0392B}
+.building-level{color:#FF6B7A}
+.upgrade-btn{background:#C0392B;border-color:#C0392B;color:#fff}
+.deal-card{border-color:#D4AF37;box-shadow:0 0 24px #D4AF3722}
+.deal-off{background:#D4AF37;color:#16233F}
+.deal-banner{background:#16233F;color:#D4AF37}
+.shop-power{color:#7FB3D5}
+.price{color:#D4AF37}
+.shard-price{color:#FF6B7A}
+.buy-red{background:#C0392B;border-color:#C0392B;color:#fff}
+.buy-gold{background:#D4AF37;border-color:#D4AF37;color:#16233F}
+.pill{background:#1E2C4A}
+.contracts-refresh-btn{background:#1E2C4A;color:#FFFFFF}
+.active-contract{border-color:#D4AF37;box-shadow:0 0 20px #D4AF3722}
+.district-card.controlled{border-color:#D4AF37;box-shadow:0 0 0 1px #D4AF3755,0 0 24px #D4AF3722}
+.district-pill.status{background:#C0392B;color:#fff}
+.event-card{background:linear-gradient(180deg,#1E2C4A,#16233F)!important;border:1px solid #D4AF37!important;box-shadow:0 4px 18px #16233F33!important}
+.event-card.event-xp,.event-card.event-flash{background:linear-gradient(180deg,#1E2C4A,#16233F)!important}
+.event-flash{border-color:#C0392B!important}
+.event-txt h3,.flash-head h3{color:#FFFFFF}
+.event-countdown{color:#D4AF37;background:#16233F}
+.event-badge-2x{background:#D4AF37;color:#16233F}
+.event-medal{border-color:#D4AF37;background:#16233F;box-shadow:0 0 14px #D4AF3755}
+.flash-thumb{border-color:#D4AF37;box-shadow:0 0 14px #D4AF3755}
+.flash-price{color:#D4AF37}
+.king-card,.boss-weekly-card,.weekly-card,.player-king-card{background:linear-gradient(180deg,#1E2C4A,#16233F)!important;border-color:#D4AF37!important;box-shadow:0 4px 18px #16233F33!important}
+.king-name,.weekly-title{color:#D4AF37}
+.king-challenge-btn,.boss-attack-btn,.vip-renew-btn{background:#D4AF37;color:#16233F}
+.king-avatar{border-color:#D4AF37;box-shadow:0 0 14px #D4AF3755}
+.showcase-card{background:linear-gradient(180deg,#1E2C4A,#16233F)!important;border-color:#D4AF37!important}
+.showcase-avatar{border-color:#D4AF37}
+.edit-profile-btn,.share-btn{background:#C0392B}
+.topup-faction-card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#D4AF37}
+.topup-faction-card h3{color:#D4AF37}
+.topup-name-card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#2E86C1}
+.topup-name-card h3{color:#7FB3D5}
+.vip-card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#D4AF37}
+.vip-card h3{color:#D4AF37}
+.topup-current{color:#D4AF37}
+.topup-name-card .topup-current{color:#7FB3D5}
+.topup-faction-btn{background:#C0392B;color:#fff}
+.topup-faction-btn:disabled{background:#6B7280;color:#EDE6D6}
+.topup-name-btn{background:#2E86C1;color:#fff}
+.vip-status{color:#22C55E}
+.pack-card{background:#1E2C4A;border-color:#2C3E63}
+.pack-card.popular{border-color:#C0392B}
+.pack-unit,.pack-rate{color:#C9BFA6}
+.pack-price-btn{background:#C0392B}
+.popular-badge{background:#C0392B}
+.lb-rank-row{background:#FFFDF6;border-color:#D9CFAF;color:#16233F}
+.lb-rank-row.top3{background:linear-gradient(90deg,#F5E6B8,#FFFDF6);border-color:#D4AF3755}
+.lb-pts{color:#A67C00}
+.quest-bar{background:#D9CFAF}
+.quest-meta{color:#C9BFA6}
+.quest-chip.ongoing,.quest-chip.claimed{background:#14532D;color:#86EFAC}
+.quest-claim-btn{background:#16A34A}
+.rival-faction{color:#7FB3D5}
+.rival-power-chip{background:#14532D;color:#86EFAC}
+.raid-btn{background:#C0392B}
+.challenge-btn{background:#D4AF37;color:#16233F}
+.war-timer-chip{background:#FFFDF6;border-color:#D9CFAF;color:#16233F}
+.skill-card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#D4AF37}
+.skill-card h3{color:#D4AF37}
+.skill-toggle-btn{background:#1E2C4A;color:#F5EDD8;border-color:#D4AF37}
+.skill-charge-num{color:#D4AF37}
+.nemesis-card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#C0392B}
+.nemesis-card h3{color:#FF6B7A}
+.nemesis-level-chip,.nemesis-tag{background:#1E2C4A;border-color:#2C3E63;color:#FFFFFF}
+.nemesis-log p{color:#C9BFA6}
+.nemesis-learn{background:#1E2C4A}
+.pass-card{border-color:#D4AF3755}
+.pass-title{color:#D4AF37}
+.pass-bar i{background:linear-gradient(90deg,#D4AF37,#F5C542)}
+.pass-premium-btn{background:#C0392B}
+.pass-premium-btn:disabled{background:#6B7280;color:#EDE6D6}
+.pass-lvl{color:#D4AF37}
+.pass-level-row{background:#1E2C4A}
+.pass-btn{background:#1E2C4A;color:#FFFFFF}
+.pass-btn.claimed{background:#14532D;border-color:#22C55E;color:#BBF7D0}
+.gift-card{border-color:#D4AF37;box-shadow:0 0 24px #D4AF3722}
+.reward-cell{background:#1E2C4A}
+.reward-cell.today{border-color:#D4AF37;box-shadow:0 0 0 1px #D4AF37,0 0 18px #D4AF3733}
+.reward-cell.claimed{border-color:#22C55E;background:#14532D33}
+.title-chip{background:#1E2C4A;color:#C9BFA6}
+.title-chip.owned{color:#FFFFFF;border-color:#2C3E63}
+.title-chip.owned:hover{border-color:#D4AF37;box-shadow:0 0 14px #D4AF3722}
+.title-chip.active{border-color:#D4AF37;background:#3A2F0A;box-shadow:0 0 14px #D4AF372E}
+.dungeon-room.current{border-color:#D4AF37;box-shadow:0 0 14px #D4AF3733}
+.hideout-theme-gold .building-card{background:linear-gradient(160deg,#3A2F0A,#16233F);border-color:#8A6D1F}
+.hideout-theme-shadow .building-card{background:linear-gradient(160deg,#241A3A,#16233F);border-color:#6D28D9}
+.theme-demo.theme-shadow{background:linear-gradient(135deg,#16233F,#4C1D95)}
+.comp-bonus{color:#7FB3D5}
+.comp-desc{color:#C9BFA6}
+.item-quote{color:#C9BFA6}
+.item-rank{color:#C9BFA6}
+.equipped-now{color:#D4AF37}
+.info-lines span b{color:#D4AF37}
+.char-name{text-shadow:none}
+.stat-cell span{color:#C9BFA6}
+.train-num{color:#7FB3D5}
+.gear-slot{color:#C9BFA6}
+.gear-empty{color:#C9BFA6}
+.quest-row,.activity-row,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row{border-bottom-color:#2C3E63}
+.district-own{border-top-color:#2C3E63}
+.king-badge{color:#D4AF37;background:#3A2F0A;border-color:#8A6D1F}
+.cyber,.cyan{color:#2E86C1}
+.gold{color:#D4AF37}
+.purple{color:#D4AF37}
+.green{color:#22C55E}
+.res-gold b{color:#D4AF37}
+.res-shards b{color:#FF6B7A}
+.res-scrap b{color:#4ADE80}
+.res-trophies b{color:#D4AF37}
+.res-energy b{color:#2E86C1}
+.slim-res .res-gold b{color:#D4AF37}
+.slim-res .res-shards b{color:#FF6B7A}
+.bar-state{color:#6B7280}
+.energy-state{color:#2E86C1}
+.bar-label{color:#16233F}
+.xp-label{color:#16233F}
+.top-xp .bar-ic{color:#D4AF37}
+.panel-energy .bar-state{color:#C9BFA6}
+/* h3 inside navy cards: white. Page-level titles stay navy. */
+.card h3,.item h3,.gear-card h3,.shop-card h3,.comp-card h3,.building-card h3,.contract-card h3,.district-card h3,.train-card h3,.pass-card h3,.king-card h3,.rival-card h3,.skill-card h3,.nemesis-card h3,.topup-faction-card h3,.topup-name-card h3,.vip-card h3,.weekly-card h3{color:#FFFFFF}
+.shop-section,.section-title,.section-title-center{color:#16233F}
+
+/* ---- 8. KEPT UNCHANGED (item identity, not theme): tier badges
+   (.tier-badge.t-*, .btn.t-*), rarity badges, .item.legendary
+   purple shimmer, .comp-card.legendary gold border, semantic
+   greens, .boss-hp-fill red-orange, .king-badge pulse, .banner-green,
+   .buy-btn, .accept-btn, .entry-card, .frame-gold/.frame-blood/
+   .frame-neon, .live-dot, .auth-card-head — no rules here. ---- */
+
+/* ---- v46 GAP-FILL (not in the brief — same two contrast colours,
+   applied where the brief's lists missed a var() indirection):
+   .contract-drop is v30 color:var(--text) (= navy now) inside a
+   navy contract card (v45: "drop chance in plain white text");
+   .standings-title / .char-sub are var(--muted) (= grey now)
+   inside navy cards — muted-on-navy is #C9BFA6 per §3.
+   .contracts-refresh-btn is a .btn (navy text per §4) with a navy
+   background per §7, so it needs white text to stay readable.
+   Remove any of these if the parent disagrees. ---- */
+.contract-drop{color:#FFFFFF}
+.standings-title{color:#C9BFA6}
+.char-sub{color:#C9BFA6}
