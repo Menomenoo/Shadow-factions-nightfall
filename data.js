@@ -36,6 +36,8 @@ window.NIGHTFALL_DATA = {
     { id:'w16', name:'فأس النيون', power:31, price:3000, kind:'gold', img:'w16-neon-axe' },
     { id:'w18', name:'نصل ملك الليل', power:16, price:1400, kind:'gold', img:'w11-void-sword' },
     { id:'w17', name:'سيف بطل حرب النقابات', power:36, price:0, kind:'exclusive', img:'w17-guild-champion-sword' },
+    { id:'w19-named', name:'سلاح أسطوري باسمك', power:38, price:0, kind:'exclusive', img:'w19-named' },
+    { id:'w20-tournament', name:'سيف بطل البطولة', power:37, price:0, kind:'exclusive', img:'p4-king-sword' },
     { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:300, kind:'shard', img:'p1-dawn-blade' },
     { id:'p2', name:'قوس القمر الدامي', power:35, price:450, kind:'shard', img:'p2-blood-moon-bow' },
     { id:'p3', name:'مطرقة الفراغ', power:36, price:600, kind:'shard', img:'p3-void-hammer' },
@@ -238,7 +240,9 @@ window.NIGHTFALL_DATA = {
     { name:'المثابر', desc:'أكمل 7 أيام دخول متتالية', check:'streak7' },
     { name:'ملك المدينة', desc:'تصدّر الترتيب الأسبوعي', check:'king' },
     { name:'فاتح البرج', desc:'اصعد إلى الطابق 25 في برج الظل', check:'tower25' },
+    { name:'قاتل الأساطير', desc:'اهزم أسطورة في قاعة الأساطير', check:'legend-slayer' },
     { name:'بطل الموسم', desc:'أكمل قصة الموسم', check:'season-story' },
+    { name:'بطل البطولة', desc:'اربح بطولة الأسبوع', check:'tournament-champ' },
   ],
   allItems: function(){
     return [].concat(this.weapons, this.armors, this.relics, this.gadgets, this.crafted);

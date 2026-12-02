@@ -1102,3 +1102,37 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 .hideout-theme-shadow .building-card{background:linear-gradient(160deg,#150829,#141824);border-color:#6d28d9}
 /* Player market rows. */
 .market-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+
+/* v42 — bounties + district ownership. */
+.bounty-card .bounty-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.bounty-card .bounty-form select,.bounty-card .bounty-form input{flex:1;min-width:120px}
+.bounty-presets{display:flex;gap:6px}
+.bounty-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.district-own{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.district-own p{margin:6px 0}
+
+/* v42 — elections, tournament, live battles. */
+.election-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tournament-card .equip-actions,.live-battles-card .equip-actions,.election-card .equip-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.live-row{padding:6px 0;border-bottom:1px solid var(--line)}
+
+/* ================= v42 — Hall of Legends + 20v20 mega battle ================= */
+.hall-card h3{margin-bottom:4px}
+.legend-card{margin:10px 0}
+.legend-top{display:flex;gap:12px;align-items:center}
+.legend-avatar{width:56px;height:56px;flex-shrink:0}
+.legend-avatar .avatar-img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+.legend-top h3{margin:0}
+.legend-top p{margin:2px 0}
+.mega-card h3{margin-bottom:4px}
+.mega-row{display:flex;align-items:center;gap:8px;margin:8px 0}
+.mega-row>span{white-space:nowrap;font-size:.9em;min-width:110px}
+.mega-row .bar-track{flex:1}
+.mega-row b{white-space:nowrap;font-size:.85em}
+
+/* ================= v42 — personalized quests + named weapon ================= */
+.named-forge-card .forge-preview{display:flex;align-items:center;gap:12px;margin:8px 0}
+.named-forge-card .forge-preview .shop-img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex-shrink:0}
+.forge-mats{display:flex;flex-direction:column;gap:4px;margin:10px 0}
+.forge-mat{opacity:.65}
+.forge-mat.done{opacity:1;font-weight:700}

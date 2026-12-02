@@ -206,3 +206,109 @@ drop policy if exists "push subscriptions own update" on public.push_subscriptio
 create policy "push subscriptions own update" on public.push_subscriptions for update using (auth.uid() = player_id) with check (auth.uid() = player_id);
 drop policy if exists "push subscriptions own delete" on public.push_subscriptions;
 create policy "push subscriptions own delete" on public.push_subscriptions for delete using (auth.uid() = player_id);
+
+
+-- v42 — Bounties (Wanted board): gold is held at placement, claimed on a real win.
+create table if not exists public.bounties (
+  id uuid primary key default gen_random_uuid(),
+  placer_id uuid references auth.users(id) on delete cascade,
+  placer_name text,
+  target_name text not null,
+  amount int not null default 100 check (amount >= 100 and amount <= 10000),
+  status text not null default 'active' check (status in ('active','claimed','cancelled')),
+  created_at timestamptz default now()
+);
+alter table public.bounties enable row level security;
+drop policy if exists "bounties public select" on public.bounties;
+create policy "bounties public select" on public.bounties for select using (true);
+drop policy if exists "bounties placer insert" on public.bounties;
+create policy "bounties placer insert" on public.bounties for insert with check (auth.uid() = placer_id);
+drop policy if exists "bounties placer update" on public.bounties;
+create policy "bounties placer update" on public.bounties for update using (auth.uid() = placer_id) with check (auth.uid() = placer_id);
+drop policy if exists "bounties hunter claim" on public.bounties;
+create policy "bounties hunter claim" on public.bounties for update using (status = 'active') with check (status = 'claimed');
+
+-- v42 — District ownership: one owner per district, daily taxes, challenge duels.
+create table if not exists public.district_owners (
+  district_id text primary key,
+  owner_id uuid references auth.users(id) on delete cascade,
+  owner_name text,
+  faction_id text,
+  owner_power int not null default 400,
+  bought_at timestamptz default now(),
+  last_tax timestamptz
+);
+alter table public.district_owners enable row level security;
+drop policy if exists "district owners public select" on public.district_owners;
+create policy "district owners public select" on public.district_owners for select using (true);
+drop policy if exists "district owners owner insert" on public.district_owners;
+create policy "district owners owner insert" on public.district_owners for insert with check (auth.uid() = owner_id);
+drop policy if exists "district owners owner upsert" on public.district_owners;
+create policy "district owners owner upsert" on public.district_owners for update using (true) with check (auth.uid() = owner_id);
+drop policy if exists "district owners owner delete" on public.district_owners;
+create policy "district owners owner delete" on public.district_owners for delete using (auth.uid() = owner_id);
+-- v42 — faction leader elections: one frontrunner row per (week, faction).
+-- The row tracks the current vote frontrunner only (see Simplifications).
+create table if not exists public.faction_leaders (
+  week_key text not null,
+  faction_id text not null,
+  leader_id uuid references auth.users(id) on delete set null,
+  leader_name text,
+  votes int default 0,
+  updated_at timestamptz default now(),
+  primary key (week_key, faction_id)
+);
+alter table public.faction_leaders enable row level security;
+drop policy if exists "faction leaders public select" on public.faction_leaders;
+create policy "faction leaders public select" on public.faction_leaders for select using (true);
+drop policy if exists "faction leaders write" on public.faction_leaders;
+create policy "faction leaders write" on public.faction_leaders for all using (true) with check (true);
+
+-- v42 — self-bets on the bettor's own next real PvP match (in-game gold only, no real money).
+-- target_elo/target_level record the bettor's own Elo/level at bet time.
+create table if not exists public.match_bets (
+  id uuid primary key default gen_random_uuid(),
+  bettor_id uuid references auth.users(id) on delete cascade,
+  target_elo int,
+  target_level int,
+  amount int default 0,
+  status text default 'open',
+  created_at timestamptz default now()
+);
+alter table public.match_bets enable row level security;
+drop policy if exists "match bets insert" on public.match_bets;
+create policy "match bets insert" on public.match_bets for insert with check (true);
+drop policy if exists "match bets own" on public.match_bets;
+create policy "match bets own" on public.match_bets for select using (auth.uid() = bettor_id);
+drop policy if exists "match bets own update" on public.match_bets;
+create policy "match bets own update" on public.match_bets for update using (auth.uid() = bettor_id) with check (auth.uid() = bettor_id);
+-- Hall of Legends: one enshrined legend row per player per season.
+create table if not exists public.hall_of_legends (
+  id uuid primary key default gen_random_uuid(),
+  season int,
+  player_id uuid references auth.users(id) on delete cascade,
+  player_name text,
+  title text,
+  achievement text,
+  avatar text,
+  created_at timestamptz default now()
+);
+alter table public.hall_of_legends enable row level security;
+drop policy if exists "hall of legends public select" on public.hall_of_legends;
+create policy "hall of legends public select" on public.hall_of_legends for select using (true);
+drop policy if exists "hall of legends own insert" on public.hall_of_legends;
+create policy "hall of legends own insert" on public.hall_of_legends for insert with check (auth.uid() = player_id);
+
+-- Mega battles: pooled faction damage per week (20v20).
+create table if not exists public.mega_battles (
+  week_key text,
+  faction_id text,
+  damage int default 0,
+  updated_at timestamptz default now(),
+  primary key (week_key, faction_id)
+);
+alter table public.mega_battles enable row level security;
+drop policy if exists "mega battles public select" on public.mega_battles;
+create policy "mega battles public select" on public.mega_battles for select using (true);
+drop policy if exists "mega battles public write" on public.mega_battles;
+create policy "mega battles public write" on public.mega_battles for all using (true) with check (true);
