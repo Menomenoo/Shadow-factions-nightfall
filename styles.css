@@ -1006,3 +1006,36 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .flash-text{flex:1;min-width:0}
 .flash-text p{margin:0;line-height:1.45}
 .flash-price{margin-top:2px !important;font-weight:700}
+
+/* ============================================================
+   v38 GOTHIC BLOOD THEME (2026-12-02 20:32 EET) — Mina picked
+   the "القوطي الدموي" mockup (3rd of 3 interface designs) over
+   royal gold and neon. Layout is UNCHANGED (3-row top bar,
+   strip events, full-width market cards); only the palette
+   changes to the mockup's look: near-black blood-tinted
+   background with a blood-moon glow at the top, dark crimson
+   cards with thin blood-red borders, gold title/badges, deep
+   blood-red buttons and event cards. The XP event card loses
+   its purple (v34) for blood red; the login "نايتفل" goes
+   gold→crimson instead of cyan.
+   ============================================================ */
+:root{--bg:#0A0507;--panel:#17090C;--panel2:#1F0B10;--line:#3D1420;--muted:#B89AA0;--red:#C81E3A;--gold:#E8B84B}
+html,body{background:var(--bg)}
+body{background:radial-gradient(900px 480px at 50% -10%,#4A0D12 0%,#0A0507 62%) fixed,var(--bg)}
+#topbar,#slimbar{background:#140709;border-bottom:1px solid #3D1420}
+#bottomnav{background:#120608;border-top:1px solid #3D1420}
+#bottomnav button.active{color:var(--gold);border-top-color:var(--red);background:#1F0B10;box-shadow:inset 0 3px 0 var(--red)}
+.card{background:linear-gradient(180deg,#1B0A0E,#0E0508);border:1px solid #4A1620;box-shadow:0 0 0 1px #000,0 0 18px #7F1D1D33}
+.event-card.event-xp{background:linear-gradient(135deg,#3D0A12,#6B1220 60%,#8B1A1A)}
+.event-card.event-flash{background:linear-gradient(135deg,#4A0D12,#8B1A1A 60%,#A31621)}
+.btn.primary{background:linear-gradient(180deg,#9B1B2A,#5E0F18);border-color:#7A1420;box-shadow:0 4px 14px #5E0F1855}
+.game-screen>h2{background:linear-gradient(90deg,#E8B84B,#C81E3A 70%);-webkit-background-clip:text;background-clip:text;color:transparent;border-inline-start-color:var(--red)}
+.logo{background:linear-gradient(90deg,#E8B84B,#C81E3A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auth-title .red{color:#E8B84B;text-shadow:0 0 18px #C81E3A88}
+.auth-title.white{color:#EDE6D6}
+.auth-nightfall{background:linear-gradient(90deg,#E8B84B,#C81E3A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shard-price{color:#FF6B7A}
+.faction-pill{background:linear-gradient(90deg,#5C0E14,#2A0A10);border-color:#7A1420}
+.deal-banner{background:linear-gradient(90deg,#4A0D12,#7A1420);color:#F5D67A}
+.toast{border-color:var(--red)}
+.char-hero .avatar-img{border-color:var(--red);box-shadow:0 0 18px #C81E3A66}
