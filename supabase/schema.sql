@@ -312,3 +312,84 @@ drop policy if exists "mega battles public select" on public.mega_battles;
 create policy "mega battles public select" on public.mega_battles for select using (true);
 drop policy if exists "mega battles public write" on public.mega_battles;
 create policy "mega battles public write" on public.mega_battles for all using (true) with check (true);
+
+-- v47 — Clans: player-created clans inside the War screen (3 tabs:
+-- حرب المدينة / حروب العشائر / التحالفات). No fake clans or members:
+-- every row here is created by a real player action.
+create table if not exists public.clans (
+  id text primary key, name text, motto text, banner text, faction text,
+  level int default 1, power int default 0, war_points int default 0,
+  treasury_gold int default 0, treasury_shards int default 0,
+  open boolean default true, members int default 1,
+  leader_id uuid references auth.users(id) on delete set null,
+  boost_gold int default 0, boost_xp int default 0, boost_train int default 0,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz default now()
+);
+alter table public.clans enable row level security;
+drop policy if exists "clans public select" on public.clans;
+create policy "clans public select" on public.clans for select using (true);
+drop policy if exists "clans insert" on public.clans;
+create policy "clans insert" on public.clans for insert with check (auth.uid() = created_by);
+drop policy if exists "clans update" on public.clans;
+create policy "clans update" on public.clans for update using (true) with check (true);
+
+create table if not exists public.clan_members (
+  clan_id text references public.clans(id) on delete cascade,
+  player_id uuid references auth.users(id) on delete cascade,
+  player_name text, role text default 'عضو' check (role in ('قائد','نائب','عضو')),
+  level int default 1, power int default 0, last_seen timestamptz default now(),
+  primary key (clan_id, player_id)
+);
+alter table public.clan_members enable row level security;
+drop policy if exists "clan members public select" on public.clan_members;
+create policy "clan members public select" on public.clan_members for select using (true);
+drop policy if exists "clan members own write" on public.clan_members;
+create policy "clan members own write" on public.clan_members for all using (auth.uid() = player_id) with check (auth.uid() = player_id);
+
+create table if not exists public.clan_chat (
+  id uuid primary key default gen_random_uuid(),
+  clan_id text references public.clans(id) on delete cascade,
+  author_id uuid, author_name text, text text, created_at timestamptz default now()
+);
+alter table public.clan_chat enable row level security;
+drop policy if exists "clan chat public select" on public.clan_chat;
+create policy "clan chat public select" on public.clan_chat for select using (true);
+drop policy if exists "clan chat insert" on public.clan_chat;
+create policy "clan chat insert" on public.clan_chat for insert with check (auth.uid() = author_id);
+
+create table if not exists public.clan_treasury_ledger (
+  id uuid primary key default gen_random_uuid(),
+  clan_id text references public.clans(id) on delete cascade,
+  player_id uuid, player_name text,
+  kind text check (kind in ('gold','shards','spend')),
+  amount int default 0, created_at timestamptz default now()
+);
+alter table public.clan_treasury_ledger enable row level security;
+drop policy if exists "clan treasury ledger public select" on public.clan_treasury_ledger;
+create policy "clan treasury ledger public select" on public.clan_treasury_ledger for select using (true);
+drop policy if exists "clan treasury ledger insert" on public.clan_treasury_ledger;
+create policy "clan treasury ledger insert" on public.clan_treasury_ledger for insert with check (true);
+
+create table if not exists public.clan_quests (
+  week_key text, clan_id text references public.clans(id) on delete cascade,
+  quest_id text, progress int default 0, done boolean default false,
+  primary key (week_key, clan_id, quest_id)
+);
+alter table public.clan_quests enable row level security;
+drop policy if exists "clan quests public select" on public.clan_quests;
+create policy "clan quests public select" on public.clan_quests for select using (true);
+drop policy if exists "clan quests write" on public.clan_quests;
+create policy "clan quests write" on public.clan_quests for all using (true) with check (true);
+
+create table if not exists public.clan_wars (
+  week_key text, clan_id text references public.clans(id) on delete cascade,
+  opponent_id text, points int default 0,
+  status text default 'active' check (status in ('active','won','lost')),
+  primary key (week_key, clan_id)
+);
+alter table public.clan_wars enable row level security;
+drop policy if exists "clan wars public select" on public.clan_wars;
+create policy "clan wars public select" on public.clan_wars for select using (true);
+drop policy if exists "clan wars write" on public.clan_wars;
+create policy "clan wars write" on public.clan_wars for all using (true) with check (true);

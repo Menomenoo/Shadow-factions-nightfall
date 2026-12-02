@@ -1527,3 +1527,28 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .contract-drop{color:#FFFFFF}
 .standings-title{color:#C9BFA6}
 .char-sub{color:#C9BFA6}
+
+/* ---- v47 — Clan home tab «التحالفات» (Agent 2). Royal-gold-light
+   palette only: ivory #F7F1E3 page, navy #16233F cards, gold #D4AF37
+   accents, crimson #C0392B buttons, white text on navy, navy text
+   on ivory. No dark-theme colours reintroduced. ---- */
+.war-tabs{display:flex;gap:8px;margin-bottom:10px}
+.war-tab{flex:1;background:#16233F;color:#FFFFFF;border:1px solid #D4AF37;border-radius:10px;padding:8px 4px;font-weight:700;cursor:pointer}
+.war-tab.active{background:#D4AF37;color:#16233F;border-color:#D4AF37}
+.clan-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #2C3E63}
+.clan-row:last-child{border-bottom:none}
+.clan-banner-dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #D4AF37;vertical-align:middle;margin-left:6px}
+.clan-banner-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.clan-banner-btn.sel{background:#D4AF37;color:#16233F;border-color:#D4AF37}
+.clan-input{width:100%;background:#F7F1E3;color:#16233F;border:1px solid #D4AF37;border-radius:10px;padding:10px;margin:6px 0}
+.role-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:800;white-space:nowrap}
+.role-badge.leader{background:#D4AF37;color:#16233F}
+.role-badge.deputy{background:#2E86C1;color:#FFFFFF}
+.role-badge.member{background:#2C3E63;color:#C9BFA6}
+.clan-chat-box{max-height:220px;overflow-y:auto;background:#F7F1E3;color:#16233F;border:1px solid #D4AF37;border-radius:10px;padding:10px;margin:8px 0}
+.clan-chat-box p{margin:6px 0;color:#16233F}
+.clan-quest-bar{height:8px;background:#2C3E63;border-radius:6px;overflow:hidden;margin-top:6px}
+.clan-quest-bar i{display:block;height:100%;background:#D4AF37;border-radius:6px}
+.clan-perk{padding:8px 0;border-bottom:1px solid #2C3E63;color:#FFFFFF}
+.clan-perk:last-child{border-bottom:none}
+.clan-perk.locked{color:#C9BFA6}
