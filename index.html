@@ -62,19 +62,20 @@
   <!-- ===== Main game ===== -->
   <div id="game-screen" class="screen">
     <!-- Top bar — exact original layout:
-         row 1: avatar (gold ring) + name + title badge + faction·level (red) + VIP badge | settings button
-         row 2: five resources in one row (gold, blood shards, scrap, trophies, war-energy)
-         row 3: health bar + XP bar side by side
-         row 4: full-width energy bar -->
+         row 1: avatar + name + title badge + compact "👑 VIP" (crown +
+         letters only, NO day count) | settings button
+         row 2: faction line on its own full-width row (v43: never clipped)
+         row 3: five resources in one row (gold, blood shards, scrap, trophies, war-energy)
+         row 4: health bar + XP bar side by side
+         row 5: full-width energy bar -->
     <header id="topbar">
       <div class="top-row">
         <div id="player-widget" class="player-widget" title="الإعدادات">
           <span id="player-avatar" class="avatar">🌑</span>
           <span class="player-meta">
-            <span class="player-name-row"><span id="player-name">—</span><span id="title-badge" class="title-badge hidden">«المنقذ»</span></span>
+            <span class="player-name-row"><span id="player-name">—</span><span id="title-badge" class="title-badge hidden">«المنقذ»</span><span id="vip-badge" class="vip-badge hidden">👑 VIP</span></span>
             <span id="faction-line" class="faction-line">—</span>
           </span>
-          <span id="vip-badge" class="vip-badge hidden">👑 VIP · 30 يوم</span>
         </div>
         <button id="btn-settings-top" class="btn small icon-btn" aria-label="الإعدادات">⚙️</button>
       </div>

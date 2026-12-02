@@ -125,6 +125,12 @@ function sanitizeState(s, row){
   s.hideout = (s.hideout && typeof s.hideout==='object') ? s.hideout : {};
   ['vault','security','altar'].forEach(k=>{ s.hideout[k]=Math.max(1, Math.round(num(s.hideout[k], 1))); });
   s.hideout.theme = cleanStr(s.hideout.theme, 'قمري بنفسجي');
+  /* v43 — hideout boosts (3 x 3 levels, bought with gold) and the gold
+     mine's last-collect timestamp. Both live in the player state so they
+     save to the cloud like everything else; no new tables. */
+  s.hideout.boosts = (s.hideout.boosts && typeof s.hideout.boosts==='object') ? s.hideout.boosts : {};
+  ['gold','xp','train'].forEach(k=>{ s.hideout.boosts[k]=Math.max(0, Math.min(3, Math.round(num(s.hideout.boosts[k], 0)))); });
+  s.hideout.mineAt = Math.max(0, Math.round(num(s.hideout.mineAt, 0)));
   s.quests = (s.quests && typeof s.quests==='object') ? s.quests : {};
   /* Daily / weekly quest cycles — reset progress when the day or the
      week rolls over, exactly like the original (daily quests renew
@@ -340,7 +346,7 @@ function defaultState(name, faction){
   return { name, faction, level:1, xp:0, gold:500, shards:20, energy:20, maxEnergy:20, health:100, maxHealth:100,
     stats:{ attack:5, defense:5, speed:5, crit:5, stamina:5 }, inventory:[], equipped:{ weapon:null, armor:null, relic:null, gadget:null },
     scrap:0, companions:[], activeCompanion:null, companionLevels:{},
-    hideout:{ vault:1, security:1, altar:1, theme:'قمري بنفسجي' },
+    hideout:{ vault:1, security:1, altar:1, theme:'قمري بنفسجي', boosts:{ gold:0, xp:0, train:0 }, mineAt:0 },
     vipUntil:0, passPremium:false, passXp:0,
     factionCard:0, nameCard:0, nameChangesThisSeason:0, factionChangesThisSeason:0, freeNameChangeUsed:false,
     elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0,
@@ -380,7 +386,7 @@ function defaultState(name, faction){
 function totalPower(){ if(!state) return 0; const st=(state.stats&&typeof state.stats==='object')?state.stats:{}; let p = num(st.attack,5)*2 + num(st.defense,5);
   ['weapon','armor','relic','gadget'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=num(it.power,0) + Math.max(0, Math.round(num((state.enhance||{})[id], 0))); } });
   return Math.max(0, Math.round(p)); }
-function gainXp(n){ state.xp += n; let need = xpNeedFor(state.level); while(state.xp>=need){ state.level++; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } }
+function gainXp(n){ const applied=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp')))); state.xp += applied; let need = xpNeedFor(state.level); while(state.xp>=need){ state.level++; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } return applied; }
 /* Legacy gold bonus: +5% per legacy level. */
 function legacyMult(){ return 1 + 0.05*Math.max(0, Math.round(num(state?state.legacy:0, 0))); }
 /* Crit + combo (deterministic rules, random roll like the rest of combat):
@@ -720,8 +726,10 @@ function renderTop(){
   const tb = byId('title-badge');
   if(state.activeTitle){ tb.textContent='«'+cleanStr(state.activeTitle, '')+'»'; tb.classList.remove('hidden'); } else tb.classList.add('hidden');
   byId('faction-line').textContent=FACTION_ICONS[f.id]+' '+f.name+' · مستوى '+lvl;
+  /* v43 — compact VIP label in the name row (crown + "VIP" only, NO day
+     count — Mina: "مش لازم تحدد كام يوم"). It hides when VIP expires. */
   const vb = byId('vip-badge');
-  if(state.vipUntil>Date.now()){ const days=Math.max(1, Math.ceil((state.vipUntil-Date.now())/864e5)); vb.textContent='👑 VIP · '+days+' يوم'; vb.classList.remove('hidden'); } else vb.classList.add('hidden');
+  if(state.vipUntil>Date.now()){ vb.textContent='👑 VIP'; vb.classList.remove('hidden'); } else vb.classList.add('hidden');
   /* Bars — health (red) + XP (purple) side by side, energy (cyan) full width. */
   byId('bar-health-num').textContent=health+'/'+maxH;
   byId('bar-health').style.width=Math.min(100, Math.round((health/maxH)*100))+'%';
@@ -1055,7 +1063,7 @@ function renderCharacter(){
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name} — أسطوري</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ⚡ قوة ${power}</div></div>
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
   <div class="card train-card">
-    ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد · ${r.desc})</div></div><button class="train-btn" onclick="window.__train('${r.k}')">${Math.floor(8*Math.pow(1.38, r.base))} 🪙 · 1+</button></div>`).join('')}
+    ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد · ${r.desc})</div></div><button class="train-btn" onclick="window.__train('${r.k}')">${trainCost(r.base)} 🪙 · 1+</button></div>`).join('')}
   </div>
   <h2 class="section-title">العتاد المجهّز</h2>
   <div class="gear-grid">
@@ -1082,11 +1090,11 @@ function renderCharacter(){
   <input id="invite-code" placeholder="أدخل كود دعوة صديق"><button class="btn" onclick="window.__redeemInvite()">استخدام كود الدعوة</button></div>
   ${state.nemesis?`<div class="card"><h3>😈 خصمك الشخصي: ${state.nemesis.name} (مستوى ${state.nemesis.level})</h3><p>هزائمك أمامه: ${state.nemesis.defeats} — اهزمه 3 مرات واحصل على سلاحه «نصل بُعد الفراغ».</p><p class="nemesis-learn">${nemesisLearnedLine()}</p><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك</button></div>`:''}`;
 }
-window.__train = async k=>{ const cost=Math.floor(8*Math.pow(1.38,state.stats[k])); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.stats[k]++; state.quests.q3=(state.quests.q3||0)+1; logActivity('درّبت إحصائية — '+({attack:'هجوم',defense:'دفاع',speed:'سرعة',crit:'حرجة',stamina:'تحمّل'}[k]||k)+' أصبح '+state.stats[k]); await saveCloud(); renderTop(); renderCharacter(); toast('تم التدريب!'); };
+window.__train = async k=>{ const cost=trainCost(state.stats[k]); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.stats[k]++; state.quests.q3=(state.quests.q3||0)+1; logActivity('درّبت إحصائية — '+({attack:'هجوم',defense:'دفاع',speed:'سرعة',crit:'حرجة',stamina:'تحمّل'}[k]||k)+' أصبح '+state.stats[k]); await saveCloud(); renderTop(); renderCharacter(); toast('تم التدريب!'); };
 window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.relics.find(a=>a.id===id)) state.equipped.relic=id; else if(D.gadgets.find(a=>a.id===id)) state.equipped.gadget=id; await saveCloud(); renderTop(); renderCharacter(); };
 window.__enhance = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const lvl=(state.enhance||{})[id]||0; if(lvl>=5) return toast('وصل للحد الأقصى +5'); const cost=200*(lvl+1); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.enhance=state.enhance||{}; state.enhance[id]=lvl+1; await saveCloud(); renderTop(); renderCharacter(); toast('تم التطوير إلى +'+(lvl+1)); };
 window.__sell = async id=>{ if(id==='w19-named') return toast('سلاحك الأسطوري مرتبط بك ولا يُباع'); const it=findItem(id); if(!it||!it.price) return toast('لا يمكن بيعه'); state.gold+=Math.floor(it.price/2); state.inventory=state.inventory.filter(x=>x!==id); await saveCloud(); renderTop(); renderCharacter(); toast('بعت '+it.name+' بنصف السعر'); };
-window.__readChapter = async ()=>{ state.gold+=100; gainXp(40); await saveCloud(); renderTop(); renderCharacter(); toast('قرأت فصلاً جديداً: +100 ذهب، +40 خبرة'); };
+window.__readChapter = async ()=>{ state.gold+=100; const xpGot=gainXp(40); await saveCloud(); renderTop(); renderCharacter(); toast('قرأت فصلاً جديداً: +100 ذهب، +'+xpGot+' خبرة'); };
 window.__gift = async ()=>{ const code=($('#gift-code').value||'').trim().toUpperCase(); const r=D.giftCodes[code]; if(!r) return toast('كود غير صحيح'); if(state.giftCodes.includes(code)) return toast('استخدمت هذا الكود من قبل'); state.giftCodes.push(code); state.gold+=r.gold; state.shards+=r.shards; await saveCloud(); renderTop(); renderCharacter(); toast('تم! +'+r.gold+' ذهب، +'+r.shards+' شظايا'); };
 window.__redeemInvite = async ()=>{
   const code=($('#invite-code').value||'').trim().toUpperCase();
@@ -1158,7 +1166,7 @@ function renderContracts(){
 }
 window.__refreshContracts = async ()=>{ if(state.gold<20) return toast('ذهب غير كافٍ'); state.gold-=20; await saveCloud(); renderTop(); renderContracts(); toast('تم تحديث لوحة العقود'); };
 window.__mission = async (id,reward,energy,durMs,xp,drop)=>{ if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<energy) return toast('طاقة غير كافية'); state.energy-=energy; state.activeContract={ id, reward, endsAt:Date.now()+(durMs||30000), xp:Math.max(0, Math.round(num(xp, 30))), drop:Math.max(0, Math.min(100, Math.round(num(drop, 15)))) }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد! عُد عند انتهاء المؤقت لاستلام المكافأة'); };
-window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); const reward=Math.round(ac.reward*legacyMult()); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)))); state.activeContract=null; state.gold+=reward; trackGold(reward); gainXp(xp); state.passXp=Math.max(0, Math.round(num(state.passXp, 0)))+20; state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; if(Math.random()*100<drop){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 خردة ظل'); } logActivity('أكملت عقداً +'+reward+' 🪙'); await saveCloud(); renderTop(); renderContracts(); toast('أكملت العقد! +'+reward+' ذهب، +'+xp+' خبرة، +20 نقاط Battle Pass'); };
+window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); const reward=Math.round(ac.reward*legacyMult()*(1+0.10*hideoutBoost('gold'))); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)))); state.activeContract=null; state.gold+=reward; trackGold(reward); const xpGot=gainXp(xp); state.passXp=Math.max(0, Math.round(num(state.passXp, 0)))+20; state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; if(Math.random()*100<drop){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 خردة ظل'); } logActivity('أكملت عقداً +'+reward+' 🪙'); await saveCloud(); renderTop(); renderContracts(); toast('أكملت العقد! +'+reward+' ذهب، +'+xpGot+' خبرة، +20 نقاط Battle Pass'); };
 window.__finishContractNow = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(state.shards<5) return toast('شظايا غير كافية (تحتاج 5 🩸)'); state.shards-=5; ac.endsAt=Date.now(); await window.__claimContract(); };
 /* ---------- Raids (were called but never defined — fixed) ---------- */
 window.__raid = async ()=>{
@@ -1829,7 +1837,27 @@ window.__upgradeComp = async id=>{ const lvl=state.companionLevels[id]||1; if(lv
 /* Hideout upgrade cost — matches the original's prices (level 1→2: 384 🪙,
    level 2→3: 676 🪙). */
 function hideoutCost(level){ return Math.round(384 * Math.pow(1.76, Math.max(0, level-1))); }
+/* v43 — hideout boosts + gold mine. Boosts are permanent, 3 levels each,
+   bought with gold: gold +10% contract gold/level, xp +10% XP/level,
+   train −10% training cost/level. The mine pays the altar's real rate
+   (30 gold/hour per altar level), accumulated honestly from the last
+   collect timestamp, capped at 8 hours. */
+function hideoutBoost(k){ if(!state || !state.hideout || !state.hideout.boosts) return 0; return Math.max(0, Math.min(3, Math.round(num(state.hideout.boosts[k], 0)))); }
+function boostCost(lvl){ return [800, 2000, 4500][Math.max(0, Math.min(2, Math.round(num(lvl, 0))))]; }
+function trainCost(base){ return Math.max(1, Math.floor(8*Math.pow(1.38, Math.max(0, Math.round(num(base, 0))))*(1-0.10*hideoutBoost('train')))); }
+function mineRate(){ return 30*Math.max(1, Math.round(num(state.hideout.altar, 1))); }
+function minePending(){ const last=Math.max(0, Math.round(num(state.hideout.mineAt, 0))); if(!last) return 0; const hrs=Math.min(8, Math.max(0, (Date.now()-last)/3600e3)); return Math.floor(hrs*mineRate()); }
 function renderHideout(){
+  /* v43 — the mine starts accumulating from the first hideout visit. */
+  if(!state.hideout.mineAt){ state.hideout.mineAt=Date.now(); saveSoon(); }
+  const boostRows = [
+    { k:'gold', ic:'🪙', name:'عقود ذهبية', desc:'+10% ذهب من العقود لكل مستوى' },
+    { k:'xp', ic:'⭐', name:'خبرة مضاعفة', desc:'+10% خبرة من كل شيء لكل مستوى' },
+    { k:'train', ic:'💪', name:'تدريب أرخص', desc:'−10% تكلفة التدريب لكل مستوى' },
+  ].map(b=>{ const lvl=hideoutBoost(b.k); const cur = b.k==='train' ? 'خصم حالي '+(10*lvl)+'%' : 'مكافأة حالية +'+(10*lvl)+'%';
+    return `<div class="train-row"><span class="train-ic">${b.ic}</span><div class="train-info"><div class="train-name">${b.name} <b class="train-num">المستوى ${lvl}/3</b></div><div class="muted">${b.desc} — ${cur}.</div></div>${lvl>=3?'<span class="badge">الحد الأقصى ✅</span>':`<button class="train-btn" onclick="window.__buyBoost('${b.k}')">ترقية · ${boostCost(lvl)} 🪙</button>`}</div>`; }).join('');
+  const pending = minePending();
+  const rate = mineRate();
   const bld = (k)=>{ const b=D.hideoutBuildings.find(x=>x.id===k); const lvl=Math.max(1, Math.round(num(state.hideout[k], 1))); const cost=hideoutCost(lvl);
     const descs = { vault:'يحمي +500 ذهب من الغارات لكل مستوى.', security:'يقلل سرقة الذهب من الغارات لكل مستوى.', altar:'+30 ذهب/ساعة يُخزَّن، +2 طاقة قصوى، وتجديد طاقة أسرع لكل مستوى.' };
     const cur = k==='vault' ? `يحمي حالياً ${200 + 500*lvl} 🪙 من الغارات` : k==='altar' ? `يولّد حالياً ${30*lvl} 🪙/ساعة · الطاقة القصوى ${Math.max(1, Math.round(num(state.maxEnergy, 20)))}` : `يقلل السرقة حالياً ${10*lvl}% من الغارات`;
@@ -1843,14 +1871,14 @@ function renderHideout(){
     <button class="btn upgrade-btn" onclick="window.__upgradeHideout('${k}')">ترقية · ${cost} 🪙</button></div>`; };
   $('#screen-hideout').innerHTML = `<div class="building-list${state.cosmetics && state.cosmetics.hideoutTheme ? ' hideout-theme-'+state.cosmetics.hideoutTheme : ''}">${bld('vault')}${bld('security')}${bld('altar')}</div>
   <div class="card"><div class="card-row"><div class="text"><h3>عرض المخبأ</h3><p>السمة الحالية: <b>${state.hideout.theme}</b> — شارك مخبأك مع أصدقائك.</p></div><button class="btn" onclick="window.__shareHideout()">مشاركة</button></div></div>
-  <div class="card"><h3>🎨 ثيمات المخبأ (5)</h3><div class="equip-actions">${['قمري بنفسجي','نيون أحمر','ظل أزرق','دم قرمزي','ذهبي ملكي'].map(t=>`<button class="btn small" onclick="window.__theme('${t}')">${t}</button>`).join('')}</div><p class="muted">الثيم الملكي يحتاج مجموع مستويات المخبأ 9+.</p></div>
-  <div class="card"><h3>💰 دخل سلبي</h3><p>المفاعل جمع ذهباً أثناء غيابك.</p><button class="btn" onclick="window.__collect()">اجمع الذهب</button></div>`;
+  <div class="card"><h3>⚡ تعزيزات المخبأ</h3><p class="muted">تعزيزات دائمة — تُشترى بالذهب وتعمل فوراً.</p>${boostRows}</div>
+  <div class="card"><h3>⛏️ منجم الذهب</h3><p>المذبح يجمع ${rate} 🪙 كل ساعة.</p><p>جاهز للجمع الآن: <b>${pending} 🪙</b> · الحد الأقصى 8 ساعات.</p><button class="btn primary" ${pending>0?'':'disabled'} onclick="window.__collectMine()">اجمع ${pending} 🪙</button></div>`;
 }
 window.__viewBuilding = k=>{ const b=D.hideoutBuildings.find(x=>x.id===k); if(!b) return; showModal('<h3>'+b.name+'</h3>'+imgTag(b.img,'item-img',b.name)); };
 window.__shareHideout = ()=>{ showModal(`<h3>مخبأ ${cleanStr(state.name, 'لاعب')}</h3><p>السمة: ${cleanStr(state.hideout.theme, 'قمري بنفسجي')}<br>الخزنة ${Math.max(1, Math.round(num(state.hideout.vault, 1)))} • الأمان ${Math.max(1, Math.round(num(state.hideout.security, 1)))} • المذبح ${Math.max(1, Math.round(num(state.hideout.altar, 1)))}</p>`); };
 window.__upgradeHideout = async k=>{ const cost=hideoutCost(state.hideout[k]); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.hideout[k]++; await saveCloud(); renderTop(); renderHideout(); toast('تمت الترقية!'); };
-window.__theme = async t=>{ if(t==='ذهبي ملكي' && (state.hideout.vault+state.hideout.security+state.hideout.altar)<9) return toast('الثيم الملكي يحتاج مجموع مستويات 9+'); state.hideout.theme=t; await saveCloud(); renderHideout(); toast('تم تغيير السمة إلى '+t); };
-window.__collect = async ()=>{ const g=50*state.hideout.vault; state.gold+=g; trackGold(g); await saveCloud(); renderTop(); toast('جمعت '+g+' ذهب'); };
+window.__buyBoost = async k=>{ const lvl=hideoutBoost(k); if(lvl>=3) return toast('وصلت للحد الأقصى'); const cost=boostCost(lvl); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.hideout.boosts=state.hideout.boosts||{}; state.hideout.boosts[k]=lvl+1; await saveCloud(); renderTop(); renderHideout(); toast('تمت الترقية!'); };
+window.__collectMine = async ()=>{ const g=minePending(); if(g<=0) return toast('لا يوجد ذهب جاهز بعد'); state.gold+=g; trackGold(g); state.hideout.mineAt=Date.now(); await saveCloud(); renderTop(); renderHideout(); toast('جمعت '+g+' ذهب من المنجم'); };
 function renderTopup(){
   /* v40 — these were only defined inside renderTop() (const, function
      scope), so renderTopup threw ReferenceError: passLvl is not defined

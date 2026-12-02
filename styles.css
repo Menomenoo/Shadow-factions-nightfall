@@ -1136,3 +1136,35 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 .forge-mats{display:flex;flex-direction:column;gap:4px;margin:10px 0}
 .forge-mat{opacity:.65}
 .forge-mat.done{opacity:1;font-weight:700}
+
+/* ============================================================
+   v43 FIX (2026-12-02) — from Mina's 23:00–23:05 phone screenshots:
+   1. Top header was unorganized: the wide "👑 VIP · 30 يوم" pill
+      crowded the avatar+name+title row and the faction line
+      "صيادو الظل · مستوى 5" got clipped on her phone. Root cause:
+      the v26 wrap fix and the v31 nowrap fix contradict each other
+      (later flex-wrap/ellipsis rules in this file override the v26
+      ones), and .player-meta was an inline <span> holding a
+      block-level flex row — fragile. Fix: VIP is now a compact
+      "👑 VIP" label (crown + letters only, NO day count — Mina:
+      "مش لازم تحدد كام يوم") inline in the name row; .player-meta
+      is a real block flex column; the faction line is its own
+      full-width block row with white-space:normal and
+      overflow:visible, so it can never be clipped. No fixed heights
+      and no overflow:hidden anywhere on the player-meta path. This
+      block is last in the file, so it wins over the v26/v31 rules.
+      NOTE: no headless Chromium/playwright exists in this
+      environment, so no real narrow-viewport render was possible —
+      Mina's phone test is still needed to confirm the fix.
+   2. Hideout: the free themes card + the vague passive-income card
+      are replaced by permanent hideout boosts and an honest gold
+      mine (see app.js renderHideout / hideoutBoost / minePending).
+   ============================================================ */
+#topbar{gap:6px;padding:8px 10px 6px}
+.top-row{flex-wrap:nowrap;gap:8px}
+.player-widget{flex-wrap:nowrap;gap:8px;min-width:0;flex:1}
+.player-meta{display:flex;flex-direction:column;justify-content:center;gap:1px;flex:1;min-width:0;flex-basis:auto;line-height:1.5}
+.player-name-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;row-gap:2px;min-width:0}
+#player-name{max-width:130px}
+.player-name-row .vip-badge{padding:1px 7px;font-size:.72em;flex-shrink:0}
+.faction-line{display:block;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
