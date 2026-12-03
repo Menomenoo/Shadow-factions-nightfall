@@ -1000,19 +1000,59 @@ async function loadProfile(){
 }
 function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-screen'); updateBanners(); loadKing(); go('character'); }
 $('#btn-retry-auth').onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); checkSession(); };
+/* v51 — resend confirmation email (shown only when the account needs it). */
+function showResend(){ const b=$('#btn-resend-confirm'); if(b) b.classList.remove('hidden'); }
+function hideResend(){ const b=$('#btn-resend-confirm'); if(b) b.classList.add('hidden'); }
+$('#btn-resend-confirm').onclick = async ()=>{
+  const email=$('#auth-email').value.trim();
+  if(!email) return err('اكتب الإيميل الأول.');
+  const { error } = await sb.auth.resend({ type:'signup', email });
+  if(error){
+    const m=(error.message||'').toLowerCase();
+    if(m.includes('rate limit')) return err('اتبعتت رسائل كتير في وقت قصير — استنى ساعة وحاول تاني.');
+    return err('تعذّر إعادة الإرسال: '+error.message);
+  }
+  toast('تم إعادة إرسال رسالة التأكيد — تحقق من إيميلك (والسبام).');
+};
 $('#btn-signin').onclick = async ()=>{
   const email=$('#auth-email').value.trim(), pw=$('#auth-password').value;
   if(!email||!pw) return err('اكتب الإيميل وكلمة المرور.');
+  hideResend();
   const { data, error } = await sb.auth.signInWithPassword({ email, password:pw });
-  if(error) return err('لا يوجد اتصال — تحقق من الإنترنت وحاول مجدداً. ('+error.message+')');
+  if(error){
+    /* v51: show the REAL reason instead of blaming the connection for every
+       auth failure — Mina was locked out by "Email not confirmed" while the
+       screen said "لا يوجد اتصال". Only a genuine fetch/network failure
+       keeps the no-connection message. */
+    const m=(error.message||'').toLowerCase();
+    if(m.includes('email not confirmed')){ showResend(); return err('حسابك لسه متأكدش — افتح إيميل التأكيد اللي اتبعت لك واضغط الرابط، أو دوس «إعادة إرسال رسالة التأكيد» تحت، أو اقفل تأكيد الإيميل من Supabase (Authentication ← Email ← Confirm email) وبعدها ادخل على طول.'); }
+    if(m.includes('rate limit')) return err('حاولت تسجيل الدخول كذا مرة ورا بعض — استنى دقايق وحاول تاني.');
+    if(m.includes('invalid login credentials')) return err('الإيميل أو كلمة المرور غلط — اتأكد منهم وحاول تاني.');
+    if(m.includes('failed to fetch')||m.includes('network')||m.includes('load failed')) return err('لا يوجد اتصال — تحقق من الإنترنت وحاول مجدداً.');
+    return err('تعذّر تسجيل الدخول: '+error.message);
+  }
   user=data.user; await loadProfile();
 };
 $('#btn-signup').onclick = async ()=>{
   const email=$('#auth-email').value.trim(), pw=$('#auth-password').value;
   if(!email||!pw) return err('اكتب الإيميل وكلمة المرور.');
   if(pw.length<6) return err('كلمة المرور 6 أحرف على الأقل.');
+  hideResend();
   const { data, error } = await sb.auth.signUp({ email, password:pw });
-  if(error) return err('تعذّر إنشاء حساب: '+error.message);
+  if(error){
+    /* v51: same honest errors as sign-in — a rate limit is not a generic
+       failure, and an already-registered email is not a new account. */
+    const m=(error.message||'').toLowerCase();
+    if(m.includes('rate limit')) return err('اتبعتت رسائل تأكيد كتير في وقت قصير — استنى ساعة وحاول تاني.');
+    if(m.includes('already registered')||m.includes('user already exists')) return err('الإيميل ده مسجّل بالفعل — سجّل الدخول بيه بدل ما تعمل حساب جديد.');
+    return err('تعذّر إنشاء حساب: '+error.message);
+  }
+  if(!data.session){
+    /* v51: confirmation required — no session yet, so do NOT enter
+       onboarding: a character made now would never save to the cloud. */
+    showResend();
+    return err('تم إنشاء الحساب — افتح إيميلك واضغط رابط التأكيد، وبعدها سجّل الدخول. لو الرسالة موصلتش، دوس «إعادة إرسال رسالة التأكيد».');
+  }
   if(!data.user) return err('تم إرسال رسالة تأكيد إلى إيميلك — أكّدها ثم سجّل الدخول.');
   user=data.user; showScreen('#onboarding-screen'); buildFactions();
 };
