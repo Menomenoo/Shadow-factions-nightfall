@@ -56,8 +56,8 @@ window.NIGHTFALL_DATA = {
     { id:'w20-tournament', name:'سيف بطل البطولة', power:37, price:0, kind:'exclusive', img:'p4-king-sword' },
     { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:300, kind:'shard', img:'p1-dawn-blade' },
     { id:'p2', name:'قوس القمر الدامي', power:35, price:450, kind:'shard', img:'p2-blood-moon-bow' },
-    { id:'p3', name:'مطرقة الفراغ', power:36, price:600, kind:'shard', img:'p3-void-hammer' },
-    { id:'p4', name:'سيف ملك المدينة', power:36, price:800, kind:'shard', img:'p4-king-sword' },
+    { id:'p3', name:'مطرقة الفراغ', power:36, price:550, kind:'shard', img:'p3-void-hammer' },
+    { id:'p4', name:'سيف ملك المدينة', power:38, price:700, kind:'shard', img:'p4-king-sword' },
     /* v62 — first top-up bonus weapon (never sold, never in the trader):
        strong but not top-tier (power 25 < p1's 34 and the tournament
        sword's 37). power = sum of stats, like all weapons. */
@@ -199,10 +199,13 @@ window.NIGHTFALL_DATA = {
        equipped weapon). `power` stays the v25 formula input (see the
        weapons comment) — c1/c2 keep the values their old entries had
        (16/16), c3/c4 keep 18/24. */
-    { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:1500, slot:'armor', tier:'ملحمي', stats:[['speed',15],['defense',5]], quote:'ترتديه فتصبح المدينة أبطأ منك.' },
-    { id:'c3', name:'أثر العين الساهرة', power:18, price:0, kind:'craft', img:'c3-watching-eye-relic', scrap:12, gold:1500, slot:'relic', tier:'ملحمي', stats:[['crit',15],['attack',5]], quote:'يرى ما سيحدث بعد ثلاث ثوانٍ. يكفي.' },
-    { id:'c1', name:'نصل ملك الليل', power:16, price:0, kind:'craft', img:'c1-night-king-blade', scrap:12, gold:1500, slot:'weapon', tier:'ملحمي', stats:[['attack',16],['crit',5]], quote:'صانعه حدّاد لم يرَ الشمس منذ عقد. أُصنع فقط، لا يُباع.' },
-    { id:'c2', name:'درع قلب المدينة', power:16, price:0, kind:'craft', img:'c2-city-heart-armor', scrap:12, gold:1500, slot:'armor', tier:'ملحمي', stats:[['defense',16],['stamina',6]], quote:'ألواح مصهورة من خزائن الفصائل الثلاث معًا.' },
+    /* v69 — crafting costs now scale with the piece's power (they were
+       flat 12 🪨 + 1500 🪙 for all four): weaker pieces are cheaper to
+       craft, the strongest costs the most. */
+    { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:2000, slot:'armor', tier:'ملحمي', stats:[['speed',15],['defense',5]], quote:'ترتديه فتصبح المدينة أبطأ منك.' },
+    { id:'c3', name:'أثر العين الساهرة', power:18, price:0, kind:'craft', img:'c3-watching-eye-relic', scrap:10, gold:1500, slot:'relic', tier:'ملحمي', stats:[['crit',15],['attack',5]], quote:'يرى ما سيحدث بعد ثلاث ثوانٍ. يكفي.' },
+    { id:'c1', name:'نصل ملك الليل', power:16, price:0, kind:'craft', img:'c1-night-king-blade', scrap:8, gold:1000, slot:'weapon', tier:'ملحمي', stats:[['attack',16],['crit',5]], quote:'صانعه حدّاد لم يرَ الشمس منذ عقد. أُصنع فقط، لا يُباع.' },
+    { id:'c2', name:'درع قلب المدينة', power:16, price:0, kind:'craft', img:'c2-city-heart-armor', scrap:8, gold:1000, slot:'armor', tier:'ملحمي', stats:[['defense',16],['stamina',6]], quote:'ألواح مصهورة من خزائن الفصائل الثلاث معًا.' },
   ],
   /* v45 — deal of the day (عروض اليوم المحدودة, −40%, rotates daily):
      the 3 deals from the original's screenshots, in the screenshots'
@@ -230,16 +233,8 @@ window.NIGHTFALL_DATA = {
     { id:'s300', shards:300, egp:140, usd:4.99, best:true }, { id:'s650', shards:650, egp:280, usd:9.99 },
     { id:'s1500', shards:1500, egp:600, usd:19.99 },
   ],
-  /* v59 — shard→gold exchange (in-game only, NO real money): 3 tiered
-     packs with a bulk bonus (10 / 12.5 / 15 gold per shard). Anchored
-     so the medium pack ≈ one mid-tier gold weapon (~1000 🪙) and a
-     few days of free shards (wheel 5–10/day + quests + dungeon 10)
-     cannot buy a top gold weapon (4500 🪙) outright. */
-  exchange: [
-    { id:'ex-small', name:'حزمة صغيرة', shards:30, gold:300 },
-    { id:'ex-medium', name:'حزمة متوسطة', shards:80, gold:1000, best:true },
-    { id:'ex-large', name:'حزمة كبيرة', shards:200, gold:3000 },
-  ],
+  /* v69 — shard→gold exchange REMOVED (it was a trap: 200 🩸 = 3000 🪙
+     ≈ 20 minutes of contracts). Shards are never converted to gold. */
   districts: [
     { id:'downtown', name:'وسط المدينة', bonus:'+5% ذهب العقود للفصيل المسيطر' },
     { id:'docks', name:'الأرصفة الصناعية', bonus:'+5% ذهب مسروق في الغارات للفصيل المسيطر' },
@@ -264,7 +259,7 @@ window.NIGHTFALL_DATA = {
     { id:'twilight', name:'سلسلة سيف الشفق', reward:'w14', rewardName:'سيف الشفق',
       stages:[
         { key:'contracts10', desc:'أكمل 10 عقود' },
-        { key:'pvp5', desc:'اربح 5 مباريات PvP حقيقية' },
+        { key:'pvp5', desc:'اربح 5 مباريات PvP حقيقية ضد لاعبين متصلين (التدريب والتحديات لا تُحسب)' },
         { key:'level10', desc:'وصول إلى المستوى 10' },
       ] },
   ],
@@ -283,6 +278,8 @@ window.NIGHTFALL_DATA = {
     { id:'contracts-10', name:'صياد العقود', desc:'أكمل 10 عقود', reward:{ gold:250, shards:0 } },
     { id:'first-raid', name:'أول غارة', desc:'اربح أول غارة', reward:{ gold:150, shards:0 } },
     { id:'first-pvp', name:'أول فوز حقيقي', desc:'اربح أول مباراة PvP حقيقية', reward:{ gold:200, shards:5 } },
+    /* v69 — «منقذ المدينة»: اهزم زعيم القمر في ليلة البدر (يمنح لقب «المنقذ»). */
+    { id:'moon-savior', name:'منقذ المدينة', desc:'اهزم زعيم القمر في ليلة البدر', reward:{ gold:300, shards:10 } },
     { id:'first-clan', name:'أول عشيرة', desc:'انضم إلى عشيرة لأول مرة', reward:{ gold:150, shards:0 } },
     { id:'war-1000', name:'محارب الفصيل', desc:'اجمع 1000 نقطة حرب', reward:{ gold:400, shards:0 } },
     { id:'companion', name:'صديق وفي', desc:'امتلك مرافقاً', reward:{ gold:150, shards:0 } },
@@ -291,14 +288,14 @@ window.NIGHTFALL_DATA = {
   weeklyQuests: [
     { id:'wq1', name:'أسبوع العقود: أكمل 10 عقود', target:10, reward:{ gold:600, shards:0 } },
     { id:'wq2', name:'رعب الفصائل: اربح 5 غارات', target:5, reward:{ gold:500, shards:5 } },
-    { id:'wq3', name:'خزينة ممتلئة: اكسب 3000 ذهب', target:3000, reward:{ gold:0, shards:8 } },
+    { id:'wq3', name:'خزينة ممتلئة: اكسب 30000 ذهب', target:30000, reward:{ gold:0, shards:8 } },
     { id:'wq4', name:'مطارد الزعيم: اضرب الزعيم الأسبوعي 5 مرات', target:5, reward:{ gold:400, shards:0 } },
   ],
   dailyQuests: [
     { id:'q1', name:'منفّذ اليوم: أكمل عقدين', target:2, reward:{ gold:120, shards:0 } },
     { id:'q2', name:'دم في الشوارع: اربح غارة واحدة', target:1, reward:{ gold:150, shards:0 } },
     { id:'q3', name:'عرق التدريب: درّب 3 مرات', target:3, reward:{ gold:100, shards:0 } },
-    { id:'q4', name:'حصاد الليل: اكسب 400 ذهب', target:400, reward:{ gold:0, shards:2 } },
+    { id:'q4', name:'حصاد الليل: اكسب 3000 ذهب', target:3000, reward:{ gold:0, shards:2 } },
   ],
   /* Daily Boss Challenge — one boss per weekday (0 = Sunday). HP scales
      with player level in app.js; rewards are gold + shards + XP. */
@@ -381,7 +378,7 @@ window.NIGHTFALL_DATA = {
      `check` is the achievement id that grants it; 'king' = weekly King;
      'boss' = daily boss win; 'streak7' = 7-day login streak; 'gift' = daily gift. */
   titles: [
-    { name:'المنقذ', desc:'أنقذ المدينة في ليلة البدر', check:'first-win' },
+    { name:'المنقذ', desc:'أنقذ المدينة في ليلة البدر', check:'moon-savior' },
     { name:'أول فوز', desc:'اربح أول مباراة', check:'first-win' },
     { name:'محارب المستوى 5', desc:'وصول إلى المستوى 5', check:'level-5' },
     { name:'بطل المستوى 10', desc:'وصول إلى المستوى 10', check:'level-10' },
@@ -411,7 +408,10 @@ window.NIGHTFALL_DATA = {
 /* v47 — Clans: banners (one per faction color), weekly clan quests,
    clan-level perks and treasury-bought boosts (max level 3 each). */
 const CLAN_BANNERS = [{id:'shadow',name:'صيادو الظل',color:'#E63956'},{id:'tech',name:'حرّاس التقنية',color:'#22D3EE'},{id:'blood',name:'سحرة الدم',color:'#A855F7'},{id:'void',name:'أسياد العدم',color:'#6b7280'}];
-const CLAN_QUEST_DEFS = [{id:'q1',name:'عقود العشيرة',desc:'اجمعوا 2000 ذهب من العقود معاً',target:2000,rewardGold:500,rewardShards:10},{id:'q2',name:'انتصارات العشيرة',desc:'اربحوا 10 مباريات PvP حقيقية معاً',target:10,rewardGold:400,rewardShards:8},{id:'q3',name:'تبرعات العشيرة',desc:'تبرعوا بـ 1000 ذهب لخزينة العشيرة',target:1000,rewardGold:300,rewardShards:5}];
+/* v69 — clan quest rewards are FIXED per member (100 🪙 + 2 🩸 for every
+   quest). They used to be split by member count, which punished big
+   clans — a 10-member clan paid each member 1/10 of a solo clan's share. */
+const CLAN_QUEST_DEFS = [{id:'q1',name:'عقود العشيرة',desc:'اجمعوا 2000 ذهب من العقود معاً',target:2000,rewardGold:100,rewardShards:2},{id:'q2',name:'انتصارات العشيرة',desc:'اربحوا 10 مباريات PvP حقيقية معاً',target:10,rewardGold:100,rewardShards:2},{id:'q3',name:'تبرعات العشيرة',desc:'تبرعوا بـ 1000 ذهب لخزينة العشيرة',target:1000,rewardGold:100,rewardShards:2}];
 const CLAN_PERKS = [{level:2,name:'عقود ذهبية',desc:'+5% ذهب من العقود لكل الأعضاء',kind:'gold'},{level:4,name:'خبرة مضاعفة',desc:'+5% خبرة لكل الأعضاء',kind:'xp'},{level:6,name:'تدريب أرخص',desc:'−5% تكلفة التدريب لكل الأعضاء',kind:'train'}];
 const CLAN_BOOST_DEFS = [{k:'gold',name:'عقود ذهبية',desc:'+5% ذهب من العقود لكل مستوى',cost:[500,1200,2500]},{k:'xp',name:'خبرة مضاعفة',desc:'+5% خبرة لكل مستوى',cost:[500,1200,2500]},{k:'train',name:'تدريب أرخص',desc:'−5% تكلفة التدريب لكل مستوى',cost:[500,1200,2500]}];
 /* v49 — clan level-up from activity (Mina approved 2026-12-03, activity
