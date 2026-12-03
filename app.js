@@ -42,7 +42,13 @@ function currentSeason(){ return 742; }
    created_at column, and its RLS select policy only lets a player read
    their own row). The RPC increments an atomic counter and returns true
    while slots remain. */
-const FOUNDER_LAUNCH_AT = '2026-12-04T00:00:00Z';
+/* v72 hotfix — LAUNCH_AT was '2026-12-04T00:00:00Z', but v71 went live
+   2026-12-03 23:06 UTC, so accounts created in the first hour after
+   launch (e.g. the verification account, 23:07 UTC) were wrongly
+   ineligible. Moved to 23:00 UTC, just before v71 went live. Test
+   accounts A (21:31 UTC) and B (22:24 UTC) and Mina's account are all
+   still before it. */
+const FOUNDER_LAUNCH_AT = '2026-12-03T23:00:00Z';
 const FOUNDER_LIMIT = 100;
 const FOUNDER_SHARDS = 100;
 /* v71 — founder check (runs once per account, from showGame()).
