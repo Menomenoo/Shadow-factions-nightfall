@@ -1089,7 +1089,7 @@ function renderCharacter(){
     { slot:'relic', label:'أثر 🔮' }, { slot:'gadget', label:'أداة 📡' },
   ];
   const power = 4*(t.attack+t.speed+t.defense+t.stamina+t.crit)+12*lvl;
-  const heroStem = (state.cosmetics && state.cosmetics.skin==='gold') ? 'skin-gold-warrior' : (state.cosmetics && state.cosmetics.skin==='ninja') ? 'skin-shadow-ninja' : 'hero-blood-warrior';
+  const heroStem = (state.cosmetics && state.cosmetics.skin==='gold') ? 'skin-gold-warrior' : (state.cosmetics && state.cosmetics.skin==='ninja') ? 'skin-shadow-ninja' : f.img;
   const tw = state.tower||{best:0, floor:1};
   const dg = state.dungeon||{date:'', rooms:0, done:false};
   const ss = state.seasonStory||{chapter:0, done:[]};
@@ -1840,7 +1840,25 @@ async function loadMyClan(){
   const before = clanSig();
   if(!sb){ clanCache.myClan=null; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
   if(!state||!state.clanId){ clanCache.myClan=null; clanCache.loaded=true; clanMaybeRerender(before); return; }
-  try{ const { data } = await sb.from('clans').select('*').eq('id', state.clanId).maybeSingle(); clanCache.myClan=data||null; clanCache.loaded=true; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
+  try{
+    const { data } = await sb.from('clans').select('*').eq('id', state.clanId).maybeSingle();
+    clanCache.myClan=data||null;
+    /* v50 — self-heal: clans created before this fix never reached the
+       server (__createClan sent no created_by, so the RLS insert policy
+       rejected the row silently). If the player has a local clanId but no
+       server row, re-create it from local state once per session. */
+    if(!data && user && user.id && !clanCache._healTried){
+      clanCache._healTried=true;
+      const row={ id:state.clanId, name:state.clanName||'عشيرة', motto:'', banner:clanBannerSel, faction:state.faction, leader_id:user.id, created_by:user.id, level:Math.max(1, Math.round(num(state.clanLevel,1))), points:0, power:0, war_points:0, open:true, members:1 };
+      try{
+        await sb.from('clans').upsert(row);
+        await sb.from('clan_members').upsert({ clan_id:state.clanId, player_id:user.id, player_name:state.name, role:'قائد', level:state.level||1, power:(typeof calcPower==='function'?calcPower():0), last_seen:new Date().toISOString() });
+        const { data:d2 } = await sb.from('clans').select('*').eq('id', state.clanId).maybeSingle();
+        clanCache.myClan=d2||row;
+      }catch(e){}
+    }
+    clanCache.loaded=true;
+  }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
   clanMaybeRerender(before);
 }
 async function loadClanMembers(){
@@ -2179,7 +2197,7 @@ window.__createClan = async ()=>{
   state.gold-=1000;
   const id='c-'+Date.now();
   state.clanId=id; state.clanName=name; state.clanRole='قائد'; state.clanBoosts={gold:0,xp:0,train:0}; state.clanLevel=1;
-  const row={ id, name, motto, banner:clanBannerSel, faction:state.faction, leader_id:(user&&user.id)||null, level:1, power:0, war_points:0, open:true, members:1 };
+  const row={ id, name, motto, banner:clanBannerSel, faction:state.faction, leader_id:(user&&user.id)||null, created_by:(user&&user.id)||null, level:1, points:0, power:0, war_points:0, open:true, members:1 };
   const cc=clanCC(); cc.myClan=row; cc.clans=Array.isArray(cc.clans)?cc.clans.concat([row]):[row]; cc.members=[{ player_id:(user&&user.id)||'', player_name:state.name, role:'قائد', level:state.level||1, power:(typeof calcPower==='function'?calcPower():0), last_seen:new Date().toISOString(), joined_at:new Date().toISOString() }];
   if(sb){ try{ await sb.from('clans').insert(row); await sb.from('clan_members').insert({ clan_id:id, player_id:(user&&user.id)||null, player_name:state.name, role:'قائد', level:state.level||1, power:(typeof calcPower==='function'?calcPower():0), last_seen:new Date().toISOString() }); }catch(e){} }
   logActivity('أسست عشيرة '+name);
