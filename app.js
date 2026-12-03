@@ -1451,7 +1451,7 @@ function renderArena(){
   ${raidCardHtml()}
   ${bountyBoardHtml()}
   <div class="card nemesis-card"><h3>💀 خصمك الشخصي: ${nem.name}</h3><p><span class="nemesis-level-chip">مستوى ${nem.level} · هزمته ${nem.defeats}/3</span></p><p>وُلد من أول هزيمة لك، ويتطور مستواه معك ويرسل لك التحديات. اهزمه 3 مرات لتنهي أسطورته وتنتزع سلاحه «نصل بُعد الفراغ».</p><p><span class="nemesis-tag">🎯 التكتيك الحالي: هجومي (قوة +30%)</span></p><p><span class="nemesis-tag">💢 تعزيزات من هزائمه لك: +2</span></p><p class="nemesis-learn">${nemesisLearnedLine()}</p><div class="nemesis-log"><p>▪ هزيمة لك — ازداد الخصم قوة (+2 تعزيز دائم) (11/30/2026)</p><p>▪ هزيمة لك — ازداد الخصم قوة (+1 تعزيز دائم) (11/30/2026)</p><p>▪ وُلد خصمك الشخصي من هزيمتك الأولى أمام ${nem.name} — 11/30/2026</p></div><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك</button></div>
-  <div class="card"><h3>تصنيفك: Elo ${Math.round(num(state.elo, 1000))} • ${Math.max(0, Math.round(num(state.wins, 0)))} فوز / ${Math.max(0, Math.round(num(state.losses, 0)))} خسارة • أفضل سلسلة ${Math.max(0, Math.round(num(state.streak, 0)))}</h3>
+  <div class="card"><h3>تصنيفك: تقييم PvP ${Math.round(num(state.elo, 1000))} • ${Math.max(0, Math.round(num(state.wins, 0)))} فوز / ${Math.max(0, Math.round(num(state.losses, 0)))} خسارة • أفضل سلسلة ${Math.max(0, Math.round(num(state.streak, 0)))}</h3>
   <p>ادخل طابور المطابقة وسيقابلك السيرفر مع لاعب حقيقي آخر متصل الآن بنفس المستوى والتصنيف تقريباً. الدخول يكلف 4 ⚡. إذا لم يوجد خصم خلال 45 ثانية تُسترد طاقتك كاملة.</p>
   <button class="btn primary" id="btn-pvp-join">🔍 ابحث عن خصم حقيقي</button>
   <p id="pvp-status" class="muted"></p>
@@ -2741,7 +2741,7 @@ function renderLeaderboard(){
   <div class="card showcase-card"><div class="showcase-top"><div class="showcase-avatar${frameClass()}">${avatarImg(av)}</div><div class="showcase-text"><h3 class="showcase-name">${cleanStr(state.name, 'لاعب')}</h3><p>${FACTION_ICONS[f.id]} ${f.name} · مستوى ${Math.max(1, Math.round(num(state.level, 1)))} · ⚡ قوة ${calcPower()}</p><p class="muted">${Math.max(0, Math.round(num(state.warPoints, 0)))} نقطة حرب · ${Math.max(0, Math.round(num(state.wins, 0)))} فوز · ترتيبك 13# · 🗼 أفضل طابق ${Math.max(0, Math.round(num((state.tower||{}).best, 0)))}/100</p></div></div><button class="btn share-btn" onclick="window.__shareCard()">📤 شارك بطاقتك</button></div>
   ${showArmor?`<div class="card showcase-armor-card"><div class="shop-img-wrap">${imgTag(showArmor.img,'shop-img',showArmor.name)}<span class="view-full" onclick="window.__viewItem('${showArmor.id}')">🔍 عرض كامل</span></div><h3>${showArmor.name}</h3><p class="shop-power">${itemStatLine(showArmor)} · الفئة ${itemTier(showArmor)}</p></div>`:''}
   <div class="card hall-card"><h3>🏛️ قاعة الأساطير</h3><p>أقوى لاعبي كل موسم — تحدَّهم وانتزع لقب «قاتل الأساطير».</p><div id="hall-of-legends"><p class="muted">جارٍ التحميل…</p></div></div>
-  <div class="card"><h3>🏆 ترتيب اللاعبين الحقيقيين</h3><div id="lb-list"><p class="muted">جارٍ التحميل…</p></div></div>`;
+  <div class="card"><h3>🏆 ترتيب اللاعبين الحقيقيين</h3><p class="muted">كل لاعب يبدأ من 1000 — الفوز في PvP حقيقي يرفعه والخسارة تنزله.</p><div id="lb-list"><p class="muted">جارٍ التحميل…</p></div></div>`;
   loadLadderInto('#lb-list');
   loadHallOfLegends();
 }
@@ -2754,7 +2754,7 @@ window.__shareCard = async ()=>{
 async function loadLadderInto(sel){
   const el=$(sel); if(!el||!sb) return;
   try{ const { data } = await sb.from('profiles').select('username, snapshot').order('level',{ascending:false}).limit(20);
-    el.innerHTML=(data||[]).map((p,i)=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; const av=D.avatars.find(a=>a.id===(cleanStr(s.avatar, 'av1'))); return `<div class="card lb-row"><b>#${i+1}</b> ${av?avatarImg(av):''} <span>${cleanStr(p.username, 'لاعب')}${s.activeTitle?' 🏅 '+cleanStr(s.activeTitle, ''):''} — مستوى ${Math.max(1, Math.round(num(s.level, 1)))} • Elo ${Math.round(num(s.elo, 1000))} ${i===0?'👑 ملك المدينة':''}</span></div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
+    el.innerHTML=(data||[]).map((p,i)=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; const av=D.avatars.find(a=>a.id===(cleanStr(s.avatar, 'av1'))); return `<div class="card lb-row"><b>#${i+1}</b> ${av?avatarImg(av):''} <span>${cleanStr(p.username, 'لاعب')}${s.activeTitle?' 🏅 '+cleanStr(s.activeTitle, ''):''} — مستوى ${Math.max(1, Math.round(num(s.level, 1)))} • تقييم PvP: ${Math.round(num(s.elo, 1000))} • ${Math.max(0, Math.round(num(s.wins, 0)))} فوز / ${Math.max(0, Math.round(num(s.losses, 0)))} خسارة ${i===0?'👑 ملك المدينة':''}</span></div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
   }catch(e){ el.innerHTML='<p class="muted">تعذّر تحميل الترتيب.</p>'; }
 }
 /* ================= v42 — Hall of Legends ================= */
@@ -3284,10 +3284,27 @@ window.__buyDistrict = async (districtId, idx)=>{
 };
 window.__collectDistrictTax = async (districtId, idx)=>{
   const d = D.districts.find(x=>x.id===districtId); if(!d) return;
-  const mine = (state.districtOwned||{})[districtId];
-  if(!mine) return toast('أنت لا تملك هذا الحي');
+  const o = districtOwnerOf(d);
+  /* Same ownership check as the display (districtOwnerHtml): the live server
+     row (owner_id === user.id) OR the local record. The old code checked the
+     local record only, so an owner whose row lived on the server but not in
+     local state was shown «المالك: أنت» yet refused at the collect button. */
+  const liveMine = !!(o && user && o.owner_id && String(o.owner_id)===String(user.id));
+  let mine = (state.districtOwned||{})[districtId];
+  if(!liveMine && !mine) return toast('أنت لا تملك هذا الحي');
+  /* Self-heal: ownership exists on the server but the local record is
+     missing — rebuild it from the live row before the daily check, so lastTax
+     tracking works and the record never goes missing again. */
+  if(liveMine && !mine){
+    state.districtOwned = state.districtOwned||{};
+    mine = state.districtOwned[districtId] = { ownerName:o.owner_name||state.name, faction:o.faction_id||state.faction, lastTax:o.last_tax||'' };
+  }
   const today = todayStr();
-  if(mine.lastTax===today) return toast('جمعت ضرائب هذا الحي اليوم بالفعل — عُد غداً');
+  /* Once-per-day guard on BOTH records: the local lastTax and the live row's
+     last_tax (both in todayStr() format) — collecting twice in one day stays
+     impossible, even after a reload rebuilds the cache from the server rows. */
+  const liveLastTax = (districtOwnersCache[districtId]||{}).last_tax || '';
+  if(mine.lastTax===today || liveLastTax===today) return toast('جمعت ضرائب هذا الحي اليوم بالفعل — عُد غداً');
   const tax = districtTax(idx);
   state.gold+=tax; trackGold(tax);
   mine.lastTax = today;
