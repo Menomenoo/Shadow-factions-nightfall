@@ -136,6 +136,13 @@ drop policy if exists "market public select" on public.market_listings;
 create policy "market public select" on public.market_listings for select using (true);
 drop policy if exists "market own write" on public.market_listings;
 create policy "market own write" on public.market_listings for all using (auth.uid() = seller_id) with check (auth.uid() = seller_id);
+-- v70 — the player-market buy flow deletes the listing as an atomic
+-- purchase claim, but the seller-only policy above lets ONLY the seller
+-- delete, so every buyer got "already sold" on a genuinely active
+-- listing. Any signed-in player may delete a listing (the buy claim);
+-- inserts/updates stay seller-only via "market own write".
+drop policy if exists "market buy delete" on public.market_listings;
+create policy "market buy delete" on public.market_listings for delete using (auth.uid() is not null);
 
 -- Raid contributions: one row per player per week for the raid boss damage.
 create table if not exists public.raid_contributions (
@@ -298,6 +305,12 @@ drop policy if exists "hall of legends public select" on public.hall_of_legends;
 create policy "hall of legends public select" on public.hall_of_legends for select using (true);
 drop policy if exists "hall of legends own insert" on public.hall_of_legends;
 create policy "hall of legends own insert" on public.hall_of_legends for insert with check (auth.uid() = player_id);
+-- v70 — a player may update their OWN legend row (season migration):
+-- the enshrine now upserts by player, and the hall self-heals a stale
+-- row (e.g. season 1 with the "current legend" title) to the current
+-- season. No one can touch another player's row.
+drop policy if exists "hall of legends own update" on public.hall_of_legends;
+create policy "hall of legends own update" on public.hall_of_legends for update using (auth.uid() = player_id) with check (auth.uid() = player_id);
 
 -- Mega battles: pooled faction damage per week (20v20).
 create table if not exists public.mega_battles (

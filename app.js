@@ -1210,6 +1210,7 @@ function showResend(){ const b=$('#btn-resend-confirm'); if(b) b.classList.remov
 function hideResend(){ const b=$('#btn-resend-confirm'); if(b) b.classList.add('hidden'); }
 $('#btn-resend-confirm').onclick = async ()=>{
   const email=$('#auth-email').value.trim();
+  $('#auth-error').classList.add('hidden');
   if(!email) return err('اكتب الإيميل الأول.');
   const { error } = await sb.auth.resend({ type:'signup', email });
   if(error){
@@ -1221,6 +1222,7 @@ $('#btn-resend-confirm').onclick = async ()=>{
 };
 $('#btn-signin').onclick = async ()=>{
   const email=$('#auth-email').value.trim(), pw=$('#auth-password').value;
+  $('#auth-error').classList.add('hidden');
   if(!email||!pw) return err('اكتب الإيميل وكلمة المرور.');
   hideResend();
   const { data, error } = await sb.auth.signInWithPassword({ email, password:pw });
@@ -1240,6 +1242,7 @@ $('#btn-signin').onclick = async ()=>{
 };
 $('#btn-signup').onclick = async ()=>{
   const email=$('#auth-email').value.trim(), pw=$('#auth-password').value;
+  $('#auth-error').classList.add('hidden');
   if(!email||!pw) return err('اكتب الإيميل وكلمة المرور.');
   if(pw.length<6) return err('كلمة المرور 6 أحرف على الأقل.');
   hideResend();
@@ -1261,6 +1264,13 @@ $('#btn-signup').onclick = async ()=>{
   if(!data.user) return err('تم إرسال رسالة تأكيد إلى إيميلك — أكّدها ثم سجّل الدخول.');
   user=data.user; showScreen('#onboarding-screen'); buildFactions();
 };
+/* v70 (playtest #3) — #auth-error was never cleared: once shown, it
+   stayed visible through later attempts, so a signup that succeeded
+   still showed "اكتب الإيميل وكلمة المرور." left over from an earlier
+   empty attempt. The error is now hidden at the start of every attempt
+   (see the three handlers above) and while typing, so it only ever
+   shows when a field is actually empty. */
+['auth-email','auth-password'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('input', ()=>{ const e=$('#auth-error'); if(e) e.classList.add('hidden'); }); });
 let selectedFaction='shadow';
 function buildFactions(){
   $('#faction-list').innerHTML = D.factions.filter(f=>!f.secret).map(f=>
@@ -1567,10 +1577,10 @@ window.__raid = async ()=>{
   const win=Math.random()<0.55;
   if(win){
     const gold=Math.round((120+Math.random()*180)*legacyMult());
-    state.gold+=gold; trackGold(gold); state.raidWins=Math.max(0, Math.round(num(state.raidWins, 0)))+1; state.warPoints+=10; trackWarToday(10); addDistrictPoints('docks', state.faction, 10); state.seasonPoints+=5; state.tournamentPoints+=3; state.quests.q2=(state.quests.q2||0)+1; gainXp(25);
+    state.gold+=gold; trackGold(gold); state.raidWins=Math.max(0, Math.round(num(state.raidWins, 0)))+1; state.warPoints+=10; trackWarToday(10); addDistrictPoints('docks', state.faction, 10); state.seasonPoints+=5; state.tournamentPoints+=3; state.quests.q2=(state.quests.q2||0)+1; const xpGot=gainXp(25);
     logActivity('غارة ناجحة +'+gold+' 🪙');
     await saveCloud(); renderTop(); if(currentScreen==='contracts') renderContracts(); if(currentScreen==='arena') renderArena();
-    toast('🏆 غارة ناجحة! +'+gold+' ذهب، +10 نقاط حرب');
+    toast('🏆 غارة ناجحة! +'+gold+' ذهب، +10 نقاط حرب، +'+xpGot+' خبرة');
   } else {
     state.health=Math.max(1, state.health-15);
     logActivity('غارة فاشلة — خسرت 15 صحة');
@@ -1589,10 +1599,17 @@ window.__raidRival = async (name, gold, warPts, rivalPower)=>{
   const win=Math.random()<0.5 + Math.max(-0.2, Math.min(0.2, (calcPower()-rp)/2000));
   if(win){
     const take=Math.max(50, Math.round(num(gold, 500)*0.25));
-    state.gold+=take; trackGold(take); state.raidWins=Math.max(0, Math.round(num(state.raidWins, 0)))+1; state.warPoints+=Math.max(1, Math.round(num(warPts, 100)/10)); trackWarToday(Math.max(1, Math.round(num(warPts, 100)/10))); addDistrictPoints('downtown', state.faction, 15); state.quests.q2=(state.quests.q2||0)+1; gainXp(40);
+    /* v70 (playtest #3) — the victory toast mentioned only the gold,
+       while the win also grants war points and XP (the playtest also
+       saw +2 shadow stones it could not attribute — audited: all 7
+       scrap-grant sites in this file are contract drop, weekly boss,
+       pass rewards, wheel, tower and dungeon; none is in the raid path,
+       so the toast now lists every reward the raid actually grants). */
+    const wpGain=Math.max(1, Math.round(num(warPts, 100)/10));
+    state.gold+=take; trackGold(take); state.raidWins=Math.max(0, Math.round(num(state.raidWins, 0)))+1; state.warPoints+=wpGain; trackWarToday(wpGain); addDistrictPoints('downtown', state.faction, 15); state.quests.q2=(state.quests.q2||0)+1; const xpGot=gainXp(40);
     logActivity('غزوت '+name+' +'+take+' 🪙');
     await saveCloud(); renderTop(); renderArena();
-    toast('🏆 غزوت '+name+' بنجاح! سرقت '+take+' ذهب');
+    toast('🏆 غزوت '+name+' بنجاح! سرقت '+take+' ذهب، +'+wpGain+' نقاط حرب، +'+xpGot+' خبرة');
   } else {
     /* v45 — the vault protects gold from raids (original: "يحمي +500
        ذهب من الغارات لكل مستوى"): only gold above the protected
@@ -2017,19 +2034,22 @@ function renderWarCity(){
      already include her war points, so no +warPoints/10 there); the other
      districts keep deterministic seeded values. */
   const DISTRICT_BAR_ORDER = ['shadow','blood','void','tech'];
-  const districtsHtml = D.districts.map((d,idx)=>{
+  /* v70 (playtest #3) — one source, one formula: the numbers below are
+     the merged server+seed dataset from districtPointsFor, and they are
+     only shown AFTER the first server load resolves — before that the
+     first render showed the bare seeds (358) and the second the live
+     values (15), which read as flicker. "يسيطر" follows the POINTS
+     leader of this same dataset (the old code followed the district's
+     OWNER, so it claimed control while the bars showed another faction
+     ahead 240 vs 15). Ownership is still shown by the owner line
+     (districtOwnerHtml) below. */
+  const districtsHtml = (!sb || districtCacheReady) ? D.districts.map((d,idx)=>{
     const dp = districtPointsFor(d);
-    /* v69 (playtest #2) — control follows OWNERSHIP (district_owners,
-       the same source as the owner line below), not the points bars:
-       all 5 districts could be owned by one shadow player while the
-       points leader said "your faction controls no district". Without
-       an owner, the points leader controls it. */
-    const owner = districtOwnerOf(d);
-    const ctrl = (owner && owner.faction_id && D.factions.find(f=>f.id===owner.faction_id)) || D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
+    const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
     const mine = ctrl.id===state.faction;
     const bars = DISTRICT_BAR_ORDER.map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
     return `<div class="card district-card${mine?' controlled':''}"><div class="district-head"><h3>${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</h3><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">${fIcon[ctrl.id]} ${ctrl.name}</span><span class="district-pill status">🔥 مدمرة / متنازع عليها</span></div></div><p class="gold">🎁 ${d.bonus}</p><p class="muted">🔥 حالة المنطقة: صراع محتدم — نقاط حرب الغارات هنا +25% — تتغير مع نتائج الحرب وقرارات اللاعبين.</p>${bars}<p class="${mine?'green':'muted'}">${mine?'✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.':'فصيلك لا يسيطر على هذه المنطقة بعد.'}</p>${districtOwnerHtml(d, idx)}</div>`;
-  }).join('');
+  }).join('') : '<div class="card"><h3>🏙️ الأحياء</h3><p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p></div>';
   /* v54 — war loaders were dead code after the return below (never ran,
      so the live map / leaders / mega / owners stayed in local mode even
      though schema.sql was run and the tables exist). Call them here, on
@@ -2194,12 +2214,13 @@ window.__leaderBonus = async ()=>{
    changed (same guard as loadFactionLeaders — renderCityWar calls
    loaders on every render, so an unconditional re-render recurses). */
 let clanCache = { clans:[], members:[], chat:[], treasury:{gold:0,shards:0}, quests:[], wars:[], leaderboard:[], myClan:null, activeWar:null, loaded:false, tableMissing:false };
-function clanSig(){ return [clanCache.clans.length, (clanCache.myClan&&clanCache.myClan.id)||'', (clanCache.myClan&&clanCache.myClan.level)||0, (clanCache.myClan&&clanCache.myClan.points)||0, (clanCache.levelUp&&clanCache.levelUp.level)||0, (clanCache.myClan&&clanCache.myClan.power)||0, (clanCache.myClan&&clanCache.myClan.war_points)||0, clanCache.members.length, clanCache.chat.length, clanCache.treasury.gold, clanCache.treasury.shards, clanCache.quests.map(q=>q.quest_id+':'+q.progress+':'+(q.done?1:0)).join(','), clanCache.wars.map(w=>w.clan_id+':'+w.points+':'+w.status).join(','), (clanCache.activeWar&&clanCache.activeWar.points)||0, (clanCache.activeWar&&clanCache.activeWar.opponent_points)||0, clanCache.leaderboard.length, clanCache.loaded, clanCache.tableMissing].join('|'); }
+function clanSig(){ return [clanCache.clans.length, (clanCache.myClan&&clanCache.myClan.id)||'', (clanCache.myClan&&clanCache.myClan.level)||0, (clanCache.myClan&&clanCache.myClan.points)||0, (clanCache.levelUp&&clanCache.levelUp.level)||0, (clanCache.myClan&&clanCache.myClan.power)||0, (clanCache.myClan&&clanCache.myClan.war_points)||0, clanCache.members.length, clanCache.chat.length, clanCache.treasury.gold, clanCache.treasury.shards, clanCache.quests.map(q=>q.quest_id+':'+q.progress+':'+(q.done?1:0)).join(','), clanCache.wars.map(w=>w.clan_id+':'+w.points+':'+w.status).join(','), (clanCache.activeWar&&clanCache.activeWar.points)||0, (clanCache.activeWar&&clanCache.activeWar.opponent_points)||0, clanCache.leaderboard.length, clanCache.loaded, clanCache.tableMissing, JSON.stringify(clanCache.memberCounts||{})].join('|'); }
 function clanMaybeRerender(before){ if(currentScreen==='citywar' && clanSig()!==before) renderCityWar(); }
 async function loadClans(){
   const before = clanSig();
   if(!sb){ clanCache.clans=[]; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
   try{ const { data } = await sb.from('clans').select('*').order('war_points',{ascending:false}).limit(50); if(data) clanCache.clans=data; clanCache.loaded=true; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
+  await loadClanMemberCounts();
   clanMaybeRerender(before);
 }
 async function loadMyClan(){
@@ -2274,7 +2295,12 @@ async function loadClanTreasury(){
   const before = clanSig();
   if(!sb){ clanCache.treasury={gold:0,shards:0}; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
   if(!state||!state.clanId){ clanCache.treasury={gold:0,shards:0}; clanCache.loaded=true; clanMaybeRerender(before); return; }
-  try{ const { data } = await sb.from('clans').select('treasury_gold,treasury_shards').eq('id', state.clanId).maybeSingle(); if(data) clanCache.treasury={ gold:Math.max(0, Math.round(num(data.treasury_gold, 0))), shards:Math.max(0, Math.round(num(data.treasury_shards, 0))) }; clanCache.loaded=true; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
+  /* v70 (playtest #3) — stale-read guard: a treasury reload that was
+     sent BEFORE a donation must not clobber the fresh value when it
+     returns after the donation. Donations/boosts bump _treasurySeq;
+     a response captured under an older sequence is discarded. */
+  const seq = clanCache._treasurySeq||0;
+  try{ const { data } = await sb.from('clans').select('treasury_gold,treasury_shards').eq('id', state.clanId).maybeSingle(); if((clanCache._treasurySeq||0)!==seq) return; if(data) clanCache.treasury={ gold:Math.max(0, Math.round(num(data.treasury_gold, 0))), shards:Math.max(0, Math.round(num(data.treasury_shards, 0))) }; clanCache.loaded=true; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
   clanMaybeRerender(before);
 }
 async function loadClanQuests(){
@@ -2288,8 +2314,30 @@ async function loadClanLeaderboard(){
   const before = clanSig();
   if(!sb){ clanCache.leaderboard=[]; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
   try{ const { data } = await sb.from('clans').select('*').order('points',{ascending:false}).limit(10); if(data) clanCache.leaderboard=data; clanCache.loaded=true; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
+  await loadClanMemberCounts();
   clanMaybeRerender(before);
 }
+/* v70 (playtest #3) — the stored clans.members counter drifts (it is
+   incremented from stale reads on join: «النار» says 3 while
+   clan_members has 2 real rows). Member counts are now computed from
+   the clan_members table — the single source — and stamped onto every
+   clan row as memberCount, so the header, the member list, the
+   leaderboard and the join list can never disagree again. */
+async function loadClanMemberCounts(){
+  if(!sb) return;
+  const before = clanSig();
+  try{
+    const { data } = await sb.from('clan_members').select('clan_id').limit(2000);
+    const counts = {};
+    (data||[]).forEach(r=>{ if(!r.clan_id) return; counts[String(r.clan_id)] = (counts[String(r.clan_id)]||0)+1; });
+    clanCache.memberCounts = counts;
+    const stamp = (arr)=>{ (arr||[]).forEach(c=>{ if(c && c.id!=null && counts[String(c.id)]!=null) c.memberCount = counts[String(c.id)]; }); };
+    stamp(clanCache.clans); stamp(clanCache.leaderboard);
+    if(clanCache.myClan && clanCache.myClan.id!=null && counts[String(clanCache.myClan.id)]!=null) clanCache.myClan.memberCount = counts[String(clanCache.myClan.id)];
+  }catch(e){}
+  clanMaybeRerender(before);
+}
+function clanMemberCount(c){ if(!c) return 0; if(typeof c.memberCount==='number') return Math.max(0, Math.round(c.memberCount)); return Math.max(0, Math.round(num(c.members, 0))); }
 async function loadClanWars(){
   const before = clanSig();
   if(!sb){ clanCache.wars=[]; clanCache.activeWar=null; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
@@ -2463,7 +2511,15 @@ window.__buyListing = async (lid,price,itemId,sellerId,sellerName)=>{
   /* v69 (playtest #2) — delete the listing FIRST and verify the delete
      actually removed a row: if two buyers click at once, only the first
      delete wins; the second buyer is refused and keeps their gold. */
-  if(sb){ try{ const { data } = await sb.from('market_listings').delete().eq('id',lid).select('id'); if(!data || !data.length) return toast('بِيع هذا العرض بالفعل — جرّب عرضاً آخر'); }catch(e){ return toast('تعذّر إتمام الشراء — حاول لاحقاً'); } }
+  /* v70 (playtest #3) — the buy failed on every genuinely active listing:
+     the delete is the atomic purchase claim, but the RLS policy
+     ("market own write": auth.uid() = seller_id) lets ONLY the seller
+     delete — a buyer's delete matches 0 rows, so every buy looked
+     "already sold" while the listing stayed visible. The fix is a new
+     delete policy in schema.sql (see schema-v70-delta.sql). On a real
+     already-sold listing, refresh the list at once so the stale row
+     disappears instead of lingering as buyable. */
+  if(sb){ try{ const { data } = await sb.from('market_listings').delete().eq('id',lid).select('id'); if(!data || !data.length){ loadPlayerMarket(); return toast('بِيع هذا العرض بالفعل — جرّب عرضاً آخر'); } }catch(e){ return toast('تعذّر إتمام الشراء — حاول لاحقاً'); } }
   state.gold-=price; state.inventory.push(itemId);
   /* v41 — seller credit flow: the seller gets 90% (game takes 10%
      commission). The credit is a market_credits row claimed by the
@@ -2650,7 +2706,7 @@ function renderWarClans(){
       const rows = (cc.clans||[]).filter(c=>c.faction===state.faction).sort((a,b)=>num(b.power,0)-num(a.power,0));
       html += `<div class="card"><h3>🤝 انضم إلى عشيرة</h3><p>عشائر فصيلك مرتبة من الأقوى.</p>` + (rows.length ? rows.map(c=>{
         const open = c.open!==false;
-        return `<div class="clan-row"><span class="clan-banner-dot" style="background:${(clanBanners().find(b=>b.id===c.banner)||{}).color||'#D4AF37'}"></span><span><b>${clanEsc(c.name)}</b> — ${clanEsc(c.motto||'')}<br><span class="muted">مستوى ${Math.max(1, Math.round(num(c.level, 1)))} · ${Math.max(0, Math.round(num(c.members, 0)))} عضو · قوة ${fmt(c.power)}</span></span>${open?`<button class="btn small" onclick="window.__joinClan('${String(c.id).replace(/'/g,'')}')">انضمام</button>`:`<span class="muted">مغلقة</span>`}</div>`;
+        return `<div class="clan-row"><span class="clan-banner-dot" style="background:${(clanBanners().find(b=>b.id===c.banner)||{}).color||'#D4AF37'}"></span><span><b>${clanEsc(c.name)}</b> — ${clanEsc(c.motto||'')}<br><span class="muted">مستوى ${Math.max(1, Math.round(num(c.level, 1)))} · ${fmt(clanMemberCount(c))} عضو · قوة ${fmt(c.power)}</span></span>${open?`<button class="btn small" onclick="window.__joinClan('${String(c.id).replace(/'/g,'')}')">انضمام</button>`:`<span class="muted">مغلقة</span>`}</div>`;
       }).join('') : `<p class="muted">لا توجد عشائر في فصيلك بعد — أسّس أول عشيرة.</p>`) + `</div>`;
     }
   } else {
@@ -2700,7 +2756,7 @@ function renderWarClans(){
     const msgs = (cc.chat||[]).slice(-20);
     html += `<div class="card"><h3>💬 محادثة العشيرة</h3><p>تحدث مع أعضاء عشيرتك.</p><div class="clan-chat-box">` + (msgs.length ? msgs.map(m=>`<p><b>${clanEsc(m.author_name||'لاعب')}:</b> ${clanEsc(m.text||'')}</p>`).join('') : `<p class="muted">لا رسائل بعد — كن أول من يتحدث.</p>`) + `</div><input id="clan-chat-input" class="clan-input" placeholder="اكتب رسالتك"><button class="btn" onclick="window.__postClanChat()">إرسال</button></div>`;
     const lb = cc.leaderboard||[];
-    html += `<div class="card"><h3>🏆 ترتيب العشائر</h3><p>العشائر مرتبة بنقاط النشاط.</p>` + (lb.length ? lb.map((c,i)=>`<div class="clan-row"><span>${i+1}. <b>${clanEsc(c.name)}</b></span><span>${fmt(c.points)} نقطة نشاط · ${fmt(c.war_points)} نقطة حرب · ${Math.max(0, Math.round(num(c.members, 0)))} عضو</span></div>`).join('') : `<p class="muted">لا ترتيب بعد — العشائر لم تسجل نقاطاً.</p>`) + `</div>`;
+    html += `<div class="card"><h3>🏆 ترتيب العشائر</h3><p>العشائر مرتبة بنقاط النشاط.</p>` + (lb.length ? lb.map((c,i)=>`<div class="clan-row"><span>${i+1}. <b>${clanEsc(c.name)}</b></span><span>${fmt(c.points)} نقطة نشاط · ${fmt(c.war_points)} نقطة حرب · ${fmt(clanMemberCount(c))} عضو</span></div>`).join('') : `<p class="muted">لا ترتيب بعد — العشائر لم تسجل نقاطاً.</p>`) + `</div>`;
   }
   const box = $('#clan-tab-box');
   if(box) box.innerHTML = html;
@@ -2783,15 +2839,37 @@ window.__kickMember = async (pid)=>{
   syncClanRowStats(state.clanId);
   await saveCloud(); renderCityWar(); toast('تم طرد العضو');
 };
+/* v70 (playtest #3) — the donation computed the new treasury from the
+   LOCAL cache (cc.treasury), which can be 0 when the treasury has not
+   loaded yet or was clobbered by a stale in-flight reload — so two
+   100-gold donations both wrote 0+100=100 to the server (the ledger
+   rows prove the donations landed; treasury_gold stayed 100). The
+   donation now reads the authoritative server value first, writes
+   server+amount, and re-reads the result into the cache. */
+async function readServerTreasury(){
+  if(!sb || !state || !state.clanId) return null;
+  try{ const { data } = await sb.from('clans').select('treasury_gold,treasury_shards').eq('id', state.clanId).maybeSingle(); if(!data) return null; return { gold:Math.max(0, Math.round(num(data.treasury_gold, 0))), shards:Math.max(0, Math.round(num(data.treasury_shards, 0))) }; }catch(e){ return null; }
+}
 window.__donateClan = async (amount, kind)=>{
   if(!state.clanId) return;
   amount=Math.max(0, Math.round(num(amount, 0))); if(!amount) return;
   if(kind==='shards'){ if(state.shards<amount) return toast('شظايا غير كافية'); state.shards-=amount; }
   else { if(state.gold<amount) return toast('ذهب غير كافٍ'); state.gold-=amount; }
-  const cc=clanCC(); cc.treasury=cc.treasury||{gold:0,shards:0};
-  if(kind==='shards') cc.treasury.shards=Math.max(0, Math.round(num(cc.treasury.shards, 0)))+amount;
-  else cc.treasury.gold=Math.max(0, Math.round(num(cc.treasury.gold, 0)))+amount;
-  if(sb){ try{ await sb.from('clan_treasury_ledger').insert({ clan_id:state.clanId, player_id:(user&&user.id)||null, kind, amount }); await sb.from('clans').update(kind==='shards'?{ treasury_shards:cc.treasury.shards }:{ treasury_gold:cc.treasury.gold }).eq('id', state.clanId); }catch(e){} }
+  const cc=clanCC();
+  const serverTr = await readServerTreasury();
+  const base = serverTr || cc.treasury || {gold:0,shards:0};
+  const newTr = kind==='shards' ? { gold:Math.max(0, Math.round(num(base.gold, 0))), shards:Math.max(0, Math.round(num(base.shards, 0)))+amount } : { gold:Math.max(0, Math.round(num(base.gold, 0)))+amount, shards:Math.max(0, Math.round(num(base.shards, 0))) };
+  cc.treasury = newTr;
+  /* Invalidate any in-flight treasury reload (see loadClanTreasury). */
+  clanCache._treasurySeq = (clanCache._treasurySeq||0)+1;
+  /* Two separate try blocks: a ledger failure must never block the
+     treasury credit itself (they shared one try before, so a failed
+     insert silently skipped the update). */
+  if(sb){ try{ await sb.from('clan_treasury_ledger').insert({ clan_id:state.clanId, player_id:(user&&user.id)||null, kind, amount }); }catch(e){} }
+  if(sb){ try{ await sb.from('clans').update(kind==='shards'?{ treasury_shards:newTr.shards }:{ treasury_gold:newTr.gold }).eq('id', state.clanId); }catch(e){} }
+  /* Re-read the authoritative value so the display never shows a local
+     guess (a concurrent donation from another member is included). */
+  const after = await readServerTreasury(); if(after) cc.treasury = after;
   /* v69 (playtest #2) — awaited now: the old fire-and-forget call let
      renderCityWar() run before the quest progress landed, so a donation
      showed 0/1000 until a later reload won the race. */
@@ -2803,11 +2881,19 @@ window.__buyClanBoost = async (k)=>{
   if(!state.clanId) return;
   const lvl=clanBoostLvl(k); if(lvl>=3) return toast('وصل التعزيز للحد الأقصى');
   const cost=clanBoostCosts()[lvl];
-  const cc=clanCC(); const tr=cc.treasury||{gold:0,shards:0};
+  const cc=clanCC();
+  /* v70 — same server-first read as the donation: the boost used to
+     check affordability and write the new balance from the local
+     cache, which could be stale/zero. */
+  const serverTr = await readServerTreasury();
+  const tr = serverTr || cc.treasury || {gold:0,shards:0};
   if(num(tr.gold, 0)<cost) return toast('خزينة العشيرة لا تكفي — تحتاج '+fmt(cost)+' 🪙');
-  tr.gold=Math.max(0, Math.round(num(tr.gold, 0)))-cost; cc.treasury=tr;
+  const newGold = Math.max(0, Math.round(num(tr.gold, 0)))-cost;
+  cc.treasury={ gold:newGold, shards:Math.max(0, Math.round(num(tr.shards, 0))) };
+  clanCache._treasurySeq = (clanCache._treasurySeq||0)+1;
   state.clanBoosts=state.clanBoosts||{gold:0,xp:0,train:0}; state.clanBoosts[k]=lvl+1;
-  if(sb){ try{ const field={ gold:'boost_gold', xp:'boost_xp', train:'boost_train' }[k]; const upd={}; upd[field]=lvl+1; upd.treasury_gold=tr.gold; await sb.from('clans').update(upd).eq('id', state.clanId); }catch(e){} }
+  if(sb){ try{ const field={ gold:'boost_gold', xp:'boost_xp', train:'boost_train' }[k]; const upd={}; upd[field]=lvl+1; upd.treasury_gold=newGold; await sb.from('clans').update(upd).eq('id', state.clanId); }catch(e){} }
+  const after = await readServerTreasury(); if(after) cc.treasury = after;
   logActivity('اشترت العشيرة تعزيزاً — مستوى '+(lvl+1));
   await saveCloud(); renderCityWar(); toast('تم شراء التعزيز — مستوى '+(lvl+1));
 };
@@ -2908,10 +2994,21 @@ function renderWarClanWars(){
        members see who can declare. */
     const rivals = clans.filter(c=>c.id!==state.clanId && ((c.faction_id||c.faction) ? (c.faction_id||c.faction)===state.faction : true));
     if(rivals.length){
-      const rows = rivals.map(c=>{ const nm=cleanStr(c.name||c.clan_name, 'عشيرة'); return `<div class="election-row"><span>${cleanStr(c.banner, '🛡️')} <b>${nm}</b> — ${Math.max(0, Math.round(num(c.members ?? c.member_count, 0)))} عضو</span>${isLeader?`<button class="btn small" onclick="window.__challengeClan('${String(c.id).replace(/'/g,'')}')">تحدَّ</button>`:`<span class="muted">القائد فقط يعلن الحرب</span>`}</div>`; }).join('');
+      const rows = rivals.map(c=>{ const nm=cleanStr(c.name||c.clan_name, 'عشيرة'); return `<div class="election-row"><span>${cleanStr(c.banner, '🛡️')} <b>${nm}</b> — ${fmt(clanMemberCount(c))} عضو</span>${isLeader?`<button class="btn small" onclick="window.__challengeClan('${String(c.id).replace(/'/g,'')}')">تحدَّ</button>`:`<span class="muted">القائد فقط يعلن الحرب</span>`}</div>`; }).join('');
       html += `<div class="card"><h3>⚔️ تحدَّ عشيرة منافسة</h3><p class="muted">حرب أسبوعية واحدة في كل مرة — الفائز يأخذ 10% من ذهب خزينة الخاسر (بحد أقصى 500).${isLeader?'':' أخبر قائد عشيرتك ليعلن الحرب.'}</p>${rows}</div>`;
+    } else if(!(cc && cc.loaded)) {
+      html += `<div class="card"><h3>⚔️ تحدَّ عشيرة منافسة</h3><p class="muted">جارٍ تحميل قائمة العشائر…</p></div>`;
     } else {
-      html += `<div class="card"><h3>⚔️ تحدَّ عشيرة منافسة</h3><p>لا توجد عشيرة منافسة هذا الأسبوع.</p></div>`;
+      /* v70 (playtest #3) — the tab was a dead end: one line and nothing
+         else. There is genuinely only ONE clan in the whole game right
+         now (verified live: «النار» only), so no rival exists — say so
+         honestly, show the real count and the weekly schedule, and
+         explain how a war starts. Never invent a fake rival clan. */
+      const totalClans = clans.length;
+      const wkStart = weekKey();
+      const endD = new Date(wkStart+'T00:00:00'); endD.setDate(endD.getDate()+6);
+      const fmtDay = (iso)=>{ try{ return new Date(iso+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'}); }catch(e){ return iso; } };
+      html += `<div class="card"><h3>⚔️ تحدَّ عشيرة منافسة</h3><p>لا توجد عشيرة منافسة بعد — عشيرتك هي العشيرة الوحيدة المسجلة في اللعبة حالياً (${fmt(totalClans)} ${totalClans===1?'عشيرة':'عشائر'}).</p><p class="muted">حروب العشائر أسبوعية (الاثنين–الأحد). أسبوع الحرب الحالي: الاثنين ${fmtDay(wkStart)} — الأحد ${fmtDay(endD.toISOString().slice(0,10))}.</p><p>عندما تُنشأ عشيرة أخرى، ستظهر هنا ويمكن لقائد عشيرتك تحديها — الفائز يأخذ 10% من ذهب خزينة الخاسر (بحد أقصى 500 🪙).${isLeader?'':' أخبر قائد عشيرتك ليعلن الحرب عندما يظهر منافس.'}</p></div>`;
     }
   }
   const past = wars.filter(w=>w.status==='won'||w.status==='lost');
@@ -3181,7 +3278,7 @@ function renderLeaderboard(){
    by activity points. */
 async function loadClanLeaderboardInto(sel){
   const el=$(sel); if(!el) return;
-  const render=()=>{ const lb=(typeof clanCache!=='undefined'&&clanCache&&clanCache.leaderboard)||[]; el.innerHTML = lb.length ? lb.map((c,i)=>`<div class="clan-row"><span>${i+1}. <b>${clanEsc(c.name)}</b></span><span>${fmt(c.points)} نقطة نشاط · ${fmt(c.war_points)} نقطة حرب · ${Math.max(0, Math.round(num(c.members, 0)))} عضو</span></div>`).join('') : '<p class="muted">لا ترتيب بعد — العشائر لم تسجل نقاطاً.</p>'; };
+  const render=()=>{ const lb=(typeof clanCache!=='undefined'&&clanCache&&clanCache.leaderboard)||[]; el.innerHTML = lb.length ? lb.map((c,i)=>`<div class="clan-row"><span>${i+1}. <b>${clanEsc(c.name)}</b></span><span>${fmt(c.points)} نقطة نشاط · ${fmt(c.war_points)} نقطة حرب · ${fmt(clanMemberCount(c))} عضو</span></div>`).join('') : '<p class="muted">لا ترتيب بعد — العشائر لم تسجل نقاطاً.</p>'; };
   render();
   if(typeof loadClanLeaderboard==='function'){ try{ await loadClanLeaderboard(); render(); }catch(e){} }
 }
@@ -3233,16 +3330,40 @@ async function loadHallOfLegends(){
           const ids = data.map(r=>r.player_id).filter(Boolean);
           if(ids.length){ const { data: profs } = await sb.from('profiles').select('id, snapshot').in('id', ids); (profs||[]).forEach(p=>{ snapById[String(p.id)] = (p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; }); }
         }catch(e){}
-        const dbLegends = data.map(r=>{ const s=snapById[String(r.player_id)]||{}; let power = Math.max(0, Math.round(num(s.powerCache, 0))); if(!power && s.stats) power = calcPowerFromStats(s.stats, s.level); return { id:'db-'+String(r.id), name:cleanStr(r.player_name, 'لاعب'), title:cleanStr(r.title, 'أسطورة'), season:Math.max(0, Math.round(num(r.season, 0))), achievement:cleanStr(r.achievement, ''), avatar:cleanStr(r.avatar, 'av1'), power }; });
+        const dbLegends = data.map(r=>{ const s=snapById[String(r.player_id)]||{}; let power = Math.max(0, Math.round(num(s.powerCache, 0))); if(!power && s.stats) power = calcPowerFromStats(s.stats, s.level); return { id:'db-'+String(r.id), playerId:r.player_id, name:cleanStr(r.player_name, 'لاعب'), title:cleanStr(r.title, 'أسطورة'), season:Math.max(0, Math.round(num(r.season, 0))), achievement:cleanStr(r.achievement, ''), avatar:cleanStr(r.avatar, 'av1'), power }; })
+          /* v70 (playtest #3) — the hall showed three season numbers at
+             once (Battle Pass 742, Meno "الموسم 1", seeded legends
+             739–741): one stale DB row (Meno, season 1, title 'أسطورة
+             الموسم الحالي') survived the v69 code fix. Dedupe by player
+             (newest season wins — the query is ordered by season desc),
+             and normalize any row whose title asserts current-season
+             status but carries a stale season: the current legend must
+             show the current season, not 1. The row is also self-healed
+             in the DB when the viewer owns it (owner-only update policy,
+             see schema.sql). Past-season seeded legends keep their real
+             seasons — they are history, labelled as such by the hall. */
+          .filter((l,i,arr)=> arr.findIndex(x=>x.name===l.name)===i)
+          .map(l=>{
+            if(l.title==='أسطورة الموسم الحالي' && l.season!==currentSeason()){
+              if(sb && user && l.playerId && String(l.playerId)===String(user.id)){ try{ sb.from('hall_of_legends').update({ season:currentSeason() }).eq('id', String(l.id).replace('db-','')).eq('player_id', user.id).then(()=>{}).catch(()=>{}); }catch(e){} }
+              return { ...l, season:currentSeason() };
+            }
+            return l;
+          });
         const names = new Set(dbLegends.map(l=>l.name));
         legends = dbLegends.concat(legends.filter(l=>!names.has(l.name)));
       }
-      /* Enshrine the player themself once per season (own row only). */
+      /* Enshrine the player themself once per season (own row only).
+         v70 — upsert by player, not insert-if-none-for-season: a player
+         keeps ONE legend row, migrated to the current season when they
+         qualify again, so stale rows (e.g. season 1) can never linger
+         beside the current one. */
       if(me && state.legendSavedSeason!==currentSeason()){
         try{
           const season = currentSeason();
-          const { data:existing } = await sb.from('hall_of_legends').select('id').eq('player_id', user.id).eq('season', season).maybeSingle();
-          if(!existing) await sb.from('hall_of_legends').insert({ season, player_id:user.id, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar });
+          const { data:existing } = await sb.from('hall_of_legends').select('id').eq('player_id', user.id).maybeSingle();
+          if(existing) await sb.from('hall_of_legends').update({ season, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar }).eq('id', existing.id);
+          else await sb.from('hall_of_legends').insert({ season, player_id:user.id, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar });
           state.legendSavedSeason = season; await saveCloud();
         }catch(e){ hallCache.tableMissing = true; }
       }
@@ -3554,8 +3675,24 @@ function renderSettings(){
     state.sound=$('#set-sound').checked;
     await saveCloud(); renderTop(); toast('✅ تم الحفظ بنجاح!'); renderSettings();
   };
-  $('#btn-logout').onclick = async ()=>{ if(!confirm('تسجيل الخروج؟ سيعود التقدم عند تسجيل الدخول مرة أخرى من السحابة.')) return; if(sb) await sb.auth.signOut(); user=null; state=null; showScreen('#auth-screen'); };
+  /* v70 (playtest #3) — logout did nothing: the handler relied on the
+     native confirm(), which browsers/automation that suppress native
+     dialogs auto-dismiss (confirm returns false), so signOut() never
+     ran and the session survived reloads. Ask in the game's own modal
+     instead — it works in every browser. */
+  $('#btn-logout').onclick = ()=>{ showModal('<h3>🚪 تسجيل الخروج</h3><p>سيعود تقدمك عند تسجيل الدخول مرة أخرى من السحابة.</p><button class="btn danger" onclick="window.__confirmLogout()">نعم، سجّل خروجي</button> <button class="btn" onclick="document.getElementById(\'modal\').classList.add(\'hidden\')">إلغاء</button>'); };
 }
+/* v70 — the actual sign-out (called from the logout modal): the server
+   sign-out is best-effort, but the local session is ALWAYS cleared and
+   the login screen is ALWAYS shown, so a signOut failure can never
+   leave the player stuck signed in. */
+window.__confirmLogout = async ()=>{
+  try{ if(sb) await sb.auth.signOut(); }catch(e){}
+  try{ Object.keys(localStorage).forEach(k=>{ if(k.indexOf('sb-')===0) localStorage.removeItem(k); }); }catch(e){}
+  user=null; state=null;
+  try{ $('#modal').classList.add('hidden'); }catch(e){}
+  showScreen('#auth-screen');
+};
 window.__showTerms = ()=>{ showModal('<h3>شروط الاستخدام — فصائل الظل: نايتفل</h3><p>1) الذهب والشظايا وVIP وBattle Pass محتوى رقمي داخل اللعبة فقط، وليس له أي قيمة نقدية خارج اللعبة، ولا يمكن بيعه أو استبداله بمال حقيقي.</p><p>2) لا استرداد بعد تسليم المحتوى الرقمي، إلا إذا دفعت ولم يصلك ما اشتريته خلال 14 يوماً — عندها تواصل مع الدعم لمراجعة حالتك.</p><p>3) يتم تسليم المشتريات فقط بعد تأكيد الدفع من السيرفر؛ لا تُمنح أي مكافأة قبل تأكيد الدفع.</p><p>4) هذه النسخة تجريبية: الشحن فيها محاكاة (SIMULATED) ولا يتحرك فيها مال حقيقي.</p><p>5) اللعب متاح من عمر 13 سنة، والدفع الحقيقي (عند الإطلاق) لمن هم 18 سنة فأكثر أو بموافقة ولي الأمر.</p><p>6) يمنع الغش أو استغلال الثغرات أو إساءة استخدام الأسماء؛ ويمكن إيقاف الحسابات المخالفة.</p><p>7) للدعم: تواصل عبر البريد المخصص للدعم داخل اللعبة (support@example.com — بريد مؤقت يُستبدل ببريد الدعم الرسمي).</p>'); };
 window.__showPrivacy = ()=>{ showModal('<h3>سياسة الخصوصية — فصائل الظل: نايتفل</h3><p>1) ننشئ حسابك بالبريد الإلكتروني فقط، ونحفظ تقدّمك (المستوى، الذهب، المخزون، الفصيل) في السحابة حتى تلعب من أي جهاز.</p><p>2) لا نخزّن بيانات بطاقات الدفع أبداً؛ الدفع يتم عبر بوابة الدفع فقط، ولا تصلنا أرقام بطاقتك.</p><p>3) لا نشارك بياناتك مع أطراف ثالثة لأغراض إعلانية، ولا نبيعها.</p><p>4) يمكنك طلب حذف حسابك وبياناتك في أي وقت عبر الدعم، وسيتم حذفها خلال فترة معقولة.</p><p>5) اللعبة عربية فقط وموجهة للاعبين العرب؛ وقد نستخدم ملفات تعريف ارتباط تقنية ضرورية لعمل اللعبة.</p><p>6) للدعم والاستفسارات حول بياناتك: support@example.com (بريد مؤقت يُستبدل ببريد الدعم الرسمي).</p>'); };
 window.__tutorial = ()=>{ showModal('<h3>الشرح السريع</h3><p>1) أكمل عقداً من «العقود». 2) اشترِ سلاحاً من «السوق». 3) اربح أول غارة. 4) جرّب الساحة ضد لاعب حقيقي.</p>'); };
@@ -3566,7 +3703,7 @@ window.__enableNotif = async ()=>{ try{ const p=await Notification.requestPermis
    district_control table when it exists (districtCacheLive), otherwise
    the seeded values the game has always used. --- */
 const DISTRICT_POINTS = { downtown:{ shadow:358, blood:240, void:0, tech:291 } };
-let districtCache = null, districtCacheLive = false, districtCacheUpdatedAt = 0;
+let districtCache = null, districtCacheLive = false, districtCacheUpdatedAt = 0, districtCacheReady = false;
 /* --- v42 — Hall of Legends + 20v20 mega battle: caches and seeds. --- */
 let hallCache = { legends:[], live:false, loaded:false, tableMissing:false };
 let megaCache = { totals:{}, live:false, loaded:false, tableMissing:false, updatedAt:0, sig:'' };
@@ -3592,7 +3729,12 @@ function districtPointsFor(d){
   const dp = {};
   const fixed = DISTRICT_POINTS[d.id];
   D.factions.forEach(f=>{ if(f.id==='void'){ dp[f.id]=0; return; } if(fixed && fixed[f.id]!=null){ dp[f.id]=fixed[f.id]; return; } let h=0; const s=d.id+f.id; for(let i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i))%997; dp[f.id]=200 + (h%200); });
-  if(!fixed) dp[state.faction] += Math.round(Math.max(0, Math.round(num(state.warPoints, 0)))/10);
+  /* v70 (playtest #3) — REMOVED the old "+warPoints/10" drift for
+     non-downtown districts: it made your own faction's number grow
+     with every war point you earned, diverging from the server value
+     between renders (a second flicker source). Your war points already
+     reach the server through addDistrictPoints, so the number comes
+     from one formula now: seed base + live overlay, nothing else. */
   if(districtCacheLive && districtCache && districtCache[d.id]){
     D.factions.forEach(f=>{ const v=districtCache[d.id][f.id]; if(v!=null) dp[f.id]=Math.max(0, Math.round(num(v, 0))); });
   }
@@ -3606,13 +3748,14 @@ async function loadDistrictControl(){
   const before = JSON.stringify(districtCache);
   try{
     const { data } = await sb.from('district_control').select('*');
-    if(!data) return;
+    if(!data){ const wasReady = districtCacheReady; districtCacheReady = true; if(!wasReady && currentScreen==='citywar') renderCityWar(); return; }
     const cache = {};
     data.forEach(r=>{ if(!r.district_id || !r.faction_id) return; cache[r.district_id]=cache[r.district_id]||{}; cache[r.district_id][r.faction_id]=Math.max(0, Math.round(num(r.points, 0))); });
-    districtCache = cache; districtCacheLive = true; districtCacheUpdatedAt = Date.now();
+    districtCache = cache; districtCacheLive = true; districtCacheUpdatedAt = Date.now(); districtCacheReady = true;
     if(currentScreen==='citywar' && JSON.stringify(districtCache)!==before) renderCityWar();
   }catch(e){ /* v69 (playtest #2) — keep the last good cache: downgrading to
-    the fixed seeds on a transient failure is what made the bars flicker. */ }
+    the fixed seeds on a transient failure is what made the bars flicker. */
+    const wasReady = districtCacheReady; districtCacheReady = true; if(!wasReady && currentScreen==='citywar') renderCityWar(); }
 }
 /* ================= v42 — Bounties (Wanted) + District ownership ================= */
 /* --- Bounties: gold is HELD at placement (deducted at once), claimed when
@@ -3866,12 +4009,14 @@ function liveWarMapHtml(){
   const live = districtCacheLive;
   const updated = districtCacheUpdatedAt ? new Date(districtCacheUpdatedAt).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}) : '';
   const fColor = { shadow:'#E63956', tech:'#22D3EE', blood:'#A855F7', void:'#6b7280' };
-  const rows = D.districts.map(d=>{
+  /* v70 — same loading gate as the district cards: never show seed
+     numbers before the first server load resolves. */
+  const rows = (!sb || districtCacheReady) ? D.districts.map(d=>{
     const dp = districtPointsFor(d);
     const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
     const total = Math.max(1, Object.values(dp).reduce((a,b)=>a+b,0));
     return `<div class="live-district-row"><span>${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div><b>${FACTION_ICONS[ctrl.id]} ${ctrl.name} · ${dp[ctrl.id]}</b></div>`;
-  }).join('');
+  }).join('') : '<p class="muted">جارٍ تحميل نقاط السيطرة…</p>';
   return `<div class="card live-map-card"><h3>🗺️ خريطة الحرب المباشرة ${live?'<span class="live-dot">🔴 مباشر</span>':'<span class="muted">(وضع محلي)</span>'}</h3>${live?`<p class="muted">آخر تحديث: ${updated} — انتصاراتك في الساحة والغارات والعقود تضيف نقاطاً لفصيلك هنا.</p>`:'<p class="muted">الخريطة الحية تحتاج تفعيل جداول السيرفر — شغّل schema.sql. النقاط المعروضة تقديرية محلية.</p>'}${rows}</div>`;
 }
 /* --- Co-op raids: weekly rotating boss with a shared HP pool. When the
@@ -4276,7 +4421,14 @@ window.__copyCreatorCode = async ()=>{
 
 /* ---------- Boot ---------- */
 if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').then(reg=>{ reg.update().catch(()=>{}); }).catch(()=>{}); });
+  /* v70 (playtest #3) — the old tab stayed on v68 after a reopen: the
+     browser may serve sw.js itself from its HTTP cache for up to 24h,
+     so the update check saw no byte change and the old worker kept
+     serving the old cache. updateViaCache:'none' forces a fresh
+     network fetch of sw.js on every update check, and the worker is
+     re-checked every 5 minutes while the game is open (not only on
+     load), so a long-open tab picks up a deploy without a reload. */
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(reg=>{ reg.update().catch(()=>{}); setInterval(()=>{ try{ reg.update().catch(()=>{}); }catch(e){} }, 5*60*1000); }).catch(()=>{}); });
   /* v40 — auto-reload on update: Mina's phone kept running stale cached
      versions because nothing ever reloaded when a new SW took over.
      Reload once per session when the new worker activates. */
