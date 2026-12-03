@@ -1653,3 +1653,21 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .gear-thumb-empty{display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(255,255,255,.08)}
 .gear-row-actions{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
 .gear-row-actions .btn{padding:3px 10px;font-size:12px}
+
+/* ===== v63 — "entering the city" loading screen ===== */
+#loading-screen{position:fixed;inset:0;z-index:9999;background:#0F1729;display:flex;align-items:center;justify-content:center;text-align:center;opacity:1;transition:opacity .5s ease}
+#loading-screen.fading{opacity:0}
+.loading-inner{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px;max-width:340px}
+.loading-title{color:#D4AF37;font-weight:700;font-size:20px}
+.loading-ring{width:180px;height:180px;border:4px solid #D4AF37;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#16233F}
+.loading-ring img{width:100%;height:100%;object-fit:cover}
+.loading-ring span{font-size:64px}
+.loading-name{color:#F7F1E3;font-weight:700;font-size:24px}
+.loading-faction{color:#9AA5B1;font-size:16px}
+.loading-text{color:#D4AF37;font-weight:700;font-size:22px;margin-top:8px}
+.loading-bar{width:240px;height:10px;border:2px solid #D4AF37;border-radius:6px;overflow:hidden}
+.loading-bar i{display:block;height:100%;width:0;background:#D4AF37;transition:width 1s ease}
+.loading-sub{color:#9AA5B1;font-size:14px}
+.loading-tip{color:#8A94A6;font-size:14px;margin-top:18px}
+/* v63 — the player's own row in the weekly tournament ranking. */
+.lb-rank-row.lb-me{background:rgba(212,175,55,.15)}

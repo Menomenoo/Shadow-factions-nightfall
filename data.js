@@ -47,7 +47,7 @@ window.NIGHTFALL_DATA = {
     { id:'w-worldsend-bow', name:'قوس نهاية العالم', rank:16, power:33, price:0, kind:'exclusive', img:'w-worldsend-bow', tier:'أسطوري', stats:[['attack',18],['speed',10],['crit',5]], quote:'قوسٌ صُنع لسهم واحد أخير. يُفتح عبر سلسلة مهام "السهم…' },
     { id:'w-first-king-blade', name:'نصل أول ملك', rank:17, power:32, price:0, kind:'exclusive', img:'w-first-king-blade', tier:'أسطوري', stats:[['attack',21],['speed',5],['crit',6]], quote:'سيف أول ملوك نايتفال. لا يُشترى — يُستحق عبر سلسلة مهام "إرث الملك".' },
     { id:'w-black-fate-spear', name:'رمح القدر الأسود', rank:18, power:26, price:4200, kind:'gold', img:'w-black-fate-spear', tier:'أسطوري', stats:[['attack',20],['crit',6]], quote:'السلاح الأسطوري الذي أنهى حرب الفصائل الأولى. يُقال إنه يختار حامله.' },
-    { id:'w17', name:'سيف بطل حرب النقابات', rank:19, power:33, price:0, kind:'exclusive', img:'w17-guild-champion-sword', tier:'أسطوري', stats:[['attack',20],['speed',7],['crit',6]], quote:'سلاح حصري لا يُباع ولا يُشترى — يُمنح فقط لأعضاء النقابة الفائزة بحرب النقابات الموسمية.' },
+    { id:'w17', name:'سيف بطل العشيرة', rank:19, power:33, price:0, kind:'exclusive', img:'w17-guild-champion-sword', tier:'أسطوري', stats:[['attack',20],['speed',7],['crit',6]], quote:'سلاح حصري لا يُباع ولا يُشترى — يُمنح فقط لأفضل مساهم في عشيرته كل أسبوع.' },
     /* Chain reward (not in the market): سيف الشفق — its price/tier are
        not in the screenshots; kind 'exclusive' so it shows with the
        prizes, never for sale. */
@@ -247,20 +247,12 @@ window.NIGHTFALL_DATA = {
     { id:'cathedral', name:'الكاتدرائية القديمة', bonus:'+5% ضرر مهارات للفصيل المسيطر' },
     { id:'subway', name:'مترو الأنفاق', bonus:'+1 طاقة قصوى للفصيل المسيطر' },
   ],
-  guildsSeed: [
-    { id:'g1', faction:'shadow', name:'نقابة الشفق', members:15, points:966 },
-    { id:'g2', faction:'shadow', name:'أخوية النيون', members:9, points:540 },
-    { id:'g3', faction:'tech', name:'دائرة المهندسين', members:17, points:910 },
-    { id:'g4', faction:'tech', name:'حارسو الشبكة', members:11, points:610 },
-    { id:'g5', faction:'blood', name:'محفل الدم', members:13, points:870 },
-    { id:'g6', faction:'blood', name:'همس الكاتدرائية', members:8, points:470 },
-  ],
   giftCodes: { NIGHTFALL: { gold:500, shards:20 }, MOON: { gold:300, shards:15 } },
   factionSkills: {
-    shadow: { name:'ضربة الاغتيال', desc:'ضربة افتتاحية مدمّرة بقوة هجومك ×3. تُشحن بالعقود (15+) والغارات (20+) وضربات الزعيم (10+).' },
-    tech: { name:'تفجير النيون', desc:'انفجار تقني مبهر يمنح +50 ذهب إضافي عند الفوز التالي.' },
-    blood: { name:'نزيف الدم القرمزي', desc:'لعنة دم تضعف الخصم وتمنح +50 ذهب إضافي عند الفوز التالي.' },
-    void: { name:'قبضة العدم', desc:'قبضة من الفراغ تبتلع الخصم وتمنح +50 ذهب إضافي عند الفوز التالي.' },
+    shadow: { name:'ضربة الاغتيال', desc:'فعّلها قبل قتالك القادم: إن فزت في PvP حقيقي تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
+    tech: { name:'تفجير النيون', desc:'فعّلها قبل قتالك القادم: إن فزت في PvP حقيقي تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
+    blood: { name:'نزيف الدم القرمزي', desc:'فعّلها قبل قتالك القادم: إن فزت في PvP حقيقي تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
+    void: { name:'قبضة العدم', desc:'فعّلها قبل قتالك القادم: إن فزت في PvP حقيقي تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
   },
   legendChains: [
     { id:'void-blade', name:'سلسلة نصل بُعد الفراغ', reward:'w13', rewardName:'نصل بُعد الفراغ',
@@ -291,7 +283,7 @@ window.NIGHTFALL_DATA = {
     { id:'contracts-10', name:'صياد العقود', desc:'أكمل 10 عقود', reward:{ gold:250, shards:0 } },
     { id:'first-raid', name:'أول غارة', desc:'اربح أول غارة', reward:{ gold:150, shards:0 } },
     { id:'first-pvp', name:'أول فوز حقيقي', desc:'اربح أول مباراة PvP حقيقية', reward:{ gold:200, shards:5 } },
-    { id:'first-guild', name:'أول نقابة', desc:'انضم إلى نقابة لأول مرة', reward:{ gold:150, shards:0 } },
+    { id:'first-clan', name:'أول عشيرة', desc:'انضم إلى عشيرة لأول مرة', reward:{ gold:150, shards:0 } },
     { id:'war-1000', name:'محارب الفصيل', desc:'اجمع 1000 نقطة حرب', reward:{ gold:400, shards:0 } },
     { id:'companion', name:'صديق وفي', desc:'امتلك مرافقاً', reward:{ gold:150, shards:0 } },
     { id:'premium-weapon', name:'سيد الشظايا', desc:'امتلك سلاحاً مميزاً من الشحن (شظايا)', reward:{ gold:300, shards:5 } },
@@ -396,7 +388,7 @@ window.NIGHTFALL_DATA = {
     { name:'صياد العقود', desc:'أكمل 10 عقود', check:'contracts-10' },
     { name:'أول غارة', desc:'اربح أول غارة', check:'first-raid' },
     { name:'أول فوز حقيقي', desc:'اربح أول مباراة PvP حقيقية', check:'first-pvp' },
-    { name:'أول نقابة', desc:'انضم إلى نقابة لأول مرة', check:'first-guild' },
+    { name:'أول عشيرة', desc:'انضم إلى عشيرة لأول مرة', check:'first-clan' },
     { name:'محارب الفصيل', desc:'اجمع 1000 نقطة حرب', check:'war-1000' },
     { name:'صديق وفي', desc:'امتلك مرافقاً', check:'companion' },
     { name:'سيد الشظايا', desc:'امتلك سلاحاً مميزاً من الشحن', check:'premium-weapon' },

@@ -26,7 +26,7 @@
       <div class="auth-city">🌃</div>
       <h1 class="auth-title"><span class="red">فصائل</span> <span class="white">الظل</span></h1>
       <div class="auth-nightfall">نايتفل</div>
-      <p class="auth-desc">سجّل دخولك ببريدك الإلكتروني لتدخل المدينة وتبدأ اللعب — حرب فصائل ليلية، أسلحة أسطورية، نقابات وبطولات أسبوعية بانتظارك.</p>
+      <p class="auth-desc">سجّل دخولك ببريدك الإلكتروني لتدخل المدينة وتبدأ اللعب — حرب فصائل ليلية، أسلحة أسطورية، عشائر وبطولات أسبوعية بانتظارك.</p>
       <div class="auth-card">
         <div class="auth-card-head">
           <h2>تسجيل الدخول</h2>
@@ -136,6 +136,22 @@
       <button data-screen="topup"><span class="nav-ic">🩸</span><span class="nav-lb">الشحن</span></button>
       <button data-screen="leaderboard"><span class="nav-ic">🏆</span><span class="nav-lb">الترتيب</span></button>
     </nav>
+  </div>
+
+  <!-- ===== Loading screen — "entering the city" (v63): shown after sign-in
+       and on session restore while the cloud save loads, then fades. The
+       faction image is filled by JS (the player's OWN faction art). ===== -->
+  <div id="loading-screen" class="hidden">
+    <div class="loading-inner">
+      <div class="loading-title">فصائل الظل: نايتفل</div>
+      <div class="loading-ring"><span id="loading-img">🌃</span></div>
+      <div id="loading-name" class="loading-name"></div>
+      <div id="loading-faction" class="loading-faction"></div>
+      <div class="loading-text">جارى الدخول للمدينة...</div>
+      <div class="loading-bar"><i id="loading-bar-fill"></i></div>
+      <div class="loading-sub">جارى تحميل حسابك...</div>
+      <div id="loading-tip" class="loading-tip"></div>
+    </div>
   </div>
 
   <div id="toast" class="toast hidden"></div>
