@@ -72,7 +72,7 @@ function xpNeedFor(lvl){ return Math.max(100, Math.round(100*Math.pow(Math.max(1
    nor the altar "+2 طاقة قصوى" perk is added to the displayed cap.
    The cap is exactly 20 + 3 per level (level 4 -> 32). The VIP card
    still lists "+10 طاقة قصوى" as a perk, exactly as the original does. */
-function calcMaxEnergy(s){ const lvl=Math.max(1, Math.round(num(s.level,1))); return 20 + lvl*3; }
+function calcMaxEnergy(s){ const lvl=Math.max(1, Math.round(num(s.level,1))); return 20 + lvl*3 + compEnergyBonusFor(s); }
 function calcMaxHealth(s, oldMax){ const st=Math.max(0, Math.round(num(s.stats && s.stats.stamina, 5))); return Math.max(Math.max(1, Math.round(num(oldMax, 100))), 100 + st*5, Math.max(0, Math.round(num(s.health, 100)))); }
 function sanitizeState(s, row){
   if(!s || typeof s!=='object') s = {};
@@ -420,13 +420,13 @@ function defaultState(name, faction){
 function totalPower(){ if(!state) return 0; const st=(state.stats&&typeof state.stats==='object')?state.stats:{}; let p = num(st.attack,5)*2 + num(st.defense,5);
   ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=num(it.power,0) + Math.max(0, Math.round(num((state.enhance||{})[id], 0))); } });
   return Math.max(0, Math.round(p)); }
-function gainXp(n){ const applied=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult())); state.xp += applied; let need = xpNeedFor(state.level); while(state.xp>=need){ state.level++; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } return applied; }
+function gainXp(n){ const applied=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*compXpMult())); state.xp += applied; let need = xpNeedFor(state.level); while(state.xp>=need){ state.level++; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } return applied; }
 /* Legacy gold bonus: +5% per legacy level. */
 function legacyMult(){ return 1 + 0.05*Math.max(0, Math.round(num(state?state.legacy:0, 0))); }
 /* Crit + combo (deterministic rules, random roll like the rest of combat):
    crit chance = 5% + stats.crit; crit => reward x1.5. Combo: streak>=3 => x1.5 extra, total capped at x2. */
 function combatBonus(base){
-  const critChance = 5 + Math.max(0, Math.round(num(state.stats&&state.stats.crit, 5)));
+  const critChance = 5 + Math.max(0, Math.round(num(state.stats&&state.stats.crit, 5))) + compCritBonus();
   const crit = Math.random()*100 < critChance;
   const combo = Math.max(0, Math.round(num(state.streak, 0)))>=3;
   let mult = 1; if(crit) mult*=1.5; if(combo) mult*=1.5; if(mult>2) mult=2;
@@ -636,6 +636,12 @@ function trackGold(n){
   state.goldToday.amount=Math.max(0, Math.round(num(state.goldToday.amount,0)))+Math.round(n);
   state.goldWeek.amount=Math.max(0, Math.round(num(state.goldWeek.amount,0)))+Math.round(n);
   state.quests.q4=state.goldToday.amount;
+  /* v67 — the active قط الظلال (cp1) adds its scaled bonus (+10% at L1,
+     ~+19% at L10) on top of every tracked gold gain. trackGold is called
+     at all 30 earned-gold sites, so one hook covers them all. The toast
+     shows the base reward; the bonus lands in the balance. */
+  const cBonus = Math.round(Math.max(0, Math.round(n))*(compGoldMult()-1));
+  if(cBonus>0) state.gold = Math.max(0, Math.round(num(state.gold, 0))) + cBonus;
 }
 /* ---------- v23: Daily login rewards / Daily Boss / Daily Gift / Titles ---------- */
 function bossOfToday(){ const bs=(D.dailyBosses||[]); return bs[new Date().getDay()]||bs[0]; }
@@ -803,8 +809,8 @@ function gearBonus(){
      attack, helmet feeds defense, boots feed speed, cloak shares the
      stamina formula with armor. */
   return {
-    attack: (w?num(w.power,0):0) + (r?num(r.power,0):0) + (gl?num(gl.power,0):0),
-    defense: (a?num(a.power,0):0) + (hm?num(hm.power,0):0) + gadgetDefBonus(g) + hideoutSecLvl(),
+    attack: (w?num(w.power,0):0) + (r?num(r.power,0):0) + (gl?num(gl.power,0):0) + compAttackBonus(),
+    defense: (a?num(a.power,0):0) + (hm?num(hm.power,0):0) + gadgetDefBonus(g) + hideoutSecLvl() + compDefenseBonus(),
     speed: Math.max(0, (g?num(g.power,0):0) - 2) + (bt?num(bt.power,0):0),
     stamina: Math.round(((a?num(a.power,0):0) + (ck?num(ck.power,0):0))/2.5),
   };
@@ -817,7 +823,7 @@ function critBonus(){
   const eq = state.equipped||{};
   const w = eq.weapon?findItem(eq.weapon):null,
         r = eq.relic?findItem(eq.relic):null, g = eq.gadget?findItem(eq.gadget):null;
-  return Math.floor((w?num(w.power,0):0)/3) + (r?num(r.power,0):0) + Math.floor((g?num(g.power,0):0)/3);
+  return Math.floor((w?num(w.power,0):0)/3) + (r?num(r.power,0):0) + Math.floor((g?num(g.power,0):0)/3) + compCritBonus();
 }
 function statTotals(){
   const st=(state.stats&&typeof state.stats==='object')?state.stats:{};
@@ -869,7 +875,45 @@ function itemTier(it){
   const p = Math.max(0, Math.round(num(it.power,0)));
   if(p<=5) return 'شائع'; if(p<=11) return 'ممتاز'; if(p<=16) return 'نادر'; if(p<=21) return 'ملحمي'; return 'أسطوري';
 }
-function companionPower(c){ if(c.power) return Math.round(num(c.power, 0)); return c.kind==='shard' ? Math.max(5, Math.round(c.price/3.33)) : Math.max(5, Math.round(c.price/10)); }
+/* v67 — companion power grows with level: base + 5 per level above 1
+   (the Night Dragon: 90 at L1 → 135 at L10). Before, the level was
+   read at the card render but never used, so the 🔥 chip was frozen. */
+function companionPower(c, lvl){ const base = c.power ? Math.round(num(c.power, 0)) : (c.kind==='shard' ? Math.max(5, Math.round(c.price/3.33)) : Math.max(5, Math.round(c.price/10))); return base + 5*(Math.max(1, Math.round(num(lvl, 1)))-1); }
+/* v67 — companion bonuses are REAL now. Before, the level and the
+   advertised bonus were text only: the power chip never moved and the
+   active companion changed nothing. Level scales the effect:
+   scale = 1 + 0.10 per level above 1 (L1 = 1.0x, L10 = 1.9x).
+   Only the ACTIVE companion's bonus applies, never all owned ones. */
+function compLevel(id){ return Math.max(1, Math.min(10, Math.round(num((state.companionLevels||{})[id], 1)))); }
+function compScale(id){ return 1 + 0.10*(compLevel(id)-1); }
+function activeCompId(){ const id = state && state.activeCompanion; return (id && (state.companions||[]).includes(id)) ? id : null; }
+function compEffect(id){
+  if(!id || activeCompId()!==id) return 0;
+  const s = compScale(id);
+  return { cp1: 0.10*s, cp2: 0.10*s, cp3: Math.round(8*s), cp4: Math.round(8*s), cp5: Math.round(5*s), cp6: Math.round(5*s) }[id] || 0;
+}
+function compGoldMult(){ return 1 + compEffect('cp1'); }
+function compXpMult(){ return 1 + compEffect('cp2'); }
+function compAttackBonus(){ return compEffect('cp3'); }
+function compDefenseBonus(){ return compEffect('cp4'); }
+function compCritBonus(){ return compEffect('cp5'); }
+function compEnergyBonus(){ return compEffect('cp6'); }
+function compEnergyBonusFor(s){
+  if(!s || s.activeCompanion!=='cp6' || !(s.companions||[]).includes('cp6')) return 0;
+  const lvl = Math.max(1, Math.min(10, Math.round(num((s.companionLevels||{})['cp6'], 1))));
+  return Math.round(5*(1+0.10*(lvl-1)));
+}
+/* v67 — recompute the energy cap from scratch (level + active cp6).
+   Called whenever the active companion or its level changes, so the
+   bonus is gained on activation and lost on switching away; sanitize
+   recomputes the same way on load, so an old save can never stack it. */
+function refreshMaxEnergy(){ if(!state) return; const oldMax=Math.max(1, Math.round(num(state.maxEnergy, 20))); state.maxEnergy=calcMaxEnergy(state); if(state.energy>=oldMax) state.energy=state.maxEnergy; else state.energy=Math.max(0, Math.min(state.maxEnergy, Math.round(state.energy))); }
+/* Bonus text shown on the card, scaled by the companion's own level
+   (L1 matches the catalog text; L10 ≈ 1.9x). */
+function compBonusText(c, lvl){
+  const s = 1 + 0.10*(Math.max(1, Math.round(num(lvl, 1)))-1);
+  return { cp1: '+'+Math.round(10*s)+'% ذهب', cp2: '+'+Math.round(10*s)+'% خبرة', cp3: '+'+Math.round(8*s)+' هجوم', cp4: '+'+Math.round(8*s)+' دفاع', cp5: '🎯 +'+Math.round(5*s)+'% فرصة ضربة حاسمة', cp6: '+'+Math.round(5*s)+' طاقة قصوى' }[c.id] || c.bonus;
+}
 function compDesc(c){
   const d={ cp1:'قط صغير يتحرك في الظلام — يعرف أين يختبئ الذهب.', cp2:'غراب يرى كل شيء من فوق المدينة.', cp3:'ذئب وفيّ يقاتل بجانبك في أصعب المعارك.', cp4:'درون تقني يمسح المنطقة ويحميك من الكمائن.', cp5:'مخلوق صغير بضحكة شريرة — يعرف أين تنغز الضربة القاتلة.', cp6:'تنين صغير يتنفس ناراً زرقاء ويحرسك ليلاً.' };
   return d[c.id]||c.bonus;
@@ -943,7 +987,7 @@ window.__flash = async ()=>{
   if(state.gold<1200) return toast('ذهب غير كافٍ (تحتاج 1200 🪙)');
   if((state.scrap||0)<8) return toast('أحجار الظل غير كافية (تحتاج 8 🪨)');
   state.gold-=1200; state.scrap-=8;
-  state.companions.push('cp3'); state.companionLevels['cp3']=1; state.activeCompanion='cp3';
+  state.companions.push('cp3'); state.companionLevels['cp3']=1; state.activeCompanion='cp3'; refreshMaxEnergy();
   await saveCloud(); renderTop(); renderCompanions(); toast('تم! «ذئبة القمر الدموي» انضمت إليك 🐺');
 };
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p>'+(it.rank?'<p class="muted">في الترتيب #'+it.rank+' · قوة '+Math.round(num(it.power,0))+'</p>':'')+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
@@ -1247,7 +1291,7 @@ function renderCharacter(){
       return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button>`:`<div class="trader-thumb gear-thumb-empty">${s.ic}</div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="window.__goScreen('market')">السوق</button>`}</div>`; }).join('')}
   </div>
   <div class="card"><h3>بطاقة اللاعب</h3>
-  <div class="info-lines"><span>🏆 انتصارات <b>${state.wins}</b> • هزائم <b>${state.losses}</b> • سلسلة <b>${state.streak}</b></span><span>⚔️ نقاط الحرب <b>${state.warPoints}</b> • نقاط البطولة <b>${state.tournamentPoints}</b></span><span>🐺 المرافق النشط: <b>${comp?comp.name+' (مستوى '+(state.companionLevels[comp.id]||1)+')':'لا يوجد'}</b></span></div>
+  <div class="info-lines"><span>🏆 انتصارات <b>${state.wins}</b> • هزائم <b>${state.losses}</b> • سلسلة <b>${state.streak}</b></span><span>⚔️ نقاط الحرب <b>${state.warPoints}</b> • نقاط البطولة <b>${state.tournamentPoints}</b></span><span>🐺 المرافق النشط: <b>${comp?comp.name+' (مستوى '+(state.companionLevels[comp.id]||1)+' · 🔥 قوة '+companionPower(comp, state.companionLevels[comp.id]||1)+')':'لا يوجد'}</b></span></div>
   ${f.img?imgTag(f.img,'faction-img',f.name):''}</div>
   <div class="card"><h3>🏅 ألقابي — تظهر على بطاقتك وفي الترتيب</h3>${titlesHtml()}</div>
   ${/* v62 — the activity card is gone (Mina: it was useless — 7 identical training lines in one minute). logActivity() itself stays; other code still calls it. */''}
@@ -2245,20 +2289,20 @@ function renderCompanions(){
   /* v53 — the flash offer lives here now (it sells a companion). */
   $('#screen-companions').innerHTML = `<div class="card event-card event-flash"><div class="flash-head"><h3>⚡ فعالية خاطفة — 48 ساعة فقط!</h3><span class="event-countdown">ينتهي خلال: ⏳ <b id="flash-countdown">${flashCountdown()}</b></span></div><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<div class="flash-text"><p>«ذئبة القمر الدموي» (⚔️ +8 قوة هجوم)</p><p class="flash-price">باللعب فقط: 1200 🪙 + 8 🪨</p></div></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>
   <div class="companion-list">` +
-    D.companions.map(c=>{ const owned=state.companions.includes(c.id); const lvl=state.companionLevels[c.id]||1; const power=companionPower(c);
+    D.companions.map(c=>{ const owned=state.companions.includes(c.id); const lvl=state.companionLevels[c.id]||1; const power=companionPower(c, lvl);
       const badges = c.kind==='shard' ? `<span class="rarity-badge epic">ملحمي</span><span class="rarity-badge exclusive">💎 حصري للشحن</span><span class="rarity-badge premium">Premium</span>` : '';
       let action='';
-      if(owned) action=`<div class="equip-actions"><button class="btn" onclick="window.__activateComp('${c.id}')">${state.activeCompanion===c.id?'نشط ✅':'تفعيل'}</button><button class="btn small" onclick="window.__upgradeComp('${c.id}')">ترقية (${lvl*150} 🪙) — مستوى ${lvl}</button></div>`;
+      if(owned) action=`<div class="equip-actions"><button class="btn" onclick="window.__activateComp('${c.id}')">${state.activeCompanion===c.id?'نشط ✅':'تفعيل'}</button>${lvl>=10?'<button class="btn small" disabled>الحد الأقصى ✅</button>':`<button class="btn small" onclick="window.__upgradeComp('${c.id}')">ترقية (${lvl*150} 🪙) — مستوى ${lvl}</button>`}</div>`;
       else if(c.kind==='shard' && Math.round(num(state.shards, 0)) < c.price) action=`<button class="btn buy-red" disabled>يتطلب الشحن · ${c.price} 🩸 (لديك ${Math.round(num(state.shards, 0))})</button><button class="btn buy-gold" onclick="window.__goScreen('topup')">💎 اشحن شظايا الدم من متجر الشحن</button>`;
       else action=`<button class="btn primary buy-btn" onclick="window.__recruit('${c.id}',${c.price},'${c.kind}')">${c.kind==='shard'?'تجنيد · '+c.price+' 🩸':'تجنيد · '+c.price+' 🪙'}</button>`;
       return `<div class="card comp-card${c.kind==='shard'?' legendary':''}"><div class="comp-img-wrap">${imgTag(c.img,'comp-img',c.name)}${badges}<span class="power-chip">🔥 قوة ${power}</span></div>
-      <h3 class="comp-name">${c.name}</h3><p class="comp-bonus">${c.bonus}</p>
+      <h3 class="comp-name">${c.name}</h3><p class="comp-bonus">${compBonusText(c, lvl)}</p>
       <p class="muted comp-desc">${compDesc(c)}</p>
       ${action}</div>`; }).join('') + `</div>`;
 }
-window.__recruit = async (id,price,kind)=>{ if(kind==='gold'&&state.gold<price) return toast('ذهب غير كافٍ'); if(kind==='shard'&&state.shards<price) return toast('شظايا غير كافية'); if(kind==='gold') state.gold-=price; else state.shards-=price; state.companions.push(id); state.companionLevels[id]=1; state.activeCompanion=id; await saveCloud(); renderTop(); renderCompanions(); toast('تم التجنيد!'); };
-window.__activateComp = async id=>{ state.activeCompanion=id; await saveCloud(); renderCompanions(); };
-window.__upgradeComp = async id=>{ const lvl=state.companionLevels[id]||1; if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=lvl*150; if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.companionLevels[id]=lvl+1; await saveCloud(); renderTop(); renderCompanions(); toast('تمت ترقية المرافق إلى مستوى '+(lvl+1)); };
+window.__recruit = async (id,price,kind)=>{ if(kind==='gold'&&state.gold<price) return toast('ذهب غير كافٍ'); if(kind==='shard'&&state.shards<price) return toast('شظايا غير كافية'); if(kind==='gold') state.gold-=price; else state.shards-=price; state.companions.push(id); state.companionLevels[id]=1; state.activeCompanion=id; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); toast('تم التجنيد!'); };
+window.__activateComp = async id=>{ state.activeCompanion=id; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); };
+window.__upgradeComp = async id=>{ const lvl=state.companionLevels[id]||1; if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=lvl*150; if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.companionLevels[id]=lvl+1; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); const c=D.companions.find(x=>x.id===id); toast('تمت ترقية المرافق إلى مستوى '+(lvl+1)+(c?' — القوة الآن '+companionPower(c, lvl+1):'')); };
 /* Hideout upgrade cost — matches the original's prices (level 1→2: 384 🪙,
    level 2→3: 676 🪙). */
 function hideoutCost(level){ return Math.round(384 * Math.pow(1.76, Math.max(0, level-1))); }
@@ -3007,7 +3051,21 @@ function megaTotals(){
 }
 function megaWinner(){
   const t = megaTotals();
+  /* v68 — no winner on an empty battle: with all totals at 0 nobody fought,
+     and the old code returned factions[0] (shadow) by tie-break, so a shadow
+     player could claim the victory reward for a battle that never ran. */
+  if(Math.max(0, ...Object.values(t))<=0) return null;
   return D.factions.reduce((a,b)=> t[b.id]>t[a.id]?b:a, D.factions[0]);
+}
+/* v68 — this week's Friday window (20:00–22:00 Cairo = 18:00–20:00 UTC) has
+   already closed. Same Friday logic as isFullMoonNow() (which is also the
+   moon-boss gate — do not rename it); this helper only answers "is it
+   over?", so the claim can never happen before the battle runs. */
+function megaWindowPassed(){
+  const now = new Date();
+  const day = (now.getUTCDay()+6)%7; /* 0 = Monday */
+  const fridayEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()-day+4, 20, 0, 0, 0));
+  return now.getTime() >= fridayEnd.getTime();
 }
 function megaCardHtml(){
   const wk = weekKey();
