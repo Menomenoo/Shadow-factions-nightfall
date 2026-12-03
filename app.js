@@ -249,9 +249,9 @@ function sanitizeState(s, row){
   s.seasonStory.done = Array.isArray(s.seasonStory.done) ? s.seasonStory.done.filter(x=>Number.isFinite(Number(x)) && Number(x)>=0 && Number(x)<4).map(x=>Math.round(Number(x))) : [];
   s.cosmetics = (s.cosmetics && typeof s.cosmetics==='object') ? s.cosmetics : {};
   s.cosmetics.frame = ['','gold','blood','neon'].includes(s.cosmetics.frame) ? s.cosmetics.frame : '';
-  s.cosmetics.skin = ['','gold','ninja','faction-shadow','faction-tech','faction-blood','faction-void'].includes(s.cosmetics.skin) ? s.cosmetics.skin : '';
-  /* v58 — a faction skin owned before a faction change is not usable by the new faction: unequip it (ownership stays; it can be re-equipped if the player returns to that faction). */
-  if(s.cosmetics.skin && s.cosmetics.skin.indexOf('faction-')===0 && ['shadow','tech','blood','void'].includes(s.faction) && s.cosmetics.skin.slice(8)!==s.faction) s.cosmetics.skin='';
+  s.cosmetics.skin = ['','gold','ninja','faction-shadow','faction-tech','faction-blood','faction-void','faction-shadow-2','faction-shadow-3','faction-tech-2','faction-tech-3','faction-blood-2','faction-blood-3','faction-void-2','faction-void-3'].includes(s.cosmetics.skin) ? s.cosmetics.skin : '';
+  /* v58 — a faction skin owned before a faction change is not usable by the new faction: unequip it (ownership stays; it can be re-equipped if the player returns to that faction). v60 — skin ids now carry a -2/-3 suffix, so compare only the faction part (slice(8).split('-')[0]). */
+  if(s.cosmetics.skin && s.cosmetics.skin.indexOf('faction-')===0 && ['shadow','tech','blood','void'].includes(s.faction) && s.cosmetics.skin.slice(8).split('-')[0]!==s.faction) s.cosmetics.skin='';
   s.cosmetics.hideoutTheme = ['','gold','shadow'].includes(s.cosmetics.hideoutTheme) ? s.cosmetics.hideoutTheme : '';
   s.cosmeticsOwned = Array.isArray(s.cosmeticsOwned) ? s.cosmeticsOwned.filter(x=>typeof x==='string' && !isBad(x)) : [];
   s.pushEnabled = !!s.pushEnabled;
@@ -2710,8 +2710,8 @@ window.__useFactionCard = async (fid)=>{
   if(!confirm('تأكيد تغيير الفصيل؟ ستُصفَّر نقاط حرب فصيلك القديم وتغادر نقابتك.')) return;
   state.factionCard--; state.factionChangesThisSeason=(state.factionChangesThisSeason||0)+1;
   state.faction=fid; state.warPoints=0; state.seasonPoints=0; state.tournamentPoints=0; state.guild=null; state.guildId=null;
-  /* v58 — unequip a faction skin that belongs to the old faction (ownership stays; it can be re-equipped if the player returns). */
-  const hadFactionSkin = state.cosmetics && state.cosmetics.skin && state.cosmetics.skin.indexOf('faction-')===0 && state.cosmetics.skin.slice(8)!==fid;
+  /* v58 — unequip a faction skin that belongs to the old faction (ownership stays; it can be re-equipped if the player returns). v60 — compare only the faction part of the skin id (it may carry a -2/-3 suffix). */
+  const hadFactionSkin = state.cosmetics && state.cosmetics.skin && state.cosmetics.skin.indexOf('faction-')===0 && state.cosmetics.skin.slice(8).split('-')[0]!==fid;
   if(hadFactionSkin) state.cosmetics.skin='';
   await saveCloud(); renderTop(); renderTopup(); toast(hadFactionSkin?'تم تغيير فصيلك! أُزيل مظهر فصيلك القديم.':'تم تغيير فصيلك!');
 };

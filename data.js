@@ -340,6 +340,17 @@ window.NIGHTFALL_DATA = {
       { id:'faction-tech', name:'مظهر حارس الفولاذ', price:150, img:'skin-faction-tech', faction:'tech' },
       { id:'faction-blood', name:'مظهر ساحر الدماء', price:150, img:'skin-faction-blood', faction:'blood' },
       { id:'faction-void', name:'مظهر سيد العدم', price:150, img:'skin-faction-void', faction:'void' },
+      /* v60 — two more exclusive skins per faction (3 per faction total).
+         Same character, alternate outfit; same 150 🩸 price; same `faction`
+         restriction as the v58 skins. */
+      { id:'faction-shadow-2', name:'مظهر صياد الليل', price:150, img:'skin-faction-shadow-2', faction:'shadow' },
+      { id:'faction-shadow-3', name:'مظهر شبح المدينة', price:150, img:'skin-faction-shadow-3', faction:'shadow' },
+      { id:'faction-tech-2', name:'مظهر قائد الآلات', price:150, img:'skin-faction-tech-2', faction:'tech' },
+      { id:'faction-tech-3', name:'مظهر حارس النيون', price:150, img:'skin-faction-tech-3', faction:'tech' },
+      { id:'faction-blood-2', name:'مظهر أمير الدم', price:150, img:'skin-faction-blood-2', faction:'blood' },
+      { id:'faction-blood-3', name:'مظهر كاهن القمر الدموي', price:150, img:'skin-faction-blood-3', faction:'blood' },
+      { id:'faction-void-2', name:'مظهر حارس الفراغ', price:150, img:'skin-faction-void-2', faction:'void' },
+      { id:'faction-void-3', name:'مظهر أمير العدم', price:150, img:'skin-faction-void-3', faction:'void' },
     ],
     hideoutThemes: [
       { id:'gold', name:'سمة الذهب الملكي', price:80 },
