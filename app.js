@@ -1149,6 +1149,8 @@ function renderCharacter(){
   $('#screen-character').innerHTML = `
   ${eventCardsHtml()}
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name} — أسطوري</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ⚡ قوة ${power}</div></div>
+  ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
+  <p class="hero-lore muted">${f.desc}</p><p class="hero-bonus">⭐ ميزة فصيلك: ${f.bonus}</p>
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
   <div class="card train-card">
     ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد · ${r.desc})</div></div><button class="train-btn" onclick="window.__train('${r.k}')">${trainCost(r.base)} 🪙 · 1+</button></div>`).join('')}
@@ -1380,6 +1382,8 @@ function nextFridayCountdown(){
 }
 function renderArena(){
   const sk=D.factionSkills[state.faction]||D.factionSkills.shadow;
+  /* v54 — the player's own faction, for the vs-strip on rival cards. */
+  const pf = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   const wb=state.weeklyBoss||{hp:2057,maxHp:2600};
   const wbPct=Math.max(0, Math.min(100, Math.round((wb.hp/wb.maxHp)*100)));
   const charge = state.skillCooldownAt>Date.now() ? Math.max(0, Math.round(100*(1-(state.skillCooldownAt-Date.now())/60000))) : 100;
@@ -1393,7 +1397,8 @@ function renderArena(){
     <div class="card entry-card" onclick="window.__goScreen('tower')"><span class="entry-ic">🗼</span><b>برج الظل</b><span class="muted">أفضل طابق: ${Math.max(0, Math.round(num(tw.best, 0)))}/100</span></div>
     <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">🕳️</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم ✅':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
   </div>
-  ${ARENA_RIVALS.map(r=>{ const pw=calcPowerFromStats(r.stats, r.level); return `<div class="card rival-card"><div class="rival-top"><div class="rival-info"><h3>${r.name}</h3><p class="rival-faction">${r.ficon} ${r.faction} · مستوى ${r.level}</p><p>يحمل ${r.gold} 🪙 · ${r.war} نقطة حرب</p><p class="muted">قوة ${r.stats.attack} · رشاقة ${r.stats.speed} · دفاع ${r.stats.defense} · تحمّل ${r.stats.stamina} · حدس ${r.stats.crit}</p></div><span class="rival-power-chip">⚡ قوة ${pw}</span></div><div class="rival-actions"><button class="btn raid-btn" onclick="window.__raidRival('${r.name}',${r.gold},${r.war})">⚔️ اغزُ · 5 طاقة</button><button class="btn challenge-btn" onclick="window.__challengeRival('${r.name}')">🎯 تحدَّ · 50 🪙</button></div></div>`; }).join('')}
+  ${ARENA_RIVALS.map(r=>{ const pw=calcPowerFromStats(r.stats, r.level); /* v54 — heroes face off: my faction character vs the rival's. The rival's faction is stored as its Arabic name, so look it up by name; no faction (or unknown) = no strip at all, never a wrong image — the fight buttons below are untouched. */
+  const rf=D.factions.find(x=>x.name===r.faction); const vsHtml=(rf&&rf.img)?`<div class="vs-strip">${imgTag(pf.img,'vs-img',pf.name)}<span class="vs-label">⚔️</span>${imgTag(rf.img,'vs-img',rf.name)}</div>`:''; return `<div class="card rival-card">${vsHtml}<div class="rival-top"><div class="rival-info"><h3>${r.name}</h3><p class="rival-faction">${r.ficon} ${r.faction} · مستوى ${r.level}</p><p>يحمل ${r.gold} 🪙 · ${r.war} نقطة حرب</p><p class="muted">قوة ${r.stats.attack} · رشاقة ${r.stats.speed} · دفاع ${r.stats.defense} · تحمّل ${r.stats.stamina} · حدس ${r.stats.crit}</p></div><span class="rival-power-chip">⚡ قوة ${pw}</span></div><div class="rival-actions"><button class="btn raid-btn" onclick="window.__raidRival('${r.name}',${r.gold},${r.war})">⚔️ اغزُ · 5 طاقة</button><button class="btn challenge-btn" onclick="window.__challengeRival('${r.name}')">🎯 تحدَّ · 50 🪙</button></div></div>`; }).join('')}
   <div class="card war-timer-card"><p><span class="war-timer-chip">تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
   <div class="card skill-card"><h3>🗡️ مهارة الفصيل: ${sk.name}</h3><p>${sk.desc}</p>
   <button class="btn skill-toggle-btn" onclick="window.__toggleSkill()">استخدمها في القتال القادم ${state.skillActive?'☑':'☐'}</button>
@@ -1745,18 +1750,24 @@ function renderWarCity(){
     const bars = DISTRICT_BAR_ORDER.map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
     return `<div class="card district-card${mine?' controlled':''}"><div class="district-head"><h3>${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</h3><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">${fIcon[ctrl.id]} ${ctrl.name}</span><span class="district-pill status">🔥 مدمرة / متنازع عليها</span></div></div><p class="gold">🎁 ${d.bonus}</p><p class="muted">🔥 حالة المنطقة: صراع محتدم — نقاط حرب الغارات هنا +25% — تتغير مع نتائج الحرب وقرارات اللاعبين.</p>${bars}<p class="${mine?'green':'muted'}">${mine?'✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.':'فصيلك لا يسيطر على هذه المنطقة بعد.'}</p>${districtOwnerHtml(d, idx)}</div>`;
   }).join('');
+  /* v54 — war loaders were dead code after the return below (never ran,
+     so the live map / leaders / mega / owners stayed in local mode even
+     though schema.sql was run and the tables exist). Call them here, on
+     every render, as intended — each re-renders only when its data changed. */
+  loadDistrictControl();
+  loadDistrictOwners();
+  loadFactionLeaders();
+  loadMegaBattle();
   return `
-  <div class="card standings-card"><p class="standings-title">السيطرة على المدينة — ${leader.name} في المقدمة</p>${standings}${state.mega && state.mega.lastWin && state.mega.lastWin.won ? `<p class="mega-win-banner">🏆 فصيلك يسيطر على المدينة بعد معركة 20 ضد 20</p>` : ''}</div>
+  <div class="card standings-card"><p class="standings-title">السيطرة على المدينة — ${leader.name} في المقدمة</p>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
+  const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
+  return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">⭐ فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}${state.mega && state.mega.lastWin && state.mega.lastWin.won ? `<p class="mega-win-banner">🏆 فصيلك يسيطر على المدينة بعد معركة 20 ضد 20</p>` : ''}</div>
   ${electionCardHtml()}
   ${liveWarMapHtml()}
   ${districtsHtml}
   <div class="card"><h3>⚔️ حرب فصائل — ${state.king?'أنت ملك المدينة! يمكنك إعلان الحرب':'يعلنها ملك المدينة فقط'}</h3><p>حرب لمدة ساعتين: +50% نقاط حرب من الغارات والمبارزات.</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
   ${megaCardHtml()}
   <div class="card"><h3>🏰 النقابات — حرب النقابات الموسمية</h3><p>انضم لنقابة من فصيلك، تبرع بالذهب، وأكمل مهمة النقابة الأسبوعية (200 نقطة) لتفوز بلقب «بطل حرب النقابات الموسمي» وسيف البطل.</p><p>تقدم النقابة الأسبوعي: <b>${Math.max(0, Math.round(num(state.guildPoints, 0)))} / 200 نقطة</b> (تبرعاتك: ${Math.max(0, Math.round(num(state.guildDonated, 0)))} 🪙)</p>${(Math.max(0, Math.round(num(state.guildPoints, 0)))>=200 && state.guildId && !(state.inventory||[]).includes('w17'))?`<button class="btn primary" onclick="window.__claimChampionSword()">استلم سيف بطل حرب النقابات + اللقب</button>`:''}<button class="btn primary" onclick="window.__openGuilds()">عرض النقابات</button><div id="guild-box"></div></div>`;
-  loadDistrictControl();
-  loadDistrictOwners();
-  loadFactionLeaders();
-  loadMegaBattle();
 }
 /* --- v47 — تبويبات شاشة الحرب: حرب المدينة / حروب العشائر / التحالفات.
    renderWarCity() أعلاه هو جسم حرب المدينة القديم كما هو (يُرجع HTML بدل
