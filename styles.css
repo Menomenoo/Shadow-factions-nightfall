@@ -1012,7 +1012,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    no 'المنقذ', so the v33 fallback hid the badge. 'المنقذ' is the
    original's starter title, so a save with no title now gets it
    seeded (sanitizeState + defaultState in app.js). (2) The flash
-   price wrapped with an orphan "8 🧩" on its own line — the price
+   price wrapped with an orphan "8 🪨" on its own line — the price
    now sits on its own bold line under the companion name.
    ============================================================ */
 .flash-text{flex:1;min-width:0}
@@ -1634,7 +1634,7 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .wheel-pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:26px;line-height:1;color:#C0392B;z-index:2;text-shadow:0 2px 0 #16233F}
 .wheel-hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;background:#D4AF37;border:3px solid #16233F;display:flex;align-items:center;justify-content:center;font-size:26px;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .wheel-result{min-height:1.4em;font-weight:700;color:#D4AF37;margin:6px 0}
-.wheel-seg-label{font-size:15px;font-weight:900}
+.wheel-seg-label{font-size:12px;font-weight:900}
 .trader-item .item-img{max-width:220px;margin:0 auto 8px}
 /* ---- v57 — trader "show all": compact dimmed rows for the 27 weapons
    that are not buyable today (small thumb, name + power + price, appears-in

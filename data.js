@@ -29,7 +29,7 @@ window.NIGHTFALL_DATA = {
        relics/gadgets/crafted where the two differ. Prices without a
        screenshot are interpolated on the confirmed price curve and
        flagged in v45-catalog.md — do not present them as confirmed. */
-    { id:'w-rusty-pistol', name:'مسدس الخردة الصدئ', rank:1, power:1, price:120, kind:'gold', img:'w-rusty-pistol', tier:'شائع', stats:[['attack',1]], quote:'يصدر صوتًا أكثر مما يصيب.' },
+    { id:'w-rusty-pistol', name:'مسدس صدئ', rank:1, power:1, price:120, kind:'gold', img:'w-rusty-pistol', tier:'شائع', stats:[['attack',1]], quote:'يصدر صوتًا أكثر مما يصيب.' },
     { id:'w-back-alley-knife', name:'سكين الأزقة الخلفية', rank:2, power:3, price:240, kind:'gold', img:'w-back-alley-knife', tier:'شائع', stats:[['attack',2],['speed',1]], quote:'صغيرة، صامتة، وكافية.' },
     { id:'w-rust-shard-blade', name:'نصل الشظية الصدئ', rank:3, power:2, price:180, kind:'gold', img:'w-rust-shard-blade', tier:'شائع', stats:[['attack',2]], quote:'انتُزع من حرب عصابات على الأرصفة.' },
     { id:'w-neon-tanto', name:'تانتو النيون', rank:4, power:4, price:300, kind:'gold', img:'w-neon-tanto', tier:'شائع', stats:[['attack',3],['speed',1]], quote:'حدّه يطنّ عند 40 هرتز.' },
@@ -58,6 +58,10 @@ window.NIGHTFALL_DATA = {
     { id:'p2', name:'قوس القمر الدامي', power:35, price:450, kind:'shard', img:'p2-blood-moon-bow' },
     { id:'p3', name:'مطرقة الفراغ', power:36, price:600, kind:'shard', img:'p3-void-hammer' },
     { id:'p4', name:'سيف ملك المدينة', power:36, price:800, kind:'shard', img:'p4-king-sword' },
+    /* v62 — first top-up bonus weapon (never sold, never in the trader):
+       strong but not top-tier (power 25 < p1's 34 and the tournament
+       sword's 37). power = sum of stats, like all weapons. */
+    { id:'w-first-topup', name:'سيف الشحنة الأولى', power:25, price:0, kind:'first-topup', img:'w-first-topup', tier:'ملحمي', stats:[['attack',20],['crit',5]], quote:'أول شحنة تستحق سلاحاً يليق بها.' },
     /* v55 — trader-exclusive weapons (kind 'trader'): sold ONLY by the
        wandering trader, never in the Market (market sections filter on
        kind gold/shard/exclusive). 5 gold + 5 shard, each with its own new
@@ -119,6 +123,10 @@ window.NIGHTFALL_DATA = {
     { id:'a-dragon-scales', name:'درع حراشف التنين', power:8, price:400, kind:'shard', img:'a-shard-1-dragon-scales', tier:'ممتاز', stats:[['defense',8],['stamina',3]], quote:'حراشف تنينٍ لم يهزم قط.' },
     { id:'a-storm-heart', name:'درع قلب العاصفة', power:11, price:600, kind:'shard', img:'a-shard-2-storm-heart', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'في قلبه عاصفة محبوسة.' },
     { id:'a-void-lord', name:'درع سيد الفراغ', power:14, price:800, kind:'shard', img:'a-shard-3-void-lord', tier:'ملحمي', stats:[['defense',14],['stamina',5]], quote:'فراغٌ مصقول على هيئة درع.' },
+    /* v62 — first top-up bonus armor (never sold, never in the trader):
+       defense 10 sits in the strong band, below the top gold armor
+       (a-abyss-plate, 11); stamina = power/2.5 like the gold armors. */
+    { id:'a-first-topup', name:'درع الشحنة الأولى', power:10, price:0, kind:'first-topup', img:'a-first-topup', tier:'ملحمي', stats:[['defense',10],['stamina',4]], quote:'درعٌ لا يُشترى — يُهدى لمن يشحن أول مرة.' },
   ],
   relics: [
     /* v45 — no standalone relics section exists in the original's
@@ -185,7 +193,7 @@ window.NIGHTFALL_DATA = {
     { id:'g-ghost-matrix', name:'مصفوفة عباءة الشبح', power:12, price:2000, kind:'gold', img:'g-ghost-matrix', tier:'نادر', stats:[['speed',10],['defense',3]], quote:'الكاميرات ترى الطقس، لا تراك.' },
   ],
   crafted: [
-    /* v45 — the original's workshop: 4 ملحمي pieces, 1500 🪙 + 12 🧩
+    /* v45 — the original's workshop: 4 ملحمي pieces, 1500 🪙 + 12 🪨
        each. `slot` is the gear slot a crafted piece equips into (the
        original lets you equip crafted gear — نصل ملك الليل is Meno's
        equipped weapon). `power` stays the v25 formula input (see the
