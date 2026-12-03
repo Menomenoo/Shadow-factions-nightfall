@@ -67,12 +67,16 @@ function cleanStr(v, fb){ return (typeof v==='string' && !isBad(v)) ? v.trim() :
      stamina bonuses, which the standalone catalog does not model
      per-stat, so the stored value must not be lowered. */
 function xpNeedFor(lvl){ return Math.max(100, Math.round(100*Math.pow(Math.max(1, Math.round(num(lvl,1))), 1.4))); }
-/* v27 correction: the original shows Meno at 32/32 WITH VIP active
+/* v27 correction (superseded by v68): the original showed Meno at 32/32 WITH VIP active
    (30 days) and altar level 1 — so neither the VIP "+10 طاقة قصوى"
-   nor the altar "+2 طاقة قصوى" perk is added to the displayed cap.
-   The cap is exactly 20 + 3 per level (level 4 -> 32). The VIP card
-   still lists "+10 طاقة قصوى" as a perk, exactly as the original does. */
-function calcMaxEnergy(s){ const lvl=Math.max(1, Math.round(num(s.level,1))); return 20 + lvl*3 + compEnergyBonusFor(s); }
+   nor the altar "+2 طاقة قصوى" perk was added to the displayed cap.
+   The cap was exactly 20 + 3 per level (level 4 -> 32). The VIP card
+   still lists "+10 طاقة قصوى" as a perk, exactly as the original does.
+   v68 (Mina 2026-12-03 "وصلحها"): the perks are REAL now — +10 while VIP
+   is active, +2 per altar level, both computed in calcMaxEnergy like the
+   v67 cp6 bonus, so they can never stack or linger. The cap is no longer
+   exactly 20 + 3/level when VIP/altar apply. */
+function calcMaxEnergy(s){ const lvl=Math.max(1, Math.round(num(s.level,1))); const vip=(s && num(s.vipUntil,0)>Date.now())?10:0; const altar=2*Math.max(0, Math.round(num(s && s.hideout && s.hideout.altar, 1))); return 20 + lvl*3 + compEnergyBonusFor(s) + vip + altar; }
 function calcMaxHealth(s, oldMax){ const st=Math.max(0, Math.round(num(s.stats && s.stats.stamina, 5))); return Math.max(Math.max(1, Math.round(num(oldMax, 100))), 100 + st*5, Math.max(0, Math.round(num(s.health, 100)))); }
 function sanitizeState(s, row){
   if(!s || typeof s!=='object') s = {};
@@ -2860,7 +2864,7 @@ window.__topup = async n=>{ state.shards+=n; logActivity('شحن تجريبي: +
    immediately. The real-money top-up flow (__topup/__vip/__pass) is
    untouched. */
 window.__exchange = async id=>{ const p=(D.exchange||[]).find(x=>x.id===id); if(!p) return; if(state.shards<p.shards) return toast('شظايا غير كافية — تحتاج '+p.shards+' 🩸 ولديك '+Math.round(num(state.shards,0))+' 🩸'); if(!confirm('تبادل '+p.shards+' 🩸 مقابل '+p.gold+' 🪙؟\nسيُخصم '+p.shards+' شظية من رصيدك ويُضاف '+p.gold+' ذهب فوراً.')) return; state.shards-=p.shards; state.gold+=p.gold; trackGold(p.gold); logActivity('تبادل شظايا: -'+p.shards+' 🩸، +'+p.gold+' 🪙'); await saveCloud(); renderTop(); renderTopup(); toast('تم التبادل! +'+p.gold+' 🪙 مقابل '+p.shards+' 🩸'); };
-window.__vip = async ()=>{ state.vipUntil=Date.now()+30*864e5; await saveCloud(); renderTop(); toast('تم تفعيل VIP لمدة 30 يوماً (تجريبي) — +10 طاقة قصوى'); };
+window.__vip = async ()=>{ state.vipUntil=Date.now()+30*864e5; refreshMaxEnergy(); await saveCloud(); renderTop(); toast('تم تفعيل VIP لمدة 30 يوماً (تجريبي) — +10 طاقة قصوى'); };
 window.__pass = async ()=>{ state.passPremium=true; await saveCloud(); toast('تم تفعيل Battle Pass المميز (تجريبي)'); };
 /* v32 — Battle Pass rewards exactly like the original (seen in Mina's
    2026-12-01 screenshot): free and paid rewards rotate gold/scrap/shards
@@ -3080,14 +3084,20 @@ function megaCardHtml(){
   if(open){
     if(!enlisted) action = `<button class="btn primary" onclick="window.__enlistMega()">⚔️ انضم لمعركة فصيلك</button>`;
     else action = `<p>✅ أنت مجنّد في معركة هذا الأسبوع — ضررك: ${Math.max(0, Math.round(num(state.mega.dmg, 0)))}</p><button class="btn primary" onclick="window.__attackMega()">⚔️ اهجم (3 ⚡)</button>`;
-  } else if(enlisted && !claimed){
-    const w = megaWinner();
-    if(w.id===state.faction) action = `<p>🏆 فصيلك فاز بالمعركة!</p><button class="btn primary" onclick="window.__claimMegaReward()">🎁 استلم مكافأة النصر (500 🪙 + 15 🩸)</button>`;
-    else action = `<p class="muted">انتهت المعركة — فاز فصيل ${w.name} هذه المرة.</p>`;
   } else if(claimed){
     action = '<p><b>✅ استلمت مكافأة النصر هذا الأسبوع.</b></p>';
+  } else if(!megaWindowPassed()){
+    /* v68 — before the Friday window there is no winner yet: never show a
+       winner or a claim button. An enlisted player only sees their state. */
+    if(enlisted) action = `<p>✅ أنت مجنّد في معركة هذا الأسبوع — ضررك: ${Math.max(0, Math.round(num(state.mega.dmg, 0)))}</p><p class="muted">المعركة القادمة: الجمعة 20:00–22:00 بتوقيت القاهرة (${nextFridayCountdown()}).</p>`;
+    else action = `<p class="muted">المعركة القادمة: الجمعة 20:00–22:00 بتوقيت القاهرة (${nextFridayCountdown()}).</p><button class="btn primary" onclick="window.__enlistMega()">⚔️ انضم لمعركة فصيلك</button>`;
   } else {
-    action = `<p class="muted">المعركة القادمة: الجمعة 20:00–22:00 بتوقيت القاهرة (${nextFridayCountdown()}).</p><button class="btn primary" onclick="window.__enlistMega()">⚔️ انضم لمعركة فصيلك</button>`;
+    /* v68 — the window has closed: a winner exists only if a faction
+       actually dealt damage. */
+    const w = megaWinner();
+    if(!w) action = '<p class="muted">لم يشارك أحد في المعركة هذا الأسبوع — لا فائز ولا مكافأة.</p>';
+    else if(enlisted && w.id===state.faction) action = `<p>🏆 فصيلك فاز بالمعركة!</p><button class="btn primary" onclick="window.__claimMegaReward()">🎁 استلم مكافأة النصر (500 🪙 + 15 🩸)</button>`;
+    else action = `<p class="muted">انتهت المعركة — فاز فصيل ${w.name} هذه المرة.</p>`;
   }
   return `<div class="card mega-card"><h3>⚔️ معركة 20 ضد 20 — السيطرة على المدينة</h3><p>كل جمعة 20:00–22:00 بتوقيت القاهرة. ${open?'المعركة جارية الآن!':'انضم مبكراً وجهّز فصيلك.'}</p><p>${megaCache.live?'🌐 نتائج مشتركة مع كل اللاعبين':(megaCache.tableMissing||!sb?'<span class="muted">محاكاة محلية — المعركة المشتركة تحتاج جداول السيرفر</span>':'جارٍ تحميل النتائج…')}</p>${rows}${action}</div>`;
 }
@@ -3144,8 +3154,14 @@ window.__claimMegaReward = async ()=>{
   const wk = weekKey();
   if(!(state.mega && state.mega.week===wk && state.mega.enlisted)) return toast('لم تشارك في معركة هذا الأسبوع');
   if(state.mega.claimedWeek===wk) return toast('استلمت مكافأتك بالفعل');
-  if(isFullMoonNow()) return toast('المعركة ما زالت جارية — عُد بعد انتهائها');
+  /* v68 — the reward can only be claimed after this week's Friday window
+     has closed, and only if a faction actually fought. The old code only
+     refused while the window was open, so an enlisted shadow player could
+     claim on any day before Friday for a 0–0 battle (megaWinner defaulted
+     to shadow on the tie). */
+  if(!megaWindowPassed()) return toast('المعركة لم تنتهِ بعد — الاستلام بعد الجمعة 22:00');
   const w = megaWinner();
+  if(!w) return toast('لم يشارك أحد في المعركة هذا الأسبوع — لا فائز ولا مكافأة');
   state.mega.lastWin = { won:w.id===state.faction, week:wk };
   if(w.id!==state.faction){ await saveCloud(); renderTop(); renderCityWar(); return toast('فصيلك لم يفز هذه المرة — فاز '+w.name); }
   state.gold += 500; trackGold(500); state.shards += 15; state.mega.claimedWeek = wk;
