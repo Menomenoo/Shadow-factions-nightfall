@@ -76,6 +76,32 @@ window.NIGHTFALL_DATA = {
     { id:'wt8', name:'فأس حرب الرعد', power:16, price:2800, kind:'trader', cur:'gold', img:'w-t8-thunder-axe', tier:'ملحمي', stats:[['attack',14],['crit',2]], quote:'صوته يسبق ضربته.' },
     { id:'wt9', name:'رمح أمواج البحر', power:22, price:150, kind:'trader', cur:'shard', img:'w-t9-sea-trident', tier:'ملحمي', stats:[['attack',19],['speed',3]], quote:'من أعماقٍ لا تصلها الشمس.' },
     { id:'wt10', name:'سيف القمر الفضي', power:27, price:220, kind:'trader', cur:'shard', img:'w-t10-moon-blade', tier:'ملحمي', stats:[['attack',22],['crit',5]], quote:'يقطع في ضوء القمر كما في الظلام.' },
+    /* v56 — trader weapon LIBRARY: 20 more exclusive weapons (wt11–wt30,
+       10 gold + 10 shard) so the trader library totals 30 (15 gold +
+       15 shard) = a month of different daily weapons, 3/day rotating
+       over a 30-day cycle. Same bands as v55: gold power 12–19 at
+       1200–3000 🪙, shard power 20–29 at 120–260 🩸 — all cheaper AND
+       weaker than p1 (300 🩸 → 34), so no shard trap. */
+    { id:'wt11', name:'سيف لهب العنقاء', power:12, price:1200, kind:'trader', cur:'gold', img:'w-t11-phoenix-blade', tier:'نادر', stats:[['attack',10],['crit',2]], quote:'من رماد عنقاءٍ لا تموت.' },
+    { id:'wt12', name:'خنجر ظلال الليل', power:13, price:1400, kind:'trader', cur:'gold', img:'w-t12-night-dagger', tier:'نادر', stats:[['attack',11],['speed',2]], quote:'يضرب من حيث لا تنظر.' },
+    { id:'wt13', name:'رمح برق الصحراء', power:14, price:1700, kind:'trader', cur:'gold', img:'w-t13-desert-spear', tier:'نادر', stats:[['attack',12],['speed',2]], quote:'برقٌ محبوس في رمح.' },
+    { id:'wt14', name:'فأس جليد الشمال', power:15, price:2000, kind:'trader', cur:'gold', img:'w-t14-ice-axe', tier:'نادر', stats:[['attack',13],['stamina',2]], quote:'باردٌ كليالي الشمال الطويلة.' },
+    { id:'wt15', name:'مطرقة زلزال الأرض', power:15, price:2200, kind:'trader', cur:'gold', img:'w-t15-quake-hammer', tier:'ملحمي', stats:[['attack',13],['stamina',2]], quote:'كل ضربةٍ تهزّ الأرض تحتك.' },
+    { id:'wt16', name:'قوس صياد النجوم', power:16, price:2400, kind:'trader', cur:'gold', img:'w-t16-star-bow', tier:'ملحمي', stats:[['attack',14],['speed',2]], quote:'سهامه تتبع النجوم.' },
+    { id:'wt17', name:'نصل سيف الملوك', power:17, price:2600, kind:'trader', cur:'gold', img:'w-t17-kings-blade', tier:'ملحمي', stats:[['attack',15],['crit',2]], quote:'صُنع لتاجٍ واحد فقط.' },
+    { id:'wt18', name:'صولجان العاصفة الذهبية', power:18, price:2800, kind:'trader', cur:'gold', img:'w-t18-storm-scepter', tier:'ملحمي', stats:[['attack',16],['crit',2]], quote:'العاصفة تطيعه.' },
+    { id:'wt19', name:'سيف دماء الفجر', power:18, price:2900, kind:'trader', cur:'gold', img:'w-t19-dawn-blade', tier:'ملحمي', stats:[['attack',16],['crit',2]], quote:'يشرب أول ضوءٍ كل فجر.' },
+    { id:'wt20', name:'رمح حارس البوابة', power:19, price:3000, kind:'trader', cur:'gold', img:'w-t20-gate-spear', tier:'ملحمي', stats:[['attack',17],['stamina',2]], quote:'لم يعبر أحدٌ من بوابته حيّاً.' },
+    { id:'wt21', name:'قوس أرواح المقبرة', power:20, price:120, kind:'trader', cur:'shard', img:'w-t21-ghost-bow', tier:'ملحمي', stats:[['attack',17],['speed',3]], quote:'سهامه تمرّ عبر الجدران.' },
+    { id:'wt22', name:'خنجر عين الشيطان', power:21, price:135, kind:'trader', cur:'shard', img:'w-t22-demon-dagger', tier:'ملحمي', stats:[['attack',18],['crit',3]], quote:'يرى ضعفك قبل أن تراه.' },
+    { id:'wt23', name:'سيف لهب الجحيم', power:22, price:150, kind:'trader', cur:'shard', img:'w-t23-hellfire-sword', tier:'ملحمي', stats:[['attack',19],['crit',3]], quote:'نارٌ لا تنطفئ.' },
+    { id:'wt24', name:'عصا ساحر الظلام', power:23, price:165, kind:'trader', cur:'shard', img:'w-t24-dark-staff', tier:'ملحمي', stats:[['attack',20],['crit',3]], quote:'يهمس بتعاويذ منسية.' },
+    { id:'wt25', name:'فأس روح الذئب', power:24, price:180, kind:'trader', cur:'shard', img:'w-t25-wolf-axe', tier:'ملحمي', stats:[['attack',20],['crit',4]], quote:'يعوي مع كل ضربة.' },
+    { id:'wt26', name:'رمح ملك الأشباح', power:25, price:195, kind:'trader', cur:'shard', img:'w-t26-ghost-spear', tier:'ملحمي', stats:[['attack',21],['speed',3]], quote:'يحكم جيشاً لا يُرى.' },
+    { id:'wt27', name:'نصل القمر الدموي', power:26, price:210, kind:'trader', cur:'shard', img:'w-t27-blood-moon-blade', tier:'ملحمي', stats:[['attack',22],['crit',4]], quote:'يستيقظ فقط في ليلة القمر الدموي.' },
+    { id:'wt28', name:'مطرقة قلب البركان', power:27, price:225, kind:'trader', cur:'shard', img:'w-t28-volcano-hammer', tier:'ملحمي', stats:[['attack',22],['crit',5]], quote:'في قلبها جمرة بركانٍ حي.' },
+    { id:'wt29', name:'سيف سيد العاصفة', power:28, price:240, kind:'trader', cur:'shard', img:'w-t29-storm-lord-sword', tier:'أسطوري', stats:[['attack',23],['crit',5]], quote:'البرق يركع لصاحبه.' },
+    { id:'wt30', name:'عصا تاج الظلال', power:29, price:260, kind:'trader', cur:'shard', img:'w-t30-shadow-crown-staff', tier:'أسطوري', stats:[['attack',24],['crit',5]], quote:'تاجٌ من ظلالٍ على رأس سيدها.' },
   ],
   armors: [
     /* v45 — from the original's screenshots: 3 armors only. بدلة نسيج
