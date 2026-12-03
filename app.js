@@ -35,6 +35,37 @@ function todayStr(){ return new Date().toDateString(); }
    season is 742; the seeded legends' 739–741 are PAST seasons, which
    is consistent history, not a contradiction. */
 function currentSeason(){ return 742; }
+/* v71 — founder reward: the first 100 players (accounts created at/after
+   FOUNDER_LAUNCH_AT) get the «مؤسس» title + 100 blood shards.
+   Counting is done by the SECURITY DEFINER RPC claim_founder_slot() —
+   client-side counting is impossible (the profiles table has no
+   created_at column, and its RLS select policy only lets a player read
+   their own row). The RPC increments an atomic counter and returns true
+   while slots remain. */
+const FOUNDER_LAUNCH_AT = '2026-12-04T00:00:00Z';
+const FOUNDER_LIMIT = 100;
+const FOUNDER_SHARDS = 100;
+/* v71 — founder check (runs once per account, from showGame()).
+   Eligibility = the account's createdAt (stamped ONLY at character
+   creation) is at/after FOUNDER_LAUNCH_AT. Old accounts have no
+   createdAt, so they are never eligible. If the RPC is not deployed
+   yet, the flag stays unset and the check retries silently next boot. */
+async function checkFounder(){
+  if(!sb || !user || !state || state.founderChecked) return;
+  try{
+    const t = (typeof state.createdAt === 'number') ? state.createdAt : Date.parse(state.createdAt || '');
+    if(!(t >= Date.parse(FOUNDER_LAUNCH_AT))){ state.founderChecked = true; await saveCloud(); return; }
+    const { data, error } = await sb.rpc('claim_founder_slot');
+    if(error) return; /* RPC not deployed yet — retry next boot. */
+    if(!data){ state.founderChecked = true; await saveCloud(); return; } /* slots full */
+    grantTitle('مؤسس');
+    state.shards = Math.max(0, Math.round(num(state.shards, 0))) + FOUNDER_SHARDS;
+    if(!state.activeTitle) state.activeTitle = 'مؤسس';
+    state.founderChecked = true;
+    await saveCloud(); renderTop();
+    toast('🎉 أنت من أول 100 مؤسس في اللعبة! +100 شظية 🩸 ولقب «مؤسس» 🏅');
+  }catch(e){ /* silent — retries next boot */ }
+}
 function grantTitle(name){ if(!name) return false; state.titles = Array.isArray(state.titles) ? state.titles : []; if(state.titles.includes(name)) return false; state.titles.push(name); return true; }
 const hasSupabase = CFG.supabaseUrl && !CFG.supabaseUrl.startsWith('__') && CFG.supabasePublishableKey && !CFG.supabasePublishableKey.startsWith('__');
 let sb = null;
@@ -221,6 +252,13 @@ function sanitizeState(s, row){
   s.freeNameChangeUsed = !!s.freeNameChangeUsed; s.passPremium = !!s.passPremium;
   s.starterClaimed = !!s.starterClaimed; s.firstTopupClaimed = !!s.firstTopupClaimed; s.king = !!s.king;
   s.wheelDate = cleanStr(s.wheelDate, '');
+  /* v71 — founder reward: createdAt is an ISO string stamped ONLY at
+     character creation (or a legacy numeric epoch from old saves, which
+     we preserve). It must NEVER be defaulted to now here — a default
+     would make every old account look newly created and eligible.
+     founderChecked is a plain boolean flag. */
+  s.createdAt = (typeof s.createdAt === 'number' && s.createdAt > 0) ? s.createdAt : cleanStr(s.createdAt, '');
+  s.founderChecked = !!s.founderChecked;
   /* v23 new features — all safely defaulted so old saves never break. */
   s.titles = Array.isArray(s.titles) ? s.titles.filter(t=>typeof t==='string' && !isBad(t)) : [];
   s.dailyGiftDate = cleanStr(s.dailyGiftDate, '');
@@ -402,7 +440,7 @@ function defaultState(name, faction){
     elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0,
     guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
-    inviteRedeemed:false, legacy:0, king:false, season:742, createdAt:Date.now(),
+    inviteRedeemed:false, legacy:0, king:false, season:742,
     nemesis:null, legendQuests:{}, merchantBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
     contractsDone:0, raidWins:0, guildDonated:0, guildPoints:0, enhance:{}, activeContract:null, skillCooldownAt:0, skillActive:false, passClaimed:[], weeklyClaimed:{},
     questDate:'', questWeek:'', dailyClaimed:{}, goldToday:{ date:'', amount:0 }, goldWeek:{ week:'', amount:0 }, weeklyBossHits:0, weeklyBoss:{ hp:2600, maxHp:2600, week:'' },
@@ -1189,7 +1227,7 @@ async function loadProfile(){
     else { hideLoadingScreen(); showScreen('#onboarding-screen'); buildFactions(); }
   }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); hideLoadingScreen(); showScreen('#auth-screen'); }
 }
-function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-screen'); updateBanners(); loadKing(); settleWeeklyTournament();
+function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-screen'); updateBanners(); loadKing(); settleWeeklyTournament(); checkFounder();
   /* v69 (playtest #2) — refresh during matchmaking: the 4 ⚡ were already
      deducted and the in-page timers died with the tab. If a search is
      still flagged open and no PvP result was claimed this boot, the
@@ -1281,6 +1319,10 @@ function buildFactions(){
 $('#btn-create-char').onclick = async ()=>{
   const name=$('#char-name').value.trim()||'لاعب';
   state = defaultState(name, selectedFaction);
+  /* v71 — founder reward: stamp the account creation time HERE ONLY.
+     Never in defaultState() — a default would stamp every old save at
+     load time and make every old account look newly created. */
+  state.createdAt = new Date().toISOString();
   await saveCloud(); showGame(); toast('أهلاً بك في نايتفل، '+name+'!');
 };
 

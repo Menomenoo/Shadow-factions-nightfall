@@ -412,3 +412,31 @@ drop policy if exists "clan wars public select" on public.clan_wars;
 create policy "clan wars public select" on public.clan_wars for select using (true);
 drop policy if exists "clan wars write" on public.clan_wars;
 create policy "clan wars write" on public.clan_wars for all using (true) with check (true);
+
+/* v71 — founder reward (first 100 players: title «مؤسس» + 100 blood shards).
+   Atomic counter via SECURITY DEFINER RPC: client-side counting is
+   impossible (profiles has no created_at, and its RLS select policy only
+   lets a player read their own row). No policies on the table on purpose:
+   clients cannot read or write it directly; only the function touches it. */
+create table if not exists public.founder_slots (
+  id int primary key,
+  taken int not null default 0
+);
+alter table public.founder_slots enable row level security;
+
+create or replace function public.claim_founder_slot()
+returns boolean
+language plpgsql
+security definer
+as $$
+declare ok boolean;
+begin
+  insert into public.founder_slots (id, taken) values (1, 0) on conflict (id) do nothing;
+  update public.founder_slots set taken = taken + 1 where id = 1 and taken < 100 returning true into ok;
+  return coalesce(ok, false);
+end;
+$$;
+
+revoke all on function public.claim_founder_slot() from public;
+grant execute on function public.claim_founder_slot() to authenticated;
+

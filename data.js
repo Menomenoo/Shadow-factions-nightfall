@@ -378,6 +378,7 @@ window.NIGHTFALL_DATA = {
      `check` is the achievement id that grants it; 'king' = weekly King;
      'boss' = daily boss win; 'streak7' = 7-day login streak; 'gift' = daily gift. */
   titles: [
+    { name:'مؤسس', desc:'من أول 100 لاعب في اللعبة', check:'founder' },
     { name:'المنقذ', desc:'أنقذ المدينة في ليلة البدر', check:'moon-savior' },
     { name:'أول فوز', desc:'اربح أول مباراة', check:'first-win' },
     { name:'محارب المستوى 5', desc:'وصول إلى المستوى 5', check:'level-5' },
