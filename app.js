@@ -2929,12 +2929,12 @@ async function loadLadderInto(sel){
 /* ================= v42 — Hall of Legends ================= */
 function playerLegend(){
   if(!(state.king || Math.max(0, Math.round(num(state.warPoints, 0)))>=1000)) return null;
-  return { id:'me', name:cleanStr(state.name, 'لاعب'), title:'أسطورة الموسم الحالي', season:Math.max(1, Math.round(num(state.season, 1))), achievement: state.king ? 'ملك المدينة في الموسم الحالي' : 'جمع 1000+ نقطة حرب', avatar:cleanStr(state.avatar, 'av1'), power:totalPower() };
+  return { id:'me', name:cleanStr(state.name, 'لاعب'), title:'أسطورة الموسم الحالي', season:Math.max(1, Math.round(num(state.season, 1))), achievement: state.king ? 'ملك المدينة في الموسم الحالي' : 'جمع 1000+ نقطة حرب', avatar:cleanStr(state.avatar, 'av1'), power:calcPower() };
 }
 function legendCardHtml(l){
   const av = D.avatars.find(a=>a.id===l.avatar);
   const beaten = (state.legendsBeaten||{})[l.id]===weekKey();
-  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):'👤'}</div><div><h3>${l.name}</h3><p>🏅 ${l.title} · الموسم ${l.season}</p><p class="muted">${l.achievement}</p><p>🔥 قوة ${l.power}</p></div></div>${beaten?'<p><b>✅ هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">⚔️ تحدَّ الأسطورة (5 ⚡)</button>`}</div>`;
+  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):'👤'}</div><div><h3>${l.name}</h3><p>🏅 ${l.title} · الموسم ${l.season}</p><p class="muted">${l.achievement}</p><p>🔥 قوة ${l.power}</p></div></div>${l.id==='me'?'<p class="muted">👑 هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>✅ هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">⚔️ تحدَّ الأسطورة (5 ⚡)</button>`)}</div>`;
 }
 function hallHtml(){
   const list = hallCache.legends||[];
@@ -2973,11 +2973,12 @@ async function loadHallOfLegends(){
 window.__challengeLegend = async (id)=>{
   const l = (hallCache.legends||[]).find(x=>x.id===id);
   if(!l) return toast('أسطورة غير موجودة');
+  if(id==='me') return toast('لا يمكنك تحدي نفسك');
   const wk = weekKey();
   if((state.legendsBeaten||{})[id]===wk) return toast('هزمت هذه الأسطورة هذا الأسبوع بالفعل');
   if(state.energy<5) return toast('طاقة غير كافية (تحتاج 5 ⚡)');
   state.energy -= 5;
-  const myPower = totalPower();
+  const myPower = calcPower();
   const chance = Math.max(0.2, Math.min(0.8, 0.5 + (myPower - l.power)/2000));
   const win = Math.random() < chance;
   if(win){
