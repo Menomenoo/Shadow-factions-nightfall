@@ -904,14 +904,19 @@ function flashCountdown(){
 const KING_POWER = 700;
 function kingDuelWinChance(myPower){ return Math.max(0.1, Math.min(0.9, 0.5 + Math.max(-0.2, Math.min(0.2, (Math.max(0, Math.round(num(myPower, 0)))-KING_POWER)/2000)))); }
 function kingCardHtml(){
-  const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
   const kingAv = D.avatars.find(a=>a.id==='av5')||av;
   const kingName = state.king ? cleanStr(state.name, 'لاعب') : 'Petra Hale';
   const kingIsMe = !!state.king;
   const kingPower = kingIsMe ? calcPower() : KING_POWER;
   return `<div class="card king-card"><div class="king-top"><div class="king-text"><h3 class="king-name">${kingName} 👑</h3><p>أقوى لاعب في المدينة هذا الأسبوع. · 🔥 قوة ${kingPower}</p></div><div class="king-avatar${frameClass()}">${avatarImg(kingAv)}</div></div>${kingIsMe?'<p class="muted">👑 أنت الملك — لا يمكنك تحدي نفسك</p>':`<button class="btn king-challenge-btn" onclick="window.__challengeKing()">⚔️ تحدَّ الملك</button>`}</div>
-  <div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>الصورة: ${av?av.name:''} · 🗡️ ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p></div><div class="king-avatar${frameClass()}">${avatarImg(av)}</div></div><button class="btn edit-profile-btn" onclick="window.__goScreen('settings')">⚙️ تعديل الاسم والصورة</button></div>`;
+`;
+}
+/* v65 — the player's own profile card (name/avatar/faction/level + edit button) lived inside kingCardHtml(), so it showed on the Leaderboard. Mina: it belongs on Character, under the hero card. */
+function playerProfileCardHtml(){
+  const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
+  const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
+  return `<div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>الصورة: ${av?av.name:''} · 🗡️ ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p></div><div class="king-avatar${frameClass()}">${avatarImg(av)}</div></div><button class="btn edit-profile-btn" onclick="window.__goScreen('settings')">⚙️ تعديل الاسم والصورة</button></div>`;
 }
 window.__challengeKing = async ()=>{
   if(state.king) return toast('أنت الملك — لا يمكنك تحدي نفسك');
@@ -1225,6 +1230,7 @@ function renderCharacter(){
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name} — أسطوري</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · 🔥 قوة ${power}</div></div>
   ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
   <p class="hero-lore muted">${f.desc}</p><p class="hero-bonus">⭐ ميزة فصيلك: ${f.bonus}</p>
+  ${playerProfileCardHtml()}
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
   <div class="card train-card">
     ${/* v62 — per-level training cap: each level grants 5 points shared across all stats. */''}
