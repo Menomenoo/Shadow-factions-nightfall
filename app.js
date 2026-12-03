@@ -1256,31 +1256,36 @@ function renderContracts(){
   ${activeHtml}
   ${CONTRACT_DEFS.map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>⏱️ ${c.dur}</span><span class="cyan">⚡ ${c.energy} طاقة</span><span class="gold">${c.reward*mult} 🪙</span><span class="purple">⭐ ${c.xp} خبرة</span></div><p class="contract-drop">فرصة سقوط العتاد ${c.drop}% 🎁</p><button class="btn primary accept-btn" ${ac?'disabled':''} onclick="window.__mission('${c.id}',${c.reward*mult},${c.energy},${c.durMs},${c.xp},${c.drop})">اقبل العقد</button></div>`).join('')}`;
 }
-/* v53 — the wandering trader: 3 rare items, rotating daily, each once a day.
-   The button was dead (no handler existed). Items are real market items at
-   their normal prices, bought through a trader-flavoured buy that refreshes
-   this modal instead of the Market screen behind it. */
+/* v55 — the wandering trader: 6 EXCLUSIVE weapons (kind 'trader' in
+   data.js — never sold in the Market), 3 gold + 3 shard, rotating 3/day
+   deterministically, each once a day. Each item shows its own new image.
+   (v53 sold market items at normal prices with no images — replaced.) */
 window.__merchant = ()=>{
-  const pool = [...D.weapons].filter(w=>w.kind==='gold'&&w.price).sort((a,b)=>b.price-a.price).slice(0,6).map(w=>w.id)
-    .concat([...D.relics].filter(r=>r.price).sort((a,b)=>b.price-a.price).slice(0,2).map(r=>r.id));
+  const pool = [...D.weapons].filter(w=>w.kind==='trader').map(w=>w.id);
   if(!pool.length) return toast('التاجر لا يحمل سلعاً اليوم');
   const day = Math.floor(Date.now()/864e5);
   const items = [0,1,2].map(i=>findItem(pool[(day+i)%pool.length])).filter(Boolean);
   const t = todayStr();
   if(state.traderDay!==t){ state.traderDay=t; state.traderBought=[]; }
   const bought = state.traderBought||[];
-  showModal('<h3>🧭 التاجر المتجول السري</h3><p class="muted">سلع نادرة — كل سلعة مرة في اليوم.</p>' + items.map(it=>{
+  showModal('<h3>🧭 التاجر المتجول السري</h3><p class="muted">أسلحة حصرية لا تُباع في السوق — كل سلعة مرة في اليوم.</p>' + items.map(it=>{
     const done = bought.includes(it.id) || (state.inventory||[]).includes(it.id);
-    return `<div class="card"><h3>${it.name}</h3><p>${itemStatLine(it)}</p><p class="gold">السعر: ${it.price} 🪙</p>${done?'<p><b>✅ تم الشراء اليوم</b></p>':`<button class="btn primary" onclick="window.__buyTrader('${it.id}',${it.price})">اشترِ · ${it.price} 🪙</button>`}</div>`;
+    const isShard = it.cur==='shard';
+    const cur = isShard ? '🩸' : '🪙';
+    const priceLine = isShard ? `<p class="shard-price">السعر: ${it.price} 🩸</p>` : `<p class="gold">السعر: ${it.price} 🪙</p>`;
+    return `<div class="card trader-item"><h3>${it.name}</h3>${imgTag(it.img,'item-img',it.name)}<p>${itemStatLine(it)}</p><p class="muted">قوة ${Math.round(num(it.power,0))} · ${it.tier||''}</p>${it.quote?`<p class="item-quote">«${it.quote}»</p>`:''}${priceLine}${done?'<p><b>✅ تم الشراء اليوم</b></p>':`<button class="btn primary" onclick="window.__buyTrader('${it.id}',${it.price},'${it.cur}')">اشترِ · ${it.price} ${cur}</button>`}</div>`;
   }).join(''));
 };
-window.__buyTrader = async (id,price)=>{
+window.__buyTrader = async (id,price,cur)=>{
   if((state.inventory||[]).includes(id)) return toast('تملكه بالفعل ✓');
-  if(state.gold<price) return toast('ذهب غير كافٍ');
+  const isShard = cur==='shard';
+  if(isShard && state.shards<price) return toast('شظايا غير كافية — اشحن من متجر الشحن (تجريبي)');
+  if(!isShard && state.gold<price) return toast('ذهب غير كافٍ');
   const t=todayStr();
   if(state.traderDay!==t){ state.traderDay=t; state.traderBought=[]; }
   if((state.traderBought||[]).includes(id)) return toast('اشتريت هذه السلعة اليوم بالفعل');
-  state.gold-=price; state.inventory.push(id);
+  if(isShard) state.shards-=price; else state.gold-=price;
+  state.inventory.push(id);
   state.traderBought.push(id);
   logActivity('اشتريت من التاجر المتجول «'+(findItem(id)?findItem(id).name:id)+'»');
   await saveCloud(); renderTop(); window.__merchant();
@@ -2075,7 +2080,7 @@ function renderMarket(){
   const dealHtml = (deal && dealDef) ? `<div class="card deal-card"><div class="deal-img-wrap">${imgTag(deal.img,'deal-img',deal.name)}<span class="deal-off">-40%</span><span class="view-full" onclick="window.__viewItem('${deal.id}')">🔍 عرض كامل</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${dealDef.oldPrice} 🪙</s></p><button class="btn buy-gold" onclick="window.__buy('${deal.id}',${dealDef.price},'gold')">اشترِ الآن · ${dealDef.price} 🪙</button></div>` : '';
   $('#screen-market').innerHTML = `<div class="deal-banner">⏰ عروض اليوم المحدودة — خصم 40% (تتغيّر كل يوم)</div>
   ${dealHtml}
-  <div class="card"><h3>🧭 التاجر المتجول السري</h3>${imgTag('trader','item-img','التاجر المتجول السري')}<p>يظهر كل يوم 4 ساعات بسلع نادرة — كل سلعة مرة في اليوم.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>
+  <div class="card"><h3>🧭 التاجر المتجول السري</h3>${imgTag('trader','item-img','التاجر المتجول السري')}<p>موجود دائماً بأسلحة حصرية لا تُباع في السوق — بالذهب والشظايا، 3 سلع جديدة كل يوم، وكل سلعة مرة في اليوم.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>
   <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة حصرية (جوائز)</h3><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>
@@ -2874,7 +2879,7 @@ function renderQuests(){
   <div class="card"><h3>⚔️ مهام الأسلحة الأسطورية</h3>${(D.legendChains||[]).map(ch=>{ const done=legendDoneCount(ch.id); const claimed=(state.inventory||[]).includes(ch.reward); state.legendQuests[ch.id]=done; return `<div style="margin:10px 0"><b>${ch.name}</b> — الجائزة: ${ch.rewardName} ${claimed?'<span class="badge">✅ تم الاستلام</span>':''}<br>${ch.stages.map((st,i)=>`<span>${legendStageDone(ch.id,i)?'✅':'⏳'} ${st.desc}</span>`).join('<br>')}<br>${(!claimed && done>=3)?`<button class="btn primary" onclick="window.__claimLegend('${ch.id}')">استلم ${ch.rewardName}</button>`:''}</div>`; }).join('')}</div>
   <div class="card quest-card"><h3 class="quest-head">📅 المهام اليومية <span class="muted">(تتجدّد كل يوم)</span></h3>${D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')"); }).join('')}</div>
   <div class="card quest-card"><h3 class="quest-head">🗓️ المهام الأسبوعية <span class="muted">(تتجدّد كل أسبوع)</span></h3>${D.weeklyQuests.map(q=>{ const prog=weeklyProgress(q.id); const claimed=!!(state.weeklyClaimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimWeekly('"+q.id+"')"); }).join('')}</div>
-  <div class="card"><h3>🎡 عجلة الحظ اليومية</h3><button class="btn" onclick="window.__wheel()">أدر العجلة (مرة في اليوم)</button></div>
+  ${wheelCardHtml()}
   ${loginRewardHtml()}
   ${dailyGiftHtml()}
   <div class="card"><h3>🏆 الإنجازات</h3>${D.achievements.map(a=>{ const met=achievementMet(a.id); const claimed=!!(state.achievements||{})[a.id]; return `<div class="quest-row"><span>${met||claimed?'✅':'⏳'} ${a.name} — ${a.desc} — المكافأة ${a.reward.gold} 🪙${a.reward.shards?(' + '+a.reward.shards+' 🩸'):''} ${claimed?'<b>(تم الاستلام)</b>':''}</span> ${(met && !claimed)?`<button class="btn small" onclick="window.__claimAchievement('${a.id}')">استلم</button>`:''}</div>`; }).join('')}<p class="muted">الألقاب الدائمة — اضغط على لقب مملوك لعرضه:</p>${titlesHtml()}</div>
@@ -2883,7 +2888,66 @@ function renderQuests(){
 window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<q.target) return toast('لم تكمل هذه المهمة بعد'); state.dailyClaimed=state.dailyClaimed||{}; state.dailyClaimed[id]=true; state.gold+=q.reward.gold; state.shards+=q.reward.shards; logActivity('استلمت مكافأة مهمة يومية +'+q.reward.gold+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('استلمت المكافأة!'); };
 window.__claimAchievement = async id=>{ const a=(D.achievements||[]).find(x=>x.id===id); if(!a) return; if((state.achievements||{})[id]) return toast('استلمت هذا الإنجاز من قبل'); if(!achievementMet(id)) return toast('لم تحقق شرط هذا الإنجاز بعد'); state.achievements[id]=true; state.gold+=a.reward.gold; state.shards+=a.reward.shards; const tt=(D.titles||[]).find(x=>x.check===id); const gotTitle=tt?grantTitle(tt.name):false; logActivity('إنجاز «'+a.name+'» +'+a.reward.gold+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('🏆 إنجاز «'+a.name+'»! +'+a.reward.gold+' ذهب'+(a.reward.shards?('، +'+a.reward.shards+' شظايا'):'')+(gotTitle?' — لقب جديد: 🏅 '+tt.name:'') ); };
 window.__claimWeekly = async id=>{ const q=(D.weeklyQuests||[]).find(x=>x.id===id); if(!q) return; if((state.weeklyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); if(weeklyProgress(id)<q.target) return toast('لم تكمل هذه المهمة بعد'); state.weeklyClaimed[id]=true; state.gold+=q.reward.gold; state.shards+=q.reward.shards; await saveCloud(); renderTop(); renderQuests(); toast('استلمت مكافأة المهمة الأسبوعية! +'+q.reward.gold+' ذهب، +'+q.reward.shards+' شظايا'); };
-window.__wheel = async ()=>{ if(state.wheelDate===new Date().toDateString()) return toast('أدرتها اليوم بالفعل — عُد غداً'); state.wheelDate=new Date().toDateString(); const prizes=[100,200,5,10]; const p=prizes[Math.floor(Math.random()*prizes.length)]; if(p>50) state.gold+=p; else state.shards+=p; await saveCloud(); renderTop(); toast('عجلة الحظ: +'+p+(p>50?' ذهب':' شظايا')); };
+/* v55 — real spinning Wheel of Fortune. Same prize pool as before
+   ([100, 200, 5, 10] — 25% each, once a day, p>50 is gold else shards);
+   only the presentation changed: an SVG wheel that spins several full
+   turns and lands on the prize the random logic already chose. The prize
+   is picked FIRST, then the wheel rotates to it — the visual never shows
+   a different prize than the one awarded. */
+const WHEEL_PRIZES = [100,200,5,10];
+const WHEEL_SEGS = [
+  { label:'100 🪙', color:'#D4AF37', text:'#16233F' },
+  { label:'200 🪙', color:'#16233F', text:'#F7F1E3' },
+  { label:'5 🩸', color:'#C0392B', text:'#FFFFFF' },
+  { label:'10 🩸', color:'#2E86C1', text:'#FFFFFF' },
+];
+let wheelRot = 0, wheelSpinning = false;
+function wheelSvgInner(){
+  const pt = (a,r)=>{ const rad=a*Math.PI/180; return [100 + r*Math.sin(rad), 100 - r*Math.cos(rad)]; };
+  return WHEEL_SEGS.map((s,i)=>{
+    const a0=i*90, a1=(i+1)*90, m=a0+45;
+    const [x0,y0]=pt(a0,96), [x1,y1]=pt(a1,96);
+    return `<path d="M100,100 L${x0.toFixed(1)},${y0.toFixed(1)} A96,96 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${s.color}" stroke="#F7F1E3" stroke-width="1.5"/><text x="100" y="47" transform="rotate(${m} 100 100)" text-anchor="middle" fill="${s.text}" class="wheel-seg-label">${s.label}</text>`;
+  }).join('') + `<circle cx="100" cy="100" r="96" fill="none" stroke="#D4AF37" stroke-width="4"/>`;
+}
+function wheelCardHtml(){
+  wheelRot = 0; /* fresh render = wheel at rest; every spin is 5 turns + delta */
+  const spun = state.wheelDate===new Date().toDateString();
+  return `<div class="card wheel-card"><h3>🎡 عجلة الحظ اليومية</h3>
+  <div class="wheel-wrap"><div class="wheel-pointer">▼</div>
+  <svg class="wheel-svg" id="wheel-svg" viewBox="0 0 200 200" role="img" aria-label="عجلة الحظ">${wheelSvgInner()}</svg>
+  <div class="wheel-hub">🩸</div></div>
+  <p id="wheel-result" class="wheel-result">${spun?'أدرتها اليوم بالفعل — عُد غداً 🎡':''}</p>
+  <button class="btn" id="wheel-btn" ${(spun||wheelSpinning)?'disabled':''} onclick="window.__wheel()">أدر العجلة (مرة في اليوم)</button></div>`;
+}
+window.__wheel = async ()=>{
+  if(wheelSpinning) return;
+  if(state.wheelDate===new Date().toDateString()) return toast('أدرتها اليوم بالفعل — عُد غداً');
+  const idx = Math.floor(Math.random()*WHEEL_PRIZES.length);
+  const p = WHEEL_PRIZES[idx];
+  wheelSpinning = true;
+  const btn = document.getElementById('wheel-btn'); if(btn) btn.disabled = true;
+  const svg = document.getElementById('wheel-svg');
+  /* Segment idx mid-angle (clockwise from top) = 45+90*idx; the pointer
+     sits at the top. After rotation R the segment centre is at
+     (45+90*idx + R) % 360 — we want 0, so R ≡ -(45+90*idx). */
+  const target = (360 - (45 + 90*idx)) % 360;
+  const delta = ((target - wheelRot) % 360 + 360) % 360;
+  wheelRot = wheelRot + 360*5 + delta;
+  if(svg) svg.style.transform = 'rotate(' + wheelRot + 'deg)';
+  let done = false;
+  const finish = async ()=>{
+    if(done) return; done = true; wheelSpinning = false;
+    state.wheelDate = new Date().toDateString();
+    if(p>50) state.gold+=p; else state.shards+=p;
+    const res = document.getElementById('wheel-result');
+    if(res) res.textContent = '🎉 ربحت +'+p+(p>50?' ذهب 🪙':' شظايا 🩸')+'!';
+    await saveCloud(); renderTop();
+    toast('عجلة الحظ: +'+p+(p>50?' ذهب':' شظايا'));
+  };
+  if(svg) svg.addEventListener('transitionend', finish, { once:true });
+  setTimeout(finish, 4500);
+};
 window.__login = async ()=>{ await window.__claimLoginReward(); };
 window.__setTitle = async t=>{ if(!(state.titles||[]).includes(t)) return toast('لم تفتح هذا اللقب بعد — أكمل شرطه أولاً'); state.activeTitle=t; await saveCloud(); renderTop(); if(currentScreen==='character'||currentScreen==='quests') renderScreen(currentScreen); toast('لقبك الآن: '+t); };
 function renderSettings(){

@@ -58,6 +58,24 @@ window.NIGHTFALL_DATA = {
     { id:'p2', name:'قوس القمر الدامي', power:35, price:450, kind:'shard', img:'p2-blood-moon-bow' },
     { id:'p3', name:'مطرقة الفراغ', power:36, price:600, kind:'shard', img:'p3-void-hammer' },
     { id:'p4', name:'سيف ملك المدينة', power:36, price:800, kind:'shard', img:'p4-king-sword' },
+    /* v55 — trader-exclusive weapons (kind 'trader'): sold ONLY by the
+       wandering trader, never in the Market (market sections filter on
+       kind gold/shard/exclusive). 5 gold + 5 shard, each with its own new
+       image. Powers sit inside the existing curve: gold 1200→12 / 1600→13
+       / 2000→14 / 2800→16 / 3000→17 (market: 1500→12, 2000→14, 3950→19);
+       shard 120→20 / 150→22 / 180→24 / 220→27 / 260→29 — all cheaper AND
+       weaker than p1 (300 🩸 → 34), so no shard trap. `cur` is the trader
+       currency (gold/shard). */
+    { id:'wt1', name:'سيف رمال الصحراء', power:12, price:1200, kind:'trader', cur:'gold', img:'w-t1-sand-blade', tier:'نادر', stats:[['attack',10],['speed',2]], quote:'شُحذ في رمالٍ لا تعرف الليل.' },
+    { id:'wt2', name:'رمح عاصفة الشرق', power:14, price:2000, kind:'trader', cur:'gold', img:'w-t2-storm-spear', tier:'نادر', stats:[['attack',12],['crit',2]], quote:'يضرب قبل أن يُسمع صوته.' },
+    { id:'wt3', name:'مطرقة قمم الجبال', power:17, price:3000, kind:'trader', cur:'gold', img:'w-t3-peak-hammer', tier:'ملحمي', stats:[['attack',15],['stamina',2]], quote:'حملها حارسُ قمةٍ لم ينزل منها قط.' },
+    { id:'wt4', name:'قوس ظلال الغابة', power:20, price:120, kind:'trader', cur:'shard', img:'w-t4-forest-bow', tier:'ملحمي', stats:[['attack',17],['speed',3]], quote:'سهامه لا تُرى — تُحسّ فقط.' },
+    { id:'wt5', name:'نصل دم التنين', power:24, price:180, kind:'trader', cur:'shard', img:'w-t5-dragon-blade', tier:'ملحمي', stats:[['attack',20],['crit',4]], quote:'ما زال دافئاً بدم آخر تنين.' },
+    { id:'wt6', name:'عصا نجمة الشمال', power:29, price:260, kind:'trader', cur:'shard', img:'w-t6-north-star', tier:'أسطوري', stats:[['attack',24],['crit',5]], quote:'تهتدي بها النجوم حين تضلّ طريقها.' },
+    { id:'wt7', name:'خنجر سمّ الأفعى', power:13, price:1600, kind:'trader', cur:'gold', img:'w-t7-venom-dagger', tier:'نادر', stats:[['attack',11],['speed',2]], quote:'جرحٌ واحد يكفي.' },
+    { id:'wt8', name:'فأس حرب الرعد', power:16, price:2800, kind:'trader', cur:'gold', img:'w-t8-thunder-axe', tier:'ملحمي', stats:[['attack',14],['crit',2]], quote:'صوته يسبق ضربته.' },
+    { id:'wt9', name:'رمح أمواج البحر', power:22, price:150, kind:'trader', cur:'shard', img:'w-t9-sea-trident', tier:'ملحمي', stats:[['attack',19],['speed',3]], quote:'من أعماقٍ لا تصلها الشمس.' },
+    { id:'wt10', name:'سيف القمر الفضي', power:27, price:220, kind:'trader', cur:'shard', img:'w-t10-moon-blade', tier:'ملحمي', stats:[['attack',22],['crit',5]], quote:'يقطع في ضوء القمر كما في الظلام.' },
   ],
   armors: [
     /* v45 — from the original's screenshots: 3 armors only. بدلة نسيج
