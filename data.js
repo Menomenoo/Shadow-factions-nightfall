@@ -287,3 +287,9 @@ const CLAN_BANNERS = [{id:'shadow',name:'صيادو الظل',color:'#E63956'},{
 const CLAN_QUEST_DEFS = [{id:'q1',name:'عقود العشيرة',desc:'اجمعوا 2000 ذهب من العقود معاً',target:2000,rewardGold:500,rewardShards:10},{id:'q2',name:'انتصارات العشيرة',desc:'اربحوا 10 مباريات PvP حقيقية معاً',target:10,rewardGold:400,rewardShards:8},{id:'q3',name:'تبرعات العشيرة',desc:'تبرعوا بـ 1000 ذهب لخزينة العشيرة',target:1000,rewardGold:300,rewardShards:5}];
 const CLAN_PERKS = [{level:2,name:'عقود ذهبية',desc:'+5% ذهب من العقود لكل الأعضاء',kind:'gold'},{level:4,name:'خبرة مضاعفة',desc:'+5% خبرة لكل الأعضاء',kind:'xp'},{level:6,name:'تدريب أرخص',desc:'−5% تكلفة التدريب لكل الأعضاء',kind:'train'}];
 const CLAN_BOOST_DEFS = [{k:'gold',name:'عقود ذهبية',desc:'+5% ذهب من العقود لكل مستوى',cost:[500,1200,2500]},{k:'xp',name:'خبرة مضاعفة',desc:'+5% خبرة لكل مستوى',cost:[500,1200,2500]},{k:'train',name:'تدريب أرخص',desc:'−5% تكلفة التدريب لكل مستوى',cost:[500,1200,2500]}];
+/* v49 — clan level-up from activity (Mina approved 2026-12-03, activity
+   not gold-buying): a completed weekly clan quest = 50 points, a clan
+   war win = 100, each real PvP win during a war = 2. Cumulative
+   thresholds for levels 2..6 (max level 6). */
+const CLAN_LEVEL_POINTS = [100, 250, 450, 700, 1000];
+const CLAN_POINTS_QUEST = 50, CLAN_POINTS_WAR_WIN = 100, CLAN_POINTS_WAR_PVP = 2;

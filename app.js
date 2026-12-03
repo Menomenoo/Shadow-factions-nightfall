@@ -1426,7 +1426,7 @@ async function finishPvp(opponent){
   }catch(e){}
   // 2) Always record the match in pvp_matches so the loser can claim it.
   if(sb){ try{ await sb.from('pvp_matches').insert({ winner_id: win?user.id:oppId, loser_id: win?oppId:user.id, winner_name: win?state.name:oppName, loser_name: win?oppName:state.name, winner_elo_after: win?myEloAfter:oppEloAfter, loser_elo_after: win?oppEloAfter:myEloAfter, winner_gold:160, loser_gold:30 }); }catch(e){} }
-  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.gold+=160; trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15; addClanWarPoints(15,'pvp'); addClanQuestProgress('q2', 1); trackWarToday(15); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +210 ذهب (مهارة الفصيل +50)، +2 شظايا، Elo '+myEloAfter); } else toast('🏆 فزت على لاعب حقيقي! +160 ذهب، +2 شظايا، Elo '+myEloAfter); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); }
+  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.gold+=160; trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15; addClanWarPoints(15,'pvp'); addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(15); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +210 ذهب (مهارة الفصيل +50)، +2 شظايا، Elo '+myEloAfter); } else toast('🏆 فزت على لاعب حقيقي! +160 ذهب، +2 شظايا، Elo '+myEloAfter); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); }
   if(win){ await claimBountyFor(oppName); }
   else { state.losses++; state.streak=0; state.gold+=30; trackGold(30); state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +30 ذهب تعزية، Elo '+myEloAfter); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter); }
   /* v42 — هذه مباراة حقيقية محلولة: سوِّ رهان النفس المفتوح، ثم إن
@@ -1828,7 +1828,7 @@ window.__postGuildChat = async ()=>{ const inp=$('#guild-chat-input'); const tex
    changed (same guard as loadFactionLeaders — renderCityWar calls
    loaders on every render, so an unconditional re-render recurses). */
 let clanCache = { clans:[], members:[], chat:[], treasury:{gold:0,shards:0}, quests:[], wars:[], leaderboard:[], myClan:null, activeWar:null, loaded:false, tableMissing:false };
-function clanSig(){ return [clanCache.clans.length, (clanCache.myClan&&clanCache.myClan.id)||'', (clanCache.myClan&&clanCache.myClan.level)||0, (clanCache.myClan&&clanCache.myClan.power)||0, (clanCache.myClan&&clanCache.myClan.war_points)||0, clanCache.members.length, clanCache.chat.length, clanCache.treasury.gold, clanCache.treasury.shards, clanCache.quests.map(q=>q.quest_id+':'+q.progress+':'+(q.done?1:0)).join(','), clanCache.wars.map(w=>w.clan_id+':'+w.points+':'+w.status).join(','), (clanCache.activeWar&&clanCache.activeWar.points)||0, (clanCache.activeWar&&clanCache.activeWar.opponent_points)||0, clanCache.leaderboard.length, clanCache.loaded, clanCache.tableMissing].join('|'); }
+function clanSig(){ return [clanCache.clans.length, (clanCache.myClan&&clanCache.myClan.id)||'', (clanCache.myClan&&clanCache.myClan.level)||0, (clanCache.myClan&&clanCache.myClan.points)||0, (clanCache.levelUp&&clanCache.levelUp.level)||0, (clanCache.myClan&&clanCache.myClan.power)||0, (clanCache.myClan&&clanCache.myClan.war_points)||0, clanCache.members.length, clanCache.chat.length, clanCache.treasury.gold, clanCache.treasury.shards, clanCache.quests.map(q=>q.quest_id+':'+q.progress+':'+(q.done?1:0)).join(','), clanCache.wars.map(w=>w.clan_id+':'+w.points+':'+w.status).join(','), (clanCache.activeWar&&clanCache.activeWar.points)||0, (clanCache.activeWar&&clanCache.activeWar.opponent_points)||0, clanCache.leaderboard.length, clanCache.loaded, clanCache.tableMissing].join('|'); }
 function clanMaybeRerender(before){ if(currentScreen==='citywar' && clanSig()!==before) renderCityWar(); }
 async function loadClans(){
   const before = clanSig();
@@ -1896,8 +1896,13 @@ async function addClanQuestProgress(qid, n){
   if(sb){
     try{
       const { data } = await sb.from('clan_quests').select('*').eq('week_key', weekKey()).eq('clan_id', state.clanId).eq('quest_id', qid).maybeSingle();
+      const wasDone = !!(data && data.done);
       const prog = Math.max(0, Math.round(num(data&&data.progress,0)))+n;
-      await sb.from('clan_quests').upsert({ week_key:weekKey(), clan_id:state.clanId, quest_id:qid, progress:prog, done: prog >= (CLAN_QUEST_DEFS.find(q=>q.id===qid)||{target:1e9}).target });
+      const target = (CLAN_QUEST_DEFS.find(q=>q.id===qid)||{target:1e9}).target;
+      const done = prog >= target;
+      await sb.from('clan_quests').upsert({ week_key:weekKey(), clan_id:state.clanId, quest_id:qid, progress:prog, done: done });
+      /* v49 — completing a weekly clan quest earns the clan 50 activity points. */
+      if(!wasDone && done && typeof addClanPoints==='function'){ try{ addClanPoints(50,'quest'); }catch(e){} }
     }catch(e){}
   }
   saveSoon();
@@ -2034,6 +2039,49 @@ function clanPerkMult(kind){ const L=clanLevel(); if(kind==='gold'&&L>=2) return
 function clanGoldMult(){ return (1+0.05*clanBoost('gold'))*clanPerkMult('gold'); }
 function clanXpMult(){ return (1+0.05*clanBoost('xp'))*clanPerkMult('xp'); }
 function clanTrainMult(){ return (1-0.05*clanBoost('train'))*clanPerkMult('train'); }
+/* v49 — clan level-up from activity (Mina approved 2026-12-03: activity,
+   not gold-buying). Weekly quest completed = 50 points, clan war win =
+   100, each real PvP win during a war = 2. Cumulative thresholds
+   L2 100 / L3 250 / L4 450 / L5 700 / L6 1000 (max level 6). Points live
+   on the clans row (points column, schema.sql v49) and the stored level
+   is updated together with the points, so perks follow automatically. */
+function clanLevelPoints(){ if(typeof CLAN_LEVEL_POINTS !== 'undefined' && Array.isArray(CLAN_LEVEL_POINTS) && CLAN_LEVEL_POINTS.length) return CLAN_LEVEL_POINTS; return [100,250,450,700,1000]; }
+function clanLevelForPoints(pts){ const p=Math.max(0, Math.round(num(pts, 0))); const th=clanLevelPoints(); let L=1; for(let i=0;i<th.length;i++){ if(p>=th[i]) L=i+2; } return L; }
+function clanPoints(){ const m=(typeof clanCache!=='undefined'&&clanCache)?clanCache.myClan:null; if(m&&typeof m.points==='number') return Math.max(0, Math.round(num(m.points, 0))); return 0; }
+function clanNextLevel(){ const pts=clanPoints(); const L=clanLevelForPoints(pts); const th=clanLevelPoints(); if(L>=6) return { level:6, points:pts, next:0, need:0, base:th[th.length-1], pct:100 }; const next=L+1; const target=th[next-2]; const base=L===1?0:th[L-2]; return { level:L, points:pts, next:next, need:target, base:base, pct:Math.max(0, Math.min(100, Math.round(((pts-base)/Math.max(1,target-base))*100))) }; }
+async function addClanPoints(n, reason, clanId){
+  const id = clanId || (state && state.clanId);
+  if(!id) return null;
+  n = Math.max(0, Math.round(num(n, 0))); if(!n) return null;
+  const isMine = !!(state && state.clanId && String(id)===String(state.clanId));
+  const before = (typeof clanSig==='function') ? clanSig() : '';
+  let cur = 0, oldLvl = 1;
+  if(sb){
+    try{
+      const sel = await sb.from('clans').select('points,level').eq('id', id).maybeSingle();
+      if(sel.error || !sel.data) return null; /* v49: no points column yet (schema.sql not re-run) — add nothing, fake nothing. */
+      cur = Math.max(0, Math.round(num(sel.data.points, 0)));
+      oldLvl = Math.max(1, Math.round(num(sel.data.level, 1)));
+      const upd = await sb.from('clans').update({ points:cur+n, level:clanLevelForPoints(cur+n) }).eq('id', id);
+      if(upd.error) return null;
+    }catch(e){ return null; }
+  } else if(isMine){ cur=clanPoints(); oldLvl=clanLevel(); }
+  const pts = cur + n;
+  const newLvl = clanLevelForPoints(pts);
+  if(isMine){
+    const cc=(typeof clanCache!=='undefined'&&clanCache)?clanCache:null;
+    if(cc&&cc.myClan){ cc.myClan.points=pts; cc.myClan.level=newLvl; }
+    state.clanLevel=newLvl;
+    if(newLvl>oldLvl){
+      const perks=(typeof CLAN_PERKS!=='undefined'&&Array.isArray(CLAN_PERKS)?CLAN_PERKS:[]).filter(p=>p.level>oldLvl&&p.level<=newLvl).map(p=>((p.name?p.name+' — ':'')+(p.desc||''))).join('، ');
+      if(cc) cc.levelUp={ level:newLvl, perks:perks };
+      logActivity('مستوى العشيرة ارتفع إلى '+newLvl);
+      toast('🎉 مستوى العشيرة ارتفع إلى '+newLvl+(perks?'! فتحت ميزة: '+perks:'!'));
+    }
+    if(typeof clanMaybeRerender==='function'){ try{ clanMaybeRerender(before); }catch(e){} }
+  }
+  return { points:pts, level:newLvl, leveledUp:newLvl>oldLvl };
+}
 function boostCost(lvl){ return [800, 2000, 4500][Math.max(0, Math.min(2, Math.round(num(lvl, 0))))]; }
 function trainCost(base){ return Math.max(1, Math.floor(8*Math.pow(1.38, Math.max(0, Math.round(num(base, 0))))*(1-0.10*hideoutBoost('train'))*clanTrainMult())); }
 function mineRate(){ return 30*Math.max(1, Math.round(num(state.hideout.altar, 1))); }
@@ -2083,6 +2131,12 @@ function renderWarClans(){
     const bannerColor = (clanBanners().find(b=>b.id===(myClan.banner||clanBannerSel))||{}).color || '#D4AF37';
     const power = Math.max(0, Math.round(num(myClan.power, members.reduce((a,m)=>a+num(m.power,0),0))));
     html += `<div class="card"><h3><span class="clan-banner-dot" style="background:${bannerColor}"></span> ${clanEsc(myClan.name)}</h3><p>${clanEsc(myClan.motto||'')}</p><p>مستوى ${clanLvl()} · ${clanFactionName()} · ${members.length} عضو · قوة ${fmt(power)} · نقاط حرب ${fmt(myClan.war_points)}</p></div>`;
+    /* v49 — level-up banner (shown once, until dismissed) + activity
+       points with progress to the next level. */
+    if(cc.levelUp) html += `<div class="card clan-levelup-card"><h3>🎉 مستوى العشيرة ارتفع إلى ${Math.max(1, Math.round(num(cc.levelUp.level, 1)))}!</h3><p>${cc.levelUp.perks ? 'فتحت ميزة: '+clanEsc(cc.levelUp.perks) : 'مستوى جديد للعشيرة!'}</p><button class="btn small" onclick="window.__dismissClanLevelUp()">حسناً</button></div>`;
+    const ptsKnown = typeof myClan.points === 'number';
+    const nl = clanNextLevel();
+    html += `<div class="card"><h3>⭐ مستوى العشيرة ${nl.level}</h3>` + (ptsKnown ? (nl.next ? `<p>نقاط النشاط: <b>${fmt(nl.points)}</b> · المستوى التالي ${nl.next} عند <b>${fmt(nl.need)}</b> نقطة</p><div class="clan-quest-bar"><i style="width:${nl.pct}%"></i></div><p class="muted">${fmt(Math.max(0, nl.need-nl.points))} نقطة متبقية للمستوى ${nl.next} — مهمة أسبوعية = 50، فوز حرب = 100، انتصار PvP أثناء الحرب = 2.</p>` : `<p>نقاط النشاط: <b>${fmt(nl.points)}</b> · وصلت العشيرة لأعلى مستوى (6) 🏆</p>`) : `<p class="muted">نقاط نشاط العشيرة تحتاج تشغيل schema.sql المحدّث (v49) — المستوى والميزات الحالية تعمل كما هي.</p>`) + `</div>`;
     html += `<div class="card"><h3>👥 الأعضاء</h3><p>أعضاء عشيرتك ورتبهم وحالتهم.</p>` + (members.length ? members.map(m=>{
       const online = m.last_seen && (Date.now()-new Date(m.last_seen).getTime() < 10*60*1000);
       const role = m.role||'عضو';
@@ -2115,6 +2169,7 @@ function renderWarClans(){
   return html;
 }
 window.__setClanBanner = async (b)=>{ clanBannerSel=b; renderCityWar(); };
+window.__dismissClanLevelUp = ()=>{ const cc=clanCC(); cc.levelUp=null; renderCityWar(); };
 window.__createClan = async ()=>{
   const name=(($('#clan-name-input')||{}).value||'').trim();
   const motto=(($('#clan-motto-input')||{}).value||'').trim();
@@ -2391,6 +2446,8 @@ window.__resolveClanWar = async ()=>{
     }catch(e){}
     await sb.from('clan_wars').update({ status:iWon?'won':'lost' }).eq('week_key', wk).eq('clan_id', state.clanId).eq('status', 'active');
     await sb.from('clan_wars').update({ status:iWon?'lost':'won' }).eq('week_key', wk).eq('clan_id', oppId).eq('status', 'active');
+    /* v49 — winning a clan war earns the winner 100 activity points. */
+    if(typeof addClanPoints==='function'){ try{ await addClanPoints(100,'war-win', winnerId); }catch(e){} }
     if(iWon) await addDistrictPoints('downtown', state.faction, 100);
     if(cc){ cc.activeWar = null; if(Array.isArray(cc.wars)) cc.wars.unshift({ week_key:wk, clan_id:state.clanId, opponent_id:oppId, opponent_name:oppName, points:myPts, status:iWon?'won':'lost' }); }
     state.clanWarPts = 0;

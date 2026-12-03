@@ -334,6 +334,12 @@ create policy "clans insert" on public.clans for insert with check (auth.uid() =
 drop policy if exists "clans update" on public.clans;
 create policy "clans update" on public.clans for update using (true) with check (true);
 
+-- v49 — clan activity points (level-up formula, Mina approved 2026-12-03):
+-- a completed weekly clan quest = 50 points, a clan war win = 100,
+-- each real PvP win during a war = 2. Cumulative thresholds:
+-- L2 100 / L3 250 / L4 450 / L5 700 / L6 1000 (max level 6).
+alter table public.clans add column if not exists points int default 0;
+
 create table if not exists public.clan_members (
   clan_id text references public.clans(id) on delete cascade,
   player_id uuid references auth.users(id) on delete cascade,

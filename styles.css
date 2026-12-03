@@ -1610,3 +1610,7 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .stat-panel .panel-ic{font-size:.95em}
 .stat-panel .panel-num{white-space:nowrap;font-size:.88em}
 .stat-panel .panel-track{flex:none;width:26px;height:4px}
+
+/* v49 — clan level-up banner (v46 royal-gold-light palette). */
+.clan-levelup-card{border:2px solid #D4AF37;background:#FFFDF6}
+.clan-levelup-card h3{color:#B8912A}
