@@ -1130,19 +1130,9 @@ function renderCharacter(){
   ];
   const power = 4*(t.attack+t.speed+t.defense+t.stamina+t.crit)+12*lvl;
   const heroStem = (state.cosmetics && state.cosmetics.skin==='gold') ? 'skin-gold-warrior' : (state.cosmetics && state.cosmetics.skin==='ninja') ? 'skin-shadow-ninja' : f.img;
-  const tw = state.tower||{best:0, floor:1};
-  const dg = state.dungeon||{date:'', rooms:0, done:false};
-  const ss = state.seasonStory||{chapter:0, done:[]};
-  const storyDone = (ss.done||[]).length;
   $('#screen-character').innerHTML = `
   ${eventCardsHtml()}
   ${kingCardHtml()}
-  <div class="entry-grid">
-    <div class="card entry-card" onclick="window.__goScreen('tower')"><span class="entry-ic">🗼</span><b>برج الظل</b><span class="muted">أفضل طابق: ${Math.max(0, Math.round(num(tw.best, 0)))}/100</span></div>
-    <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">🕳️</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم ✅':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
-    <div class="card entry-card" onclick="window.__goScreen('story')"><span class="entry-ic">📖</span><b>قصة الموسم</b><span class="muted">${storyDone>=4?'أكملتها 🏆':'الفصل '+(storyDone+1)+' من 4'}</span></div>
-    <div class="card entry-card" onclick="window.__goScreen('community')"><span class="entry-ic">👥</span><b>المجتمع</b><span class="muted">دردشة وأصدقاء</span></div>
-  </div>
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name} — أسطوري</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ⚡ قوة ${power}</div></div>
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
   <div class="card train-card">
@@ -1332,7 +1322,15 @@ function renderArena(){
   const wbPct=Math.max(0, Math.min(100, Math.round((wb.hp/wb.maxHp)*100)));
   const charge = state.skillCooldownAt>Date.now() ? Math.max(0, Math.round(100*(1-(state.skillCooldownAt-Date.now())/60000))) : 100;
   const nem = state.nemesis||{ name:'Dario Volt', level:9, defeats:0 };
+  /* v52 — Tower + Dungeon live here now (combat challenges belong to the
+     combat hub, not the Character screen). */
+  const tw = state.tower||{best:0, floor:1};
+  const dg = state.dungeon||{date:'', rooms:0, done:false};
   $('#screen-arena').innerHTML = `<h2>⚔️ الساحة — قتال حقيقي</h2>
+  <div class="entry-grid">
+    <div class="card entry-card" onclick="window.__goScreen('tower')"><span class="entry-ic">🗼</span><b>برج الظل</b><span class="muted">أفضل طابق: ${Math.max(0, Math.round(num(tw.best, 0)))}/100</span></div>
+    <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">🕳️</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم ✅':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
+  </div>
   ${ARENA_RIVALS.map(r=>{ const pw=calcPowerFromStats(r.stats, r.level); return `<div class="card rival-card"><div class="rival-top"><div class="rival-info"><h3>${r.name}</h3><p class="rival-faction">${r.ficon} ${r.faction} · مستوى ${r.level}</p><p>يحمل ${r.gold} 🪙 · ${r.war} نقطة حرب</p><p class="muted">قوة ${r.stats.attack} · رشاقة ${r.stats.speed} · دفاع ${r.stats.defense} · تحمّل ${r.stats.stamina} · حدس ${r.stats.crit}</p></div><span class="rival-power-chip">⚡ قوة ${pw}</span></div><div class="rival-actions"><button class="btn raid-btn" onclick="window.__raidRival('${r.name}',${r.gold},${r.war})">⚔️ اغزُ · 5 طاقة</button><button class="btn challenge-btn" onclick="window.__challengeRival('${r.name}')">🎯 تحدَّ · 50 🪙</button></div></div>`; }).join('')}
   <div class="card war-timer-card"><p><span class="war-timer-chip">تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
   <div class="card skill-card"><h3>🗡️ مهارة الفصيل: ${sk.name}</h3><p>${sk.desc}</p>
@@ -2599,7 +2597,10 @@ function renderLeaderboard(){
   const armor = (state.equipped&&state.equipped.armor) ? findItem(state.equipped.armor) : null;
   const showArmor = armor || D.armors.find(a=>a.id==='a5');
   const weeklyPts = Math.max(0, Math.round(num(state.tournamentPoints, 0)));
-  $('#screen-leaderboard').innerHTML = `<div class="card weekly-card"><h3 class="weekly-title">🏆 البطولة الأسبوعية — نقاطك هذا الأسبوع: ${weeklyPts}</h3>
+  $('#screen-leaderboard').innerHTML = `<div class="entry-grid">
+    <div class="card entry-card" onclick="window.__goScreen('community')"><span class="entry-ic">👥</span><b>المجتمع</b><span class="muted">دردشة وأصدقاء</span></div>
+  </div>
+  <div class="card weekly-card"><h3 class="weekly-title">🏆 البطولة الأسبوعية — نقاطك هذا الأسبوع: ${weeklyPts}</h3>
   <p class="weekly-prizes">الجوائز: 🥇 +500 🪙 · 20 🩸 &nbsp; 🥈 +300 🪙 · 12 🩸 &nbsp; 🥉 +150 🪙 · 6 🩸</p>
   <p class="muted">كل نقطة حرب من الغارات والتحديات، وكل ضربة زعيم (+3)، تُحسب هنا. الترتيب يُحسم نهاية الأسبوع ويُتوَّج البطل في قاعة المشاهير.</p>
   ${WEEKLY_SEEDS.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}"><span class="lb-medal">${r.medal}</span><span class="lb-name">${r.name}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>
@@ -2801,6 +2802,7 @@ function renderQuests(){
     return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">المكافأة: ${rewardTxt} · ${Math.min(Math.max(0, Math.round(num(prog, 0))),q.target)}/${q.target}</p></div>`;
   };
   $('#screen-quests').innerHTML = `
+  ${(()=>{ const ss=state.seasonStory||{chapter:0, done:[]}; const storyDone=(ss.done||[]).length; return `<div class="entry-grid"><div class="card entry-card" onclick="window.__goScreen('story')"><span class="entry-ic">📖</span><b>قصة الموسم</b><span class="muted">${storyDone>=4?'أكملتها 🏆':'الفصل '+(storyDone+1)+' من 4'}</span></div></div>`; })()}
   ${(()=>{ const pqs=generatePersonalQuests(); return `<div class="card quest-card"><h3 class="quest-head">⭐ مهامك أنت <span class="muted">(مخصصة لك اليوم)</span></h3>${pqs.map(q=>{ const prog=q.prog(); const claimed=!!((state.pquests||{}).claimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimPersonalQuest('"+q.id+"')"); }).join('')}</div>`; })()}
   <div class="card quest-card"><h3 class="quest-head">📅 المهام اليومية <span class="muted">(تتجدّد كل يوم)</span></h3>${D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')"); }).join('')}</div>
   <div class="card quest-card"><h3 class="quest-head">🗓️ المهام الأسبوعية <span class="muted">(تتجدّد كل أسبوع)</span></h3>${D.weeklyQuests.map(q=>{ const prog=weeklyProgress(q.id); const claimed=!!(state.weeklyClaimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimWeekly('"+q.id+"')"); }).join('')}</div>
