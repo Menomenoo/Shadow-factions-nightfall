@@ -1552,3 +1552,61 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .clan-perk{padding:8px 0;border-bottom:1px solid #2C3E63;color:#FFFFFF}
 .clan-perk:last-child{border-bottom:none}
 .clan-perk.locked{color:#C9BFA6}
+
+/* ============================================================
+   v48 SLIM STAT STRIP (2026-12-03) — Mina's v46 phone test:
+   the v46 fix (4 stat panels forced into ONE row) backfired on
+   a 360px phone: each chip ~22% wide, so «170/170» wrapped to
+   3 lines, «9,080» to 2, «5/35» to 2 — every chip grew very
+   tall and the header still took ~50% of the viewport.
+   Fix: the 4 boxes are GONE. One slim horizontal strip:
+   icon + value per stat, single line, never wraps, ~30px tall.
+   Total header target ≤ ~130px on a 360×800 phone.
+   Palette unchanged (v46 royal gold light).
+   This block is LAST so it wins over v8/v22–v47.
+   ============================================================ */
+
+/* ---- 1. Tighter topbar + top row ---- */
+#topbar{padding:5px 10px 4px;gap:3px}
+#topbar .top-row{gap:8px}
+#topbar #player-avatar{width:38px;height:38px;font-size:1.15em}
+#topbar .btn.small{padding:5px 8px}
+#player-name{font-size:1em;line-height:1.2}
+.player-meta{gap:1px!important;line-height:1.25!important}
+.player-badges{line-height:1.2}
+.faction-line{font-size:.82em;line-height:1.2}
+
+/* ---- 2. The slim stat strip: ONE flex row, no boxes ---- */
+.stat-strip{display:flex;flex-direction:row;align-items:stretch;gap:6px;width:100%}
+.stat-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;background:transparent;border:none;padding:0}
+.stat-line{display:flex;align-items:center;gap:3px;min-width:0;white-space:nowrap}
+.stat-ic{font-size:.95em;line-height:1;flex:none}
+.stat-num{font-size:.88em;line-height:1.2;white-space:nowrap;min-width:0}
+/* Number colors: darker palette variants so they read on the
+   cream #FFFDF6 topbar (the old panel colors were made for navy) */
+.stat-health .stat-num{color:#C0392B}
+.stat-energy .stat-num{color:#2E86C1}
+.stat-shards .stat-num{color:#C0392B}
+.stat-gold .stat-num{color:#B8912A}
+.stat-state{font-size:.62em;color:#6B7280;white-space:nowrap}
+@media(max-width:480px){.stat-state{display:none}}
+.stat-track{height:3px;background:#D9CFAF;border:none;border-radius:2px;overflow:hidden}
+.stat-track .bar-fill{display:block;height:100%}
+
+/* ---- 3. Compact XP bar + slim resources row ---- */
+.top-xp{gap:4px}
+.top-xp .bar-track{height:5px}
+.top-xp b,.top-xp .xp-label{font-size:.72em}
+.slim-resources{font-size:.72em;gap:10px;padding:0}
+
+/* ---- 4. Legacy fallback: if a cached pre-v48 index.html still
+   renders .stat-panels, force it into the same single-line strip
+   (labels hidden, number never wraps, mini inline bar) so the
+   old markup can never grow tall again. ---- */
+.stat-panels{display:flex!important;flex-direction:row;gap:6px;width:100%;grid-template-columns:none!important}
+.stat-panel{flex:1 1 0;min-width:0;background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important;border-radius:0;gap:3px}
+.stat-panel .panel-body{display:contents}
+.stat-panel .panel-label{display:none!important}
+.stat-panel .panel-ic{font-size:.95em}
+.stat-panel .panel-num{white-space:nowrap;font-size:.88em}
+.stat-panel .panel-track{flex:none;width:26px;height:4px}
