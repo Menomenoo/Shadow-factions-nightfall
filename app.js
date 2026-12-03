@@ -1259,22 +1259,46 @@ function renderContracts(){
 /* v55 — the wandering trader: 6 EXCLUSIVE weapons (kind 'trader' in
    data.js — never sold in the Market), 3 gold + 3 shard, rotating 3/day
    deterministically, each once a day. Each item shows its own new image.
-   (v53 sold market items at normal prices with no images — replaced.) */
+   (v53 sold market items at normal prices with no images — replaced.)
+   v56 — library grew to 30 weapons (15 gold + 15 shard), same rotation.
+   v57 — the modal now shows ALL 30 weapons: today's 3 as full cards with
+   buy buttons, the other 27 as compact dimmed rows with an "appears in N
+   days" label. LABEL MATH (truthful, not the naive formula): the rotation
+   is a sliding 3-day window — day d shows pool[d], pool[d+1], pool[d+2] —
+   so a weapon at pool index p with r = (p - day) mod 30 is buyable TODAY
+   when r <= 2 and first becomes buyable in (r - 2) days otherwise. The
+   label uses that days-until-buyable, so "يظهر غداً" really means tomorrow. */
 window.__merchant = ()=>{
   const pool = [...D.weapons].filter(w=>w.kind==='trader').map(w=>w.id);
   if(!pool.length) return toast('التاجر لا يحمل سلعاً اليوم');
   const day = Math.floor(Date.now()/864e5);
-  const items = [0,1,2].map(i=>findItem(pool[(day+i)%pool.length])).filter(Boolean);
+  const n = pool.length;
+  const rOf = p => ((p - day) % n + n) % n;
+  const todayIdx = [0,1,2].map(i=>(day+i)%n);
   const t = todayStr();
   if(state.traderDay!==t){ state.traderDay=t; state.traderBought=[]; }
   const bought = state.traderBought||[];
-  showModal('<h3>🧭 التاجر المتجول السري</h3><p class="muted">أسلحة حصرية لا تُباع في السوق — كل سلعة مرة في اليوم.</p>' + items.map(it=>{
-    const done = bought.includes(it.id) || (state.inventory||[]).includes(it.id);
+  const owned = id => (state.inventory||[]).includes(id);
+  const fullCard = it=>{
+    const done = bought.includes(it.id) || owned(it.id);
     const isShard = it.cur==='shard';
     const cur = isShard ? '🩸' : '🪙';
     const priceLine = isShard ? `<p class="shard-price">السعر: ${it.price} 🩸</p>` : `<p class="gold">السعر: ${it.price} 🪙</p>`;
     return `<div class="card trader-item"><h3>${it.name}</h3>${imgTag(it.img,'item-img',it.name)}<p>${itemStatLine(it)}</p><p class="muted">قوة ${Math.round(num(it.power,0))} · ${it.tier||''}</p>${it.quote?`<p class="item-quote">«${it.quote}»</p>`:''}${priceLine}${done?'<p><b>✅ تم الشراء اليوم</b></p>':`<button class="btn primary" onclick="window.__buyTrader('${it.id}',${it.price},'${it.cur}')">اشترِ · ${it.price} ${cur}</button>`}</div>`;
-  }).join(''));
+  };
+  const whenLabel = d => d===1 ? 'يظهر غداً' : d===2 ? 'يظهر بعد يومين' : 'يظهر بعد '+d+' أيام';
+  const restRows = pool.map((id,idx)=>({ id, r: rOf(idx) }))
+    .filter(x=>x.r>2)
+    .sort((a,b)=>a.r-b.r)
+    .map(x=>{
+      const it = findItem(x.id); if(!it) return '';
+      const d = x.r - 2;
+      const isShard = it.cur==='shard';
+      const cur = isShard ? '🩸' : '🪙';
+      const label = owned(it.id) ? 'تملكه ✓' : whenLabel(d);
+      return `<div class="card trader-row trader-row-locked">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">قوة ${Math.round(num(it.power,0))} · ${it.price} ${cur}</span></div><span class="trader-when">${label}</span></div>`;
+    }).join('');
+  showModal('<h3>🧭 التاجر المتجول السري</h3><p class="muted">كل أسلحة التاجر معروضة — 3 سلع جديدة للشراء كل يوم، وكل سلعة مرة في اليوم.</p>' + todayIdx.map(id=>findItem(id)).filter(Boolean).map(fullCard).join('') + '<p class="trader-section">🔜 قادم في الأيام التالية</p>' + restRows);
 };
 window.__buyTrader = async (id,price,cur)=>{
   if((state.inventory||[]).includes(id)) return toast('تملكه بالفعل ✓');
@@ -2080,7 +2104,7 @@ function renderMarket(){
   const dealHtml = (deal && dealDef) ? `<div class="card deal-card"><div class="deal-img-wrap">${imgTag(deal.img,'deal-img',deal.name)}<span class="deal-off">-40%</span><span class="view-full" onclick="window.__viewItem('${deal.id}')">🔍 عرض كامل</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${dealDef.oldPrice} 🪙</s></p><button class="btn buy-gold" onclick="window.__buy('${deal.id}',${dealDef.price},'gold')">اشترِ الآن · ${dealDef.price} 🪙</button></div>` : '';
   $('#screen-market').innerHTML = `<div class="deal-banner">⏰ عروض اليوم المحدودة — خصم 40% (تتغيّر كل يوم)</div>
   ${dealHtml}
-  <div class="card"><h3>🧭 التاجر المتجول السري</h3>${imgTag('trader','item-img','التاجر المتجول السري')}<p>موجود دائماً بأسلحة حصرية لا تُباع في السوق — بالذهب والشظايا، 3 سلع جديدة كل يوم، وكل سلعة مرة في اليوم.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>
+  <div class="card"><h3>🧭 التاجر المتجول السري</h3>${imgTag('trader','item-img','التاجر المتجول السري')}<p>موجود دائماً بأسلحة حصرية لا تُباع في السوق (30 سلاحاً) — تصفّحها كلها، و3 سلع جديدة تُفتح للشراء كل يوم بالذهب والشظايا، وكل سلعة مرة في اليوم.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>
   <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة حصرية (جوائز)</h3><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>
