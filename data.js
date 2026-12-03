@@ -268,6 +268,13 @@ window.NIGHTFALL_DATA = {
     skins: [
       { id:'gold', name:'مظهر المحارب الذهبي', price:150, img:'skin-gold-warrior' },
       { id:'ninja', name:'مظهر نينجا الظل', price:150, img:'skin-shadow-ninja' },
+      /* v58 — one exclusive skin per faction (same character, alternate
+         outfit). `faction` restricts it: only members of that faction can
+         buy/equip it; generic skins (no faction) are for everyone. */
+      { id:'faction-shadow', name:'مظهر قاتل الظلام', price:150, img:'skin-faction-shadow', faction:'shadow' },
+      { id:'faction-tech', name:'مظهر حارس الفولاذ', price:150, img:'skin-faction-tech', faction:'tech' },
+      { id:'faction-blood', name:'مظهر ساحر الدماء', price:150, img:'skin-faction-blood', faction:'blood' },
+      { id:'faction-void', name:'مظهر سيد العدم', price:150, img:'skin-faction-void', faction:'void' },
     ],
     hideoutThemes: [
       { id:'gold', name:'سمة الذهب الملكي', price:80 },

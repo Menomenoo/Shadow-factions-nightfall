@@ -249,7 +249,9 @@ function sanitizeState(s, row){
   s.seasonStory.done = Array.isArray(s.seasonStory.done) ? s.seasonStory.done.filter(x=>Number.isFinite(Number(x)) && Number(x)>=0 && Number(x)<4).map(x=>Math.round(Number(x))) : [];
   s.cosmetics = (s.cosmetics && typeof s.cosmetics==='object') ? s.cosmetics : {};
   s.cosmetics.frame = ['','gold','blood','neon'].includes(s.cosmetics.frame) ? s.cosmetics.frame : '';
-  s.cosmetics.skin = ['','gold','ninja'].includes(s.cosmetics.skin) ? s.cosmetics.skin : '';
+  s.cosmetics.skin = ['','gold','ninja','faction-shadow','faction-tech','faction-blood','faction-void'].includes(s.cosmetics.skin) ? s.cosmetics.skin : '';
+  /* v58 — a faction skin owned before a faction change is not usable by the new faction: unequip it (ownership stays; it can be re-equipped if the player returns to that faction). */
+  if(s.cosmetics.skin && s.cosmetics.skin.indexOf('faction-')===0 && ['shadow','tech','blood','void'].includes(s.faction) && s.cosmetics.skin.slice(8)!==s.faction) s.cosmetics.skin='';
   s.cosmetics.hideoutTheme = ['','gold','shadow'].includes(s.cosmetics.hideoutTheme) ? s.cosmetics.hideoutTheme : '';
   s.cosmeticsOwned = Array.isArray(s.cosmeticsOwned) ? s.cosmeticsOwned.filter(x=>typeof x==='string' && !isBad(x)) : [];
   s.pushEnabled = !!s.pushEnabled;
@@ -1145,7 +1147,9 @@ function renderCharacter(){
     { slot:'relic', label:'أثر 🔮' }, { slot:'gadget', label:'أداة 📡' },
   ];
   const power = 4*(t.attack+t.speed+t.defense+t.stamina+t.crit)+12*lvl;
-  const heroStem = (state.cosmetics && state.cosmetics.skin==='gold') ? 'skin-gold-warrior' : (state.cosmetics && state.cosmetics.skin==='ninja') ? 'skin-shadow-ninja' : f.img;
+  const skinDef = (state.cosmetics && state.cosmetics.skin) ? (D.cosmetics.skins.find(x=>x.id===state.cosmetics.skin)||null) : null;
+  /* v58 — the equipped skin wins over the faction art; a faction skin only counts for its own faction (defense in depth: the store never sells it to others, and the sanitize + faction-change code unequip it). */
+  const heroStem = (skinDef && (!skinDef.faction || skinDef.faction===state.faction)) ? skinDef.img : f.img;
   $('#screen-character').innerHTML = `
   ${eventCardsHtml()}
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name} — أسطوري</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ⚡ قوة ${power}</div></div>
@@ -2675,7 +2679,10 @@ window.__useFactionCard = async (fid)=>{
   if(!confirm('تأكيد تغيير الفصيل؟ ستُصفَّر نقاط حرب فصيلك القديم وتغادر نقابتك.')) return;
   state.factionCard--; state.factionChangesThisSeason=(state.factionChangesThisSeason||0)+1;
   state.faction=fid; state.warPoints=0; state.seasonPoints=0; state.tournamentPoints=0; state.guild=null; state.guildId=null;
-  await saveCloud(); renderTop(); renderTopup(); toast('تم تغيير فصيلك!');
+  /* v58 — unequip a faction skin that belongs to the old faction (ownership stays; it can be re-equipped if the player returns). */
+  const hadFactionSkin = state.cosmetics && state.cosmetics.skin && state.cosmetics.skin.indexOf('faction-')===0 && state.cosmetics.skin.slice(8)!==fid;
+  if(hadFactionSkin) state.cosmetics.skin='';
+  await saveCloud(); renderTop(); renderTopup(); toast(hadFactionSkin?'تم تغيير فصيلك! أُزيل مظهر فصيلك القديم.':'تم تغيير فصيلك!');
 };
 window.__starter = async ()=>{ if(state.starterClaimed) return toast('حصلت عليها من قبل'); state.starterClaimed=true; state.gold+=500; state.shards+=60; state.scrap=(state.scrap||0)+8; await saveCloud(); renderTop(); toast('تم! +500 ذهب، +60 شظية، +8 خردة'); };
 /* Weekly tournament seeds — the original's fixed top-5 rivals. */
@@ -3616,12 +3623,14 @@ function cosmeticsHtml(){
     ? `<button class="btn small" onclick="window.__applyCosmetic('hideoutTheme','${t.id}')">${cos.hideoutTheme===t.id?'مفعّل ✅':'تفعيل'}</button>`
     : `<button class="btn primary small" onclick="window.__buyCosmetic('hideoutTheme','${t.id}',${t.price})">شراء · ${t.price} 🩸</button>`;
   return `<div class="card cosmetic-card"><h3>🖼️ إطارات الصورة</h3><p class="muted">تظهر حول صورتك في الأعلى والشخصية والترتيب.</p>${D.cosmetics.frames.map(f=>`<div class="cosmetic-row"><span class="frame-demo frame-${f.id}">👤</span><span>${f.name}</span>${frameBtn(f)}</div>`).join('')}</div>
-  <div class="card cosmetic-card"><h3>🦸 سكنات البطل</h3><p class="muted">تغيّر صورة البطل في بطاقة الشخصية.</p>${D.cosmetics.skins.map(s=>`<div class="cosmetic-row">${imgTag(s.img,'cosmetic-thumb',s.name)}<span>${s.name}</span>${skinBtn(s)}</div>`).join('')}</div>
+  <div class="card cosmetic-card"><h3>🦸 سكنات البطل</h3><p class="muted">تغيّر صورة البطل في بطاقة الشخصية.</p>${D.cosmetics.skins.filter(s=>!s.faction || s.faction===state.faction).map(s=>`<div class="cosmetic-row">${imgTag(s.img,'cosmetic-thumb',s.name)}<span>${s.name}${s.faction?' <b class="gold">⭐ حصري لفصيلك</b>':''}</span>${skinBtn(s)}</div>`).join('')}</div>
   <div class="card cosmetic-card"><h3>🏰 ثيمات المخبأ</h3><p class="muted">تغيّر ألوان بطاقات المخبأ.</p>${D.cosmetics.hideoutThemes.map(t=>`<div class="cosmetic-row"><span class="theme-demo theme-${t.id}"></span><span>${t.name}</span>${themeBtn(t)}</div>`).join('')}</div>`;
 }
 window.__buyCosmetic = async (kind,id,price)=>{
   const key = kind==='frame'?'frame-'+id:kind==='skin'?'skin-'+id:'theme-'+id;
   if((state.cosmeticsOwned||[]).includes(key)) return toast('تملكها بالفعل');
+  /* v58 — faction skins are for their faction only (the store never shows them to others; this is defense in depth). */
+  if(kind==='skin'){ const def = D.cosmetics.skins.find(x=>x.id===id); if(def && def.faction && def.faction!==state.faction) return toast('هذا المظهر حصري لفصيل آخر'); }
   if(state.shards<price) return toast('شظايا غير كافية — اشحن من متجر الشحن (تجريبي)');
   state.shards-=price; state.cosmeticsOwned.push(key);
   await window.__applyCosmetic(kind, id);
@@ -3629,6 +3638,8 @@ window.__buyCosmetic = async (kind,id,price)=>{
 window.__applyCosmetic = async (kind,id)=>{
   const key = kind==='frame'?'frame-'+id:kind==='skin'?'skin-'+id:'theme-'+id;
   if(!(state.cosmeticsOwned||[]).includes(key)) return toast('اشترِها أولاً من التخصيص');
+  /* v58 — cannot equip a faction skin of another faction (e.g. owned before a faction change). */
+  if(kind==='skin'){ const def = D.cosmetics.skins.find(x=>x.id===id); if(def && def.faction && def.faction!==state.faction) return toast('هذا المظهر حصري لفصيل آخر'); }
   state.cosmetics = state.cosmetics||{};
   if(kind==='frame') state.cosmetics.frame = state.cosmetics.frame===id ? '' : id;
   if(kind==='skin') state.cosmetics.skin = state.cosmetics.skin===id ? '' : id;
