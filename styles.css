@@ -1648,3 +1648,8 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .trader-when{flex:0 0 auto;font-size:12px;font-weight:700;color:#D4AF37;white-space:nowrap}
 .trader-row-locked{opacity:.62}
 .trader-section{margin:14px 0 4px;color:#D4AF37;font-weight:700}
+/* v59 — compact gear rows on the Character screen, same style as the
+   trader's upcoming-items rows (44px thumb + name + info beside it). */
+.gear-thumb-empty{display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(255,255,255,.08)}
+.gear-row-actions{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.gear-row-actions .btn{padding:3px 10px;font-size:12px}

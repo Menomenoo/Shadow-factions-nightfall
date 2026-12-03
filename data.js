@@ -112,6 +112,13 @@ window.NIGHTFALL_DATA = {
     { id:'a-kevlar', name:'بدلة نسيج الكيفلار', power:3, price:280, img:'a-kevlar-vest', stats:[['defense',3],['stamina',1]] },
     { id:'a-guard-plates', name:'درع ألواح الحرّاس', power:6, price:760, img:'a-guard-plates', tier:'ممتاز', stats:[['defense',6],['stamina',3]], quote:'فائض حرّاس التقنية، ما زال دافئًا.' },
     { id:'a-abyss-plate', name:'بدلة درع السبح', power:11, price:2100, img:'a-abyss-plate', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'صُقّحت تحت الكاتدرائية القديمة.' },
+    /* v59 — shard armors (Mina asked for every type in gold AND shards).
+       Same power band as the gold armors (3–11) extended to 14, priced
+       on the shard scale like the shard weapons (300–800 🩸); defense =
+       power and stamina ≈ power/2.5, like the gold armors. */
+    { id:'a-dragon-scales', name:'درع حراشف التنين', power:8, price:400, kind:'shard', img:'a-shard-1-dragon-scales', tier:'ممتاز', stats:[['defense',8],['stamina',3]], quote:'حراشف تنينٍ لم يهزم قط.' },
+    { id:'a-storm-heart', name:'درع قلب العاصفة', power:11, price:600, kind:'shard', img:'a-shard-2-storm-heart', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'في قلبه عاصفة محبوسة.' },
+    { id:'a-void-lord', name:'درع سيد الفراغ', power:14, price:800, kind:'shard', img:'a-shard-3-void-lord', tier:'ملحمي', stats:[['defense',14],['stamina',5]], quote:'فراغٌ مصقول على هيئة درع.' },
   ],
   relics: [
     /* v45 — no standalone relics section exists in the original's
@@ -121,6 +128,54 @@ window.NIGHTFALL_DATA = {
        evidence and are gone (r1 أثر العين الساهرة moved to crafted). */
     { id:'r-metro', name:'رمز قديس المترو', power:2, price:300, kind:'gold', img:'r-metro-saint', stats:[['crit',2],['stamina',2]] },
     { id:'r5', name:'شظية تاج نايتفل', power:10, price:900, kind:'gold', img:'r4-night-crown', stats:[['crit',10],['attack',4]] },
+    /* v59 — shard relics: same band as the gold relics (power 2–10)
+       extended to 18, priced on the shard scale (400–800 🩸). Like the
+       gold relics, `power` is the formula input, not the sum of stats. */
+    { id:'r-falcon-eye', name:'عين الصقر الذهبية', power:12, price:400, kind:'shard', img:'r-shard-1-falcon-eye', stats:[['crit',12],['speed',2]], quote:'ترى هدفك قبل أن يراك.' },
+    { id:'r-meteor-heart', name:'قلب النيزك المتوهج', power:15, price:600, kind:'shard', img:'r-shard-2-meteor-heart', stats:[['crit',14],['attack',4]], quote:'سقط من السماء وما زال يحترق.' },
+    { id:'r-shadow-king', name:'تاج ملك الظلال', power:18, price:800, kind:'shard', img:'r-shard-3-shadow-king-crown', stats:[['crit',16],['attack',6]], quote:'تاجٌ لمن يحكم من الظل.' },
+  ],
+  gloves: [
+    /* v59 — NEW category: gauntlets. Gold gloves follow the weapon
+       price curve (power = sum of stats, like weapons); shard gloves
+       are premium (power 9–15 at 300–700 🩸, all weaker than p1's 34).
+       Gloves feed the attack bonus when equipped (see gearBonus). */
+    { id:'gl-shadow-leather', name:'قفازا جلد الظل', power:2, price:220, kind:'gold', img:'gl1-shadow-leather', tier:'شائع', stats:[['attack',1],['speed',1]], quote:'خفيفة كالهمس، قاسية كالليل.' },
+    { id:'gl-alley-iron', name:'قفازا حديد الأزقة', power:4, price:550, kind:'gold', img:'gl2-alley-iron', tier:'شائع', stats:[['attack',3],['speed',1]], quote:'صُقلا في ورش الأرصفة.' },
+    { id:'gl-neon-killer', name:'قفازا النيون القاتل', power:7, price:1300, kind:'gold', img:'gl3-neon-killer', tier:'ممتاز', stats:[['attack',5],['crit',2]], quote:'تتوهجان قبل كل ضربة.' },
+    { id:'gl-wolf-claws', name:'قفازا مخالب الذئب', power:9, price:300, kind:'shard', img:'gl4-wolf-claws', tier:'نادر', stats:[['attack',7],['speed',2]], quote:'مخالب لا تعرف الرحمة.' },
+    { id:'gl-blood-lord', name:'قفازا سيد الدم', power:12, price:500, kind:'shard', img:'gl5-blood-lord', tier:'نادر', stats:[['attack',9],['crit',3]], quote:'تشرب دم كل من تلمسه.' },
+    { id:'gl-void-fist', name:'قفازا قبضة العدم', power:15, price:700, kind:'shard', img:'gl6-void-fist', tier:'ملحمي', stats:[['attack',12],['crit',3]], quote:'قبضة من فراغٍ لا يرحم.' },
+  ],
+  boots: [
+    /* v59 — NEW category: armored boots. Boots feed the speed bonus
+       when equipped (see gearBonus). Same price bands as gloves. */
+    { id:'bt-wanderer', name:'حذاءا جلد المتجول', power:2, price:220, kind:'gold', img:'bt1-wanderer-leather', tier:'شائع', stats:[['speed',2]], quote:'قطعا المدينة ألف مرة.' },
+    { id:'bt-light-steel', name:'حذاءا الفولاذ الخفيف', power:5, price:750, kind:'gold', img:'bt2-light-steel', tier:'ممتاز', stats:[['speed',3],['defense',2]], quote:'فولاذ لا يثقلك.' },
+    { id:'bt-night-hunter', name:'حذاءا صياد الليل', power:8, price:1500, kind:'gold', img:'bt3-night-hunter', tier:'ممتاز', stats:[['speed',6],['defense',2]], quote:'خطوات لا تُسمع.' },
+    { id:'bt-wind-wings', name:'حذاءا أجنحة الريح', power:10, price:350, kind:'shard', img:'bt4-wind-wings', tier:'نادر', stats:[['speed',8],['stamina',2]], quote:'تركض مع الريح نفسها.' },
+    { id:'bt-moon-shadow', name:'حذاءا ظل القمر', power:13, price:550, kind:'shard', img:'bt5-moon-shadow', tier:'نادر', stats:[['speed',10],['defense',3]], quote:'ظلّك يسبقك بخطوة.' },
+    { id:'bt-neon-storm', name:'حذاءا عاصفة النيون', power:16, price:750, kind:'shard', img:'bt6-neon-storm', tier:'ملحمي', stats:[['speed',12],['crit',4]], quote:'برقٌ تحت قدميك.' },
+  ],
+  helmets: [
+    /* v59 — NEW category: helmets. Helmets feed the defense bonus when
+       equipped (see gearBonus). Same price bands as gloves/boots. */
+    { id:'hm-shadow-hood', name:'قلنسوة صياد الظل', power:3, price:300, kind:'gold', img:'hm1-shadow-hood', tier:'شائع', stats:[['defense',2],['crit',1]], quote:'تخفي وجهك، لا خطواتك.' },
+    { id:'hm-neon-visor', name:'خوذة حارس النيون', power:5, price:800, kind:'gold', img:'hm2-neon-visor', tier:'ممتاز', stats:[['defense',3],['crit',2]], quote:'عيناها ترى في الظلام.' },
+    { id:'hm-blood-mask', name:'قناع سيد الدم', power:8, price:1600, kind:'gold', img:'hm3-blood-mask', tier:'ممتاز', stats:[['defense',5],['crit',3]], quote:'قناعٌ شرب دماء أصحابه.' },
+    { id:'hm-void-helm', name:'خوذة سيد العدم', power:11, price:350, kind:'shard', img:'hm4-void-helm', tier:'نادر', stats:[['defense',7],['crit',4]], quote:'من الفراغ جاءت، وإليه تعود.' },
+    { id:'hm-blood-crown', name:'تاج ملك الدم', power:14, price:550, kind:'shard', img:'hm5-blood-crown', tier:'ملحمي', stats:[['defense',9],['crit',5]], quote:'تاجٌ لا يليق إلا بملك.' },
+    { id:'hm-void-storm', name:'خوذة عاصفة الفراغ', power:17, price:750, kind:'shard', img:'hm6-void-storm-helm', tier:'ملحمي', stats:[['defense',11],['crit',6]], quote:'داخلها عاصفة لا تهدأ.' },
+  ],
+  cloaks: [
+    /* v59 — NEW category: cloaks. Cloaks feed the stamina bonus when
+       equipped (round((armor+cloak)/2.5), see gearBonus). */
+    { id:'ck-night-cloak', name:'عباءة ظل الليل', power:3, price:300, kind:'gold', img:'ck1-night-cloak', tier:'شائع', stats:[['stamina',2],['defense',1]], quote:'تلفّك بالليل نفسه.' },
+    { id:'ck-tech-cape', name:'عباءة حارس التقنية', power:5, price:800, kind:'gold', img:'ck2-tech-cape', tier:'ممتاز', stats:[['stamina',3],['defense',2]], quote:'دوائرها ترى ما لا تراه عيناك.' },
+    { id:'ck-blood-robe', name:'رداء الدم القرمزي', power:8, price:1500, kind:'gold', img:'ck3-blood-robe', tier:'ممتاز', stats:[['stamina',5],['defense',3]], quote:'أحمر كأول دماء المدينة.' },
+    { id:'ck-void-cloak', name:'عباءة سيد العدم', power:11, price:350, kind:'shard', img:'ck4-void-cloak', tier:'نادر', stats:[['stamina',7],['defense',4]], quote:'من يرتديها يختفي عن العالم.' },
+    { id:'ck-shadow-king', name:'عباءة ملك الظلال', power:14, price:550, kind:'shard', img:'ck5-shadow-king-cloak', tier:'ملحمي', stats:[['stamina',9],['defense',5]], quote:'عباءة من يحكم من الظل.' },
+    { id:'ck-void-storm', name:'عباءة عاصفة الفراغ', power:17, price:750, kind:'shard', img:'ck6-void-storm-cloak', tier:'ملحمي', stats:[['stamina',11],['defense',6]], quote:'عاصفة تتبع خطواتك.' },
   ],
   gadgets: [
     /* v45 — 2 gadgets only, from the screenshots. حذاء خطى الشبح's
@@ -166,6 +221,16 @@ window.NIGHTFALL_DATA = {
     { id:'s50', shards:50, egp:30, usd:0.99 }, { id:'s120', shards:120, egp:60, usd:1.99 },
     { id:'s300', shards:300, egp:140, usd:4.99, best:true }, { id:'s650', shards:650, egp:280, usd:9.99 },
     { id:'s1500', shards:1500, egp:600, usd:19.99 },
+  ],
+  /* v59 — shard→gold exchange (in-game only, NO real money): 3 tiered
+     packs with a bulk bonus (10 / 12.5 / 15 gold per shard). Anchored
+     so the medium pack ≈ one mid-tier gold weapon (~1000 🪙) and a
+     few days of free shards (wheel 5–10/day + quests + dungeon 10)
+     cannot buy a top gold weapon (4500 🪙) outright. */
+  exchange: [
+    { id:'ex-small', name:'حزمة صغيرة', shards:30, gold:300 },
+    { id:'ex-medium', name:'حزمة متوسطة', shards:80, gold:1000, best:true },
+    { id:'ex-large', name:'حزمة كبيرة', shards:200, gold:3000 },
   ],
   districts: [
     { id:'downtown', name:'وسط المدينة', bonus:'+5% ذهب العقود للفصيل المسيطر' },
@@ -325,7 +390,7 @@ window.NIGHTFALL_DATA = {
     { name:'بطل البطولة', desc:'اربح بطولة الأسبوع', check:'tournament-champ' },
   ],
   allItems: function(){
-    return [].concat(this.weapons, this.armors, this.relics, this.gadgets, this.crafted);
+    return [].concat(this.weapons, this.armors, this.relics, this.gloves, this.boots, this.helmets, this.cloaks, this.gadgets, this.crafted);
   },
   findItem: function(id){
     return this.allItems().find(function(x){ return x.id===id; }) || null;

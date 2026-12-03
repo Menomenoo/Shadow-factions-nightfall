@@ -110,7 +110,7 @@ function sanitizeState(s, row){
   if(s.health >= oldMaxH) s.health = s.maxHealth; else s.health = Math.max(0, Math.min(s.maxHealth, Math.round(s.health)));
   s.inventory = Array.isArray(s.inventory) ? s.inventory.filter(x=>typeof x==='string' && !isBad(x)) : [];
   s.equipped = (s.equipped && typeof s.equipped==='object') ? s.equipped : {};
-  ['weapon','armor','relic','gadget'].forEach(k=>{ if(isBad(s.equipped[k])) s.equipped[k]=null; });
+  ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(k=>{ if(isBad(s.equipped[k])) s.equipped[k]=null; });
   /* v32 — Meno's equipped relic/gadget in the original ("شظية تاج نايتفل" /
      "حذاء خطى الشبح", seen in her 2026-12-01 screenshots) were missing
      from this rebuild's catalog, so an old save can carry ids no item
@@ -129,7 +129,7 @@ function sanitizeState(s, row){
      inventory as-is. */
   const ID45 = { w18:'c1', deal1:'w-rust-shard-blade', a3:'c2', r1:'c3' };
   s.inventory = [...new Set(s.inventory.map(id=>ID45[id]||id))];
-  ['weapon','armor','relic','gadget'].forEach(k=>{ if(ID45[s.equipped[k]]) s.equipped[k]=ID45[s.equipped[k]]; });
+  ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(k=>{ if(ID45[s.equipped[k]]) s.equipped[k]=ID45[s.equipped[k]]; });
   s.companions = Array.isArray(s.companions) ? s.companions.filter(x=>typeof x==='string' && !isBad(x)) : [];
   s.companionLevels = (s.companionLevels && typeof s.companionLevels==='object') ? s.companionLevels : {};
   Object.keys(s.companionLevels).forEach(k=>{ s.companionLevels[k]=Math.max(1, Math.round(num(s.companionLevels[k], 1))); });
@@ -348,7 +348,7 @@ function imgTag(stem, cls, alt){
 }
 window.__imgRetry = (el, stem)=>{
   if(!el.dataset.retried){ el.dataset.retried='1'; setTimeout(()=>{ el.src='assets/'+stem+'.webp?r=1'; }, 600); return; }
-  const em = /^w|^p/.test(stem)?'⚔️':/^a/.test(stem)?'🛡️':/^r/.test(stem)?'🔮':/^g/.test(stem)?'📡':/^c/.test(stem)?'🔨':/^cp/.test(stem)?'🐾':stem.indexOf('hideout')===0?'🏰':stem.indexOf('av')===0?'👤':stem.indexOf('faction')===0?'⚔️':stem==='trader'?'🧙':stem==='moon-boss'?'🌕':'🗡️';
+  const em = stem.indexOf('gl')===0?'🧤':stem.indexOf('bt')===0?'👢':stem.indexOf('hm')===0?'🪖':stem.indexOf('ck')===0?'🧥':/^w|^p/.test(stem)?'⚔️':/^a/.test(stem)?'🛡️':/^r/.test(stem)?'🔮':/^g/.test(stem)?'📡':/^c/.test(stem)?'🔨':/^cp/.test(stem)?'🐾':stem.indexOf('hideout')===0?'🏰':stem.indexOf('av')===0?'👤':stem.indexOf('faction')===0?'⚔️':stem==='trader'?'🧙':stem==='moon-boss'?'🌕':'🗡️';
   const ph = document.createElement('div');
   ph.className = (el.className||'item-img') + ' img-fallback';
   ph.textContent = em;
@@ -360,7 +360,7 @@ function allWeapons(){ return D.weapons; }
 
 function defaultState(name, faction){
   return { name, faction, level:1, xp:0, gold:500, shards:20, energy:20, maxEnergy:20, health:100, maxHealth:100,
-    stats:{ attack:5, defense:5, speed:5, crit:5, stamina:5 }, inventory:[], equipped:{ weapon:null, armor:null, relic:null, gadget:null },
+    stats:{ attack:5, defense:5, speed:5, crit:5, stamina:5 }, inventory:[], equipped:{ weapon:null, armor:null, relic:null, gadget:null, gloves:null, boots:null, helmet:null, cloak:null },
     scrap:0, companions:[], activeCompanion:null, companionLevels:{},
     hideout:{ vault:1, security:1, altar:1, theme:'قمري بنفسجي', boosts:{ gold:0, xp:0, train:0 }, mineAt:0 },
     vipUntil:0, passPremium:false, passXp:0,
@@ -400,7 +400,7 @@ function defaultState(name, faction){
   };
 }
 function totalPower(){ if(!state) return 0; const st=(state.stats&&typeof state.stats==='object')?state.stats:{}; let p = num(st.attack,5)*2 + num(st.defense,5);
-  ['weapon','armor','relic','gadget'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=num(it.power,0) + Math.max(0, Math.round(num((state.enhance||{})[id], 0))); } });
+  ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=num(it.power,0) + Math.max(0, Math.round(num((state.enhance||{})[id], 0))); } });
   return Math.max(0, Math.round(p)); }
 function gainXp(n){ const applied=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult())); state.xp += applied; let need = xpNeedFor(state.level); while(state.xp>=need){ state.level++; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } return applied; }
 /* Legacy gold bonus: +5% per legacy level. */
@@ -780,7 +780,9 @@ function vaultProtected(){ return 200 + 500*Math.max(1, Math.round(num(state && 
 function gearBonus(){
   const eq = state.equipped||{};
   const w = eq.weapon?findItem(eq.weapon):null, a = eq.armor?findItem(eq.armor):null,
-        r = eq.relic?findItem(eq.relic):null, g = eq.gadget?findItem(eq.gadget):null;
+        r = eq.relic?findItem(eq.relic):null, g = eq.gadget?findItem(eq.gadget):null,
+        gl = eq.gloves?findItem(eq.gloves):null, bt = eq.boots?findItem(eq.boots):null,
+        hm = eq.helmet?findItem(eq.helmet):null, ck = eq.cloak?findItem(eq.cloak):null;
   /* Reverse-engineered from Meno's observed totals in the original
      (attack 38 = 12+26, speed 14 = 7+7, defense 25 = 7+18, stamina
      14 = 8+6, with weapon 16 / armor 16 / relic 10 / gadget 9):
@@ -788,12 +790,15 @@ function gearBonus(){
      speed = gadget - 2, stamina = round(armor/2.5). v45: the
      security building adds +1 defense/level (original: "+1 دفاع لكل
      مستوى، يعمل دائماً") — with the real per-stat gear (armor 16 +
-     gadget 1 + security 1) Meno's defense is still 7+18 = 25. */
+     gadget 1 + security 1) Meno's defense is still 7+18 = 25.
+     v59 — the four new slots follow the same pattern: gloves feed
+     attack, helmet feeds defense, boots feed speed, cloak shares the
+     stamina formula with armor. */
   return {
-    attack: (w?num(w.power,0):0) + (r?num(r.power,0):0),
-    defense: (a?num(a.power,0):0) + gadgetDefBonus(g) + hideoutSecLvl(),
-    speed: Math.max(0, (g?num(g.power,0):0) - 2),
-    stamina: Math.round((a?num(a.power,0):0)/2.5),
+    attack: (w?num(w.power,0):0) + (r?num(r.power,0):0) + (gl?num(gl.power,0):0),
+    defense: (a?num(a.power,0):0) + (hm?num(hm.power,0):0) + gadgetDefBonus(g) + hideoutSecLvl(),
+    speed: Math.max(0, (g?num(g.power,0):0) - 2) + (bt?num(bt.power,0):0),
+    stamina: Math.round(((a?num(a.power,0):0) + (ck?num(ck.power,0):0))/2.5),
   };
 }
 /* Crit (حدس) bonus from gear — needed for the power formula. Meno's
@@ -1143,8 +1148,11 @@ function renderCharacter(){
     { k:'crit', name:'الحرجة', ic:'🎯', base:state.stats.crit, bonus:critBonus(), total:t.crit, desc:'فرصة الضربة الحرجة' },
   ];
   const slots = [
-    { slot:'weapon', label:'سلاح ⚔️' }, { slot:'armor', label:'درع 🛡️' },
-    { slot:'relic', label:'أثر 🔮' }, { slot:'gadget', label:'أداة 📡' },
+    { slot:'weapon', label:'سلاح ⚔️', ic:'⚔️' }, { slot:'armor', label:'درع 🛡️', ic:'🛡️' },
+    { slot:'relic', label:'أثر 🔮', ic:'🔮' }, { slot:'gadget', label:'أداة 📡', ic:'📡' },
+    /* v59 — the four new equipment slots sit in the same rows. */
+    { slot:'gloves', label:'قفازات 🧤', ic:'🧤' }, { slot:'boots', label:'أحذية 👢', ic:'👢' },
+    { slot:'helmet', label:'خوذة 🪖', ic:'🪖' }, { slot:'cloak', label:'عباءة 🧥', ic:'🧥' },
   ];
   const power = 4*(t.attack+t.speed+t.defense+t.stamina+t.crit)+12*lvl;
   const skinDef = (state.cosmetics && state.cosmetics.skin) ? (D.cosmetics.skins.find(x=>x.id===state.cosmetics.skin)||null) : null;
@@ -1160,9 +1168,13 @@ function renderCharacter(){
     ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد · ${r.desc})</div></div><button class="train-btn" onclick="window.__train('${r.k}')">${trainCost(r.base)} 🪙 · 1+</button></div>`).join('')}
   </div>
   <h2 class="section-title">العتاد المجهّز</h2>
-  <div class="gear-grid">
+  <div class="gear-rows">
+    ${/* v59 — equipped gear as compact rows in the wandering trader's
+      style (44px thumb + name + info beside it), not big cards:
+      Mina asked for the weapons + gear list to look like the
+      trader's "قادم في الأيام التالية" rows. */''}
     ${slots.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
-      return `<div class="gear-card"><div class="gear-slot">${s.label}</div>${it?`<div class="gear-img-wrap">${imgTag(it.img,'gear-img',it.name)}<span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><div class="gear-name">${namedWeaponName(it)}</div><div class="gear-stats">${itemStatLine(it)} · الفئة ${itemTier(it)}</div><button class="unequip-btn" onclick="window.__unequip('${s.slot}')">انزع</button>`:`<div class="gear-empty">لا يوجد عتاد مجهّز</div><button class="unequip-btn" onclick="window.__goScreen('market')">اذهب للسوق</button>`}</div>`; }).join('')}
+      return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedWeaponName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button>`:`<div class="trader-thumb gear-thumb-empty">${s.ic}</div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="window.__goScreen('market')">السوق</button>`}</div>`; }).join('')}
   </div>
   <div class="card"><h3>بطاقة اللاعب</h3>
   <div class="info-lines"><span>🏆 انتصارات <b>${state.wins}</b> • هزائم <b>${state.losses}</b> • سلسلة <b>${state.streak}</b></span><span>⚔️ نقاط الحرب <b>${state.warPoints}</b> • نقاط الموسم <b>${state.seasonPoints}</b> • نقاط البطولة <b>${state.tournamentPoints}</b></span><span>🐺 المرافق النشط: <b>${comp?comp.name+' (مستوى '+(state.companionLevels[comp.id]||1)+')':'لا يوجد'}</b></span></div>
@@ -1170,9 +1182,8 @@ function renderCharacter(){
   <div class="card"><h3>🏅 ألقابي — تظهر على بطاقتك وفي الترتيب</h3>${titlesHtml()}</div>
   <div class="card"><h3>🕒 آخر نشاطاتك</h3>${activityHtml()}</div>
   <div class="card"><h3>المعدات</h3>
-    <p>السلاح: ${state.equipped.weapon? namedItemName(findItem(state.equipped.weapon)) : 'لا يوجد'} — الدرع: ${state.equipped.armor? namedItemName(findItem(state.equipped.armor)) : 'لا يوجد'} — الأثر: ${state.equipped.relic? namedItemName(findItem(state.equipped.relic)) : 'لا يوجد'} — الأداة: ${state.equipped.gadget? namedItemName(findItem(state.equipped.gadget)) : 'لا يوجد'}</p>
-    <p class="muted">خردة الظل: ${state.scrap||0} — المخزون: ${state.inventory.length? state.inventory.map(id=>{const it=findItem(id); return it?namedItemName(it):id;}).join('، ') : 'فارغ — اشترِ من السوق.'}</p>
-    <div class="equip-actions">${state.inventory.map(id=>{ const it=findItem(id); return `<button class="btn small" onclick="window.__equip('${id}')">تجهيز ${namedItemName(it)}</button><button class="btn small" onclick="window.__enhance('${id}')">تطوير +1</button><button class="btn small" onclick="window.__sell('${id}')">بيع</button>`; }).join('')}</div>
+    <p class="muted">خردة الظل: ${state.scrap||0} — المخزون: ${state.inventory.length? state.inventory.length+' قطعة' : 'فارغ — اشترِ من السوق.'}</p>
+    <div class="gear-rows">${state.inventory.map(id=>{ const it=findItem(id); if(!it) return ''; const isEq = Object.values(state.equipped||{}).includes(id); return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedWeaponName(it)}</b><span class="muted">${itemStatLine(it)} · الفئة ${itemTier(it)}${isEq?' · ✅ مجهّز':''}</span><span class="gear-row-actions"><button class="btn small" onclick="window.__equip('${id}')">تجهيز</button><button class="btn small" onclick="window.__enhance('${id}')">تطوير +1</button><button class="btn small" onclick="window.__sell('${id}')">بيع</button></span></div></div>`; }).join('')}</div>
   </div>
   ${lvl>=10?`<div class="card"><h3>🔄 إرث جديد (Legacy)</h3><p>أنت مستوى ${lvl} — يمكنك بدء إرث جديد: تعود للمستوى 1 (طاقة 20، إحصائيات 5)، وتحتفظ بذهبك وشظاياك ومخزونك وألقابك ومرافقيك، وتحصل على +5% ذهب دائم لكل مستوى إرث. إرثك الحالي: ${Math.max(0, Math.round(num(state.legacy, 0)))}</p><button class="btn primary" onclick="window.__legacyReset()">ابدأ إرثاً جديداً</button></div>`:''}
   <div class="card"><h3>🎁 أكواد الهدايا والدعوات</h3><input id="gift-code" placeholder="مثال: NIGHTFALL"><button class="btn" onclick="window.__gift()">استبدال الكود</button>
@@ -1180,7 +1191,7 @@ function renderCharacter(){
   <input id="invite-code" placeholder="أدخل كود دعوة صديق"><button class="btn" onclick="window.__redeemInvite()">استخدام كود الدعوة</button></div>`;
 }
 window.__train = async k=>{ const cost=trainCost(state.stats[k]); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.stats[k]++; state.quests.q3=(state.quests.q3||0)+1; logActivity('درّبت إحصائية — '+({attack:'هجوم',defense:'دفاع',speed:'سرعة',crit:'حرجة',stamina:'تحمّل'}[k]||k)+' أصبح '+state.stats[k]); await saveCloud(); renderTop(); renderCharacter(); toast('تم التدريب!'); };
-window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.relics.find(a=>a.id===id)) state.equipped.relic=id; else if(D.gadgets.find(a=>a.id===id)) state.equipped.gadget=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; await saveCloud(); renderTop(); renderCharacter(); };
+window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.relics.find(a=>a.id===id)) state.equipped.relic=id; else if(D.gadgets.find(a=>a.id===id)) state.equipped.gadget=id; else if(D.gloves.find(a=>a.id===id)) state.equipped.gloves=id; else if(D.boots.find(a=>a.id===id)) state.equipped.boots=id; else if(D.helmets.find(a=>a.id===id)) state.equipped.helmet=id; else if(D.cloaks.find(a=>a.id===id)) state.equipped.cloak=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; await saveCloud(); renderTop(); renderCharacter(); };
 window.__enhance = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const lvl=(state.enhance||{})[id]||0; if(lvl>=5) return toast('وصل للحد الأقصى +5'); const cost=200*(lvl+1); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.enhance=state.enhance||{}; state.enhance[id]=lvl+1; await saveCloud(); renderTop(); renderCharacter(); toast('تم التطوير إلى +'+(lvl+1)); };
 window.__sell = async id=>{ if(id==='w19-named') return toast('سلاحك الأسطوري مرتبط بك ولا يُباع'); const it=findItem(id); if(!it||!it.price) return toast('لا يمكن بيعه'); state.gold+=Math.floor(it.price/2); state.inventory=state.inventory.filter(x=>x!==id); await saveCloud(); renderTop(); renderCharacter(); toast('بعت '+it.name+' بنصف السعر'); };
 window.__readChapter = async ()=>{ state.gold+=100; const xpGot=gainXp(40); await saveCloud(); renderTop(); renderScreen(currentScreen); toast('قرأت فصلاً جديداً: +100 ذهب، +'+xpGot+' خبرة'); };
@@ -2070,7 +2081,7 @@ function tierBtnCls(it){ return TIER_CLS[itemTier(it)] || 't-common'; }
    that slot ("المجهّز الآن: نصل ملك الليل (قوة 16+ · حدس 5+)"). */
 function equippedLineFor(it){
   if(!it || !state || !state.equipped) return '';
-  const slot = D.weapons.find(x=>x.id===it.id) ? 'weapon' : D.armors.find(x=>x.id===it.id) ? 'armor' : D.relics.find(x=>x.id===it.id) ? 'relic' : D.gadgets.find(x=>x.id===it.id) ? 'gadget' : (it.slot || null);
+  const slot = D.weapons.find(x=>x.id===it.id) ? 'weapon' : D.armors.find(x=>x.id===it.id) ? 'armor' : D.relics.find(x=>x.id===it.id) ? 'relic' : D.gadgets.find(x=>x.id===it.id) ? 'gadget' : D.gloves.find(x=>x.id===it.id) ? 'gloves' : D.boots.find(x=>x.id===it.id) ? 'boots' : D.helmets.find(x=>x.id===it.id) ? 'helmet' : D.cloaks.find(x=>x.id===it.id) ? 'cloak' : (it.slot || null);
   if(!slot) return '';
   const eqId = state.equipped[slot]; if(!eqId) return '';
   const eq = findItem(eqId); if(!eq) return '';
@@ -2080,7 +2091,7 @@ function shopCard(it, btnHtml){
   if(!it) return '';
   const isShard = it.kind==='shard';
   const tier = itemTier(it);
-  const typeLabel = D.armors.find(a=>a.id===it.id) ? ' · درع' : D.gadgets.find(a=>a.id===it.id) ? ' · أداة' : '';
+  const typeLabel = D.armors.find(a=>a.id===it.id) ? ' · درع' : D.gadgets.find(a=>a.id===it.id) ? ' · أداة' : D.gloves.find(a=>a.id===it.id) ? ' · قفاز' : D.boots.find(a=>a.id===it.id) ? ' · حذاء' : D.helmets.find(a=>a.id===it.id) ? ' · خوذة' : D.cloaks.find(a=>a.id===it.id) ? ' · عباءة' : '';
   const priceHtml = isShard ? `<p class="shard-price">${it.price} 🩸 (شحن فقط)</p>` : it.price ? `<p class="price">${it.price} 🪙</p>` : `<p class="muted">حصري — لا يُباع</p>`;
   return `<div class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap">${imgTag(it.img,'shop-img',it.name)}<span class="tier-badge ${TIER_CLS[tier]||'t-common'}">${tier}${typeLabel}</span><span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><h4>${it.name}</h4><p class="shop-power">${itemStatLine(it)}</p>${it.rank?`<p class="item-rank">في الترتيب #${it.rank} · قوة ${Math.round(num(it.power,0))}</p>`:''}${it.quote?`<p class="item-quote">«${it.quote}»</p>`:''}${equippedLineFor(it)}${priceHtml}${btnHtml||''}</div>`;
 }
@@ -2090,7 +2101,8 @@ function renderMarket(){
      bonuses, quotes and confirmed prices; interpolated prices are
      flagged in data.js. The deal rotates daily among the 3 original
      deals (D.deals). Order: deal → gold → shard → prizes → armors →
-     relics → gadgets → crafted, each weakest→strongest by power
+     relics → gloves → boots → helmets → cloaks → gadgets → crafted,
+     each weakest→strongest by power
      (Mina's rule; the original's own rank order is not power-sorted —
      e.g. #2 has power 3 and #3 has power 2 — but the rank line on
      each card still shows the original rank). The ORIGINAL shows
@@ -2098,6 +2110,11 @@ function renderMarket(){
      red 🩸 droplet per Mina's standing instruction, do not switch
      silently. */
   const byPower=(a,b)=>a.power-b.power;
+  /* v59 — gold-first/shard-below inside one section (armors, relics,
+     gloves, boots, helmets, cloaks): gold items first (weakest→
+     strongest), shard items below them, each with its own currency
+     button. Weapons keep their two separate sections. */
+  const catCards = list=>{ const g=[...list].filter(a=>!a.kind||a.kind==='gold').sort(byPower), s=[...list].filter(a=>a.kind==='shard').sort(byPower); return g.concat(s).map(a=>shopCard(a, a.kind==='shard' ? `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'shard')">شراء بالشظايا · ${a.price} 🩸</button>` : `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join(''); };
   const goldW = D.weapons.filter(w=>w.kind==='gold').sort(byPower);
   const shardW = D.weapons.filter(w=>w.kind==='shard').sort(byPower);
   const exclusive = D.weapons.filter(w=>w.kind==='exclusive'||w.kind==='nemesis').sort(byPower);
@@ -2112,9 +2129,13 @@ function renderMarket(){
   <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
   <h3 class="shop-section">أسلحة حصرية (جوائز)</h3><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>
-  <h3 class="shop-section">دروع</h3><div class="grid shop-grid">${[...D.armors].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">آثار</h3><div class="grid shop-grid">${[...D.relics].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">أدوات (Gadgets)</h3><div class="grid shop-grid">${[...D.gadgets].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">دروع</h3><div class="grid shop-grid">${catCards(D.armors)}</div>
+  <h3 class="shop-section">آثار</h3><div class="grid shop-grid">${catCards(D.relics)}</div>
+  <h3 class="shop-section">قفازات</h3><div class="grid shop-grid">${catCards(D.gloves)}</div>
+  <h3 class="shop-section">أحذية</h3><div class="grid shop-grid">${catCards(D.boots)}</div>
+  <h3 class="shop-section">خوذات</h3><div class="grid shop-grid">${catCards(D.helmets)}</div>
+  <h3 class="shop-section">عباءات</h3><div class="grid shop-grid">${catCards(D.cloaks)}</div>
+  <h3 class="shop-section">أدوات (Gadgets)</h3><div class="grid shop-grid">${catCards(D.gadgets)}</div>
   ${namedForgeCardHtml()}
   <h3 class="shop-section">🔨 صناعة — خردة ظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">صناعة (${a.scrap} خردة + ${a.gold} 🪙)</button>`)).join('')}</div>
   <div class="card"><h3>🏪 سوق اللاعبين</h3><p>اعرض سلعة من مخزونك للبيع، أو اشترِ من لاعبين آخرين.</p><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`;
@@ -2652,9 +2673,19 @@ function renderTopup(){
   <div class="stat-bar pass-bar"><i style="width:${passInLevel}%"></i></div>
   <button class="btn pass-premium-btn" ${passPremium?'disabled':''} onclick="window.__pass()">${passPremium?'المدفوع مفعّل ✓':'المدفوع · 6.99$'}</button>
   ${Array.from({length:20},(_,i)=>i+1).map(l=>{ const reached=l<=passLvl; const fc=passClaimed.includes(l); const pc=passPaidClaimed.includes(l); return `<div class="pass-level-row"><span class="pass-lvl">م${l}</span><div class="pass-rewards"><span>مجاني: ${passRewardText(l,false)} ·</span><span>مدفوع: ${passRewardText(l,true)}</span></div><div class="pass-btns"><button class="pass-btn${fc?' claimed':''}" ${reached&&!fc?'':'disabled'} onclick="window.__claimPassFree(${l})">${fc?'✓':'مجاني'}</button><button class="pass-btn${pc?' claimed':''}" ${passPremium&&reached&&!pc?'':'disabled'} onclick="window.__claimPassPaid(${l})">${pc?'✓':(passPremium?'مدفوع':'🔒')}</button></div></div>`; }).join('')}</div>
-  <div class="card"><div class="card-row"><div class="text"><h3>🎁 الحزمة المبدئية — مرة واحدة</h3><p>500 ذهب + 60 شظية + 8 خردة ظل.</p></div><button class="btn primary" onclick="window.__starter()">احصل عليها (تجريبي)</button></div></div>`;
+  <div class="card"><div class="card-row"><div class="text"><h3>🎁 الحزمة المبدئية — مرة واحدة</h3><p>500 ذهب + 60 شظية + 8 خردة ظل.</p></div><button class="btn primary" onclick="window.__starter()">احصل عليها (تجريبي)</button></div></div>
+  ${/* v59 — shard→gold exchange: in-game only, clearly labelled so it
+    is never confused with the real-money shard packs above. */''}
+  <h3 class="shop-section">🔄 تبادل الشظايا بالذهب — داخل اللعبة</h3>
+  <div class="card"><p class="muted">تبادل داخل اللعبة فقط بعملات اللعبة — لا يتضمن دفعاً حقيقياً ولا يمسّ باقات الشحن. رصيد شظاياك الآن: ${shards} 🩸</p>
+  <div class="pack-grid">${D.exchange.map(p=>`<div class="pack-card${p.best?' popular':''}">${p.best?'<span class="popular-badge">الأفضل قيمة</span>':''}<span class="pack-drop">🩸→🪙</span><b class="pack-num">${p.gold}</b><span class="pack-unit">ذهب</span><span class="pack-rate">مقابل ${p.shards} شظية</span><button class="btn pack-price-btn" ${shards>=p.shards?'':'disabled'} onclick="window.__exchange('${p.id}')">${shards>=p.shards?'تبادل الآن':'تحتاج '+p.shards+' 🩸'}</button></div>`).join('')}</div></div>`;
 }
 window.__topup = async n=>{ state.shards+=n; logActivity('شحن تجريبي: +'+n+' 🩸'); await saveCloud(); renderTop(); renderTopup(); toast('تم الشحن التجريبي: +'+n+' شظية'); };
+/* v59 — shard→gold exchange (in-game only, no real money): confirm
+   shows the exact amounts, then shards are deducted and gold added
+   immediately. The real-money top-up flow (__topup/__vip/__pass) is
+   untouched. */
+window.__exchange = async id=>{ const p=(D.exchange||[]).find(x=>x.id===id); if(!p) return; if(state.shards<p.shards) return toast('شظايا غير كافية — تحتاج '+p.shards+' 🩸 ولديك '+Math.round(num(state.shards,0))+' 🩸'); if(!confirm('تبادل '+p.shards+' 🩸 مقابل '+p.gold+' 🪙؟\nسيُخصم '+p.shards+' شظية من رصيدك ويُضاف '+p.gold+' ذهب فوراً.')) return; state.shards-=p.shards; state.gold+=p.gold; trackGold(p.gold); logActivity('تبادل شظايا: -'+p.shards+' 🩸، +'+p.gold+' 🪙'); await saveCloud(); renderTop(); renderTopup(); toast('تم التبادل! +'+p.gold+' 🪙 مقابل '+p.shards+' 🩸'); };
 window.__vip = async ()=>{ state.vipUntil=Date.now()+30*864e5; await saveCloud(); renderTop(); toast('تم تفعيل VIP لمدة 30 يوماً (تجريبي) — +10 طاقة قصوى'); };
 window.__pass = async ()=>{ state.passPremium=true; await saveCloud(); toast('تم تفعيل Battle Pass المميز (تجريبي)'); };
 /* v32 — Battle Pass rewards exactly like the original (seen in Mina's
