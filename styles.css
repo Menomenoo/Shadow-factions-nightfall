@@ -1295,7 +1295,7 @@ body{background:#F7F1E3;background-image:none!important}
 
 /* ---- 3. TEXT CONTRAST: body text is navy, but cards are navy,
    so every card-like surface sets its own text to white ---- */
-.card,.item,.auth-card,.modal-card,.gear-card,.shop-card,.comp-card,.building-card,.deal-card,.contract-card,.district-card,.standings-card,.train-card,.pass-card,.king-card,.player-king-card,.showcase-card,.rival-card,.skill-card,.nemesis-card,.boss-weekly-card,.topup-faction-card,.topup-name-card,.vip-card,.weekly-card,.pack-card,.entry-card,.lb-rank-row,.reward-cell,.chat-msg,.dungeon-room,.pass-level-row,.faction,.avatar-opt,.title-chip,.activity-row,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row,.legend-card,.mega-card,.quest-item,.gift-card,.boss-card,.war-timer-card{color:#FFFFFF}
+.card,.item,.auth-card,.modal-card,.gear-card,.shop-card,.comp-card,.building-card,.deal-card,.contract-card,.district-card,.standings-card,.train-card,.pass-card,.king-card,.player-king-card,.showcase-card,.rival-card,.skill-card,.nemesis-card,.boss-weekly-card,.topup-faction-card,.topup-name-card,.vip-card,.weekly-card,.pack-card,.entry-card,.lb-rank-row,.reward-cell,.chat-msg,.dungeon-room,.pass-level-row,.faction,.avatar-opt,.title-chip,.activity-row,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row,.legend-card,.mega-card,.quest-item,.gift-card,.boss-card,.war-timer-card,.more-sheet,.more-sheet-row,.more-sheet-close{color:#FFFFFF}
 /* Muted text INSIDE navy surfaces: muted gold-cream (page-level
    .muted stays var(--muted) = #6B7280 on the light page) */
 .card .muted,.item .muted,.auth-card .muted,.modal-card .muted,.gear-card .muted,.shop-card .muted,.comp-card .muted,.building-card .muted,.contract-card .muted,.district-card .muted,.train-card .muted,.pass-card .muted,.king-card .muted,.rival-card .muted,.skill-card .muted,.nemesis-card .muted,.topup-faction-card .muted,.topup-name-card .muted,.vip-card .muted,.weekly-card .muted,.pack-card .muted,.entry-card .muted{color:#C9BFA6}
@@ -1711,8 +1711,15 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .more-sheet{background:var(--panel);border:1px solid var(--line);border-bottom:none;border-radius:16px 16px 0 0;width:100%;max-width:480px;padding:8px 10px calc(16px + env(safe-area-inset-bottom,0px));animation:more-sheet-up .22s ease both}
 @keyframes more-sheet-up{from{transform:translateY(40px);opacity:.5}to{transform:translateY(0);opacity:1}}
 .more-sheet-grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 6px}
-.more-sheet-row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--text);font-family:inherit;font-size:1em;padding:14px 10px;cursor:pointer;text-align:right}
+/* v86 — sheet text MUST be white, explicitly: the v46 palette sets
+   --text to navy #16233F (for the ivory page) while the sheet is navy
+   #16233F, so var(--text) here was navy-on-navy = invisible labels
+   (Mina's screenshot). The v46 allow-list above now covers the sheet
+   too; these rules are the second layer so the fix never depends on
+   inheritance alone. */
+.more-sheet-row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:#FFFFFF;font-family:inherit;font-size:1em;padding:14px 10px;cursor:pointer;text-align:right}
 .more-sheet-row:last-of-type{border-bottom:none}
 .more-sheet-row:active{background:#1B2033}
 .more-sheet-ic{font-size:1.3em;line-height:1}
-.more-sheet-close{width:100%;margin-top:8px}
+.more-sheet-lb{color:#FFFFFF;font-weight:700;font-size:1.05em;flex:1;text-align:right}
+.btn.more-sheet-close{width:100%;margin-top:8px;color:#FFFFFF}

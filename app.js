@@ -2,12 +2,14 @@
    Arabic-only, RTL. Supabase Auth + cloud-only save in public.profiles
    (snapshot jsonb). No localStorage save of progress.
    Top-up is SIMULATED: no real money moves.
-   Real PvP: matchmaking via Supabase `pvp_queue` (public SELECT so waiting
-   players can see each other — see supabase/schema.sql). A match is
-   resolved on the searcher's client and recorded in `pvp_matches` so
-   EITHER side can claim their result on next sign-in (v80: the winner
-   claims too — the old server function is gone). A bot is NEVER
-   presented as a real player; practice-vs-bot is a separate labelled mode.
+   Real PvP: NO matchmaking queue (v86 — Mina rejected it: «وحشة»).
+   The Arena shows a board of REAL players from public.profiles; a
+   challenge is an async RANKED fight vs the opponent's saved snapshot
+   (power via powerFromSnapshot). The match is resolved on the
+   challenger's client and recorded in `pvp_matches` so EITHER side can
+   claim their result on next sign-in (v80: the winner claims too — the
+   old server function is gone). A bot is NEVER presented as a real
+   player; practice-vs-bot is a separate labelled mode.
    v41 — 11 new features: Endless Tower, co-op raids, daily dungeon, smart
    Nemesis memory, creator codes (both sides rewarded), live faction-war
    map, global chat + friends, real player market (10% commission +
@@ -77,7 +79,7 @@ const hasSupabase = CFG.supabaseUrl && !CFG.supabaseUrl.startsWith('__') && CFG.
 let sb = null;
 if (hasSupabase && window.supabase) sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabasePublishableKey);
 let user = null, profile = null, state = null, currentScreen = 'character';
-let pvpTimer = null, pvpPoll = null, pvpWaitingSince = null, kingCache = null;
+let kingCache = null;
 
 function toast(msg){ const t=byId('toast'); if(!t) return; t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add('hidden'),3200); }
 function notify(title, body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} toast(title+' — '+body); }
@@ -361,7 +363,8 @@ function sanitizeState(s, row){
     if(!s.pendingBet.amount) s.pendingBet = null;
   }
   s.betsLocal = Array.isArray(s.betsLocal) ? s.betsLocal.filter(b=>b && typeof b==='object') : [];
-  /* v42 — Hall of Legends + 20v20 mega battle. */
+  /* v42 — Hall of Legends. (The 20v20 mega battle was removed in v86 —
+     state.mega is kept only so old saves still sanitize.) */
   s.legendsBeaten = (s.legendsBeaten && typeof s.legendsBeaten==='object') ? s.legendsBeaten : {};
   Object.keys(s.legendsBeaten).forEach(k=>{ if(typeof s.legendsBeaten[k]!=='string') delete s.legendsBeaten[k]; });
   s.legendSavedSeason = Math.max(0, Math.round(num(s.legendSavedSeason, 0)));
@@ -394,6 +397,12 @@ function sanitizeState(s, row){
      search timestamp, cached power (defaults for old saves). */
   s.topupPacksClaimed = Array.isArray(s.topupPacksClaimed) ? s.topupPacksClaimed.filter(x=>typeof x==='string') : [];
   s.pvpSearchAt = Math.max(0, Math.round(num(s.pvpSearchAt, 0)));
+  /* v86 — the matchmaking queue is gone (Mina: «وحشة»): pvpSearchAt is
+     kept only so old saves still sanitize; the boot hook zeroes it.
+     boardChallenges tracks ranked board challenges per opponent per
+     day: { playerId: { date, count } }, max 3/day each. */
+  s.boardChallenges = (s.boardChallenges && typeof s.boardChallenges==='object') ? s.boardChallenges : {};
+  Object.keys(s.boardChallenges).forEach(k=>{ const r=s.boardChallenges[k]; if(!r || typeof r!=='object'){ delete s.boardChallenges[k]; return; } r.date=cleanStr(r.date, ''); r.count=Math.max(0, Math.min(3, Math.round(num(r.count, 0)))); });
   s.powerCache = Math.max(0, Math.round(num(s.powerCache, 0)));
   s.pqWarToday = (s.pqWarToday && typeof s.pqWarToday==='object' && s.pqWarToday.date===today42) ? s.pqWarToday : { date:today42, amount:0 };
   s.pqWarToday.amount = Math.max(0, Math.round(num(s.pqWarToday.amount, 0)));
@@ -470,7 +479,8 @@ function defaultState(name, faction){
     readChapters:{}, tournamentWeek:'', tournamentLast:null,
     clanWeekContrib:{week:'', pts:0}, clanChampionWeek:'',
     pendingBet:null, betsLocal:[],
-    /* v42 — Hall of Legends + 20v20 mega battle. */
+    /* v42 — Hall of Legends. (The 20v20 mega battle was removed in v86 —
+       state.mega is kept only so old saves still sanitize.) */
     legendsBeaten:{}, legendSavedSeason:0,
     mega:{ week:'', enlisted:false, faction:'', dmg:0, claimedWeek:'', lastWin:{ won:false, week:'' } },
     /* v42 — personalized quests + named legendary weapon (sanitized below). */
@@ -484,7 +494,7 @@ function defaultState(name, faction){
     /* v69 (playtest #2) — simulated top-up packs claimed once per pack
        (pack ids), an open matchmaking search (ms timestamp, refunded on
        boot if abandoned), and a cached calcPower for other screens. */
-    topupPacksClaimed:[], pvpSearchAt:0, powerCache:0,
+    topupPacksClaimed:[], pvpSearchAt:0, powerCache:0, boardChallenges:{},
     pqWarToday:{ date:'', amount:0 },
     legendMats:{ shadowStone:false, moonHeart:false, bossBlood:false },
     namedWeapon:{ forged:false, name:'' },
@@ -1163,7 +1173,7 @@ window.__openMoreSheet = ()=>{
     MORE_SHEET_ROWS.forEach(r=>{
       const b = document.createElement('button');
       b.className = 'more-sheet-row';
-      b.innerHTML = '<span class="more-sheet-ic">'+r.icon+'</span><span>'+r.label+'</span>';
+      b.innerHTML = '<span class="more-sheet-ic">'+r.icon+'</span><span class="more-sheet-lb">'+r.label+'</span>';
       b.onclick = ()=>{ closeMoreSheet(); go(r.screen); };
       rowsEl.appendChild(b);
     });
@@ -1374,18 +1384,25 @@ async function loadProfile(){
   }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); hideLoadingScreen(); showScreen('#auth-screen'); }
 }
 function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-screen'); updateBanners(); loadKing(); settleWeeklyTournament(); checkFounder(); touchClanPresence();
-  /* v69 (playtest #2) — refresh during matchmaking: the 4 ⚡ were already
-     deducted and the in-page timers died with the tab. If a search is
-     still flagged open and no PvP result was claimed this boot, the
-     search died unresolved — refund the entry fee and remove the stale
-     queue row. A claimed result means the match really happened, so no
-     refund in that case. */
-  if(state && state.pvpSearchAt && !window.__pvpBootClaimed){
-    const max = (typeof calcMaxEnergy==='function')?calcMaxEnergy(state):state.energy+4;
-    state.energy = Math.min(max, Math.max(0, Math.round(num(state.energy, 0)))+4);
+  /* v86 — the matchmaking queue is gone (Mina: «وحشة»): a stale
+     pvpSearchAt from a v85 session is simply zeroed. The 4 ⚡ entry
+     fee is refunded (capped at max energy) since the search it paid
+     for can never resolve now, and a stale tournament real-round
+     flag is cleared (its button is gone too). No queue row exists
+     to delete anymore. */
+  if(state && state.pvpSearchAt){
+    /* A result claimed this boot means the 4 ⚡ bought a real match
+       (v69 invariant) — no refund in that case, only the flag clear. */
+    if(!window.__pvpBootClaimed){
+      const max = (typeof calcMaxEnergy==='function')?calcMaxEnergy(state):state.energy+4;
+      state.energy = Math.min(max, Math.max(0, Math.round(num(state.energy, 0)))+4);
+    }
     state.pvpSearchAt = 0;
-    if(sb && user){ sb.from('pvp_queue').delete().eq('player_id', user.id).catch(()=>{}); }
-    saveCloud(); toast('استرددت 4 ⚡ — بحثك السابق في طابور المطابقة انقطع عند إعادة التحميل');
+    if(state.tournament) state.tournament.realRoundPending = false;
+    saveCloud();
+  } else if(state && state.tournament && state.tournament.realRoundPending){
+    state.tournament.realRoundPending = false;
+    saveCloud();
   }
   hideLoadingScreen(); go('character'); }
 $('#btn-retry-auth').onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); checkSession(); };
@@ -1608,40 +1625,6 @@ window.__legacyReset = async ()=>{
   state.legacy=Math.max(0, Math.round(num(state.legacy, 0)))+1;
   await saveCloud(); renderTop(); renderCharacter(); toast('🔄 إرث جديد! مستوى الإرث الآن '+state.legacy+' (+'+(state.legacy*5)+'% ذهب)');
 };
-window.__fightNemesis = async ()=>{
-  /* v78 — Nemesis fights cost 4 ⚡ like every other arena fight:
-     before this fix the fight was free, so endless clicks farmed
-     +200 gold per win forever (same class as the v69 unlimited-
-     shards exploit). Energy is checked FIRST, so a refused fight
-     changes nothing: no gold, no nemesis state change, no save. */
-  if(state.energy<4) return toast('طاقة غير كافية — القتال يحتاج 4 ⚡');
-  state.energy-=4;
-  if(!state.nemesis) state.nemesis={ name:'Dario Volt', level:Math.max(1, Math.round(num(state.level,1)))+5, defeats:0, beats:0 };
-  /* v41 — smart Nemesis: every loss teaches it your strongest stat (it
-     raises its guard against it) and your weakest stat (it strikes
-     there first). Its level tracks your level + 2 + the times it beat
-     you, so it stays dangerous as you grow. */
-  const beats = Math.max(0, Math.round(num(state.nemesis.beats, 0)));
-  const win=Math.random()<Math.max(0.2, 0.5 - 0.05*beats);
-  if(win){ state.nemesis.defeats++; if(state.nemesis.defeats>=3 && !state.inventory.includes('w13')){ state.inventory.push('w13'); toast('🏆 هزمت خصمك 3 مرات! حصلت على «نصل بُعد الفراغ»'); } else toast('فزت على خصمك!'); state.gold+=200; }
-  if(win){ await claimBountyFor(state.nemesis.name); }
-  else {
-    state.nemesis.defeats=0;
-    const t = statTotals();
-    const NAMES = { attack:'القوة', defense:'الدفاع', speed:'الرشاقة', stamina:'التحمّل', crit:'الحرجة' };
-    let high='attack', low='attack';
-    ['attack','defense','speed','stamina','crit'].forEach(k=>{ if(t[k]>t[high]) high=k; if(t[k]<t[low]) low=k; });
-    state.nemesisMemory = { high, low, learned:'تعلّم منك: أقوى ما لديك هو '+NAMES[high]+' ('+t[high]+') فرفع دفاعه ضدها، وأضعف ما لديك هو '+NAMES[low]+' ('+t[low]+') فصار يهاجمها أولاً' };
-    state.nemesis.beats = beats+1;
-    state.nemesis.level = Math.max(1, Math.round(num(state.level,1))) + 2 + state.nemesis.beats;
-    toast('خسرت — خصمك تعلّم منك وازداد قوة');
-  }
-  await saveCloud(); renderTop(); renderCharacter();
-};
-function nemesisLearnedLine(){
-  const m = state.nemesisMemory||{};
-  return m.learned ? m.learned : '';
-}
 
 /* Original contract board — names/descriptions as in the original. */
 const CONTRACT_DEFS = [
@@ -1652,6 +1635,17 @@ const CONTRACT_DEFS = [
      values are the old estimates. */
   { id:'m2', name:'توصيل الدفتر الأسود', desc:'انقل دفترًا عبر وسط المدينة دون أن يتعقّبك أحد.', dur:'30 ثانية', durMs:30000, energy:3, reward:131, xp:32, drop:8 },
   { id:'m3', name:'غارة على الميناء', desc:'اقتحم مستودعاً في الميناء واستولِ على بضاعته.', dur:'5 دقائق', durMs:300000, energy:8, reward:520, xp:120, drop:20 },
+  /* v86 — 9 new contracts (Mina: only 3 existed). Same ratios as the
+     originals: gold 44–65 per energy, XP 11–15 per energy, drop 8–20%. */
+  { id:'m4', name:'سرقة شحنة الأسلحة', desc:'اعترض شحنة أسلحة قبل وصولها لمخازن الفصيل المنافس.', dur:'3 دقائق', durMs:180000, energy:5, reward:280, xp:65, drop:12 },
+  { id:'m5', name:'حماية التاجر', desc:'رافق تاجراً عبر الأحياء الخطرة حتى يصل ببضاعته سالماً.', dur:'2 دقيقة', durMs:120000, energy:4, reward:200, xp:50, drop:10 },
+  { id:'m6', name:'تخريب برج المراقبة', desc:'عطّل برج مراقبة العدو قبل هجوم الفجر.', dur:'4 دقائق', durMs:240000, energy:7, reward:420, xp:95, drop:16 },
+  { id:'m7', name:'تحصيل دين قديم', desc:'حصّل ديناً قديماً من تاجر يتهرّب منذ شهور.', dur:'1 دقيقة', durMs:60000, energy:3, reward:150, xp:38, drop:9 },
+  { id:'m8', name:'تهريب عبر الأنفاق', desc:'مرّر بضاعة محظورة عبر أنفاق المدينة القديمة.', dur:'3 دقائق', durMs:180000, energy:6, reward:330, xp:78, drop:14 },
+  { id:'m9', name:'إسكات المخبر', desc:'أسكت مخبراً يبيع أسرار فصيلك قبل أن يتكلم.', dur:'5 دقائق', durMs:300000, energy:8, reward:500, xp:110, drop:18 },
+  { id:'m10', name:'سرقة خزنة البنك', desc:'افتح خزنة البنك في وضح النهار واخرج بالغنيمة.', dur:'4 دقائق', durMs:240000, energy:7, reward:400, xp:90, drop:15 },
+  { id:'m11', name:'مرافقة القافلة', desc:'احرس قافلة إمدادات عبر الصحراء حتى بوابة المدينة.', dur:'3 دقائق', durMs:180000, energy:5, reward:260, xp:62, drop:11 },
+  { id:'m12', name:'حرق سجلات الشرطة', desc:'أحرق سجلات الشرطة التي تدين رجال فصيلك.', dur:'2 دقيقة', durMs:120000, energy:4, reward:220, xp:52, drop:10 },
 ];
 function renderContracts(){
   const mult = isFullMoonNow()?2:1;
@@ -1776,43 +1770,6 @@ window.__raid = async ()=>{
 /* v69 — the win chance now uses the RIVAL's real power (passed from the
    rival card), not a fixed 400 baseline: raiding a 140-power rival at
    128 power is a fair fight, raiding a 452-power rival is not. */
-window.__raidRival = async (name, gold, warPts, rivalPower)=>{
-  if(state.energy<5) return toast('طاقة غير كافية (تحتاج 5 ⚡)');
-  state.energy-=5;
-  const rp = Math.max(0, Math.round(num(rivalPower, 400)));
-  const win=Math.random()<0.5 + Math.max(-0.2, Math.min(0.2, (calcPower()-rp)/2000));
-  if(win){
-    const take=Math.max(50, Math.round(num(gold, 500)*0.25));
-    /* v70 (playtest #3) — the victory toast mentioned only the gold,
-       while the win also grants war points and XP (the playtest also
-       saw +2 shadow stones it could not attribute — audited: all 7
-       scrap-grant sites in this file are contract drop, weekly boss,
-       pass rewards, wheel, tower and dungeon; none is in the raid path,
-       so the toast now lists every reward the raid actually grants). */
-    const wpGain=Math.max(1, Math.round(num(warPts, 100)/10));
-    state.gold+=take; trackGold(take); state.raidWins=Math.max(0, Math.round(num(state.raidWins, 0)))+1; state.warPoints+=wpGain; trackWarToday(wpGain); addDistrictPoints('downtown', state.faction, 15); /* v73 — rival raids are غارات too: the Leaderboard card promises +3 tournament points per raid win, but this path never awarded them (only the generic __raid did) — that is why a win vs سليم الحداد left «نقاط البطولة 0». Season points and Battle Pass XP were missing here as well. */ state.seasonPoints+=5; state.tournamentPoints+=3; awardPassXp(10); state.quests.q2=(state.quests.q2||0)+1; const xpGot=gainXp(40);
-    logActivity('غزوت '+name+' +'+take+' 🪙');
-    await saveCloud(); renderTop(); renderArena();
-    toast('🏆 غزوت '+name+' بنجاح! سرقت '+take+' ذهب، +'+wpGain+' نقاط حرب، +'+xpGot+' خبرة');
-  } else {
-    /* v45 — the vault protects gold from raids (original: "يحمي +500
-       ذهب من الغارات لكل مستوى"): only gold above the protected
-       amount can be lost, up to the usual 50. */
-    const loss=Math.max(0, Math.min(50, state.gold-vaultProtected()));
-    state.health=Math.max(1, state.health-20); state.gold=Math.max(0, state.gold-loss);
-    await saveCloud(); renderTop(); renderArena();
-    toast(loss>0 ? '💥 '+name+' صدّ غارتك — خسرت 20 صحة و'+loss+' ذهب' : '💥 '+name+' صدّ غارتك — خسرت 20 صحة (خزنتك حمت ذهبك)');
-  }
-};
-/* Gold-bet challenge against a named rival (original: 50 gold stake). */
-window.__challengeRival = async (name)=>{
-  if(state.gold<50) return toast('ذهب غير كافٍ للتحدي (50 🪙)');
-  state.gold-=50;
-  const win=Math.random()<0.5;
-  if(win){ state.gold+=100; trackGold(50); state.wins++; toast('🏆 فزت في تحدّي '+name+'! ربحت 50 ذهب صافي'); }
-  else { state.losses++; toast('💥 خسرت تحدّي '+name+' — خسرت 50 ذهب'); }
-  await saveCloud(); renderTop(); renderArena();
-};
 /* ---------- Arena: real PvP ---------- */
 /* Arena rivals — the original's fixed rivals with their exact stats,
    gold carried and war points. Power = 4 x stat sum + 12 x level. */
@@ -1839,30 +1796,22 @@ function nextFridayCountdown(){
 }
 function renderArena(){
   const sk=D.factionSkills[state.faction]||D.factionSkills.shadow;
-  /* v54 — the player's own faction, for the vs-strip on rival cards. */
-  const pf = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   const wb=state.weeklyBoss||{hp:2057,maxHp:2600};
   const wbPct=Math.max(0, Math.min(100, Math.round((wb.hp/wb.maxHp)*100)));
   const charge = state.skillCooldownAt>Date.now() ? Math.max(0, Math.round(100*(1-(state.skillCooldownAt-Date.now())/60000))) : 100;
   /* v63 — the bar is a cooldown countdown, not charging: show the seconds left. */
   const cdLeft = state.skillCooldownAt>Date.now() ? Math.ceil((state.skillCooldownAt-Date.now())/1000) : 0;
-  /* v69 — no fake Nemesis for a fresh account: state.nemesis is null
-     until the player actually fights (see __fightNemesis, which creates
-     it at playerLevel+5). The old fallback invented a level-9 Dario
-     with 2 dated losses from before the account existed. */
-  const nem = state.nemesis||null;
   /* v52 — Tower + Dungeon live here now (combat challenges belong to the
      combat hub, not the Character screen). */
   const tw = state.tower||{best:0, floor:1};
   const dg = state.dungeon||{date:'', rooms:0, done:false};
   $('#screen-arena').innerHTML = `<h2>⚔️ الساحة — قتال حقيقي</h2>
+  <div class="card board-card"><h3>⚔️ لاعبون حقيقيون</h3><p class="muted">تحدَّ أي لاعب حقيقي في أي وقت — القتال مصنّف: الفوز +160 🪙 و+2 🩸 ونقاط حرب وبطولة، والخصم يستلم نتيجته لما يفتح اللعبة.</p><div id="board-players"><p class="muted">جارٍ تحميل اللاعبين…</p></div></div>
   <div class="entry-grid">
     <div class="card entry-card" onclick="window.__goScreen('tower')"><span class="entry-ic">🗼</span><b>برج الظل</b><span class="muted">أفضل طابق: ${Math.max(Math.max(0, Math.round(num(tw.best, 0))), Math.max(1, Math.round(num(tw.floor, 1))))}/100</span></div>
     <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">🕳️</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم ✅':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
     <div class="card entry-card" onclick="window.__goScreen('party')"><span class="entry-ic">🤝</span><b>الغرف الجماعية</b><span class="muted">${partyOpenText()}</span></div>
   </div>
-  ${ARENA_RIVALS.map(r=>{ const pw=calcPowerFromStats(r.stats, r.level); /* v54 — heroes face off: my faction character vs the rival's. The rival's faction is stored as its Arabic name, so look it up by name; no faction (or unknown) = no strip at all, never a wrong image — the fight buttons below are untouched. */
-  const rf=D.factions.find(x=>x.name===r.faction); const vsHtml=(rf&&rf.img)?`<div class="vs-strip">${imgTag(pf.img,'vs-img',pf.name)}<span class="vs-label">⚔️</span>${imgTag(rf.img,'vs-img',rf.name)}</div>`:''; return `<div class="card rival-card">${vsHtml}<div class="rival-top"><div class="rival-info"><h3>${r.name}</h3><p class="rival-faction">${r.ficon} ${r.faction} · مستوى ${r.level}</p><p>يحمل ${r.gold} 🪙 · ${r.war} نقطة حرب</p><p class="muted">الهجوم ${r.stats.attack} · رشاقة ${r.stats.speed} · دفاع ${r.stats.defense} · تحمّل ${r.stats.stamina} · حدس ${r.stats.crit}</p></div><span class="rival-power-chip">🔥 ${pw}</span></div><div class="rival-actions"><button class="btn raid-btn" onclick="window.__raidRival('${r.name}',${r.gold},${r.war},${pw})">⚔️ اغزُ · 5 طاقة</button><button class="btn challenge-btn" onclick="window.__challengeRival('${r.name}')">⚔️ تحدَّ · 50 🪙</button></div></div>`; }).join('')}
   <div class="card war-timer-card"><p><span class="war-timer-chip">حرب المدينة تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
   <div class="card skill-card"><h3>🗡️ مهارة الفصيل: ${sk.name}</h3>
   <button class="btn skill-toggle-btn" onclick="window.__toggleSkill()">استخدمها في القتال القادم ${state.skillActive?'☑':'☐'}</button>
@@ -1870,26 +1819,15 @@ function renderArena(){
   <div class="card boss-weekly-card"><p class="boss-weekly-tag">الزعيم الأسبوعي ⛪ · حدث الحرب نشط: ضررك +25%</p><h3>الكاردينال الأحمر ⛪</h3><p>كل ضربة: <b>+15 🪙 +1 🪨</b> · القتل: <b>+300 🪙 +15 🩸 +10 🪨</b></p>${wb.dead?'<p><b>✅ هزمت الكاردينال الأحمر هذا الأسبوع!</b></p>':`<button class="btn boss-attack-btn" onclick="window.__attackWeeklyBoss()">⚔️ هاجم · 5 طاقة</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${wbPct}%"></i></div><p class="boss-hp-num">الصحة: ${wb.hp}/${wb.maxHp}</p></div>
   ${raidCardHtml()}
   ${bountyBoardHtml()}
-  ${nem ? `<div class="card nemesis-card"><h3>💀 خصمك الشخصي: ${nem.name}</h3><p><span class="nemesis-level-chip">مستوى ${Math.round(num(nem.level,1))} · هزمته ${Math.max(0, Math.round(num(nem.defeats,0)))}/3 · هزمك ${Math.max(0, Math.round(num(nem.beats,0)))} مرة</span></p><p>اهزمه 3 مرات متتالية لتأخذ «نصل بُعد الفراغ».</p>${(()=>{ const l=nemesisLearnedLine(); return l ? `<p class="nemesis-learn">${l}</p>` : ''; })()}<button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك · 4 طاقة</button></div>` : `<div class="card nemesis-card"><h3>💀 خصمك الشخصي</h3><p>لم يظهر خصمك الشخصي بعد.</p><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك لأول مرة · 4 طاقة</button></div>`}
-  <div class="card"><h3>تصنيفك: تقييم PvP ${Math.round(num(state.elo, 1000))} • ${Math.max(0, Math.round(num(state.realPvpWins, 0)))} فوز / ${Math.max(0, Math.round(num(state.realPvpLosses, 0)))} خسارة • أفضل سلسلة ${Math.max(0, Math.round(num(state.streak, 0)))}</h3>
-  <p>4 ⚡ للدخول — تُسترد إن لم يوجد خصم خلال 45 ثانية.</p>
-  <button class="btn primary" id="btn-pvp-join">🔍 ابحث عن خصم حقيقي</button>
-  <p id="pvp-status" class="muted"></p>
-  <button class="btn ghost hidden" id="btn-pvp-cancel">إلغاء والبحث لاحقاً (استرداد الطاقة)</button></div>
   ${(()=>{ const boss=bossOfToday(); const b=ensureBossToday(); const pct=Math.max(0, Math.round((b.hp/b.maxHp)*100)); const dmgMin=Math.round(totalPower()*0.8+10), dmgMax=dmgMin+25; return `<div class="card boss-card"><h3>👹 تحدي الزعيم اليومي — ${boss.name}</h3>${imgTag(boss.img,'item-img',boss.name)}<p>${boss.desc}</p><p>صحة الزعيم: <b>${b.hp} / ${b.maxHp}</b> (تزداد مع مستواك)</p><div class="stat-bar boss-hp"><i style="width:${pct}%"></i></div><p>المكافأة: ${boss.gold} 🪙 + ${boss.shards} 🩸 + 40 خبرة · الضربة 3 ⚡</p>${b.done?'<p><b>✅ هزمت زعيم اليوم!</b></p>':`<button class="btn primary" onclick="window.__attackBoss()">⚔️ اهجم على الزعيم (3 ⚡)</button>`}</div>`; })()}
   ${(()=>{ if(!isFullMoonNow()) return ''; const done = state.moonBossDate===todayStr() && !!state.moonBossDone; const hp = (state.moonBossDate===todayStr() && state.moonBossHp!=null) ? Math.max(0, Math.round(num(state.moonBossHp,0))) : null; const mb=(D.dailyBosses||[]).find(b=>b.img==='moon-boss')||{baseHp:320}; const mbMax=mb.baseHp + Math.max(1, Math.round(num(state.level,1)))*20; return `<div class="card"><h3>🌕 زعيم القمر النادر</h3>${imgTag('moon-boss','item-img','زعيم القمر')}${hp!=null?'<p>صحة الزعيم: <b>'+hp+' / '+mbMax+'</b></p>':''}${done?'<p><b>✅ هزمت زعيم القمر الليلة!</b></p>':`<button class="btn primary" onclick="window.__moonBoss()">اهجم على زعيم القمر (3 ⚡)</button>`}</div>`; })()}
-  <div class="card"><h3>💰 مبارزة برهان ذهب — ضد بوت للتدريب</h3><p>رهان ذهب ضد بوت — الفوز يضاعف رهانك.</p>
-  <div class="equip-actions"><button class="btn small" onclick="window.__betDuel(100)">رهان 100 🪙</button><button class="btn small" onclick="window.__betDuel(300)">رهان 300 🪙</button><button class="btn small" onclick="window.__betDuel(500)">رهان 500 🪙</button></div></div>
   <div class="card"><h3>🤖 تدرّب ضد بوت</h3><p>تدريب ضد بوت — الفوز +15 خبرة، بلا تأثير على تصنيفك.</p>
   <button class="btn" onclick="window.__practice()">تدرّب ضد بوت</button></div>
-  ${tournamentCardHtml()}
-  ${liveBattlesCardHtml()}`;
-  $('#btn-pvp-join').onclick = joinPvpQueue;
-  $('#btn-pvp-cancel').onclick = cancelPvpQueue;
+  ${tournamentCardHtml()}`;
+  loadBoardPlayers();
   loadRaidState();
   loadPartyRooms();
   loadBounties();
-  loadLiveBattles();
 }
 window.__attackWeeklyBoss = async ()=>{
   const wb=state.weeklyBoss||{hp:2057,maxHp:2600};
@@ -1925,54 +1863,11 @@ function eloAfter(winnerElo, loserElo){
   const exp = (a,c)=> 1/(1+Math.pow(10,(c-a)/400));
   return { w: Math.max(800, Math.round(winnerElo + 32*(1-exp(winnerElo,loserElo)))), l: Math.max(800, Math.round(loserElo + 32*(0-exp(loserElo,winnerElo)))) };
 }
-const NO_OPPONENT_TEXT='لا يوجد خصم حقيقي متصل حالياً، حاول لاحقاً';
-async function joinPvpQueue(){
-  if(state.energy<4) return toast('طاقة غير كافية (تحتاج 4 ⚡)');
-  state.energy-=4; state.pvpSearchAt = Date.now(); await saveCloud(); renderTop();
-  $('#pvp-status').textContent='جارٍ البحث عن خصم حقيقي متصل…';
-  $('#btn-pvp-cancel').classList.remove('hidden');
-  pvpWaitingSince=Date.now();
-  if(!sb){ // no cloud: honest wait, never invent an opponent
-    pvpTimer=setTimeout(()=>{ $('#pvp-status').textContent=NO_OPPONENT_TEXT; state.energy+=4; state.pvpSearchAt=0; if(state.tournament) state.tournament.realRoundPending=false; saveCloud(); renderTop(); $('#btn-pvp-cancel').classList.add('hidden'); }, 45000); return;
-  }
-  try{ await sb.from('pvp_queue').upsert({ player_id:user.id, level:state.level, elo:state.elo, created_at:new Date().toISOString() }); }catch(e){}
-  pvpPoll=setInterval(async ()=>{
-    try{
-      const { data } = await sb.from('pvp_queue').select('*').neq('player_id', user.id).order('created_at',{ascending:true}).limit(1);
-      if(data && data.length){ clearInterval(pvpPoll); clearTimeout(pvpTimer); await finishPvp(data[0]); return; }
-      // heartbeat: refresh my row so others see me as online
-      await sb.from('pvp_queue').upsert({ player_id:user.id, level:state.level, elo:state.elo, created_at:new Date().toISOString() });
-    }catch(e){}
-  }, 5000);
-  pvpTimer=setTimeout(async ()=>{
-    clearInterval(pvpPoll);
-    if(state.tournament) state.tournament.realRoundPending=false;
-    $('#pvp-status').textContent=NO_OPPONENT_TEXT;
-    state.energy+=4; state.pvpSearchAt=0; await saveCloud(); renderTop();
-    try{ await sb.from('pvp_queue').delete().eq('player_id', user.id); }catch(e){}
-    $('#btn-pvp-cancel').classList.add('hidden'); toast('لا يوجد خصم حقيقي متصل حالياً — تم استرداد طاقتك');
-  }, 45000);
-}
-async function cancelPvpQueue(){
-  clearTimeout(pvpTimer); clearInterval(pvpPoll); state.energy+=4; state.pvpSearchAt=0;
-  if(state.tournament) state.tournament.realRoundPending=false;
-  await saveCloud(); renderTop();
-  if(sb){ try{ await sb.from('pvp_queue').delete().eq('player_id', user.id); }catch(e){} }
-  const st=$('#pvp-status'); if(st) st.textContent='غادرت الطابور — تم استرداد الطاقة.';
-  const c=$('#btn-pvp-cancel'); if(c) c.classList.add('hidden');
-}
-window.__betDuel = async stake=>{
-  if(state.gold<stake) return toast('ذهب غير كافٍ للرهان');
-  const p=Math.min(0.8, Math.max(0.2, 0.5 + (Math.max(800, Math.round(num(state.elo, 1000)))-1000)/2000));
-  state.gold-=stake;
-  const win=Math.random()<p;
-  if(win){ state.gold+=stake*2; trackGold(stake); toast('💰 فزت في مبارزة الرهان ضد البوت! ربحت '+stake+' ذهب (أخذت '+stake*2+' 🪙)'); }
-  else toast('💰 خسرت مبارزة الرهان ضد البوت — خسرت '+stake+' ذهب');
-  await saveCloud(); renderTop(); renderArena();
-};
 async function finishPvp(opponent){
-  // A REAL opponent was found in the queue. Resolve with Elo-weighted odds.
-  state.pvpSearchAt=0; // the search resolved into a real match — no refund
+  /* v86 — resolves a RANKED board challenge (see __challengeBoardPlayer).
+     The opponent is a real player row from public.profiles; the fight is
+     async vs their saved snapshot, with Elo-weighted odds. */
+  state.pvpSearchAt=0; // legacy queue flag: always 0 now, kept harmless
   const oppElo = opponent.elo||1000, oppId = opponent.player_id, oppName = opponent.player_name || 'لاعب حقيقي';
   const win = Math.random() < 0.5 + (state.elo-oppElo)/1000;
   const res = eloAfter(win?state.elo:oppElo, win?oppElo:state.elo);
@@ -1989,8 +1884,9 @@ async function finishPvp(opponent){
   if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15; addClanWarPoints(15,'pvp'); addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(15); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +210 ذهب (مهارة الفصيل +50)، +2 شظايا، Elo '+myEloAfter); } else toast('🏆 فزت على لاعب حقيقي! +160 ذهب، +2 شظايا، Elo '+myEloAfter); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); }
   if(win){ await claimBountyFor(oppName); }
   else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; trackGold(30); state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +30 ذهب تعزية، Elo '+myEloAfter); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter); }
-  /* v42 — هذه مباراة حقيقية محلولة: سوِّ رهان النفس المفتوح، ثم إن
-     كانت جولة بطولة حقيقية معلّقة، قدِّم البطولة أو أقصِ اللاعب. */
+  /* v42 — this is a real match already resolved: if a tournament
+     real-round was pending (legacy v85 flag, cleared at boot in v86),
+     advance the tournament or knock the player out. */
   if(state.pendingBet) await settleSelfBet(win);
   if(state.tournament && state.tournament.realRoundPending){
     state.tournament.realRoundPending = false;
@@ -2004,9 +1900,56 @@ async function finishPvp(opponent){
       toast('خرجت من بطولة الأسبوع بعد الخسارة أمام لاعب حقيقي');
     }
   }
-  if(sb){ try{ await sb.from('pvp_queue').delete().eq('player_id', user.id); }catch(e){} }
   await saveCloud(); renderTop(); renderArena();
 }
+/* --- v86 — Arena board of REAL players (replaces the matchmaking queue).
+   Reads public.profiles (same table the leaderboard reads): every profile
+   except self and the test accounts (usernames starting with موس_تجربة).
+   A challenge is an async RANKED fight vs the opponent's saved snapshot:
+   finishPvp's exact reward math + pvp_matches insert, so the opponent
+   claims their side at boot via the v80 path. Max 3 challenges per
+   opponent per day (state.boardChallenges). --- */
+let boardPlayersCache = [];
+const BOARD_TEST_PREFIX = 'موس_تجربة';
+async function loadBoardPlayers(){
+  const el = $('#board-players'); if(!el) return;
+  if(!sb || !user){ el.innerHTML = '<p class="muted">سجّل دخولك لترى اللاعبين الحقيقيين.</p>'; return; }
+  try{
+    const { data } = await sb.from('profiles').select('id, username, faction, level, snapshot, updated_at').order('level',{ascending:false}).limit(100);
+    const rows = (data||[]).filter(p=> p && p.id!==user.id && !(cleanStr(p.username,'').indexOf(BOARD_TEST_PREFIX)===0));
+    /* Elo lives in the snapshot (profiles has no elo column). */
+    rows.forEach(p=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; p._elo=Math.max(800, Math.round(num(s.elo, 1000))); p._power=powerFromSnapshot(s); p._wins=Math.max(0, Math.round(num(s.realPvpWins, 0))); p._losses=Math.max(0, Math.round(num(s.realPvpLosses, 0))); p._level=Math.max(1, Math.round(num(p.level, num(s.level, 1)))); });
+    rows.sort((a,b)=> b._elo - a._elo);
+    boardPlayersCache = rows.map(p=>({ id:p.id, username:cleanStr(p.username,'لاعب'), elo:p._elo }));
+    if(!rows.length){ el.innerHTML = '<p class="muted">لا يوجد لاعبون حقيقيون آخرون بعد — ادعُ أصدقاءك للعبة!</p>'; return; }
+    const today = todayStr();
+    el.innerHTML = rows.map(p=>{
+      const f = D.factions.find(x=>x.id===p.faction) || D.factions[0];
+      const online = p.updated_at && (Date.now() - new Date(p.updated_at).getTime() < 15*60*1000);
+      const rec = (state.boardChallenges||{})[p.id] || {};
+      const used = (rec.date===today) ? Math.max(0, Math.round(num(rec.count, 0))) : 0;
+      const left = Math.max(0, 3-used);
+      return `<div class="card board-player-card"><div class="rival-top"><div class="rival-info"><h3>${cleanStr(p.username,'لاعب')}</h3><p class="rival-faction">${FACTION_ICONS[f.id]||'⚔️'} ${f.name} · مستوى ${p._level}</p><p>🔥 قوة ${p._power} · تقييم PvP ${p._elo}</p><p class="muted">${p._wins} فوز / ${p._losses} خسارة · ${online?'🟢 متصل الآن':'🕐 آخر ظهور'} · تحدياتك اليوم ضده: ${used}/3</p></div></div><button class="btn primary" ${left<=0?'disabled':''} onclick="window.__challengeBoardPlayer('${p.id}')">⚔️ تحدَّ · 4 ⚡</button></div>`;
+    }).join('');
+  }catch(e){ el.innerHTML = '<p class="muted">تعذّر تحميل اللاعبين — حاول لاحقاً.</p>'; }
+}
+window.__challengeBoardPlayer = async (oppId)=>{
+  const opp = (boardPlayersCache||[]).find(p=>p.id===oppId);
+  if(!opp) return toast('تعذّر تحميل بيانات اللاعب — افتح الساحة من جديد');
+  if(user && opp.id===user.id) return toast('لا يمكنك تحدي نفسك');
+  if(state.energy<4) return toast('طاقة غير كافية (تحتاج 4 ⚡)');
+  const today = todayStr();
+  state.boardChallenges = (state.boardChallenges && typeof state.boardChallenges==='object') ? state.boardChallenges : {};
+  const rec = state.boardChallenges[oppId] || { date:'', count:0 };
+  if(rec.date!==today){ rec.date=today; rec.count=0; }
+  if(rec.count>=3) return toast('وصلت للحد اليومي ضد '+opp.username+' (3 تحديات) — جرّب غداً');
+  rec.count++;
+  state.boardChallenges[oppId] = rec;
+  state.energy -= 4;
+  /* finishPvp applies the exact ranked rewards + records pvp_matches
+     (winner/loser claimed flags) so the opponent claims at boot. */
+  await finishPvp({ player_id:opp.id, player_name:opp.username, elo:opp.elo });
+};
 window.__practice = async ()=>{ if(state.energy<2) return toast('طاقة غير كافية'); state.energy-=2; const win=Math.random()<0.5; if(win){ const cb=combatBonus(30); state.gold+=cb.total; const xpGot=gainXp(15); toast('تدريب: فزت على البوت +'+cb.total+' ذهب، +'+xpGot+' خبرة'+(cb.crit?' — ضربة حرجة!':'')+(cb.combo?' — كومبو x3!':'')+' (لا يؤثر على تصنيفك)'); } else toast('تدريب: خسرت أمام البوت (لا يؤثر على تصنيفك)'); await saveCloud(); renderTop(); };
 /* --- v42 — بطولة الأسبوع (خروج المغلوب، 8 مقاتلين). كل الخصوم
    المزروعين أسماء من المدينة وموسومون "تصفيات تدريبية" — لا يُقدَّم
@@ -2035,7 +1978,7 @@ function tournamentCardHtml(){
   if(t.lost) return `<div class="card tournament-card"><h3>🏆 بطولة الأسبوع</h3><p>خرجت من البطولة هذا الأسبوع — سجّل من جديد الأسبوع القادم.</p></div>`;
   const round = Math.max(0, Math.min(2, Math.round(num(t.round, 0))));
   const opp = tournamentOpponent(round);
-  return `<div class="card tournament-card"><h3>🏆 بطولة الأسبوع — ${TOURNAMENT_ROUNDS[round]}</h3><p>انتصاراتك: ${Math.max(0, Math.round(num(t.wins, 0)))}/3 — خصمك القادم: <b>${opp.name}</b> (قوة ${opp.power})</p><p class="muted">تصفيات تدريبية — الخصوم أسماء من المدينة.</p><div class="equip-actions"><button class="btn primary" onclick="window.__fightTournamentRound()">⚔️ قاتل الجولة (3 ⚡)</button><button class="btn" onclick="window.__fightTournamentReal()">👤 العبها ضد لاعب حقيقي</button></div>${t.realRoundPending?'<p class="muted">جولة حقيقية جارية — نتيجتها تُحسم في البطولة.</p>':''}</div>`;
+  return `<div class="card tournament-card"><h3>🏆 بطولة الأسبوع — ${TOURNAMENT_ROUNDS[round]}</h3><p>انتصاراتك: ${Math.max(0, Math.round(num(t.wins, 0)))}/3 — خصمك القادم: <b>${opp.name}</b> (قوة ${opp.power})</p><p class="muted">تصفيات تدريبية — الخصوم أسماء من المدينة.</p><div class="equip-actions"><button class="btn primary" onclick="window.__fightTournamentRound()">⚔️ قاتل الجولة (3 ⚡)</button></div></div>`;
 }
 function grantTournamentChampion(){
   if(!(state.inventory||[]).includes('w20-tournament')) state.inventory.push('w20-tournament');
@@ -2079,87 +2022,7 @@ window.__fightTournamentRound = async ()=>{
     toast('خرجت من بطولة الأسبوع أمام '+opp.name+' — حاول الأسبوع القادم');
   }
 };
-window.__fightTournamentReal = async ()=>{
-  const wk = weekKey();
-  const t = state.tournament||{};
-  if(t.week!==wk) return toast('سجّل في بطولة هذا الأسبوع أولاً');
-  if(t.lost || t.champion) return toast('انتهت بطولتك هذا الأسبوع');
-  if(t.realRoundPending) return toast('لديك جولة حقيقية جارية بالفعل');
-  state.tournament.realRoundPending = true;
-  await saveCloud();
-  toast('🌐 تبحث عن خصم حقيقي لجولة البطولة…');
-  await joinPvpQueue();
-};
 
-/* --- v42 — المعارك المباشرة + الرهان على النفس. القائمة الحية:
-   لاعبون في طابور PvP (مستوى + Elo فقط — الجدول بلا أسماء) ومعاركك
-   الأخيرة (صفوفك أنت فقط، لأن سياسة pvp_matches تسمح بقراءة صفوفك).
-   الرهان: "راهن على نفسك" — ذهب على فوزك في مباراتك الحقيقية القادمة
-   فقط؛ الفوز يعيد ضعف الرهان، والخسارة تخسر الرهان. لا رهان أبداً
-   على مباراة لاعب آخر (معرّف الخصم غير متاح للمراهن). --- */
-let liveBattlesCache = { queue:[], matches:[], loaded:false, tableMissing:false };
-function liveBattlesCardHtml(){
-  const bet = state.pendingBet;
-  return `<div class="card live-battles-card"><h3>📺 المعارك المباشرة</h3><div id="live-battles"><p class="muted">جارٍ التحميل…</p></div>
-  <h4>💰 راهن على نفسك</h4>
-  ${bet?`<p><b>رهانك الحالي: ${Math.max(0, Math.round(num(bet.amount, 0)))} 🪙 على فوزك القادم</b></p>`:`<div class="equip-actions"><button class="btn small" onclick="window.__placeSelfBet(50)">50 🪙</button><button class="btn small" onclick="window.__placeSelfBet(100)">100 🪙</button><button class="btn small" onclick="window.__placeSelfBet(200)">200 🪙</button></div>`}
-  ${liveBattlesCache.tableMissing?'<p class="muted">رهانك يُحفظ محلياً ويُسوَّى بمباراتك الحقيقية القادمة.</p>':''}</div>`;
-}
-const NO_LIVE_BATTLE='لا توجد معركة مباشرة الآن — كن أول من يدخل طابور المطابقة.';
-async function loadLiveBattles(){
-  const el = $('#live-battles'); if(!el) return;
-  /* v69 — 6s timeout: the old code awaited Supabase with no deadline,
-     so a hung query left "جارٍ التحميل…" on screen forever. The
-     fallback is the empty state, and a late resolve must not overwrite
-     it (the done-flag guards both paths). */
-  let done = false;
-  const fallback = setTimeout(()=>{ if(done) return; done = true; if(el) el.innerHTML='<p class="muted">'+NO_LIVE_BATTLE+'</p>'; liveBattlesCache.loaded=true; }, 6000);
-  if(!sb){ clearTimeout(fallback); done = true; el.innerHTML='<p class="muted">'+NO_LIVE_BATTLE+'</p>'; liveBattlesCache.loaded=true; return; }
-  try{
-    const { data:qrows } = await sb.from('pvp_queue').select('player_id, level, elo, created_at').order('created_at',{ascending:false}).limit(10);
-    const queue = (qrows||[]).filter(r=>r && (!user || r.player_id!==user.id));
-    let matches = [];
-    if(user){
-      const w = await sb.from('pvp_matches').select('*').eq('winner_id', user.id).order('created_at',{ascending:false}).limit(5);
-      const l = await sb.from('pvp_matches').select('*').eq('loser_id', user.id).order('created_at',{ascending:false}).limit(5);
-      matches = (w.data||[]).concat(l.data||[]).sort((a,b)=> new Date(b.created_at)-new Date(a.created_at)).slice(0,5);
-    }
-    liveBattlesCache = { queue, matches, loaded:true, tableMissing:liveBattlesCache.tableMissing };
-    const qHtml = queue.length ? queue.map(r=>`<div class="live-row"><span>🔴 لاعب يبحث عن خصم الآن (مستوى ${Math.max(1, Math.round(num(r.level, 1)))} · Elo ${Math.round(num(r.elo, 1000))})</span></div>`).join('') : '';
-    const mHtml = matches.length ? '<h4>⚔️ معاركك الأخيرة</h4>' + matches.map(m=>{
-      const iWon = user && m.winner_id===user.id;
-      const foe = iWon ? cleanStr(m.loser_name, 'لاعب') : cleanStr(m.winner_name, 'لاعب');
-      const eloAfter = iWon ? Math.round(num(m.winner_elo_after, 0)) : Math.round(num(m.loser_elo_after, 0));
-      return `<div class="live-row"><span>${iWon?'✅ فزت على ':'❌ خسرت أمام '}${foe} — Elo ${eloAfter}</span></div>`;
-    }).join('') : '';
-    if(!done){ clearTimeout(fallback); done = true; el.innerHTML = (qHtml || mHtml) ? (qHtml + mHtml) : '<p class="muted">'+NO_LIVE_BATTLE+'</p>'; }
-  }catch(e){ if(!done){ clearTimeout(fallback); done = true; el.innerHTML='<p class="muted">تعذّر تحميل المعارك المباشرة.</p>'; } }
-}
-window.__placeSelfBet = async (amount)=>{
-  amount = Math.max(0, Math.round(num(amount, 0)));
-  if(![50,100,200].includes(amount)) return toast('اختر مبلغ رهان من الأزرار');
-  if(state.pendingBet) return toast('لديك رهان مفتوح بالفعل — العب مباراتك الحقيقية القادمة أولاً');
-  if(state.gold<amount) return toast('ذهب غير كافٍ للرهان');
-  state.gold-=amount;
-  const bet = { amount, at:Date.now(), betId:'' };
-  let betId = '';
-  if(sb && user){
-    try{
-      const { data } = await sb.from('match_bets').insert({ bettor_id:user.id, target_elo:Math.max(800, Math.round(num(state.elo, 1000))), target_level:Math.max(1, Math.round(num(state.level, 1))), amount, status:'open' }).select('id').single();
-      if(data && data.id) betId = data.id;
-    }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); liveBattlesCache.tableMissing = true; }
-  }
-  if(!betId){
-    state.betsLocal = Array.isArray(state.betsLocal)?state.betsLocal:[];
-    state.betsLocal.push({ amount, at:bet.at, elo:Math.max(800, Math.round(num(state.elo, 1000))), settled:false });
-    if(state.betsLocal.length>10) state.betsLocal = state.betsLocal.slice(-10);
-  }
-  bet.betId = betId;
-  state.pendingBet = bet;
-  logActivity('راهنت '+amount+' 🪙 على فوزك في مباراتك الحقيقية القادمة');
-  await saveCloud(); renderTop(); renderArena();
-  toast('💰 راهنت '+amount+' ذهب على نفسك! فُز بمباراتك الحقيقية القادمة لتأخذ '+(amount*2)+' ذهب');
-};
 async function settleSelfBet(won){
   const bet = state.pendingBet;
   if(!bet) return;
@@ -2254,22 +2117,20 @@ function renderWarCity(){
     return `<div class="card district-card${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><span class="district-row-name">${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">${mine?'✅ فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div>${details}</div>`;
   }).join('') : '<div class="card"><h3>🏙️ الأحياء</h3><p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p></div>';
   /* v54 — war loaders were dead code after the return below (never ran,
-     so the live map / leaders / mega / owners stayed in local mode even
+     so the live map / leaders / owners stayed in local mode even
      though schema.sql was run and the tables exist). Call them here, on
      every render, as intended — each re-renders only when its data changed. */
   loadDistrictControl();
   loadDistrictOwners();
   loadFactionLeaders();
-  loadMegaBattle();
   return `
   <div class="card standings-card"><p class="standings-title">السيطرة على المدينة — ${leader.name} في المقدمة</p>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
-  return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">⭐ فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}${state.mega && state.mega.lastWin && state.mega.lastWin.won ? `<p class="mega-win-banner">🏆 فصيلك يسيطر على المدينة بعد معركة 20 ضد 20</p>` : ''}</div>
+  return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">⭐ فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</div>
   ${electionCardHtml()}
   ${liveWarMapHtml()}
   ${districtsHtml}
   <div class="card war-declare-card"><p>⚔️ حرب فصائل · ساعتان +50% نقاط حرب — ${state.king?'أنت ملك المدينة!':'يعلنها ملك المدينة فقط'}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
-  ${megaCardHtml()}
 `;
 }
 /* --- v47 — تبويبات شاشة الحرب: حرب المدينة / حروب العشائر / التحالفات.
@@ -2353,7 +2214,7 @@ async function loadFactionLeaders(){
      render: with no cloud that recursed synchronously (stack overflow),
      with a live cloud it re-rendered forever. Re-render only when the
      displayed leader state actually changed (same guard style as
-     loadDistrictOwners / loadMegaBattle). */
+     loadDistrictOwners / loadFactionLeaders). */
   const sig = ()=> [leaderCache.week, leaderCache.faction, leaderCache.leaderName||'', leaderCache.votes||0, leaderCache.live, leaderCache.tableMissing].join('|');
   const before = sig();
   if(!sb){ leaderCache.live=false; leaderCache.loaded=true; }
@@ -3714,136 +3575,6 @@ window.__challengeLegend = async (id)=>{
 };
 
 /* ================= v42 — 20v20 faction battle ================= */
-function megaTotals(){
-  const wk = weekKey();
-  if(megaCache.live && megaCache.totals) return megaCache.totals;
-  const t = {};
-  D.factions.forEach(f=>{ t[f.id] = Math.max(0, Math.round(num(MEGA_SEEDS[f.id], 0))); });
-  if(state.mega && state.mega.week===wk && state.mega.enlisted) t[state.mega.faction] = Math.max(0, Math.round(num(t[state.mega.faction], 0))) + Math.max(0, Math.round(num(state.mega.dmg, 0)));
-  return t;
-}
-function megaWinner(){
-  const t = megaTotals();
-  /* v68 — no winner on an empty battle: with all totals at 0 nobody fought,
-     and the old code returned factions[0] (shadow) by tie-break, so a shadow
-     player could claim the victory reward for a battle that never ran. */
-  if(Math.max(0, ...Object.values(t))<=0) return null;
-  return D.factions.reduce((a,b)=> t[b.id]>t[a.id]?b:a, D.factions[0]);
-}
-/* v68 — this week's Friday window (20:00–22:00 Cairo = 18:00–20:00 UTC) has
-   already closed. Same Friday logic as isFullMoonNow() (which is also the
-   moon-boss gate — do not rename it); this helper only answers "is it
-   over?", so the claim can never happen before the battle runs. */
-function megaWindowPassed(){
-  const now = new Date();
-  const day = (now.getUTCDay()+6)%7; /* 0 = Monday */
-  const fridayEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()-day+4, 20, 0, 0, 0));
-  return now.getTime() >= fridayEnd.getTime();
-}
-function megaCardHtml(){
-  const wk = weekKey();
-  const open = isFullMoonNow();
-  const enlisted = !!(state.mega && state.mega.week===wk && state.mega.enlisted);
-  const claimed = !!(state.mega && state.mega.claimedWeek===wk);
-  const t = megaTotals();
-  const max = Math.max(1, ...Object.values(t));
-  const fColor = { shadow:'#E63956', tech:'#22D3EE', blood:'#A855F7', void:'#6b7280' };
-  const rows = D.factions.map(f=>{ const v = Math.max(0, Math.round(num(t[f.id], 0))); const pct = Math.max(0, Math.min(100, Math.round((v/max)*100))); return `<div class="mega-row"><span>${f.name}${f.id===state.faction?' (أنت)':''}</span><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div><b>${fmt(v)}</b></div>`; }).join('');
-  let action = '';
-  if(open){
-    if(!enlisted) action = `<button class="btn primary" onclick="window.__enlistMega()">⚔️ انضم لمعركة فصيلك</button>`;
-    else action = `<p>✅ أنت مجنّد في معركة هذا الأسبوع — ضررك: ${Math.max(0, Math.round(num(state.mega.dmg, 0)))}</p><button class="btn primary" onclick="window.__attackMega()">⚔️ اهجم (3 ⚡)</button>`;
-  } else if(claimed){
-    action = '<p><b>✅ استلمت مكافأة النصر هذا الأسبوع.</b></p>';
-  } else if(!megaWindowPassed()){
-    /* v68 — before the Friday window there is no winner yet: never show a
-       winner or a claim button. An enlisted player only sees their state. */
-    /* v82 — one line: enlistment state and the Friday countdown merged,
-       no second paragraph. */
-    if(enlisted) action = `<p>✅ أنت مجنّد في معركة هذا الأسبوع — ضررك: ${Math.max(0, Math.round(num(state.mega.dmg, 0)))} · المعركة القادمة: الجمعة 20:00–22:00 بتوقيت القاهرة (${nextFridayCountdown()}).</p>`;
-    else action = `<p class="muted">المعركة القادمة: الجمعة 20:00–22:00 بتوقيت القاهرة (${nextFridayCountdown()}).</p><button class="btn primary" onclick="window.__enlistMega()">⚔️ انضم لمعركة فصيلك</button>`;
-  } else {
-    /* v68 — the window has closed: a winner exists only if a faction
-       actually dealt damage. */
-    const w = megaWinner();
-    if(!w) action = '<p class="muted">لم يشارك أحد في المعركة هذا الأسبوع — لا فائز ولا مكافأة.</p>';
-    else if(enlisted && w.id===state.faction) action = `<p>🏆 فصيلك فاز بالمعركة!</p><button class="btn primary" onclick="window.__claimMegaReward()">🎁 استلم مكافأة النصر (500 🪙 + 15 🩸)</button>`;
-    else action = `<p class="muted">انتهت المعركة — فاز فصيل ${w.name} هذه المرة.</p>`;
-  }
-  /* v82 — one line + button: the Friday schedule paragraph and the
-     live/local paragraph are gone. The countdown already carries the
-     Friday window, and the shared/local status stays as a small span in
-     the title so a local simulation is never presented as live. */
-  return `<div class="card mega-card"><h3>⚔️ معركة 20 ضد 20${open?' · جارية الآن!':''} <span class="muted" style="font-size:.8em">${megaCache.live?'🌐 مشتركة':(megaCache.tableMissing||!sb?'محلية':'…')}</span></h3>${rows}${action}</div>`;
-}
-async function loadMegaBattle(){
-  const wk = weekKey();
-  megaCache.loaded = true;
-  if(!sb){ megaCache.live = false; return; }
-  try{
-    const { data } = await sb.from('mega_battles').select('*').eq('week_key', wk);
-    const totals = {}; D.factions.forEach(f=>{ totals[f.id] = 0; });
-    (data||[]).forEach(r=>{ if(r.faction_id && totals[r.faction_id]!=null) totals[r.faction_id] = Math.max(0, Math.round(num(r.damage, 0))); });
-    megaCache.totals = totals; megaCache.live = true; megaCache.updatedAt = Date.now();
-  }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); megaCache.live = false; megaCache.tableMissing = true; }
-  /* Re-render only when the totals actually changed — renderCityWar()
-     calls loadMegaBattle() on every render, so an unconditional re-render
-     here would loop render → load → render forever. */
-  const sig = JSON.stringify(megaCache.live ? megaCache.totals : megaTotals());
-  if(megaCache.sig!==sig){ megaCache.sig = sig; if(currentScreen==='citywar') renderCityWar(); }
-}
-async function addMegaPoints(factionId, pts){
-  if(!pts) return;
-  if(megaCache.live){ megaCache.totals[factionId] = Math.max(0, Math.round(num(megaCache.totals[factionId], 0))) + pts; }
-  if(!sb || !user) return;
-  try{
-    const wk = weekKey();
-    const { data } = await sb.from('mega_battles').select('damage').eq('week_key', wk).eq('faction_id', factionId).maybeSingle();
-    const cur = data ? Math.max(0, Math.round(num(data.damage, 0))) : 0;
-    await sb.from('mega_battles').upsert({ week_key:wk, faction_id:factionId, damage:cur+pts, updated_at:new Date().toISOString() });
-  }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); megaCache.live = false; megaCache.tableMissing = true; }
-}
-window.__enlistMega = async ()=>{
-  const wk = weekKey();
-  if(state.mega && state.mega.week===wk && state.mega.enlisted) return toast('أنت مجنّد بالفعل هذا الأسبوع');
-  if(!state.mega || typeof state.mega!=='object') state.mega = { week:wk, enlisted:false, faction:'', dmg:0, claimedWeek:'', lastWin:{ won:false, week:'' } };
-  state.mega.week = wk; state.mega.enlisted = true; state.mega.faction = state.faction; state.mega.dmg = 0;
-  logActivity('انضممت لمعركة 20 ضد 20 مع فصيلك');
-  await saveCloud(); renderTop(); renderCityWar();
-  toast('⚔️ انضممت لمعركة فصيلك! اهجم أثناء نافذة الجمعة.');
-};
-window.__attackMega = async ()=>{
-  const wk = weekKey();
-  if(!isFullMoonNow()) return toast('المعركة مفتوحة فقط الجمعة 20:00–22:00');
-  if(!(state.mega && state.mega.week===wk && state.mega.enlisted)) return toast('انضم للمعركة أولاً');
-  if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3 ⚡)');
-  state.energy -= 3;
-  const dmg = Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
-  state.mega.dmg = Math.max(0, Math.round(num(state.mega.dmg, 0))) + dmg;
-  await addMegaPoints(state.faction, dmg);
-  logActivity('ضربت في معركة 20 ضد 20 — '+dmg+' ضرر');
-  await saveCloud(); renderTop(); renderCityWar();
-  toast('ضربت بـ '+dmg+' ضرر لفصيلك!');
-};
-window.__claimMegaReward = async ()=>{
-  const wk = weekKey();
-  if(!(state.mega && state.mega.week===wk && state.mega.enlisted)) return toast('لم تشارك في معركة هذا الأسبوع');
-  if(state.mega.claimedWeek===wk) return toast('استلمت مكافأتك بالفعل');
-  /* v68 — the reward can only be claimed after this week's Friday window
-     has closed, and only if a faction actually fought. The old code only
-     refused while the window was open, so an enlisted shadow player could
-     claim on any day before Friday for a 0–0 battle (megaWinner defaulted
-     to shadow on the tie). */
-  if(!megaWindowPassed()) return toast('المعركة لم تنتهِ بعد — الاستلام بعد الجمعة 22:00');
-  const w = megaWinner();
-  if(!w) return toast('لم يشارك أحد في المعركة هذا الأسبوع — لا فائز ولا مكافأة');
-  state.mega.lastWin = { won:w.id===state.faction, week:wk };
-  if(w.id!==state.faction){ await saveCloud(); renderTop(); renderCityWar(); return toast('فصيلك لم يفز هذه المرة — فاز '+w.name); }
-  state.gold += 500; trackGold(500); state.shards += 15; state.mega.claimedWeek = wk;
-  logActivity('مكافأة النصر في معركة 20 ضد 20 +500 🪙، +15 🩸');
-  await saveCloud(); renderTop(); renderCityWar();
-  toast('🏆 مكافأة النصر! +500 ذهب، +15 شظايا');
-};
 function renderQuests(){
   const qRow = (q, prog, claimed, claimCall)=>{
     const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, Math.round(num(prog, 0)))/q.target)*100)));
@@ -4022,9 +3753,8 @@ window.__enableNotif = async ()=>{ try{ const p=await Notification.requestPermis
    the seeded values the game has always used. --- */
 const DISTRICT_POINTS = { downtown:{ shadow:358, blood:240, void:0, tech:291 } };
 let districtCache = null, districtCacheLive = false, districtCacheUpdatedAt = 0, districtCacheReady = false;
-/* --- v42 — Hall of Legends + 20v20 mega battle: caches and seeds. --- */
+/* --- v42 — Hall of Legends: caches and seeds. --- */
 let hallCache = { legends:[], live:false, loaded:false, tableMissing:false };
-let megaCache = { totals:{}, live:false, loaded:false, tableMissing:false, updatedAt:0, sig:'' };
 /* Seeded legends: the existing rival roster, enshrined as legendary
    figures of past seasons. These are fixed historical figures, NOT live
    players — the hall labels them by season, never as players online now. */
@@ -4035,9 +3765,8 @@ const SEEDED_LEGENDS = [
   { id:'mira', name:'Mira Castellan', title:'صائدة الزعماء', season:740, achievement:'صائدة الزعماء في الموسم 740', avatar:'av2', power:580 },
   { id:'dario', name:'Dario Volt', title:'أسطورة الساحة', season:739, achievement:'أسطورة الساحة في الموسم 739', avatar:'av6', power:500 },
 ];
-/* Local-fallback mega-battle totals for the rival factions. Clearly
-   labelled "محاكاة محلية" in the UI — never presented as live results. */
-const MEGA_SEEDS = { shadow:0, tech:8000, blood:6500, void:0 };
+/* District points: fixed seeds as the base, live district_control rows
+   overlaying where they exist (see districtPointsFor below). */
 function districtPointsFor(d){
   /* v69 (playtest #2) — the fixed/hash seed is the BASE; live
      district_control values overlay it only where a row exists. The old
@@ -4077,10 +3806,10 @@ async function loadDistrictControl(){
 }
 /* ================= v42 — Bounties (Wanted) + District ownership ================= */
 /* --- Bounties: gold is HELD at placement (deducted at once), claimed when
-   the target loses a real PvP match or a Nemesis fight. Shared board in the
-   `bounties` table when it exists; otherwise local-only in state.bountiesLocal
-   with an honest note. Never a bot presented as a real player: the claim hook
-   only fires on real PvP wins (finishPvp) and Nemesis wins. --- */
+   the target loses a real PvP match. Shared board in the `bounties` table
+   when it exists; otherwise local-only in state.bountiesLocal with an
+   honest note. Never a bot presented as a real player: the claim hook
+   only fires on real PvP wins (finishPvp). --- */
 let bountyCache = [], bountyTableMissing = false;
 function bountyTargets(){
   const names=[];
@@ -4100,10 +3829,9 @@ function bountyListHtml(){
 }
 function bountyBoardHtml(){
   const targets = bountyTargets();
-  const nemName = state.nemesis ? state.nemesis.name : 'Dario Volt';
   const note = !sb ? '<p class="muted">لوحة محلية فقط — المكافآت المشتركة تحتاج السحابة.</p>' : (bountyTableMissing ? '<p class="muted">مكافآتك تُحفظ محلياً.</p>' : '');
   return `<div class="card bounty-card"><h3>🎯 لوحة المطلوبين</h3><p>ضع مكافأة على رأس منافس — الفائز بها من يهزمه.</p>
-  <div class="bounty-form"><select id="bounty-target">${targets.map(t=>`<option value="${String(t).replace(/'/g,'')}">${String(t).replace(/</g,'&lt;')}${t===nemName?' — خصمك الشخصي':''}</option>`).join('')||'<option value="">لا يوجد هدف</option>'}</select>
+  <div class="bounty-form"><select id="bounty-target">${targets.map(t=>`<option value="${String(t).replace(/'/g,'')}">${String(t).replace(/</g,'&lt;')}</option>`).join('')||'<option value="">لا يوجد هدف</option>'}</select>
   <input id="bounty-amount" type="number" min="100" max="10000" value="300" placeholder="المبلغ">
   <span class="bounty-presets"><button class="btn small" onclick="window.__setBountyAmount(100)">100</button><button class="btn small" onclick="window.__setBountyAmount(300)">300</button><button class="btn small" onclick="window.__setBountyAmount(500)">500</button><button class="btn small" onclick="window.__setBountyAmount(1000)">1000</button></span>
   <button class="btn primary" onclick="window.__placeBounty()">ضع المكافأة 🪙</button></div>
@@ -4165,7 +3893,7 @@ window.__cancelBounty = async (id)=>{
   toast('ألغيت المكافأة واسترددت '+refund+' ذهب');
 };
 /* Claim every active bounty on the defeated target (server rows + local).
-   Called only from real-win paths: finishPvp (real PvP) and __fightNemesis. */
+   Called only from the real-win path: finishPvp (board challenge). */
 async function claimBountyFor(targetName){
   targetName = cleanStr(targetName, '');
   if(!targetName) return;
