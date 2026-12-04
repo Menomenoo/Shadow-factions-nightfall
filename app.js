@@ -403,6 +403,14 @@ function sanitizeState(s, row){
      day: { playerId: { date, count } }, max 3/day each. */
   s.boardChallenges = (s.boardChallenges && typeof s.boardChallenges==='object') ? s.boardChallenges : {};
   Object.keys(s.boardChallenges).forEach(k=>{ const r=s.boardChallenges[k]; if(!r || typeof r!=='object'){ delete s.boardChallenges[k]; return; } r.date=cleanStr(r.date, ''); r.count=Math.max(0, Math.min(3, Math.round(num(r.count, 0)))); });
+  /* v87 — new-player journey: { step: 0–3, done }. step is re-derived
+     from real progress (contractsDone / today's boss / weapon owned) by
+     syncJourney, so a veteran can never be stuck behind a step they
+     already did; done is the once-only reward gate. */
+  s.newPlayerJourney = (s.newPlayerJourney && typeof s.newPlayerJourney==='object') ? s.newPlayerJourney : {};
+  s.newPlayerJourney.step = Math.max(0, Math.min(3, Math.round(num(s.newPlayerJourney.step, 0))));
+  s.newPlayerJourney.done = !!s.newPlayerJourney.done;
+  s.boughtWeapon = !!s.boughtWeapon;
   s.powerCache = Math.max(0, Math.round(num(s.powerCache, 0)));
   s.pqWarToday = (s.pqWarToday && typeof s.pqWarToday==='object' && s.pqWarToday.date===today42) ? s.pqWarToday : { date:today42, amount:0 };
   s.pqWarToday.amount = Math.max(0, Math.round(num(s.pqWarToday.amount, 0)));
@@ -495,6 +503,8 @@ function defaultState(name, faction){
        (pack ids), an open matchmaking search (ms timestamp, refunded on
        boot if abandoned), and a cached calcPower for other screens. */
     topupPacksClaimed:[], pvpSearchAt:0, powerCache:0, boardChallenges:{},
+    /* v87 — new-player journey (3 steps) + market weapon purchase flag. */
+    newPlayerJourney:{ step:0, done:false }, boughtWeapon:false,
     pqWarToday:{ date:'', amount:0 },
     legendMats:{ shadowStone:false, moonHeart:false, bossBlood:false },
     namedWeapon:{ forged:false, name:'' },
@@ -510,7 +520,7 @@ function effPower(it){ if(!it) return 0; return Math.max(0, Math.round(num(it.po
 function totalPower(){ if(!state) return 0; const st=(state.stats&&typeof state.stats==='object')?state.stats:{}; let p = num(st.attack,5)*2 + num(st.defense,5);
   ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=effPower(it); } });
   return Math.max(0, Math.round(p)); }
-function gainXp(n){ const applied=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*compXpMult())); state.xp += applied; let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(leveled){ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); } return applied; }
+function gainXp(n){ const applied=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*compXpMult()*xpEventMult())); state.xp += applied; let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(leveled){ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); } return applied; }
 /* v73 — one place that awards Battle Pass XP. The Top-up card promises
    XP from contracts, raids, challenges and the boss, but only contracts
    and boss kills ever awarded it — raids and daily-quest claims gave 0,
@@ -804,7 +814,7 @@ window.__attackBoss = async ()=>{
   const dmg=Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
   b.hp=Math.max(0, b.hp-dmg);
   if(b.hp<=0){
-    b.done=true; const gold=Math.round(boss.gold*legacyMult()); state.gold+=gold; trackGold(gold); state.shards+=boss.shards; gainXp(40); awardPassXp(20);
+    b.done=true; const gold=Math.round(boss.gold*legacyMult()*goldEventMult()); /* v87 — gold day ×2 on daily-boss gold */ state.gold+=gold; trackGold(gold); state.shards+=boss.shards; gainXp(40); awardPassXp(20);
     const got=grantTitle('صائد الزعماء');
     logActivity('هزمت زعيم اليوم «'+boss.name+'» +'+gold+' 🪙، +'+boss.shards+' 🩸');
     /* v69 (playtest #2) — render BEFORE the slow cloud save: the old
@@ -1042,20 +1052,46 @@ function compDesc(c){
 /* Daily event card (rotates by weekday) + 48h flash-event countdown. */
 /* v33 — pro UI: one short sentence per event (the old descs repeated a
    second sentence on every card and filled the screen). */
+/* v87 — the three 2x events are WIRED now (they were banner-only since
+   v73; v83 removed the promise text because it lied). Sunday = XP,
+   Monday = gold, Tuesday = war points. Clan Day (Friday) was already
+   wired in v73 via clanDonateMult. The three still-unwired events
+   (hunting / companions / bosses) keep theme-only descs with NO
+   doubling claim — their «مضاعفة» wording was removed here for the
+   same honesty reason. */
 const DAILY_EVENTS = [
-  { title:'يوم الخبرة', icon:'⭐', desc:'الخبرة من العقود والغارات والتحديات والزعيم طوال اليوم.' },
-  { title:'يوم الذهب', icon:'🪙', desc:'الذهب من العقود والغارات طوال اليوم.' },
-  { title:'يوم نقاط الحرب', icon:'⚔️', desc:'نقاط الحرب من الغارات والمبارزات طوال اليوم.' },
-  { title:'يوم الصيد', icon:'🎯', desc:'فرصة سقوط العتاد من العقود مضاعفة طوال اليوم.' },
-  { title:'يوم المرافقين', icon:'🐾', desc:'مكافآت المرافقين مضاعفة طوال اليوم.' },
+  { title:'يوم الخبرة', icon:'⭐', desc:'كل الخبرة ×2 طوال اليوم — من العقود والغارات والتحديات والزعيم.' },
+  { title:'يوم الذهب', icon:'🪙', desc:'الذهب من العقود وزعيم اليوم ×2 طوال اليوم.' },
+  { title:'يوم نقاط الحرب', icon:'⚔️', desc:'نقاط الحرب من العقود والمبارزات الحقيقية ×2 طوال اليوم.' },
+  { title:'يوم الصيد', icon:'🎯', desc:'فرصة سقوط العتاد من العقود طوال اليوم.' },
+  { title:'يوم المرافقين', icon:'🐾', desc:'مكافآت المرافقين طوال اليوم.' },
   { title:'يوم العشائر', icon:'🏰', desc:'تبرعات العشيرة تمنح ضعف النقاط طوال اليوم.' },
-  { title:'يوم الزعماء', icon:'👹', desc:'غنائم الزعماء مضاعفة طوال اليوم.' },
+  { title:'يوم الزعماء', icon:'👹', desc:'غنائم الزعماء طوال اليوم.' },
 ];
 function dailyEvent(){ return DAILY_EVENTS[new Date().getDay()] || DAILY_EVENTS[0]; }
 /* v73 — Clan Day multiplier: the daily event «يوم العشائر» promises
    double donation points, but no code ever applied it. */
 function isClanDay(){ return dailyEvent().title==='يوم العشائر'; }
 function clanDonateMult(){ return isClanDay()?2:1; }
+/* v87 — the three 2x event multipliers. Pure day checks, so they are
+   safe to call from any award site (and from the harness, by stubbing
+   dailyEvent). */
+function isXpDay(){ return dailyEvent().title==='يوم الخبرة'; }
+function isGoldDay(){ return dailyEvent().title==='يوم الذهب'; }
+function isWarDay(){ return dailyEvent().title==='يوم نقاط الحرب'; }
+function xpEventMult(){ return isXpDay()?2:1; }
+function goldEventMult(){ return isGoldDay()?2:1; }
+function warEventMult(){ return isWarDay()?2:1; }
+/* Honest banner line: returns text ONLY on days where a multiplier is
+   REALLY applied (XP / gold / war / clan). On hunting / companion /
+   boss days it returns '' and no ×2 claim is shown anywhere. */
+function eventMultLine(){
+  if(isXpDay()) return '✅ مفعّل الآن: كل الخبرة ×2';
+  if(isGoldDay()) return '✅ مفعّل الآن: الذهب من العقود وزعيم اليوم ×2';
+  if(isWarDay()) return '✅ مفعّل الآن: نقاط الحرب من العقود والمبارزات ×2';
+  if(isClanDay()) return '✅ مفعّل الآن: تبرعات العشيرة ×2';
+  return '';
+}
 function flashCountdown(){
   const cycle = Math.floor(Date.now()/1728e5);
   const end = (cycle+1)*1728e5;
@@ -1097,12 +1133,13 @@ window.__challengeKing = async ()=>{
 };
 function eventCardsHtml(){
   const ev = dailyEvent();
+  const ml = eventMultLine(); /* v87 — honest line: only when a multiplier is REALLY applied */
   /* v44 — mockup look: ornate dark frame, circular gold-ringed
      medallion for the daily event icon, bold title, one short line,
      and the real countdown / reward line. Tap behavior unchanged. */
   /* v53 — the flash-sale card moved to the Companions screen (it sells a
      companion); only the genuine daily event banner stays here. */
-  return `<div class="card event-card event-xp"><div class="event-strip"><span class="event-medal">${ev.icon}</span><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p></div></div></div>`;
+  return `<div class="card event-card event-xp"><div class="event-strip"><span class="event-medal">${ev.icon}</span><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p>${ml?`<p class="event-mult">${ml}</p>`:''}</div></div></div>`;
 }
 /* v53 — flash offer: «ذئبة القمر الدموي» (companion cp3, the one behind the
    card's image) for 600 gold + 4 scrap — v69: it MUST be cheaper than
@@ -1287,10 +1324,10 @@ async function claimPendingPvpWins(){
         state.gold = Math.max(0, Math.round(num(state.gold, 0))) + g; trackGold(g);
         state.shards = Math.max(0, Math.round(num(state.shards, 0))) + 2;
         state.elo = num(m.winner_elo_after, state.elo);
-        state.warPoints = Math.max(0, Math.round(num(state.warPoints, 0))) + 15;
+        state.warPoints = Math.max(0, Math.round(num(state.warPoints, 0))) + 15*warEventMult(); /* v87 — war day ×2 (applied on the claim day; the match date is not stored, so no SQL change) */
         state.seasonPoints = Math.max(0, Math.round(num(state.seasonPoints, 0))) + 10;
         state.tournamentPoints = Math.max(0, Math.round(num(state.tournamentPoints, 0))) + 10;
-        trackWarToday(15);
+        trackWarToday(15*warEventMult());
         addClanQuestProgress('q2', 1);
         addDistrictPoints('downtown', state.faction, 15);
         if(state.clanId){
@@ -1298,7 +1335,7 @@ async function claimPendingPvpWins(){
             const wk = weekKey();
             const { data:war } = await sb.from('clan_wars').select('points').eq('week_key', wk).eq('clan_id', state.clanId).eq('status','active').maybeSingle();
             if(war){
-              if(state.clanWarWeek!==wk){ state.clanWarWeek=wk; state.clanWarPts=15; } else { state.clanWarPts = Math.max(0, Math.round(num(state.clanWarPts,0)))+15; }
+              if(state.clanWarWeek!==wk){ state.clanWarWeek=wk; state.clanWarPts=15*warEventMult(); } else { state.clanWarPts = Math.max(0, Math.round(num(state.clanWarPts,0)))+15*warEventMult(); }
               await sb.from('clan_wars').update({ points: Math.max(Math.max(0, Math.round(num(war.points,0))), state.clanWarPts) }).eq('week_key', wk).eq('clan_id', state.clanId).eq('status','active');
               if(typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} }
             }
@@ -1507,10 +1544,108 @@ function renderScreen(s){
 function cardRow(title, body, btnLabel, onClick){
   return `<div class="card"><div class="card-row"><div class="text"><h3>${title}</h3><div>${body}</div></div>${btnLabel?`<button class="btn primary" data-act>${btnLabel}</button>`:''}</div></div>`;
 }
+/* ---------- v87 — new-player journey + «اعمل إيه دلوقتي؟» ---------- */
+/* Guided first-10-minutes quest chain, shown as a card on the Character
+   (home) screen until completed. Steps are sequential and AUTO-DETECTED
+   from real progress, so a veteran (e.g. Mina, level 5) never redoes
+   anything: step 1 = any contract ever claimed, step 2 = today's boss
+   beaten, step 3 = a weapon bought from the market (flag) or any weapon
+   already in inventory/equipped (veteran auto-detect; there is no
+   starter weapon, so any owned weapon counts). */
+const JOURNEY_STEPS = [
+  { id:'contract', title:'أكمل عقداً', desc:'اقبل عقداً من لوحة العقود واستلم مكافأته', screen:'contracts' },
+  { id:'boss', title:'اهزم زعيم اليوم', desc:'اهجم على زعيم اليوم في الساحة حتى تهزمه', screen:'arena' },
+  { id:'weapon', title:'اشترِ أول سلاح', desc:'اشترِ أي سلاح من السوق', screen:'market' },
+];
+const JOURNEY_REWARD = { gold:100, shards:10 };
+function journeyHasWeapon(){
+  const ids = [...(state.inventory||[]), ...Object.values(state.equipped||{}).filter(Boolean)];
+  return ids.some(id=>((D.weapons||[]).find(w=>w.id===id)));
+}
+function journeyDetectedStep(){
+  if(!state) return 0;
+  let step = 0;
+  if(Math.max(0, Math.round(num(state.contractsDone, 0)))>0) step = 1;
+  const b = state.boss||{};
+  if(step>=1 && b.date===todayStr() && !!b.done) step = 2;
+  if(step>=2 && (state.boughtWeapon || journeyHasWeapon())) step = 3;
+  return step;
+}
+/* Syncs the stored step from real progress; on reaching step 3 it grants
+   the reward ONCE (done flag) and the card disappears. Called from
+   renderCharacter, so the reward lands the moment the player comes home
+   after finishing the last step. */
+function syncJourney(){
+  if(!state) return;
+  const j = state.newPlayerJourney || (state.newPlayerJourney = { step:0, done:false });
+  if(j.done) return;
+  const det = journeyDetectedStep();
+  if(det > j.step) j.step = det;
+  if(j.step>=3){
+    j.done = true; j.step = 3;
+    state.gold = Math.max(0, Math.round(num(state.gold, 0))) + JOURNEY_REWARD.gold;
+    state.shards = Math.max(0, Math.round(num(state.shards, 0))) + JOURNEY_REWARD.shards;
+    trackGold(JOURNEY_REWARD.gold);
+    logActivity('أكملت رحلة البداية +100 🪙، +10 🩸');
+    toast('🎉 أكملت رحلة البداية! +100 ذهب، +10 شظايا');
+    saveCloud();
+  }
+}
+function journeyCardHtml(){
+  const j = state.newPlayerJourney;
+  if(!j || j.done) return '';
+  const cur = Math.max(0, Math.min(2, Math.round(num(j.step, 0))));
+  const steps = JOURNEY_STEPS.map((s,i)=>{
+    const mark = i<j.step ? '✅' : (i===j.step ? '👉' : '⏳');
+    return `<div class="journey-step ${i<j.step?'done':(i===j.step?'current':'')}"><span class="journey-mark">${mark}</span><div class="journey-step-txt"><b>${s.title}</b><span class="muted"> — ${s.desc}</span></div></div>`;
+  }).join('');
+  return `<div class="card journey-card"><h3>🗺️ رحلة البداية — خطواتك الأولى</h3>${steps}<p class="muted">المكافأة عند الإكمال: +${JOURNEY_REWARD.gold} 🪙 +${JOURNEY_REWARD.shards} 🩸</p><button class="btn primary" onclick="window.__goScreen('${JOURNEY_STEPS[cur].screen}')">ابدأ: ${JOURNEY_STEPS[cur].title} ➜</button></div>`;
+}
+/* «اعمل إيه دلوقتي؟» — ONE honest next goal on the home screen.
+   Priority (first available wins); every branch checks the REAL flag,
+   so a finished task is never shown: (a) unclaimed login reward /
+   unspun wheel → quests; (b) contract ready to claim, or no active
+   contract → contracts; (c) claimable daily quest → quests; (d) running
+   event (Full Moon / today's 2x event) → its screen; (e) unfinished
+   journey step → its screen; (f) fallback: train, else start a contract. */
+function nextGoal(){
+  if(!state) return null;
+  const t = todayStr();
+  const lr = state.loginReward||{};
+  if(lr.lastDate!==t) return { text:'استلم مكافأة دخول اليوم 🎁', screen:'quests' };
+  if(state.wheelDate!==t) return { text:'أدر عجلة الحظ اليومية 🎡', screen:'quests' };
+  const ac = state.activeContract;
+  if(ac && Date.now()>=ac.endsAt) return { text:'عقدك جاهز — استلم مكافأته ⏳', screen:'contracts' };
+  if(!ac) return { text:'ابدأ عقداً جديداً من لوحة العقود 📝', screen:'contracts' };
+  const claimable = (D.dailyQuests||[]).find(q=>{
+    const qv = Math.max(0, Math.round(num((state.quests||{})[q.id], 0)));
+    return qv>=q.target && !((state.dailyClaimed||{})[q.id]);
+  });
+  if(claimable) return { text:'استلم مكافأة مهمة: '+claimable.name+' ✅', screen:'quests' };
+  if(isFullMoonNow()) return { text:'ليلة البدر جارية — زعيم القمر بانتظارك 🌕', screen:'arena' };
+  if(isXpDay()) return { text:'اليوم يوم الخبرة — كل الخبرة ×2 ⭐', screen:'contracts' };
+  if(isGoldDay()) return { text:'اليوم يوم الذهب — الذهب ×2 🪙', screen:'contracts' };
+  if(isWarDay()) return { text:'اليوم يوم نقاط الحرب — تحدَّ لاعباً حقيقياً ⚔️', screen:'arena' };
+  if(isClanDay()) return { text:'اليوم يوم العشائر — تبرع لعشيرتك 🏰', screen:'citywar' };
+  const j = state.newPlayerJourney;
+  if(j && !j.done){ const cur = JOURNEY_STEPS[Math.max(0, Math.min(2, Math.round(num(j.step, 0))))]; return { text:'رحلة البداية: '+cur.title+' 🗺️', screen:cur.screen }; }
+  if(trainRemaining()>0) return { text:'درّب إحصائية لرفع قوتك 💪', screen:'character' };
+  return { text:'عقدك ينتهي قريباً — جهّز التالي 📝', screen:'contracts' };
+}
+function nextGoalHtml(){
+  const g = nextGoal();
+  if(!g) return '';
+  return `<div class="card next-goal-bar" onclick="window.__nextGoalGo('${g.screen}')"><span class="next-goal-ic">🎯</span><span class="next-goal-txt"><b>اعمل إيه دلوقتي؟</b> ${g.text}</span><span class="next-goal-arrow">➜</span></div>`;
+}
+window.__nextGoalGo = (screen)=>{
+  if(screen==='character'){ go('character'); setTimeout(()=>{ const el=document.getElementById('train-card'); if(el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 60); return; }
+  go(screen);
+};
 function renderCharacter(){
   if(!state) return;
   claimPendingCreditsThrottled();
   sanitizeState(state, profile);
+  syncJourney(); /* v87 — advance the new-player journey from real progress (grants the once-only reward) */
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   const comp = D.companions.find(c=>c.id===state.activeCompanion);
   const lvl = Math.max(1, Math.round(num(state.level, 1)));
@@ -1536,12 +1671,14 @@ function renderCharacter(){
   const heroStem = (skinDef && (!skinDef.faction || skinDef.faction===state.faction)) ? skinDef.img : f.img;
   $('#screen-character').innerHTML = `
   ${eventCardsHtml()}
+  ${nextGoalHtml()}
+  ${journeyCardHtml()}
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name}</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · 🔥 ${power}</div></div>
   ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
   <p class="hero-lore muted">${f.desc}</p><p class="hero-bonus">✨ ميزة فصيلك: ${f.bonus}</p>
   ${playerProfileCardHtml()}
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
-  <div class="card train-card">
+  <div class="card train-card" id="train-card">
     ${/* v62 — per-level training cap: each level grants 5 points shared across all stats. */''}
     ${trainRemaining()>0 ? `<p class="muted">نقاط التدريب: ${trainRemaining()}/5</p>` : `<p class="muted">لا نقاط متبقية — ارفع مستواك</p>`}
     ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد)</div></div><button class="train-btn"${trainRemaining()<=0?' disabled':''} onclick="window.__train('${r.k}')">${trainCost(r.base)} 🪙 · 1+</button></div>`).join('')}
@@ -1715,6 +1852,7 @@ window.__buyTrader = async (id,price,cur)=>{
   if((state.traderBought||[]).includes(id)) return toast('اشتريت هذه السلعة اليوم بالفعل');
   if(isShard) state.shards-=price; else state.gold-=price;
   state.inventory.push(id);
+  if((D.weapons||[]).find(w=>w.id===id)) state.boughtWeapon=true; /* v87 — journey step 3: bought a weapon */
   state.traderBought.push(id);
   logActivity('اشتريت من التاجر المتجول «'+(findItem(id)?findItem(id).name:id)+'»');
   await saveCloud(); renderTop(); window.__merchant();
@@ -1746,7 +1884,7 @@ window.__moonBoss = async ()=>{
 };
 window.__refreshContracts = async ()=>{ if(state.gold<20) return toast('ذهب غير كافٍ'); state.gold-=20; await saveCloud(); renderTop(); renderContracts(); toast('تم تحديث لوحة العقود'); };
 window.__mission = async (id,reward,energy,durMs,xp,drop)=>{ if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<energy) return toast('طاقة غير كافية'); state.energy-=energy; state.activeContract={ id, reward, endsAt:Date.now()+(durMs||30000), xp:Math.max(0, Math.round(num(xp, 30))), drop:Math.max(0, Math.min(100, Math.round(num(drop, 15)))) }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد! عُد عند انتهاء المؤقت لاستلام المكافأة'); };
-window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); const reward=Math.round(ac.reward*legacyMult()*(1+0.10*hideoutBoost('gold'))*clanGoldMult()); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)))); state.activeContract=null; state.gold+=reward; trackGold(reward); const xpGot=gainXp(xp); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; addClanWarPoints(5,'contract'); addClanQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; if(Math.random()*100<drop){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } logActivity('أكملت عقداً +'+reward+' 🪙'); await saveCloud(); renderTop(); renderContracts(); toast('أكملت العقد! +'+reward+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); };
+window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); /* v87 — gold day ×2 on the claim (Full Moon ×2 is applied at ACCEPT time, and gold day is Monday while Full Moon is Friday evening, so they never stack). */ const reward=Math.round(ac.reward*legacyMult()*(1+0.10*hideoutBoost('gold'))*clanGoldMult()*goldEventMult()); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)))); state.activeContract=null; state.gold+=reward; trackGold(reward); const xpGot=gainXp(xp); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; addClanWarPoints(5*warEventMult(),'contract'); addClanQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; if(Math.random()*100<drop){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } logActivity('أكملت عقداً +'+reward+' 🪙'); await saveCloud(); renderTop(); renderContracts(); toast('أكملت العقد! +'+reward+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); };
 window.__finishContractNow = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); const cost=vipFinishCost(); if(state.shards<cost) return toast('شظايا غير كافية (تحتاج '+cost+' 🩸)'); state.shards-=cost; ac.endsAt=Date.now(); await window.__claimContract(); };
 /* ---------- Raids (were called but never defined — fixed) ---------- */
 window.__raid = async ()=>{
@@ -1881,7 +2019,7 @@ async function finishPvp(opponent){
      The dead server-function call is gone (404 on GitHub Pages);
      pvp_matches + the claim paths replace it. */
   if(sb){ try{ await sb.from('pvp_matches').insert({ winner_id: win?user.id:oppId, loser_id: win?oppId:user.id, winner_name: win?state.name:oppName, loser_name: win?oppName:state.name, winner_elo_after: win?myEloAfter:oppEloAfter, loser_elo_after: win?oppEloAfter:myEloAfter, winner_gold:160, loser_gold:30, winner_claimed:win, loser_claimed:!win }); }catch(e){} }
-  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15; addClanWarPoints(15,'pvp'); addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(15); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +210 ذهب (مهارة الفصيل +50)، +2 شظايا، Elo '+myEloAfter); } else toast('🏆 فزت على لاعب حقيقي! +160 ذهب، +2 شظايا، Elo '+myEloAfter); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); }
+  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15*warEventMult(); addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(15*warEventMult()); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +210 ذهب (مهارة الفصيل +50)، +2 شظايا، Elo '+myEloAfter); } else toast('🏆 فزت على لاعب حقيقي! +160 ذهب، +2 شظايا، Elo '+myEloAfter); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); }
   if(win){ await claimBountyFor(oppName); }
   else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; trackGold(30); state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +30 ذهب تعزية، Elo '+myEloAfter); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter); }
   /* v42 — this is a real match already resolved: if a tournament
@@ -2587,6 +2725,7 @@ window.__buy = async (id,price,kind)=>{
   if(kind==='shard' && state.shards<price) return toast('شظايا غير كافية — اشحن من متجر الشحن (تجريبي)');
   if(kind==='gold') state.gold-=price; else state.shards-=price;
   if(!state.inventory.includes(id)) state.inventory.push(id);
+  if((D.weapons||[]).find(w=>w.id===id)) state.boughtWeapon=true; /* v87 — journey step 3: bought a weapon */
   logActivity('اشتريت «'+(findItem(id)?findItem(id).name:id)+'»');
   await saveCloud(); renderTop(); renderMarket(); toast('تم الشراء!');
 };
@@ -2637,6 +2776,7 @@ window.__buyListing = async (lid,price,itemId,sellerId,sellerName)=>{
      disappears instead of lingering as buyable. */
   if(sb){ try{ const { data } = await sb.from('market_listings').delete().eq('id',lid).select('id'); if(!data || !data.length){ loadPlayerMarket(); return toast('بِيع هذا العرض بالفعل — جرّب عرضاً آخر'); } }catch(e){ return toast('تعذّر إتمام الشراء — حاول لاحقاً'); } }
   state.gold-=price; state.inventory.push(itemId);
+  if((D.weapons||[]).find(w=>w.id===itemId)) state.boughtWeapon=true; /* v87 — journey step 3: bought a weapon */
   /* v41 — seller credit flow: the seller gets 90% (game takes 10%
      commission). The credit is a market_credits row claimed by the
      seller on next sign-in (claimMarketCredits, same pattern as the

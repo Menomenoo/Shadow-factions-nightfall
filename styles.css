@@ -1723,3 +1723,17 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .more-sheet-ic{font-size:1.3em;line-height:1}
 .more-sheet-lb{color:#FFFFFF;font-weight:700;font-size:1.05em;flex:1;text-align:right}
 .btn.more-sheet-close{width:100%;margin-top:8px;color:#FFFFFF}
+
+/* ---- v87 — new-player journey card + «اعمل إيه دلوقتي؟» bar + honest event line ---- */
+.event-mult{color:var(--green);font-weight:800}
+.next-goal-bar{display:flex;align-items:center;gap:10px;cursor:pointer;border-color:var(--gold)}
+.next-goal-ic{font-size:1.3em;line-height:1}
+.next-goal-txt{flex:1;font-size:.95em;line-height:1.5}
+.next-goal-arrow{font-size:1.2em;color:var(--gold);font-weight:900}
+.journey-card{border-color:var(--gold)}
+.journey-step{display:flex;align-items:flex-start;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.journey-step:last-of-type{border-bottom:none}
+.journey-step.done{opacity:.75}
+.journey-step.current .journey-step-txt b{color:var(--gold)}
+.journey-mark{font-size:1.2em;line-height:1.4}
+.journey-step-txt{line-height:1.5}
