@@ -490,8 +490,15 @@ function defaultState(name, faction){
     namedWeapon:{ forged:false, name:'' },
   };
 }
+/* v78 — enhancement bonus: each +1 level adds +2 effective power
+   (max +5 → +10). ONE pair of helpers used by every player-facing
+   power formula and display, so enhancing an item visibly raises
+   stats, the 🔥 power number and combat power together. Shop/market
+   catalog cards keep showing base power; sell values are unchanged. */
+function enhBonus(it){ if(!it) return 0; return 2*Math.max(0, Math.min(5, Math.round(num((state.enhance||{})[it.id], 0)))); }
+function effPower(it){ if(!it) return 0; return Math.max(0, Math.round(num(it.power,0))) + enhBonus(it); }
 function totalPower(){ if(!state) return 0; const st=(state.stats&&typeof state.stats==='object')?state.stats:{}; let p = num(st.attack,5)*2 + num(st.defense,5);
-  ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=num(it.power,0) + Math.max(0, Math.round(num((state.enhance||{})[id], 0))); } });
+  ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=effPower(it); } });
   return Math.max(0, Math.round(p)); }
 function gainXp(n){ const applied=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*compXpMult())); state.xp += applied; let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(leveled){ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); } return applied; }
 /* v73 — one place that awards Battle Pass XP. The Top-up card promises
@@ -888,8 +895,10 @@ function hideoutSecLvl(){ return Math.max(0, Math.round(num(state && state.hideo
    security term above is genuine and Meno's defense stays 16+1+1=18. */
 function gadgetDefBonus(g){
   if(!g) return 0;
-  if(g.stats){ const d=g.stats.find(s=>s[0]==='defense'); if(d) return Math.round(num(d[1],0)); }
-  return Math.round(num(g.power,0)/4);
+  /* v78 — enhancement adds +2 defense per level on top of the base
+     bonus (the stats-pair value or the round(power/4) fallback). */
+  if(g.stats){ const d=g.stats.find(s=>s[0]==='defense'); if(d) return Math.round(num(d[1],0)) + enhBonus(g); }
+  return Math.round(num(g.power,0)/4) + enhBonus(g);
 }
 /* v45 — the vault's raid protection (original: "يحمي +500 ذهب من
    الغارات لكل مستوى. يحمي حالياً 1200 🪙" at level 2 — the 200 base
@@ -911,12 +920,16 @@ function gearBonus(){
      gadget 1 + security 1) Meno's defense is still 7+18 = 25.
      v59 — the four new slots follow the same pattern: gloves feed
      attack, helmet feeds defense, boots feed speed, cloak shares the
-     stamina formula with armor. */
+     stamina formula with armor.
+     v78 — every slot uses effPower(), so enhancement (+2 per level)
+     visibly raises the stats and the 🔥 power number; with no
+     enhancement effPower() is exactly the base power, so all the
+     verified original totals above are unchanged. */
   return {
-    attack: (w?num(w.power,0):0) + (r?num(r.power,0):0) + (gl?num(gl.power,0):0) + compAttackBonus(),
-    defense: (a?num(a.power,0):0) + (hm?num(hm.power,0):0) + gadgetDefBonus(g) + hideoutSecLvl() + compDefenseBonus(),
-    speed: Math.max(0, (g?num(g.power,0):0) - 2) + (bt?num(bt.power,0):0),
-    stamina: Math.round(((a?num(a.power,0):0) + (ck?num(ck.power,0):0))/2.5),
+    attack: effPower(w) + effPower(r) + effPower(gl) + compAttackBonus(),
+    defense: effPower(a) + effPower(hm) + gadgetDefBonus(g) + hideoutSecLvl() + compDefenseBonus(),
+    speed: Math.max(0, effPower(g) - 2) + effPower(bt),
+    stamina: Math.round((effPower(a) + effPower(ck))/2.5),
   };
 }
 /* Crit (حدس) bonus from gear — needed for the power formula. Meno's
@@ -927,7 +940,7 @@ function critBonus(){
   const eq = state.equipped||{};
   const w = eq.weapon?findItem(eq.weapon):null,
         r = eq.relic?findItem(eq.relic):null, g = eq.gadget?findItem(eq.gadget):null;
-  return Math.floor((w?num(w.power,0):0)/3) + (r?num(r.power,0):0) + Math.floor((g?num(g.power,0):0)/3) + compCritBonus();
+  return Math.floor(effPower(w)/3) + effPower(r) + Math.floor(effPower(g)/3) + compCritBonus(); /* v78 — crit also follows effective power. */
 }
 function statTotals(){
   const st=(state.stats&&typeof state.stats==='object')?state.stats:{};
@@ -1100,7 +1113,7 @@ window.__flash = async ()=>{
   state.companions.push('cp3'); state.companionLevels['cp3']=1; state.activeCompanion='cp3'; refreshMaxEnergy();
   await saveCloud(); renderTop(); renderCompanions(); toast('تم! «ذئبة القمر الدموي» انضمت إليك 🐺');
 };
-window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p><p class="muted">قوة '+Math.round(num(it.power,0))+'</p>'+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
+window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
 const IMMERSIVE = { market:'🛒 السوق', companions:'🐾 المرافقون', hideout:'🏰 المخبأ', topup:'💎 متجر الشحن', leaderboard:'🏆 الترتيب', quests:'📋 المهام', tower:'🗼 برج الظل', dungeon:'🕳️ الزنزانة اليومية', party:'🤝 الغرف الجماعية', giftcodes:'🎁 أكواد الهدايا', community:'👥 المجتمع', story:'📖 قصة الموسم' };
@@ -1451,7 +1464,7 @@ function renderCharacter(){
       Mina asked for the weapons + gear list to look like the
       trader's "قادم في الأيام التالية" rows. */''}
     ${slots.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
-      return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${Math.round(num(it.power,0))} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button><button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button>`:`<div class="trader-thumb gear-thumb-empty">${s.ic}</div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="window.__goScreen('market')">السوق</button>`}</div>`; }).join('')}
+      return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button><button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button>`:`<div class="trader-thumb gear-thumb-empty">${s.ic}</div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="window.__goScreen('market')">السوق</button>`}</div>`; }).join('')}
   </div>
   <div class="card"><h3>بطاقة اللاعب</h3>
   <div class="info-lines"><span>🏆 انتصارات PvP حقيقي <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> • هزائم <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> • سلسلة <b>${state.streak}</b></span><span>⚔️ نقاط الحرب <b>${state.warPoints}</b> • نقاط البطولة <b>${state.tournamentPoints}</b></span><span>🐺 المرافق النشط: <b>${comp?comp.name+' (مستوى '+(state.companionLevels[comp.id]||1)+' · 🔥 قوة '+companionPower(comp, state.companionLevels[comp.id]||1)+')':'لا يوجد'}</b></span></div>
@@ -1460,7 +1473,7 @@ function renderCharacter(){
   ${/* v62 — the activity card is gone (Mina: it was useless — 7 identical training lines in one minute). logActivity() itself stays; other code still calls it. */''}
   <div class="card"><h3>المعدات</h3>
     <p class="muted">أحجار الظل: ${state.scrap||0} — المخزون: ${state.inventory.length? state.inventory.length+' قطعة' : 'فارغ — اشترِ من السوق.'}</p>
-    <div class="gear-rows">${state.inventory.map(id=>{ const it=findItem(id); if(!it) return ''; const isEq = Object.values(state.equipped||{}).includes(id); const enhLvl=(state.enhance||{})[id]||0; return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${Math.round(num(it.power,0))} · الفئة ${itemTier(it)}${isEq?' · ✅ مجهّز':''}</span><span class="gear-row-actions"><button class="btn small" onclick="window.__equip('${id}')">تجهيز</button>${enhLvl>=5?`<button class="btn small" disabled>الحد الأقصى ✓</button>`:`<button class="btn small" onclick="window.__enhance('${id}')">تطوير +1 (${200*(enhLvl+1)} 🪙)</button>`}<button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button></span></div></div>`; }).join('')}</div>
+    <div class="gear-rows">${state.inventory.map(id=>{ const it=findItem(id); if(!it) return ''; const isEq = Object.values(state.equipped||{}).includes(id); const enhLvl=(state.enhance||{})[id]||0; return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}${isEq?' · ✅ مجهّز':''}</span><span class="gear-row-actions"><button class="btn small" onclick="window.__equip('${id}')">تجهيز</button>${enhLvl>=5?`<button class="btn small" disabled>الحد الأقصى ✓</button>`:`<button class="btn small" onclick="window.__enhance('${id}')">تطوير +1 (${200*(enhLvl+1)} 🪙)</button>`}<button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button></span></div></div>`; }).join('')}</div>
   </div>
   ${lvl>=10?`<div class="card"><h3>🔄 إرث جديد (Legacy)</h3><p>أنت مستوى ${lvl} — يمكنك بدء إرث جديد: تعود للمستوى 1 (طاقة 20، إحصائيات 5)، وتحتفظ بذهبك وشظاياك ومخزونك وألقابك ومرافقيك، وتحصل على +5% ذهب دائم لكل مستوى إرث. إرثك الحالي: ${Math.max(0, Math.round(num(state.legacy, 0)))}</p><button class="btn primary" onclick="window.__legacyReset()">ابدأ إرثاً جديداً</button></div>`:''}
   <div class="card"><h3>🎁 أكواد الهدايا والدعوات</h3><input id="gift-code" placeholder="مثال: CODE123"><button class="btn" onclick="window.__gift()">استبدال الكود</button>
@@ -1525,6 +1538,13 @@ window.__legacyReset = async ()=>{
   await saveCloud(); renderTop(); renderCharacter(); toast('🔄 إرث جديد! مستوى الإرث الآن '+state.legacy+' (+'+(state.legacy*5)+'% ذهب)');
 };
 window.__fightNemesis = async ()=>{
+  /* v78 — Nemesis fights cost 4 ⚡ like every other arena fight:
+     before this fix the fight was free, so endless clicks farmed
+     +200 gold per win forever (same class as the v69 unlimited-
+     shards exploit). Energy is checked FIRST, so a refused fight
+     changes nothing: no gold, no nemesis state change, no save. */
+  if(state.energy<4) return toast('طاقة غير كافية — القتال يحتاج 4 ⚡');
+  state.energy-=4;
   if(!state.nemesis) state.nemesis={ name:'Dario Volt', level:Math.max(1, Math.round(num(state.level,1)))+5, defeats:0, beats:0 };
   /* v41 — smart Nemesis: every loss teaches it your strongest stat (it
      raises its guard against it) and your weakest stat (it strikes
@@ -1779,7 +1799,7 @@ function renderArena(){
   <div class="card boss-weekly-card"><p class="boss-weekly-tag">الزعيم الأسبوعي ⛪ · حدث الحرب نشط: ضررك +25%</p><h3>الكاردينال الأحمر ⛪</h3><p>صحته خاصة بك طوال الأسبوع وتنقص مع كل ضربة منك. كل ضربة: <b>+15 ذهب و+1 أحجار الظل</b>. عند القتل: <b>+300 ذهب و+15 شظية و+10 أحجار</b> وفرصة عتاد نادر من الفئة 3. زعيم جديد كل أسبوع.</p>${wb.dead?'<p><b>✅ هزمت الكاردينال الأحمر هذا الأسبوع!</b></p>':`<button class="btn boss-attack-btn" onclick="window.__attackWeeklyBoss()">⚔️ هاجم · 5 طاقة</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${wbPct}%"></i></div><p class="boss-hp-num">الصحة: ${wb.hp}/${wb.maxHp} (${wbPct}%)</p></div>
   ${raidCardHtml()}
   ${bountyBoardHtml()}
-  ${nem ? `<div class="card nemesis-card"><h3>💀 خصمك الشخصي: ${nem.name}</h3><p><span class="nemesis-level-chip">مستوى ${Math.round(num(nem.level,1))} · هزمته ${Math.max(0, Math.round(num(nem.defeats,0)))}/3 · هزمك ${Math.max(0, Math.round(num(nem.beats,0)))} مرة</span></p><p>وُلد من أول مواجهة لك، ويتطور مستواه معك. اهزمه 3 مرات متتالية لتنهي أسطورته وتنتزع سلاحه «نصل بُعد الفراغ».</p><p class="nemesis-learn">${nemesisLearnedLine()}</p><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك</button></div>` : `<div class="card nemesis-card"><h3>💀 خصمك الشخصي</h3><p>لم يواجهك خصمك الشخصي بعد — سيُولد من أول قتال لك معه، ولا يحمل أي سجل قبل ذلك.</p><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك لأول مرة</button></div>`}
+  ${nem ? `<div class="card nemesis-card"><h3>💀 خصمك الشخصي: ${nem.name}</h3><p><span class="nemesis-level-chip">مستوى ${Math.round(num(nem.level,1))} · هزمته ${Math.max(0, Math.round(num(nem.defeats,0)))}/3 · هزمك ${Math.max(0, Math.round(num(nem.beats,0)))} مرة</span></p><p>وُلد من أول مواجهة لك، ويتطور مستواه معك. اهزمه 3 مرات متتالية لتنهي أسطورته وتنتزع سلاحه «نصل بُعد الفراغ».</p><p class="nemesis-learn">${nemesisLearnedLine()}</p><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك · 4 طاقة</button></div>` : `<div class="card nemesis-card"><h3>💀 خصمك الشخصي</h3><p>لم يواجهك خصمك الشخصي بعد — سيُولد من أول قتال لك معه، ولا يحمل أي سجل قبل ذلك.</p><button class="btn primary" onclick="window.__fightNemesis()">قاتل خصمك لأول مرة · 4 طاقة</button></div>`}
   <div class="card"><h3>تصنيفك: تقييم PvP ${Math.round(num(state.elo, 1000))} • ${Math.max(0, Math.round(num(state.realPvpWins, 0)))} فوز / ${Math.max(0, Math.round(num(state.realPvpLosses, 0)))} خسارة (مباريات PvP حقيقية فقط) • أفضل سلسلة ${Math.max(0, Math.round(num(state.streak, 0)))}</h3>
   <p>ادخل طابور المطابقة وسيقابلك السيرفر مع لاعب حقيقي آخر متصل الآن بنفس المستوى والتصنيف تقريباً. الدخول يكلف 4 ⚡. إذا لم يوجد خصم خلال 45 ثانية تُسترد طاقتك كاملة.</p>
   <button class="btn primary" id="btn-pvp-join">🔍 ابحث عن خصم حقيقي</button>
