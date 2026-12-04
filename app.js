@@ -9,7 +9,7 @@
    challenger's client and recorded in `pvp_matches` so EITHER side can
    claim their result on next sign-in (v80: the winner claims too — the
    old server function is gone). A bot is NEVER presented as a real
-   player; practice-vs-bot is a separate labelled mode.
+   player; practice-vs-bot was removed in v90 (Mina: no game has it).
    v41 — 11 new features: Endless Tower, co-op raids, daily dungeon, smart
    Nemesis memory, creator codes (both sides rewarded), live faction-war
    map, global chat + friends, real player market (10% commission +
@@ -445,7 +445,7 @@ function imgTag(stem, cls, alt){
 }
 window.__imgRetry = (el, stem)=>{
   if(!el.dataset.retried){ el.dataset.retried='1'; setTimeout(()=>{ el.src='assets/'+stem+'.webp?r=1'; }, 600); return; }
-  const em = stem.indexOf('gl')===0?'🧤':stem.indexOf('bt')===0?'👢':stem.indexOf('hm')===0?'🪖':stem.indexOf('ck')===0?'🧥':/^w|^p/.test(stem)?'⚔️':/^a/.test(stem)?'🛡️':/^r/.test(stem)?'🔮':/^g/.test(stem)?'🔧':/^c/.test(stem)?'🔨':/^cp/.test(stem)?'🐾':stem.indexOf('hideout')===0?'🏰':stem.indexOf('av')===0?'👤':stem.indexOf('faction')===0?'⚔️':stem==='trader'?'🧙':stem==='moon-boss'?'🌕':'🗡️';
+  const em = stem.indexOf('gl')===0?'🧤':stem.indexOf('bt')===0?'👢':stem.indexOf('hm')===0?'🪖':stem.indexOf('ck')===0?'🧥':/^w|^p/.test(stem)?'⚔️':/^a/.test(stem)?'🛡️':/^r/.test(stem)?'🔮':/^g/.test(stem)?'🔧':/^c/.test(stem)?'🔨':/^cp/.test(stem)?'🐾':stem.indexOf('hideout')===0?'🏰':stem.indexOf('av')===0?'👤':stem.indexOf('faction')===0?'⚔️':stem==='trader'?'🧙':stem==='moon-boss'?'🌕':stem==='boss-cardinal'?'⛪':'🗡️';
   const ph = document.createElement('div');
   ph.className = (el.className||'item-img') + ' img-fallback';
   ph.textContent = em;
@@ -1099,38 +1099,18 @@ function flashCountdown(){
   const h = String(Math.floor(s/3600)).padStart(2,'0'), m = String(Math.floor((s%3600)/60)).padStart(2,'0'), ss = String(s%60).padStart(2,'0');
   return h+':'+m+':'+ss;
 }
-/* King of the City card — exactly as in the original: the weekly
-   king's gold card (Petra Hale 👑) on top, then the player's own card
-   with the red "edit name & picture" button. */
-/* v63 — the king duel is real now: Petra Hale's power is 700 (the legend
-   entry in the Hall of Legends list). Win chance follows the rival-raid
-   formula (power ratio, clamped ±20%). Costs 4 energy; a win pays
-   +300 gold + 10 war points. If you ARE the king, there is no duel. */
-const KING_POWER = 700;
-function kingDuelWinChance(myPower){ return Math.max(0.1, Math.min(0.9, 0.5 + Math.max(-0.2, Math.min(0.2, (Math.max(0, Math.round(num(myPower, 0)))-KING_POWER)/2000)))); }
-function kingCardHtml(){
-  const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
-  const kingAv = D.avatars.find(a=>a.id==='av5')||av;
-  const kingName = state.king ? cleanStr(state.name, 'لاعب') : 'Petra Hale';
-  const kingIsMe = !!state.king;
-  const kingPower = kingIsMe ? calcPower() : KING_POWER;
-  return `<div class="card king-card"><div class="king-top"><div class="king-text"><h3 class="king-name">${kingName} 👑</h3><p>أقوى لاعب في المدينة هذا الأسبوع. · 🔥 ${kingPower}</p></div><div class="king-avatar${frameClass()}">${avatarImg(kingAv)}</div></div>${kingIsMe?'<p class="muted">👑 أنت الملك — لا يمكنك تحدي نفسك</p>':`<button class="btn king-challenge-btn" onclick="window.__challengeKing()">⚔️ تحدَّ الملك</button>`}</div>
-`;
-}
+/* v90 — the king card was removed from the Leaderboard (it showed the
+   fake seeded name 'Petra Hale' and its duel was a dice roll, not real
+   PvP). The real king is still crowned in the ladder (#1 👑) and can be
+   challenged from the Arena board. The king loader (kingCache /
+   state.king) still feeds the «ملك المدينة» title grant — do not remove. */
 /* v65 — the player's own profile card (name/avatar/faction/level + edit button) lived inside kingCardHtml(), so it showed on the Leaderboard. Mina: it belongs on Character, under the hero card. */
 function playerProfileCardHtml(){
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
   return `<div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>${av?av.name:''} · ${FACTION_ICONS[f.id]} ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p></div><div class="king-avatar${frameClass()}">${avatarImg(av)}</div></div><button class="btn edit-profile-btn" onclick="window.__goScreen('settings')">⚙️ تعديل الاسم والصورة</button></div>`;
 }
-window.__challengeKing = async ()=>{
-  if(state.king) return toast('أنت الملك — لا يمكنك تحدي نفسك');
-  if(state.energy<4) return toast('طاقة غير كافية (تحتاج 4 ⚡)');
-  state.energy-=4;
-  const win = Math.random() < kingDuelWinChance(calcPower());
-  if(win){ state.gold+=300; trackGold(300); state.warPoints+=10; trackWarToday(10); logActivity('هزمت ملك المدينة +300 🪙'); await saveCloud(); renderTop(); renderLeaderboard(); toast('👑 هزمت ملك المدينة! +300 ذهب، +10 نقاط حرب'); }
-  else { state.health=Math.max(1, state.health-15); await saveCloud(); renderTop(); renderLeaderboard(); toast('💥 خسرت أمام الملك — خسرت 15 صحة'); }
-};
+
 function eventCardsHtml(){
   const ev = dailyEvent();
   const ml = eventMultLine(); /* v87 — honest line: only when a multiplier is REALLY applied */
@@ -1944,23 +1924,21 @@ function renderArena(){
   const tw = state.tower||{best:0, floor:1};
   const dg = state.dungeon||{date:'', rooms:0, done:false};
   $('#screen-arena').innerHTML = `<h2>⚔️ الساحة — قتال حقيقي</h2>
-  <div class="card board-card"><h3>⚔️ لاعبون حقيقيون</h3><p class="muted">تحدَّ أي لاعب حقيقي في أي وقت — القتال مصنّف: الفوز +160 🪙 و+2 🩸 ونقاط حرب وبطولة، والخصم يستلم نتيجته لما يفتح اللعبة.</p><div id="board-players"><p class="muted">جارٍ تحميل اللاعبين…</p></div></div>
   <div class="entry-grid">
     <div class="card entry-card" onclick="window.__goScreen('tower')"><span class="entry-ic">🗼</span><b>برج الظل</b><span class="muted">أفضل طابق: ${Math.max(Math.max(0, Math.round(num(tw.best, 0))), Math.max(1, Math.round(num(tw.floor, 1))))}/100</span></div>
     <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">🕳️</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم ✅':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
     <div class="card entry-card" onclick="window.__goScreen('party')"><span class="entry-ic">🤝</span><b>الغرف الجماعية</b><span class="muted">${partyOpenText()}</span></div>
   </div>
+  <div class="card board-card"><h3>⚔️ لاعبون حقيقيون</h3><p class="muted">تحدَّ أي لاعب حقيقي في أي وقت — القتال مصنّف: الفوز +160 🪙 و+2 🩸 ونقاط حرب وبطولة، والخصم يستلم نتيجته لما يفتح اللعبة.</p><div id="board-players"><p class="muted">جارٍ تحميل اللاعبين…</p></div></div>
   <div class="card war-timer-card"><p><span class="war-timer-chip">حرب المدينة تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
   <div class="card skill-card"><h3>🗡️ مهارة الفصيل: ${sk.name}</h3>
   <button class="btn skill-toggle-btn" onclick="window.__toggleSkill()">استخدمها في القتال القادم ${state.skillActive?'☑':'☐'}</button>
   <div class="bar-track skill-charge-track"><i class="bar-fill skill-charge-fill" style="width:${charge}%"></i></div>${charge>=100?'':'<p class="skill-charge-num">فترة الانتظار: بقي '+cdLeft+' ثانية</p>'}</div>
-  <div class="card boss-weekly-card"><p class="boss-weekly-tag">الزعيم الأسبوعي ⛪ · حدث الحرب نشط: ضررك +25%</p><h3>الكاردينال الأحمر ⛪</h3><p>كل ضربة: <b>+15 🪙 +1 🪨</b> · القتل: <b>+300 🪙 +15 🩸 +10 🪨</b></p>${wb.dead?'<p><b>✅ هزمت الكاردينال الأحمر هذا الأسبوع!</b></p>':`<button class="btn boss-attack-btn" onclick="window.__attackWeeklyBoss()">⚔️ هاجم · 5 طاقة</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${wbPct}%"></i></div><p class="boss-hp-num">الصحة: ${wb.hp}/${wb.maxHp}</p></div>
+  <div class="card boss-weekly-card"><p class="boss-weekly-tag">الزعيم الأسبوعي ⛪ · حدث الحرب نشط: ضررك +25%</p><h3>الكاردينال الأحمر ⛪</h3>${imgTag('boss-cardinal','item-img','الكاردينال الأحمر')}<p>كل ضربة: <b>+15 🪙 +1 🪨</b> · القتل: <b>+300 🪙 +15 🩸 +10 🪨</b></p>${wb.dead?'<p><b>✅ هزمت الكاردينال الأحمر هذا الأسبوع!</b></p>':`<button class="btn boss-attack-btn" onclick="window.__attackWeeklyBoss()">⚔️ هاجم · 5 طاقة</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${wbPct}%"></i></div><p class="boss-hp-num">الصحة: ${wb.hp}/${wb.maxHp}</p></div>
   ${raidCardHtml()}
   ${(()=>{ const boss=bossOfToday(); const b=ensureBossToday(); const pct=Math.max(0, Math.round((b.hp/b.maxHp)*100)); const dmgMin=Math.round(totalPower()*0.8+10), dmgMax=dmgMin+25; return `<div class="card boss-card"><h3>👹 تحدي الزعيم اليومي — ${boss.name}</h3>${imgTag(boss.img,'item-img',boss.name)}<p>${boss.desc}</p><p>صحة الزعيم: <b>${b.hp} / ${b.maxHp}</b> (تزداد مع مستواك)</p><div class="stat-bar boss-hp"><i style="width:${pct}%"></i></div><p>المكافأة: ${boss.gold} 🪙 + ${boss.shards} 🩸 + 40 خبرة · الضربة 3 ⚡</p>${b.done?'<p><b>✅ هزمت زعيم اليوم!</b></p>':`<button class="btn primary" onclick="window.__attackBoss()">⚔️ اهجم على الزعيم (3 ⚡)</button>`}</div>`; })()}
   ${bountyBoardHtml()}
   ${(()=>{ if(!isFullMoonNow()) return ''; const done = state.moonBossDate===todayStr() && !!state.moonBossDone; const hp = (state.moonBossDate===todayStr() && state.moonBossHp!=null) ? Math.max(0, Math.round(num(state.moonBossHp,0))) : null; const mb=(D.dailyBosses||[]).find(b=>b.img==='moon-boss')||{baseHp:320}; const mbMax=mb.baseHp + Math.max(1, Math.round(num(state.level,1)))*20; return `<div class="card"><h3>🌕 زعيم القمر النادر</h3>${imgTag('moon-boss','item-img','زعيم القمر')}${hp!=null?'<p>صحة الزعيم: <b>'+hp+' / '+mbMax+'</b></p>':''}${done?'<p><b>✅ هزمت زعيم القمر الليلة!</b></p>':`<button class="btn primary" onclick="window.__moonBoss()">اهجم على زعيم القمر (3 ⚡)</button>`}</div>`; })()}
-  <div class="card"><h3>🤖 تدرّب ضد بوت</h3><p>تدريب ضد بوت — الفوز +15 خبرة، بلا تأثير على تصنيفك.</p>
-  <button class="btn" onclick="window.__practice()">تدرّب ضد بوت</button></div>
   ${tournamentCardHtml()}`;
   loadBoardPlayers();
   loadRaidState();
@@ -2088,7 +2066,7 @@ window.__challengeBoardPlayer = async (oppId)=>{
      (winner/loser claimed flags) so the opponent claims at boot. */
   await finishPvp({ player_id:opp.id, player_name:opp.username, elo:opp.elo });
 };
-window.__practice = async ()=>{ if(state.energy<2) return toast('طاقة غير كافية'); state.energy-=2; const win=Math.random()<0.5; if(win){ const cb=combatBonus(30); state.gold+=cb.total; const xpGot=gainXp(15); toast('تدريب: فزت على البوت +'+cb.total+' ذهب، +'+xpGot+' خبرة'+(cb.crit?' — ضربة حرجة!':'')+(cb.combo?' — كومبو x3!':'')+' (لا يؤثر على تصنيفك)'); } else toast('تدريب: خسرت أمام البوت (لا يؤثر على تصنيفك)'); await saveCloud(); renderTop(); };
+
 /* --- v42 — بطولة الأسبوع (خروج المغلوب، 8 مقاتلين). كل الخصوم
    المزروعين أسماء من المدينة وموسومون "تصفيات تدريبية" — لا يُقدَّم
    أي منهم كلاعب حقيقي أبداً. الجولة الحقيقية اختيارية عبر طابور
@@ -2529,6 +2507,13 @@ async function loadClanMembers(){
        real calcPower so the clan header and the member list agree, and
        re-sync the clans row's members/power columns from the real list. */
     if(user && typeof calcPower==='function'){ const me=(data||[]).find(m=>String(m.player_id)===String(user.id)); const real=calcPower(); if(me && Math.max(0,Math.round(num(me.power,0)))!==real){ me.power=real; if(sb){ sb.from('clan_members').update({ power:real }).eq('clan_id', state.clanId).eq('player_id', user.id).catch(()=>{}); } } }
+    /* v90 — sync my clan role from my server member row. clanRole was
+       only ever set at create ('قائد') / join ('عضو') / leave (null),
+       so a leadership transfer in clan_members never reached the
+       snapshot and the leader-only «تحدَّ» button stayed hidden for
+       the new leader. Table roles are Arabic ('قائد' / 'نائب' /
+       'عضو') — the same values the snapshot uses. Save only on change. */
+    if(user){ const me=(data||[]).find(m=>String(m.player_id)===String(user.id)); if(me && typeof me.role==='string' && me.role){ const want=['قائد','نائب','عضو'].includes(me.role)?me.role:'عضو'; if(state.clanRole!==want){ state.clanRole=want; saveCloud().catch(()=>{}); } } }
     syncClanRowStats(state.clanId);
   }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); clanCache.tableMissing=true; clanCache.loaded=true; }
   clanMaybeRerender(before);
@@ -3573,10 +3558,6 @@ async function settleWeeklyTournament(){
   toast(prize ? '🏆 انتهت البطولة الأسبوعية! ترتيبك #'+rank+' — +'+prize.gold+' 🪙، +'+prize.shards+' 🩸' : '🏆 انتهت البطولة الأسبوعية! ترتيبك #'+rank+' — لم تصل للمراكز الثلاثة الأولى هذه المرة');
 }
 function renderLeaderboard(){
-  const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
-  const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
-  const armor = (state.equipped&&state.equipped.armor) ? findItem(state.equipped.armor) : null;
-  const showArmor = armor || D.armors.find(a=>a.id==='a5');
   const weeklyPts = Math.max(0, Math.round(num(state.tournamentPoints, 0)));
   const myRank = weeklyRank(weeklyPts, weekKey());
   const last = state.tournamentLast||null;
@@ -3586,14 +3567,11 @@ function renderLeaderboard(){
   $('#screen-leaderboard').innerHTML = `<div class="entry-grid">
     <div class="card entry-card" onclick="window.__goScreen('community')"><span class="entry-ic">👥</span><b>المجتمع</b><span class="muted">دردشة وأصدقاء</span></div>
   </div>
-  ${kingCardHtml()}
   <div class="card weekly-card"><h3 class="weekly-title">🏆 البطولة الأسبوعية — نقاطك هذا الأسبوع: ${weeklyPts} · ترتيبك #${myRank}</h3>
   <p class="weekly-prizes">🥇 500🪙/20🩸 · 🥈 300/12 · 🥉 150/6</p>
   <p class="muted">الغارات +3 · PvP حقيقي +10</p>
   ${last?`<p><b>🏆 نتيجة الأسبوع الماضي:</b> ترتيبك #${last.rank} بنقاط ${last.pts}${last.gold?` — +${last.gold} 🪙، +${last.shards} 🩸`:' — لم تصل للمراكز الثلاثة الأولى'}</p>`:''}
   ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${r.me?'👤':r.medal}</span><span class="lb-name">${r.name}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>
-  <div class="card showcase-card"><div class="showcase-top"><div class="showcase-avatar${frameClass()}">${avatarImg(av)}</div><div class="showcase-text"><h3 class="showcase-name">${cleanStr(state.name, 'لاعب')}</h3><p>${FACTION_ICONS[f.id]} ${f.name} · مستوى ${Math.max(1, Math.round(num(state.level, 1)))} · 🔥 قوة ${calcPower()}</p><p class="muted">${Math.max(0, Math.round(num(state.warPoints, 0)))} نقطة حرب · ${Math.max(0, Math.round(num(state.realPvpWins, 0)))} فوز PvP حقيقي · 🗼 أفضل طابق ${Math.max(Math.max(0, Math.round(num((state.tower||{}).best, 0))), Math.max(1, Math.round(num((state.tower||{}).floor, 1))))}/100</p></div></div><button class="btn share-btn" onclick="window.__shareCard()">📤 شارك بطاقتك</button></div>
-  ${showArmor?`<div class="card showcase-armor-card"><div class="shop-img-wrap"><span class="shop-img-click" onclick="window.__viewItem('${showArmor.id}')">${imgTag(showArmor.img,'shop-img',showArmor.name)}</span><span class="view-full" onclick="window.__viewItem('${showArmor.id}')">🔍</span></div><h3>${showArmor.name}</h3><p class="shop-power">${itemStatLine(showArmor)} · الفئة ${itemTier(showArmor)}</p></div>`:''}
   <div class="card hall-card"><h3>🏛️ قاعة الأساطير</h3><div id="hall-of-legends"><p class="muted">جارٍ التحميل…</p></div></div>
   <div class="card"><h3>📊 ترتيب اللاعبين الحقيقيين</h3><div id="lb-list"><p class="muted">جارٍ التحميل…</p></div></div>
   <div class="card"><h3>📊 ترتيب العشائر</h3><p class="muted">العشائر مرتبة بنقاط النشاط.</p><div id="clan-lb-list"><p class="muted">جارٍ التحميل…</p></div></div>`;
@@ -3611,12 +3589,7 @@ async function loadClanLeaderboardInto(sel){
   render();
   if(typeof loadClanLeaderboard==='function'){ try{ await loadClanLeaderboard(); render(); }catch(e){} }
 }
-window.__shareCard = async ()=>{
-  const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
-  const txt = '⚔️ '+cleanStr(state.name, 'لاعب')+' — '+f.name+' · مستوى '+Math.max(1, Math.round(num(state.level, 1)))+' · 🔥 قوة '+calcPower()+' · '+Math.max(0, Math.round(num(state.warPoints, 0)))+' نقطة حرب — فصائل الظل: نايتفل';
-  try{ if(navigator.share){ await navigator.share({ text:txt }); return; } }catch(e){}
-  try{ await navigator.clipboard.writeText(txt); toast('تم نسخ بطاقتك — شاركها مع أصدقائك!'); }catch(e){ showModal('<h3>📤 شارك بطاقتك</h3><p>'+txt+'</p>'); }
-};
+
 async function loadLadderInto(sel){
   const el=$(sel); if(!el||!sb) return;
   try{ const { data } = await sb.from('profiles').select('username, snapshot').order('level',{ascending:false}).limit(20);
