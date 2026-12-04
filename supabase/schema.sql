@@ -390,6 +390,13 @@ create policy "clan treasury ledger public select" on public.clan_treasury_ledge
 drop policy if exists "clan treasury ledger insert" on public.clan_treasury_ledger;
 create policy "clan treasury ledger insert" on public.clan_treasury_ledger for insert with check (true);
 
+/* v77 — war-reward ledger: the war insert sends kind 'earn' + a reason,
+   which the original definition rejects (no reason column; kind check only
+   allows gold/shards/spend). Same statements as schema-v77-delta.sql. */
+alter table public.clan_treasury_ledger add column if not exists reason text;
+alter table public.clan_treasury_ledger drop constraint if exists clan_treasury_ledger_kind_check;
+alter table public.clan_treasury_ledger add constraint clan_treasury_ledger_kind_check check (kind in ('gold','shards','spend','earn'));
+
 create table if not exists public.clan_quests (
   week_key text, clan_id text references public.clans(id) on delete cascade,
   quest_id text, progress int default 0, done boolean default false,

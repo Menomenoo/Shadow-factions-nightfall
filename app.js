@@ -2452,18 +2452,30 @@ async function loadClanMemberCounts(){
   clanMaybeRerender(before);
 }
 function clanMemberCount(c){ if(!c) return 0; if(typeof c.memberCount==='number') return Math.max(0, Math.round(c.memberCount)); return Math.max(0, Math.round(num(c.members, 0))); }
+/* v77 — ONLY status='active' counts as the active war. The old code picked
+   any row for my clan, so a resolved 'won'/'lost' row still counted as the
+   active war: the tab kept showing a finished war as ongoing (live bug:
+   الاقوياء resolved 15–0 yet the tab showed «حرب جارية» 0–15). Resolved
+   rows live on only in the «نتائج الحروب السابقة» section of the render. */
 async function loadClanWars(){
   const before = clanSig();
   if(!sb){ clanCache.wars=[]; clanCache.activeWar=null; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
-  try{ const { data } = await sb.from('clan_wars').select('*').eq('week_key', weekKey()); if(data){ clanCache.wars=data; const mine=(state&&state.clanId)?(data.find(w=>w.clan_id===state.clanId)||null):null; if(mine){ const oppRow=data.find(w=>w.clan_id===mine.opponent_id)||null; const oppClan=(clanCache.clans||[]).find(c=>String(c.id)===String(mine.opponent_id))||null; mine.opponent_points=oppRow?Math.max(0,Math.round(num(oppRow.points,0))):0; if(oppClan){ mine.opponent_name=oppClan.name; mine.opponent_banner=oppClan.banner; } } clanCache.activeWar=mine; } clanCache.loaded=true; clanCache.tableMissing=false; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
+  try{ const { data } = await sb.from('clan_wars').select('*').eq('week_key', weekKey()); if(data){ clanCache.wars=data; const mine=(state&&state.clanId)?(data.find(w=>w.clan_id===state.clanId && w.status==='active')||null):null; if(mine){ const oppRow=data.find(w=>w.clan_id===mine.opponent_id)||null; const oppClan=(clanCache.clans||[]).find(c=>String(c.id)===String(mine.opponent_id))||null; mine.opponent_points=oppRow?Math.max(0,Math.round(num(oppRow.points,0))):0; if(oppClan){ mine.opponent_name=oppClan.name; mine.opponent_banner=oppClan.banner; } } clanCache.activeWar=mine; } clanCache.loaded=true; clanCache.tableMissing=false; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
   clanMaybeRerender(before);
 }
 async function addClanWarPoints(n, reason){
   if(!state||!state.clanId) return;
-  if(!clanCache.activeWar) return;
+  /* v77 — a resolved war earns NO more points. The old guard passed when
+     clanCache.activeWar held a 'won'/'lost' row, and the upsert below then
+     wrote status:'active' back, resurrecting the resolved row (that is how
+     الاقوياء flipped won → active live). Refuse before touching local
+     points, and write with an update guarded by status='active' so even a
+     stale cache (another device resolved meanwhile) can never flip a
+     resolved row back. */
+  if(!clanCache.activeWar || clanCache.activeWar.status!=='active') return;
   state.clanWarPts = Math.max(0, Math.round(num(state.clanWarPts,0)))+n;
   if(state.clanWarWeek!==weekKey()){ state.clanWarWeek=weekKey(); state.clanWarPts=n; }
-  if(sb){ try{ await sb.from('clan_wars').upsert({ week_key:weekKey(), clan_id:state.clanId, points:state.clanWarPts, status:'active' }); }catch(e){} }
+  if(sb){ try{ await sb.from('clan_wars').update({ points:state.clanWarPts }).eq('week_key', weekKey()).eq('clan_id', state.clanId).eq('status','active'); }catch(e){} }
   saveSoon();
 }
 async function addClanQuestProgress(qid, n){
@@ -3197,7 +3209,12 @@ window.__resolveClanWar = async ()=>{
     if(!myRow || !oppRow) return toast('لا توجد حرب جارية هذا الأسبوع');
     const myPts = Math.max(Math.max(0, Math.round(num(state.clanWarPts, 0))), Math.max(0, Math.round(num(myRow.points, 0))));
     const oppPts = Math.max(0, Math.round(num(oppRow.points, 0)));
-    const iWon = myPts >= oppPts;
+    /* v77 — a tie is not a win. The old `myPts >= oppPts` let a leader
+       declare a war and instantly resolve a 0–0 tie as a "win", taking
+       10% of the opponent's treasury + 100 points for free. Refuse and
+       leave the war active; only a strict lead resolves. */
+    if(myPts===oppPts){ toast('النتيجة متعادلة — لا يمكن حسم الحرب بالتعادل'); return; }
+    const iWon = myPts > oppPts;
     const winnerId = iWon ? state.clanId : oppId;
     const loserId = iWon ? oppId : state.clanId;
     const clans = (cc && Array.isArray(cc.clans)) ? cc.clans : [];
@@ -3218,9 +3235,17 @@ window.__resolveClanWar = async ()=>{
             const wField = ('treasury_gold' in winnerClan) ? 'treasury_gold' : (('treasury' in winnerClan) ? 'treasury' : null);
             if(wField) await sb.from('clans').update({ [wField]:Math.max(0, Math.round(num(winnerClan[wField], 0)))+take }).eq('id', winnerId);
           }
+          /* v77 — WHY this insert used to fail silently: the ledger table
+             has no `reason` column (PostgREST rejects the whole batch on
+             the unknown column) AND kind 'earn' violates the table's
+             check (kind in ('gold','shards','spend')). The v77 SQL delta
+             adds the reason column and allows 'earn'; the rows also carry
+             the resolver's id/name, like donation entries do. The
+             try/catch stays: a ledger failure must never block the war
+             resolution itself (same rule as donations). */
           try{ await sb.from('clan_treasury_ledger').insert([
-            { clan_id:loserId, kind:'spend', amount:take, reason:'خسارة حرب عشائر' },
-            { clan_id:winnerId, kind:'earn', amount:take, reason:'فوز حرب عشائر' }
+            { clan_id:loserId, player_id:(user&&user.id)||null, player_name:cleanStr(state.name,'لاعب'), kind:'spend', amount:take, reason:'خسارة حرب عشائر' },
+            { clan_id:winnerId, player_id:(user&&user.id)||null, player_name:cleanStr(state.name,'لاعب'), kind:'earn', amount:take, reason:'فوز حرب عشائر' }
           ]); }catch(e2){}
         }
       }
