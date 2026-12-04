@@ -3,10 +3,10 @@
    (snapshot jsonb). No localStorage save of progress.
    Top-up is SIMULATED: no real money moves.
    Real PvP: matchmaking via Supabase `pvp_queue` (public SELECT so waiting
-   players can see each other — see supabase/schema.sql). A match is resolved
-   server-side by netlify/functions/pvp-resolve.js when deployed, and always
-   recorded in `pvp_matches` so the LOSER's Elo/gold are applied even if
-   they are offline — the loser claims them on next sign-in. A bot is NEVER
+   players can see each other — see supabase/schema.sql). A match is
+   resolved on the searcher's client and recorded in `pvp_matches` so
+   EITHER side can claim their result on next sign-in (v80: the winner
+   claims too — the old server function is gone). A bot is NEVER
    presented as a real player; practice-vs-bot is a separate labelled mode.
    v41 — 11 new features: Endless Tower, co-op raids, daily dungeon, smart
    Nemesis memory, creator codes (both sides rewarded), live faction-war
@@ -1209,6 +1209,64 @@ async function claimPendingPvpResults(){
   if(claimed>0) window.__pvpBootClaimed=true;
   return claimed;
 }
+async function claimPendingPvpWins(){
+  /* v80 — WINNER side of real matches (mirror of the loser claim above).
+     finishPvp runs ONLY on the searcher's client: if the searcher LOST,
+     the winner's client never ran it, so the winner gets no Elo, no win,
+     no +10 tournament/season points, no gold — live, the level-4 «لاعب»
+     has elo 984 + 1 real loss while NO player in the whole DB has a
+     recorded win and pvp_matches is empty. The winner claims here on
+     their next sign-in, applying EXACTLY the live finishPvp win branch
+     (elo, wins, streak, pqPvpWins, realPvpWins, +winner_gold, +2 shards,
+     +15 war points, +10 season, +10 tournament, clan war points +15,
+     clan quest q2, district points). Idempotency: the insert marks the
+     side the searcher's client already applied as claimed, so this path
+     only ever pays an unclaimed side. Live-only side effects (faction
+     skill +50, bounty, self-bet settlement, tournament real-round
+     advancement) depend on live state at match time and stay live-only.
+     Clan war points are written boot-safe (clanCache is not loaded yet
+     at boot): the active-war row is checked on the server directly. */
+  if(!sb || !user) return 0;
+  let claimed=0;
+  try{
+    const { data } = await sb.from('pvp_matches').select('*').eq('winner_id', user.id).eq('winner_claimed', false);
+    for(const m of (data||[])){
+      if(state){
+        state.wins = Math.max(0, Math.round(num(state.wins, 0)))+1;
+        state.streak = Math.max(0, Math.round(num(state.streak, 0)))+1;
+        state.pqPvpWins = Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1;
+        state.realPvpWins = Math.max(0, Math.round(num(state.realPvpWins, 0)))+1;
+        const g = Math.max(0, Math.round(num(m.winner_gold, 160)));
+        state.gold = Math.max(0, Math.round(num(state.gold, 0))) + g; trackGold(g);
+        state.shards = Math.max(0, Math.round(num(state.shards, 0))) + 2;
+        state.elo = num(m.winner_elo_after, state.elo);
+        state.warPoints = Math.max(0, Math.round(num(state.warPoints, 0))) + 15;
+        state.seasonPoints = Math.max(0, Math.round(num(state.seasonPoints, 0))) + 10;
+        state.tournamentPoints = Math.max(0, Math.round(num(state.tournamentPoints, 0))) + 10;
+        trackWarToday(15);
+        addClanQuestProgress('q2', 1);
+        addDistrictPoints('downtown', state.faction, 15);
+        if(state.clanId){
+          try{
+            const wk = weekKey();
+            const { data:war } = await sb.from('clan_wars').select('points').eq('week_key', wk).eq('clan_id', state.clanId).eq('status','active').maybeSingle();
+            if(war){
+              if(state.clanWarWeek!==wk){ state.clanWarWeek=wk; state.clanWarPts=15; } else { state.clanWarPts = Math.max(0, Math.round(num(state.clanWarPts,0)))+15; }
+              await sb.from('clan_wars').update({ points: Math.max(Math.max(0, Math.round(num(war.points,0))), state.clanWarPts) }).eq('week_key', wk).eq('clan_id', state.clanId).eq('status','active');
+              if(typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} }
+            }
+          }catch(e){}
+        }
+        logActivity('فزت في PvP حقيقي ضد '+(m.loser_name||'لاعب')+' — Elo '+num(m.winner_elo_after, state.elo));
+      }
+      await sb.from('pvp_matches').update({ winner_claimed:true }).eq('id', m.id);
+      claimed++;
+      toast('🏆 فزت في مباراة حقيقية سابقة ضد '+(m.loser_name||'لاعب')+'! +'+Math.max(0, Math.round(num(m.winner_gold, 160)))+' ذهب، +2 شظايا، Elo '+num(m.winner_elo_after, state?state.elo:1000));
+    }
+  }catch(e){}
+  if(claimed>0) window.__pvpBootClaimed=true;
+  return claimed;
+}
 async function claimInviteCredits(){
   /* v41 — creator codes: BOTH sides are rewarded now. The redeemer
      already got 150 gold + 5 shards at redeem time; the code OWNER gets
@@ -1273,7 +1331,7 @@ async function loadProfile(){
       real username "Meno") — and the saveCloud() below writes the cleaned
       state back, so the bad values are gone from the cloud for good. */
       state = sanitizeState(Object.assign(defaultState(cleanStr(data.username, 'لاعب'), 'shadow'), data.snapshot), data);
-      profile=data; await claimPendingPvpResults(); await claimInviteCredits(); await claimMarketCredits(); await claimMatchBets(); sanitizeState(state, data); await saveCloud(); fillLoadingScreen(); showGame(); }
+      profile=data; await claimPendingPvpResults(); await claimPendingPvpWins(); await claimInviteCredits(); await claimMarketCredits(); await claimMatchBets(); sanitizeState(state, data); await saveCloud(); fillLoadingScreen(); showGame(); }
     else if(data){ state = sanitizeState(defaultState(cleanStr(data.username, 'لاعب'), 'shadow'), data); fillLoadingScreen(); showGame(); }
     else { hideLoadingScreen(); showScreen('#onboarding-screen'); buildFactions(); }
   }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); hideLoadingScreen(); showScreen('#auth-screen'); }
@@ -1905,14 +1963,15 @@ async function finishPvp(opponent){
   const win = Math.random() < 0.5 + (state.elo-oppElo)/1000;
   const res = eloAfter(win?state.elo:oppElo, win?oppElo:state.elo);
   const myEloAfter = win?res.w:res.l, oppEloAfter = win?res.l:res.w;
-  // 1) Try the server function (applies the LOSER side to their profile).
-  let serverOk=false;
-  try{
-    const r = await fetch('/.netlify/functions/pvp-resolve', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ winnerId: win?user.id:oppId, loserId: win?oppId:user.id, winnerName: win?state.name:oppName, loserName: win?oppName:state.name, winnerElo: win?state.elo:oppElo, loserElo: win?oppElo:state.elo }) });
-    serverOk = r.ok;
-  }catch(e){}
-  // 2) Always record the match in pvp_matches so the loser can claim it.
-  if(sb){ try{ await sb.from('pvp_matches').insert({ winner_id: win?user.id:oppId, loser_id: win?oppId:user.id, winner_name: win?state.name:oppName, loser_name: win?oppName:state.name, winner_elo_after: win?myEloAfter:oppEloAfter, loser_elo_after: win?oppEloAfter:myEloAfter, winner_gold:160, loser_gold:30 }); }catch(e){} }
+  /* v80 — record the match in pvp_matches so the OTHER side can claim
+     it. The old insert policy required auth.uid() = winner_id, so a
+     match the searcher LOST was rejected by RLS and the winner never
+     learned they won; the policy now allows either side to record it
+     (see schema-v80-delta.sql). The side this client already applied
+     is marked claimed at insert, so the claim paths can never pay twice.
+     The dead server-function call is gone (404 on GitHub Pages);
+     pvp_matches + the claim paths replace it. */
+  if(sb){ try{ await sb.from('pvp_matches').insert({ winner_id: win?user.id:oppId, loser_id: win?oppId:user.id, winner_name: win?state.name:oppName, loser_name: win?oppName:state.name, winner_elo_after: win?myEloAfter:oppEloAfter, loser_elo_after: win?oppEloAfter:myEloAfter, winner_gold:160, loser_gold:30, winner_claimed:win, loser_claimed:!win }); }catch(e){} }
   if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15; addClanWarPoints(15,'pvp'); addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(15); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +210 ذهب (مهارة الفصيل +50)، +2 شظايا، Elo '+myEloAfter); } else toast('🏆 فزت على لاعب حقيقي! +160 ذهب، +2 شظايا، Elo '+myEloAfter); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); }
   if(win){ await claimBountyFor(oppName); }
   else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; trackGold(30); state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +30 ذهب تعزية، Elo '+myEloAfter); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter); }
@@ -3480,7 +3539,7 @@ function playerLegend(){
 function legendCardHtml(l){
   const av = D.avatars.find(a=>a.id===l.avatar);
   const beaten = (state.legendsBeaten||{})[l.id]===weekKey();
-  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):'👤'}</div><div><h3>${l.name}</h3><p>🏅 ${l.title} · الموسم ${l.season}</p><p class="muted">${l.achievement}</p>${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>🔥 قوة ${Math.round(l.power)}</p>`:''}</div></div>${l.id==='me'?'<p class="muted">👑 هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>✅ هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">⚔️ تحدَّ الأسطورة (5 ⚡)</button>`)}</div>`;
+  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):'👤'}</div><div><h3>${l.name}</h3><p>🏅 ${l.title} · الموسم ${l.season}</p><p class="muted">${l.achievement}</p>${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>🔥 قوة ${Math.round(l.power)}</p>`:''}</div></div>${(l.id==='me'||(l.playerId && user && String(l.playerId)===String(user.id)))?'<p class="muted">👑 هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>✅ هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">⚔️ تحدَّ الأسطورة (5 ⚡)</button>`)}</div>`;
 }
 function hallHtml(){
   const list = hallCache.legends||[];
@@ -3508,6 +3567,7 @@ async function loadHallOfLegends(){
           const ids = data.map(r=>r.player_id).filter(Boolean);
           if(ids.length){ const { data: profs } = await sb.from('profiles').select('id, snapshot').in('id', ids); (profs||[]).forEach(p=>{ snapById[String(p.id)] = (p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; }); }
         }catch(e){}
+        const ownStaleRowIds = [];
         const dbLegends = data.map(r=>{ const s=snapById[String(r.player_id)]||{}; let power = Math.max(0, Math.round(num(s.powerCache, 0))); if(!power && s.stats) power = calcPowerFromStats(s.stats, s.level); return { id:'db-'+String(r.id), playerId:r.player_id, name:cleanStr(r.player_name, 'لاعب'), title:cleanStr(r.title, 'أسطورة'), season:Math.max(0, Math.round(num(r.season, 0))), achievement:cleanStr(r.achievement, ''), avatar:cleanStr(r.avatar, 'av1'), power }; })
           /* v70 (playtest #3) — the hall showed three season numbers at
              once (Battle Pass 742, Meno "الموسم 1", seeded legends
@@ -3516,18 +3576,23 @@ async function loadHallOfLegends(){
              (newest season wins — the query is ordered by season desc),
              and normalize any row whose title asserts current-season
              status but carries a stale season: the current legend must
-             show the current season, not 1. The row is also self-healed
-             in the DB when the viewer owns it (owner-only update policy,
-             see schema.sql). Past-season seeded legends keep their real
+             show the current season, not 1. v80 — the v70 fire-and-
+             forget heal never landed (Meno's row STILL says season 1
+             in the DB): collect the viewer's own stale rows and AWAIT
+             the heal below; the v80 SQL delta also heals every stale
+             row server-side. Past-season seeded legends keep their real
              seasons — they are history, labelled as such by the hall. */
           .filter((l,i,arr)=> arr.findIndex(x=>x.name===l.name)===i)
           .map(l=>{
             if(l.title==='أسطورة الموسم الحالي' && l.season!==currentSeason()){
-              if(sb && user && l.playerId && String(l.playerId)===String(user.id)){ try{ sb.from('hall_of_legends').update({ season:currentSeason() }).eq('id', String(l.id).replace('db-','')).eq('player_id', user.id).then(()=>{}).catch(()=>{}); }catch(e){} }
+              if(sb && user && l.playerId && String(l.playerId)===String(user.id)) ownStaleRowIds.push(String(l.id).replace('db-',''));
               return { ...l, season:currentSeason() };
             }
             return l;
           });
+        if(ownStaleRowIds.length){
+          try{ await sb.from('hall_of_legends').update({ season:currentSeason() }).in('id', ownStaleRowIds).eq('player_id', user.id); }catch(e){}
+        }
         const names = new Set(dbLegends.map(l=>l.name));
         legends = dbLegends.concat(legends.filter(l=>!names.has(l.name)));
       }
@@ -3535,14 +3600,25 @@ async function loadHallOfLegends(){
          v70 — upsert by player, not insert-if-none-for-season: a player
          keeps ONE legend row, migrated to the current season when they
          qualify again, so stale rows (e.g. season 1) can never linger
-         beside the current one. */
-      if(me && state.legendSavedSeason!==currentSeason()){
+         beside the current one. v80 — also re-enshrine when the player
+         qualifies but has NO row (e.g. their row was taken by a
+         succession and their snapshot still said saved): the select
+         below is the source of truth, not the local marker. */
+      if(me){
         try{
           const season = currentSeason();
-          const { data:existing } = await sb.from('hall_of_legends').select('id').eq('player_id', user.id).maybeSingle();
-          if(existing) await sb.from('hall_of_legends').update({ season, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar }).eq('id', existing.id);
-          else await sb.from('hall_of_legends').insert({ season, player_id:user.id, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar });
-          state.legendSavedSeason = season; await saveCloud();
+          const { data:existing } = await sb.from('hall_of_legends').select('id, achievement').eq('player_id', user.id).maybeSingle();
+          if(!existing){
+            await sb.from('hall_of_legends').insert({ season, player_id:user.id, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar });
+            state.legendSavedSeason = season; await saveCloud();
+          } else if(state.legendSavedSeason!==season){
+            /* v80 — never overwrite a succession row: a player who took
+               the legend's place by beating them keeps the achievement
+               «هزم الأسطورة X» for the season (only the season marker
+               is refreshed below). */
+            if(!(existing.achievement||'').startsWith('هزم الأسطورة')) await sb.from('hall_of_legends').update({ season, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar }).eq('id', existing.id);
+            state.legendSavedSeason = season; await saveCloud();
+          }
         }catch(e){ hallCache.tableMissing = true; }
       }
     }catch(e){ hallCache.tableMissing = true; }
@@ -3553,7 +3629,10 @@ async function loadHallOfLegends(){
 window.__challengeLegend = async (id)=>{
   const l = (hallCache.legends||[]).find(x=>x.id===id);
   if(!l) return toast('أسطورة غير موجودة');
-  if(id==='me') return toast('لا يمكنك تحدي نفسك');
+  /* v80 — self-challenge: the old guard blocked only the local 'me'
+     entry, so a player could challenge (and beat) their OWN server
+     row — Mina did exactly that. Block your own row too. */
+  if(id==='me' || (l.playerId && user && String(l.playerId)===String(user.id))) return toast('لا يمكنك تحدي نفسك');
   const wk = weekKey();
   if((state.legendsBeaten||{})[id]===wk) return toast('هزمت هذه الأسطورة هذا الأسبوع بالفعل');
   if(state.energy<5) return toast('طاقة غير كافية (تحتاج 5 ⚡)');
@@ -3567,8 +3646,24 @@ window.__challengeLegend = async (id)=>{
     const gotTitle = grantTitle('قاتل الأساطير');
     gainXp(50);
     logActivity('هزمت الأسطورة '+l.name+' +300 🪙، +10 🩸');
-    await saveCloud(); renderTop(); renderLeaderboard();
-    toast('🏆 هزمت الأسطورة '+l.name+'! +300 ذهب، +10 شظايا'+(gotTitle?' — لقب جديد: 🏅 قاتل الأساطير':''));
+    await saveCloud();
+    /* v80 — SUCCESSION: beating a REAL player's legend row (a db row)
+       takes their place in the Hall — the winner becomes the legend.
+       Server-enforced by claim_legend_succession(): the RPC verifies
+       the win from the caller's saved snapshot (legendsBeaten['db-<id>']
+       = this week), so a forged call changes nothing. Seeded legends
+       have no db row and are untouched (local rewards only, as today).
+       On success, mark the row saved for this season so the enshrine
+       path below never overwrites the succession achievement. */
+    let becameLegend = false;
+    if(sb && user && String(id).indexOf('db-')===0){
+      try{
+        const { data:succ, error:succErr } = await sb.rpc('claim_legend_succession', { p_legend_id:String(id).replace('db-',''), p_week_key:wk });
+        if(!succErr && succ && succ.ok===true){ becameLegend = true; state.legendSavedSeason = currentSeason(); await saveCloud(); logActivity('أصبحت أسطورة الموسم بعد هزيمة '+l.name); }
+      }catch(e){}
+    }
+    renderTop(); renderLeaderboard();
+    toast('🏆 هزمت الأسطورة '+l.name+'! +300 ذهب، +10 شظايا'+(gotTitle?' — لقب جديد: 🏅 قاتل الأساطير':'')+(becameLegend?' — أصبحت أنت أسطورة الموسم الآن!':''));
   } else {
     logActivity('خسرت أمام الأسطورة '+l.name);
     await saveCloud(); renderTop(); renderLeaderboard();
@@ -4880,8 +4975,9 @@ window.__copyCreatorCode = async ()=>{
    player per code, enforced by the gift_code_redemptions PK.
    Owner side: a manage screen visible ONLY to Mina's account
    (OWNER_ID = her player_id "Meno"). Non-owners never see the button
-   or the screen. The owner creates codes (reward shards/gold, amount,
-   max uses, expiry), toggles them active/stopped, and deletes them.
+   or the screen. The owner creates codes (reward shards/gold/stones,
+   amount, max uses, expiry), toggles them active/stopped, and deletes
+   them. v79 — a third reward type: أحجار الظل 🪨 (state.scrap).
    Without the v76 SQL delta the redeem box shows an honest
    "not enabled yet" message and nothing else breaks. --- */
 const OWNER_ID = '579eb2b8-0941-4a28-932b-ea83025b49ee';
@@ -4910,7 +5006,9 @@ async function loadGiftCodes(){
 }
 function giftRewardText(code){
   const amt=Math.max(0, Math.round(num(code.reward_amount, 0)));
-  return code.reward_type==='gold' ? amt+' 🪙' : amt+' 🩸';
+  if(code.reward_type==='gold') return amt+' 🪙';
+  if(code.reward_type==='stones') return amt+' 🪨 أحجار ظل';
+  return amt+' 🩸';
 }
 function giftUsesText(code){
   const used=Math.max(0, Math.round(num(code.uses_count, 0)));
@@ -4950,7 +5048,7 @@ function renderGiftCodes(){
   el.innerHTML = `<h2>🎁 إدارة أكواد الهدايا</h2>
   <div class="card"><h3>➕ إنشاء كود هدية</h3><p class="muted">الكود يُستبدل مرة واحدة لكل لاعب — شاركه في منشوراتك.</p>
     <div class="chat-send"><input id="gc-code-input" placeholder="الكود (حروف وأرقام)" maxlength="16" style="text-transform:uppercase"><button class="btn" onclick="window.__randomGiftCode()">🎲 توليد عشوائي</button></div>
-    <div class="chat-send"><select id="gc-reward-type"><option value="shards">شظايا 🩸</option><option value="gold">ذهب 🪙</option></select><input id="gc-amount-input" type="number" min="1" placeholder="الكمية"></div>
+    <div class="chat-send"><select id="gc-reward-type"><option value="shards">شظايا 🩸</option><option value="gold">ذهب 🪙</option><option value="stones">أحجار ظل 🪨</option></select><input id="gc-amount-input" type="number" min="1" placeholder="الكمية"></div>
     <div class="chat-send"><input id="gc-maxuses-input" type="number" min="1" placeholder="مرات الاستخدام (فارغ = غير محدود)"><input id="gc-expiry-input" type="date"></div>
     <button class="btn primary" onclick="window.__createGiftCode()">إنشاء الكود</button></div>
   <div class="card"><h3>📋 أكوادك (${codes.length})</h3>${rows}</div>`;
@@ -4962,7 +5060,8 @@ window.__createGiftCode = async ()=>{
   const code=normGiftCode((($('#gc-code-input')||{}).value||''));
   if(code.length<4 || code.length>16) return toast('الكود من 4 إلى 16 حرفاً أو رقماً');
   if((giftCache.codes||[]).some(c=>c.code===code)) return toast('هذا الكود موجود بالفعل');
-  const rewardType=(($('#gc-reward-type')||{}).value==='gold')?'gold':'shards';
+  const rawType=String((($('#gc-reward-type')||{}).value||'')).trim();
+  const rewardType=(rawType==='gold'||rawType==='stones')?rawType:'shards';
   const amount=Math.max(0, Math.round(num((($('#gc-amount-input')||{}).value||''), 0)));
   if(amount<=0) return toast('اكتب كمية المكافأة');
   const maxRaw=String((($('#gc-maxuses-input')||{}).value||'')).trim();
@@ -4978,6 +5077,10 @@ window.__createGiftCode = async ()=>{
   }catch(e){
     const msg=String((e && e.message)||'');
     if(msg.indexOf('duplicate')>=0 || msg.indexOf('23505')>=0) return toast('هذا الكود موجود بالفعل');
+    /* v79 — a stones code cannot be created until the v79 delta widens
+       the reward_type check; the table itself is fine in that case, so
+       do NOT flag it missing. Shard/gold codes only need the v76 delta. */
+    if(rewardType==='stones' && (msg.indexOf('check')>=0 || msg.indexOf('23514')>=0)) return toast('أكواد أحجار الظل تحتاج تشغيل schema-v79-delta.sql أولاً');
     giftCache.tableMissing=true; renderGiftCodes();
     return toast('تعذّر إنشاء الكود — شغّل schema-v76-gift-codes-delta.sql');
   }
@@ -5022,11 +5125,19 @@ window.__redeemGiftCode = async ()=>{
     return toast(GIFT_ERROR_MSGS[key]||'الكود غير صحيح');
   }
   const amt=Math.max(0, Math.round(num(res.reward_amount, 0)));
-  if(res.reward_type==='gold'){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' 🪙'); }
-  else { state.shards=Math.max(0, Math.round(num(state.shards, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' 🩸'); }
+  /* v79 — stones grant scrap (أحجار الظل), the same way gold/shards are
+     granted: the RPC already validated + recorded the redemption, the
+     client only credits the reward into the save snapshot, then
+     saveCloud() persists it. An unknown type grants NOTHING (the v79
+     RPC rejects unknown types server-side, so this is defense only). */
+  let rewardText='';
+  if(res.reward_type==='gold'){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' 🪙'); rewardText=amt+' 🪙!'; }
+  else if(res.reward_type==='stones'){ state.scrap=Math.max(0, Math.round(num(state.scrap, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' 🪨 أحجار ظل'); rewardText=amt+' 🪨 أحجار ظل!'; }
+  else if(res.reward_type==='shards'){ state.shards=Math.max(0, Math.round(num(state.shards, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' 🩸'); rewardText=amt+' 🩸!'; }
+  else { return toast('تعذّر التحقق من الكود — حاول لاحقاً'); }
   const inp=$('#gift-code-input'); if(inp) inp.value='';
   await saveCloud(); renderTop(); renderTopup();
-  toast('🎁 حصلت على '+(res.reward_type==='gold'?amt+' 🪙!':amt+' 🩸!'));
+  toast('🎁 حصلت على '+rewardText);
 };
 
 /* ---------- Boot ---------- */
