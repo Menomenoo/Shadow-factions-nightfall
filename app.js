@@ -2609,6 +2609,25 @@ function shopCard(it, btnHtml){
   const priceHtml = isShard ? `<p class="shard-price">${it.price} 🩸 (شحن فقط)</p>` : it.price ? `<p class="price">${it.price} 🪙</p>` : `<p class="muted">حصري — لا يُباع</p>`;
   return `<div class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap">${imgTag(it.img,'shop-img',it.name)}<span class="tier-badge ${TIER_CLS[tier]||'t-common'}">${tier}${typeLabel}</span><span class="view-full" onclick="window.__viewItem('${it.id}')">🔍 عرض كامل</span></div><h4>${it.name}</h4><p class="shop-power">${itemStatLine(it)}</p><p class="item-rank">قوة ${Math.round(num(it.power,0))}</p>${it.quote?`<p class="item-quote">«${it.quote}»</p>`:''}${equippedLineFor(it)}${priceHtml}${btnHtml||''}</div>`;
 }
+/* v81 — market category icon tabs (Mina approved 2026-12-04): the
+   market was one long page with all 12 sections stacked; the tab row
+   under the deal + trader shows one category at a time. marketTab is
+   view-only state (not saved): it survives re-renders within the
+   session and resets to weapons on reload. */
+const MARKET_TABS=[
+  {id:'weapons',icon:'⚔️',label:'أسلحة'},
+  {id:'armors',icon:'🛡️',label:'دروع'},
+  {id:'gloves',icon:'🧤',label:'قفازات'},
+  {id:'boots',icon:'👢',label:'أحذية'},
+  {id:'helmets',icon:'🪖',label:'خوذات'},
+  {id:'cloaks',icon:'🧥',label:'عباءات'},
+  {id:'relics',icon:'🔮',label:'آثار'},
+  {id:'gadgets',icon:'🔧',label:'أدوات'},
+  {id:'craft',icon:'🔨',label:'صناعة'},
+  {id:'players',icon:'🏪',label:'سوق اللاعبين'},
+];
+let marketTab='weapons';
+window.__setMarketTab = t => { marketTab = MARKET_TABS.some(x=>x.id===t) ? t : 'weapons'; renderMarket(); };
 function renderMarket(){
   /* v45 — the market catalog is the original's, rebuilt from Mina's 30
      screenshots (see v45-catalog.md): same names, tiers, per-stat
@@ -2629,7 +2648,9 @@ function renderMarket(){
   /* v59 — gold-first/shard-below inside one section (armors, relics,
      gloves, boots, helmets, cloaks): gold items first (weakest→
      strongest), shard items below them, each with its own currency
-     button. Weapons keep their two separate sections. */
+     button. Weapons keep their two separate sections.
+     v81 — the same sections now live in icon-tab panes (one category
+     visible at a time); order inside each pane is unchanged. */
   const catCards = list=>{ const g=[...list].filter(a=>!a.kind||a.kind==='gold').sort(byPower), s=[...list].filter(a=>a.kind==='shard').sort(byPower); return g.concat(s).map(a=>shopCard(a, a.kind==='shard' ? `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'shard')">شراء بالشظايا · ${a.price} 🩸</button>` : `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}',${a.price},'gold')">شراء · ${a.price} 🪙</button>`)).join(''); };
   const goldW = D.weapons.filter(w=>w.kind==='gold').sort(byPower);
   const shardW = D.weapons.filter(w=>w.kind==='shard').sort(byPower);
@@ -2639,23 +2660,33 @@ function renderMarket(){
   const dealDef = (D.deals||[])[Math.floor(Date.now()/864e5)%Math.max(1,(D.deals||[]).length)] || null;
   const deal = dealDef ? findItem(dealDef.itemId) : null;
   const dealHtml = (deal && dealDef) ? `<div class="card deal-card"><div class="deal-img-wrap">${imgTag(deal.img,'deal-img',deal.name)}<span class="deal-off">-40%</span><span class="view-full" onclick="window.__viewItem('${deal.id}')">🔍 عرض كامل</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${dealDef.oldPrice} 🪙</s></p><button class="btn buy-gold" onclick="window.__buy('${deal.id}',${dealDef.price},'gold')">اشترِ الآن · ${dealDef.price} 🪙</button></div>` : '';
+  /* v81 — panes: only the active tab's section(s) render; the deal
+     banner + deal card + trader card stay visible above the tabs at
+     all times. Every section's HTML is identical to the v80 stack —
+     only grouped, never reworded or reordered. */
+  const tabRow = `<div class="market-tabs" role="tablist">${MARKET_TABS.map(t=>`<button class="market-tab${t.id===marketTab?' active':''}" role="tab" aria-selected="${t.id===marketTab}" onclick="window.__setMarketTab('${t.id}')"><span class="market-tab-icon">${t.icon}</span><span class="market-tab-label">${t.label}</span></button>`).join('')}</div>`;
+  const panes = {
+    weapons:`<h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
+  <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
+  <h3 class="shop-section">أسلحة حصرية (جوائز)</h3><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>`,
+    armors:`<h3 class="shop-section">دروع</h3><div class="grid shop-grid">${catCards(D.armors)}</div>`,
+    relics:`<h3 class="shop-section">آثار</h3><div class="grid shop-grid">${catCards(D.relics)}</div>`,
+    gloves:`<h3 class="shop-section">قفازات</h3><div class="grid shop-grid">${catCards(D.gloves)}</div>`,
+    boots:`<h3 class="shop-section">أحذية</h3><div class="grid shop-grid">${catCards(D.boots)}</div>`,
+    helmets:`<h3 class="shop-section">خوذات</h3><div class="grid shop-grid">${catCards(D.helmets)}</div>`,
+    cloaks:`<h3 class="shop-section">عباءات</h3><div class="grid shop-grid">${catCards(D.cloaks)}</div>`,
+    gadgets:`<h3 class="shop-section">أدوات (Gadgets)</h3><div class="grid shop-grid">${catCards(D.gadgets)}</div>`,
+    craft:`${namedForgeCardHtml()}
+  <h3 class="shop-section">🔨 صناعة — أحجار الظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">صناعة (${a.scrap} أحجار + ${a.gold} 🪙)</button>`)).join('')}</div>
+  <div class="card"><h3>🪨 صرف أحجار الظل</h3><p class="muted">لديك ${Math.round(num(state.scrap,0))} حجر ظل — استبدل كل 10 أحجار بـ 500 ذهب، في أي وقت.</p><button class="btn" onclick="window.__exchangeStones()">استبدل 10 🪨 بـ 500 🪙</button></div>`,
+    players:`<div class="card"><h3>🏪 سوق اللاعبين</h3><p>اعرض سلعة من مخزونك للبيع، أو اشترِ من لاعبين آخرين.</p><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`,
+  };
+  const paneHtml = panes[marketTab] || panes.weapons;
   $('#screen-market').innerHTML = `<div class="deal-banner">⏰ عروض اليوم المحدودة — خصم 40% (تتغيّر كل يوم)</div>
   ${dealHtml}
   <div class="card"><h3>🧭 التاجر المتجول السري</h3>${imgTag('trader','item-img','التاجر المتجول السري')}<p>موجود دائماً بأسلحة حصرية لا تُباع في السوق (30 سلاحاً) — تصفّحها كلها، و3 سلع جديدة تُفتح للشراء كل يوم بالذهب والشظايا، وكل سلعة مرة في اليوم.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>
-  <h3 class="shop-section">أسلحة (ذهب)</h3><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} 🪙</button>`)).join('')}</div>
-  <h3 class="shop-section">أسلحة مميزة — شحن فقط (شظايا)</h3><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} 🩸</button>`)).join('')}</div>
-  <h3 class="shop-section">أسلحة حصرية (جوائز)</h3><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>
-  <h3 class="shop-section">دروع</h3><div class="grid shop-grid">${catCards(D.armors)}</div>
-  <h3 class="shop-section">آثار</h3><div class="grid shop-grid">${catCards(D.relics)}</div>
-  <h3 class="shop-section">قفازات</h3><div class="grid shop-grid">${catCards(D.gloves)}</div>
-  <h3 class="shop-section">أحذية</h3><div class="grid shop-grid">${catCards(D.boots)}</div>
-  <h3 class="shop-section">خوذات</h3><div class="grid shop-grid">${catCards(D.helmets)}</div>
-  <h3 class="shop-section">عباءات</h3><div class="grid shop-grid">${catCards(D.cloaks)}</div>
-  <h3 class="shop-section">أدوات (Gadgets)</h3><div class="grid shop-grid">${catCards(D.gadgets)}</div>
-  ${namedForgeCardHtml()}
-  <h3 class="shop-section">🔨 صناعة — أحجار الظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">صناعة (${a.scrap} أحجار + ${a.gold} 🪙)</button>`)).join('')}</div>
-  <div class="card"><h3>🪨 صرف أحجار الظل</h3><p class="muted">لديك ${Math.round(num(state.scrap,0))} حجر ظل — استبدل كل 10 أحجار بـ 500 ذهب، في أي وقت.</p><button class="btn" onclick="window.__exchangeStones()">استبدل 10 🪨 بـ 500 🪙</button></div>
-  <div class="card"><h3>🏪 سوق اللاعبين</h3><p>اعرض سلعة من مخزونك للبيع، أو اشترِ من لاعبين آخرين.</p><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`;
+  ${tabRow}
+  <div class="market-pane">${paneHtml}</div>`;
   loadPlayerMarket();
 }
 let marketTableMissing = false;
