@@ -47,7 +47,7 @@ window.NIGHTFALL_DATA = {
     { id:'w-worldsend-bow', name:'قوس نهاية العالم', rank:16, power:33, price:0, kind:'exclusive', img:'w-worldsend-bow', tier:'أسطوري', stats:[['attack',18],['speed',10],['crit',5]], quote:'قوسٌ صُنع لسهم واحد أخير. يُفتح عبر سلسلة مهام "السهم…' },
     { id:'w-first-king-blade', name:'نصل أول ملك', rank:17, power:32, price:0, kind:'exclusive', img:'w-first-king-blade', tier:'أسطوري', stats:[['attack',21],['speed',5],['crit',6]], quote:'سيف أول ملوك نايتفال. لا يُشترى — يُستحق عبر سلسلة مهام "إرث الملك".' },
     { id:'w-black-fate-spear', name:'رمح القدر الأسود', rank:18, power:26, price:4200, kind:'gold', img:'w-black-fate-spear', tier:'أسطوري', stats:[['attack',20],['crit',6]], quote:'السلاح الأسطوري الذي أنهى حرب الفصائل الأولى. يُقال إنه يختار حامله.' },
-    { id:'w17', name:'سيف بطل العشيرة', rank:19, power:33, price:0, kind:'exclusive', img:'w17-guild-champion-sword', tier:'أسطوري', stats:[['attack',20],['speed',7],['crit',6]], quote:'سلاح حصري لا يُباع ولا يُشترى — يُمنح فقط لأفضل مساهم في عشيرته كل أسبوع.' },
+    { id:'w17', name:'سيف بطل العشيرة', rank:19, power:33, price:0, kind:'exclusive', img:'w17-guild-champion-sword', tier:'أسطوري', stats:[['attack',20],['speed',7],['crit',6]], quote:'سلاح حصري لا يُشترى — يُمنح فقط لأفضل مساهم في عشيرته كل أسبوع.' },
     /* Chain reward (not in the market): سيف الشفق — its price/tier are
        not in the screenshots; kind 'exclusive' so it shows with the
        prizes, never for sale. */
@@ -204,7 +204,7 @@ window.NIGHTFALL_DATA = {
        craft, the strongest costs the most. */
     { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:2000, slot:'armor', tier:'ملحمي', stats:[['speed',15],['defense',5]], quote:'ترتديه فتصبح المدينة أبطأ منك.' },
     { id:'c3', name:'أثر العين الساهرة', power:18, price:0, kind:'craft', img:'c3-watching-eye-relic', scrap:10, gold:1500, slot:'relic', tier:'ملحمي', stats:[['crit',15],['attack',5]], quote:'يرى ما سيحدث بعد ثلاث ثوانٍ. يكفي.' },
-    { id:'c1', name:'نصل ملك الليل', power:16, price:0, kind:'craft', img:'c1-night-king-blade', scrap:8, gold:1000, slot:'weapon', tier:'ملحمي', stats:[['attack',16],['crit',5]], quote:'صانعه حدّاد لم يرَ الشمس منذ عقد. أُصنع فقط، لا يُباع.' },
+    { id:'c1', name:'نصل ملك الليل', power:16, price:0, kind:'craft', img:'c1-night-king-blade', scrap:8, gold:1000, slot:'weapon', tier:'ملحمي', stats:[['attack',16],['crit',5]], quote:'صانعه حدّاد لم يرَ الشمس منذ عقد. أُصنع فقط — من صنع يديك.' },
     { id:'c2', name:'درع قلب المدينة', power:16, price:0, kind:'craft', img:'c2-city-heart-armor', scrap:8, gold:1000, slot:'armor', tier:'ملحمي', stats:[['defense',16],['stamina',6]], quote:'ألواح مصهورة من خزائن الفصائل الثلاث معًا.' },
   ],
   /* v45 — deal of the day (عروض اليوم المحدودة, −40%, rotates daily):
