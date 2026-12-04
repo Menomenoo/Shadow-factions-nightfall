@@ -1697,3 +1697,22 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 /* v83 — market card images are tappable (open the item modal); short pane sub-labels. */
 .shop-img-click{cursor:pointer;display:block}
 .shop-sub{font-weight:700;margin:8px 0 2px}
+
+/* ---- v85 — Phase 1 screen-merge: 6-button nav + «المزيد» sheet ---- */
+/* Nav: 6 buttons share the width equally (6 x 60px = 360px at 360px
+   viewport, no horizontal scroll). This block is last in the file so
+   it wins over the older nav rules above (same specificity). */
+#bottomnav{overflow:hidden;overflow-x:hidden;justify-content:stretch}
+#bottomnav button{flex:1 1 0;min-width:0;padding:10px 4px;font-size:.8em}
+@media(min-width:720px){ #bottomnav button{font-size:.85em} }
+/* «المزيد» bottom sheet: overlay above the nav (z 20) and below the
+   modal (z 60); sheet slides up from the bottom. */
+.more-sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.more-sheet{background:var(--panel);border:1px solid var(--line);border-bottom:none;border-radius:16px 16px 0 0;width:100%;max-width:480px;padding:8px 10px calc(16px + env(safe-area-inset-bottom,0px));animation:more-sheet-up .22s ease both}
+@keyframes more-sheet-up{from{transform:translateY(40px);opacity:.5}to{transform:translateY(0);opacity:1}}
+.more-sheet-grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 6px}
+.more-sheet-row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--text);font-family:inherit;font-size:1em;padding:14px 10px;cursor:pointer;text-align:right}
+.more-sheet-row:last-of-type{border-bottom:none}
+.more-sheet-row:active{background:#1B2033}
+.more-sheet-ic{font-size:1.3em;line-height:1}
+.more-sheet-close{width:100%;margin-top:8px}

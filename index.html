@@ -116,20 +116,18 @@
       <section id="screen-story" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
     </main>
 
-    <!-- Bottom nav — original order and labels (icon above label, all 10
-         side-by-side): الشخصية، العقود، الساحة، مرافق، المهام، المخبأ،
-         الحرب، السوق، الشحن، الترتيب -->
+    <!-- Bottom nav — v85 Phase 1 (screen-merge plan §3.1, N1): 6 buttons
+         only (الشخصية، العقود، الساحة، السوق، الحرب، ⋮ المزيد). The other
+         5 screens (المهام، الشحن، المرافق، المخبأ، الترتيب) + المجتمع +
+         الإعدادات live in the «المزيد» bottom sheet below. All 17
+         <section id="screen-..."> stay — nothing is deleted. -->
     <nav id="bottomnav">
       <button data-screen="character"><span class="nav-ic">👤</span><span class="nav-lb">الشخصية</span></button>
       <button data-screen="contracts"><span class="nav-ic">📝</span><span class="nav-lb">العقود</span></button>
       <button data-screen="arena"><span class="nav-ic">⚔️</span><span class="nav-lb">الساحة</span></button>
-      <button data-screen="companions"><span class="nav-ic">🐾</span><span class="nav-lb">مرافق</span></button>
-      <button data-screen="quests"><span class="nav-ic">✅</span><span class="nav-lb">المهام</span></button>
-      <button data-screen="hideout"><span class="nav-ic">🏰</span><span class="nav-lb">المخبأ</span></button>
-      <button data-screen="citywar"><span class="nav-ic">🏙️</span><span class="nav-lb">الحرب</span></button>
       <button data-screen="market"><span class="nav-ic">🛒</span><span class="nav-lb">السوق</span></button>
-      <button data-screen="topup"><span class="nav-ic">💰</span><span class="nav-lb">الشحن</span></button>
-      <button data-screen="leaderboard"><span class="nav-ic">📊</span><span class="nav-lb">الترتيب</span></button>
+      <button data-screen="citywar"><span class="nav-ic">🏙️</span><span class="nav-lb">الحرب</span></button>
+      <button id="btn-more"><span class="nav-ic">⋮</span><span class="nav-lb">المزيد</span></button>
     </nav>
   </div>
 
@@ -150,6 +148,11 @@
 
   <div id="toast" class="toast hidden"></div>
   <div id="modal" class="modal hidden"><div class="modal-card"><div id="modal-body"></div><button id="modal-close" class="btn primary">حسناً</button></div></div>
+  <!-- v85 — «المزيد» bottom sheet (Phase 1): a modal layer, NOT a screen.
+       Rows are built by JS (MORE_SHEET_ROWS in app.js). Backdrop tap,
+       the ✕ button, a row tap, the slim-bar back button, or any go()
+       navigation closes it. -->
+  <div id="more-sheet-overlay" class="more-sheet-overlay hidden"><div class="more-sheet" role="dialog" aria-label="المزيد"><div class="more-sheet-grip"></div><div id="more-sheet-rows"></div><button id="more-sheet-close" class="btn ghost more-sheet-close">✕ إغلاق</button></div></div>
 </div>
 <script src="data.js"></script>
 <script src="app.js"></script>

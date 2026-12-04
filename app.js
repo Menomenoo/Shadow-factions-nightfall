@@ -1120,6 +1120,7 @@ function frameClass(){ const fr = state && state.cosmetics ? state.cosmetics.fra
    Story → Quests, Community → Leaderboard); Character stays the default. */
 let prevScreen = 'character';
 function go(screen){
+  closeMoreSheet(); /* v85 — any navigation closes the «المزيد» sheet (no-op when closed) */
   if(screen!==currentScreen) prevScreen = currentScreen;
   currentScreen = screen;
   $$('.game-screen').forEach(s=>s.classList.remove('active'));
@@ -1131,8 +1132,50 @@ function go(screen){
   if(imm) $('#slim-title').textContent = TITLES[screen];
   renderScreen(screen); renderTop(); window.scrollTo(0,0);
 }
-$$('#bottomnav button').forEach(b=> b.onclick = ()=>go(b.dataset.screen));
-$('#btn-back').onclick = ()=>go(prevScreen || 'character');
+/* v85 — Phase 1 (screen-merge plan §3.1/§3.2, M1/M2, N1): the bottom nav
+   has 6 buttons; the 7 remaining destinations live in the «المزيد»
+   bottom sheet. The sheet is a modal layer, NOT a screen: opening it
+   does not call go(), does not change currentScreen/prevScreen, and
+   does not create a screen id (so currentScreen-keyed loaders are
+   untouched). Each row closes the sheet then calls go() as usual.
+   The optional red dot on «المهام» was NOT included (open decision,
+   Mina did not approve it) — see v85-summary.md follow-ups. */
+const MORE_SHEET_ROWS = [
+  { screen:'quests', icon:'✅', label:'المهام' },
+  { screen:'topup', icon:'💰', label:'الشحن' },
+  { screen:'companions', icon:'🐾', label:'المرافق' },
+  { screen:'hideout', icon:'🏰', label:'المخبأ' },
+  { screen:'leaderboard', icon:'📊', label:'الترتيب' },
+  { screen:'community', icon:'👥', label:'المجتمع' },
+  { screen:'settings', icon:'⚙️', label:'الإعدادات' },
+];
+let moreSheetOpen = false;
+function closeMoreSheet(){
+  if(!moreSheetOpen) return;
+  moreSheetOpen = false;
+  const o = byId('more-sheet-overlay'); if(o) o.classList.add('hidden');
+}
+window.__closeMoreSheet = closeMoreSheet;
+window.__openMoreSheet = ()=>{
+  const rowsEl = byId('more-sheet-rows');
+  if(rowsEl){
+    rowsEl.innerHTML = '';
+    MORE_SHEET_ROWS.forEach(r=>{
+      const b = document.createElement('button');
+      b.className = 'more-sheet-row';
+      b.innerHTML = '<span class="more-sheet-ic">'+r.icon+'</span><span>'+r.label+'</span>';
+      b.onclick = ()=>{ closeMoreSheet(); go(r.screen); };
+      rowsEl.appendChild(b);
+    });
+  }
+  moreSheetOpen = true;
+  const o = byId('more-sheet-overlay'); if(o) o.classList.remove('hidden');
+};
+$$('#bottomnav button').forEach(b=>{ if(b.dataset.screen) b.onclick = ()=>go(b.dataset.screen); });
+$('#btn-more').onclick = ()=>window.__openMoreSheet();
+$('#more-sheet-close').onclick = ()=>closeMoreSheet();
+$('#more-sheet-overlay').onclick = (e)=>{ if(e && e.target && e.target.id==='more-sheet-overlay') closeMoreSheet(); };
+$('#btn-back').onclick = ()=>{ if(moreSheetOpen){ closeMoreSheet(); return; } go(prevScreen || 'character'); };
 $('#player-widget').onclick = ()=>go('settings');
 $('#btn-settings-top').onclick = ()=>go('settings');
 
