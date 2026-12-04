@@ -2186,6 +2186,11 @@ function factionPoints(){
   return pts;
 }
 const DISTRICT_ICONS = { downtown:'🏙️', docks:'⚓', plaza:'🔧', cathedral:'⛪', subway:'🚇' };
+/* v82 — War screen text cleanup: districts are compact rows. The open
+   district id is view-only state (like v81's marketTab): it survives
+   re-renders (e.g. after a loader refresh) and resets on reload. */
+let warDistrictOpen = null;
+window.__toggleWarDistrict = id => { warDistrictOpen = (warDistrictOpen===id) ? null : id; renderCityWar(); };
 function renderWarCity(){
   const pts = factionPoints();
   const total = Math.max(1, Object.values(pts).reduce((a,b)=>a+b,0));
@@ -2217,12 +2222,21 @@ function renderWarCity(){
      OWNER, so it claimed control while the bars showed another faction
      ahead 240 vs 15). Ownership is still shown by the owner line
      (districtOwnerHtml) below. */
-  const districtsHtml = (!sb || districtCacheReady) ? D.districts.map((d,idx)=>{
+  /* v82 — districts are compact rows: one row per district (icon + name,
+     leading faction's bar, control pill). Tap a row to expand the full
+     details (bonus, all 4 faction bars, owner). The old per-card status
+     paragraph ("صراع محتدم — نقاط حرب الغارات هنا +25%…") was identical
+     on every card, so it is gone; the +25% raid-points rule now appears
+     exactly once, as the muted line above the rows. */
+  const districtsHtml = (!sb || districtCacheReady) ? `<p class="muted district-rule">🔥 نقاط حرب الغارات في الأحياء +25%.</p>` + D.districts.map((d,idx)=>{
     const dp = districtPointsFor(d);
     const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
     const mine = ctrl.id===state.faction;
+    const total = Math.max(1, Object.values(dp).reduce((a,b)=>a+b,0));
+    const open = warDistrictOpen===d.id;
     const bars = DISTRICT_BAR_ORDER.map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
-    return `<div class="card district-card${mine?' controlled':''}"><div class="district-head"><h3>${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</h3><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">${fIcon[ctrl.id]} ${ctrl.name}</span><span class="district-pill status">🔥 مدمرة / متنازع عليها</span></div></div><p class="gold">🎁 ${d.bonus}</p><p class="muted">🔥 حالة المنطقة: صراع محتدم — نقاط حرب الغارات هنا +25% — تتغير مع نتائج الحرب وقرارات اللاعبين.</p>${bars}<p class="${mine?'green':'muted'}">${mine?'✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.':'فصيلك لا يسيطر على هذه المنطقة بعد.'}</p>${districtOwnerHtml(d, idx)}</div>`;
+    const details = open ? `<div class="district-details"><div class="district-pills"><span class="district-pill status">🔥 مدمرة / متنازع عليها</span></div><p class="gold">🎁 ${d.bonus}</p>${bars}<p class="${mine?'green':'muted'}">${mine?'✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.':'فصيلك لا يسيطر على هذه المنطقة بعد.'}</p>${districtOwnerHtml(d, idx)}</div>` : '';
+    return `<div class="card district-card${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><span class="district-row-name">${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">${mine?'✅ فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div>${details}</div>`;
   }).join('') : '<div class="card"><h3>🏙️ الأحياء</h3><p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p></div>';
   /* v54 — war loaders were dead code after the return below (never ran,
      so the live map / leaders / mega / owners stayed in local mode even
@@ -2239,7 +2253,7 @@ function renderWarCity(){
   ${electionCardHtml()}
   ${liveWarMapHtml()}
   ${districtsHtml}
-  <div class="card"><h3>⚔️ حرب فصائل — ${state.king?'أنت ملك المدينة! يمكنك إعلان الحرب':'يعلنها ملك المدينة فقط'}</h3><p>حرب لمدة ساعتين: +50% نقاط حرب من الغارات والمبارزات.</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
+  <div class="card war-declare-card"><p>⚔️ حرب فصائل · ساعتان +50% نقاط حرب — ${state.king?'أنت ملك المدينة!':'يعلنها ملك المدينة فقط'}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
   ${megaCardHtml()}
 `;
 }
@@ -2308,12 +2322,13 @@ function electionCardHtml(){
     const btn = !voted ? `<button class="btn small" onclick="window.__voteLeader('${c.name.replace(/'/g,'')}')">صوّت</button>` : '';
     return `<div class="election-row"><span>${isLeader?'👑 ':''}<b>${c.name}</b>${c.me?' (أنت)':''} — ${c.war} نقطة حرب${votesTxt}${votedMark}</span>${btn}</div>`;
   }).join('');
-  return `<div class="card election-card"><h3>🗳️ انتخابات زعيم الفصيل — هذا الأسبوع</h3>
-  <p class="muted">تصويت واحد في الأسبوع، ولا يمكن تغييره. الزعيم يعلن الحروب ويوزّع مكافآت الأسبوع.</p>
+  /* v82 — one line: the leader's name + the vote rows. The explanatory
+     paragraph and the "(تصويت محلي — …)" suffix are gone; the
+     table-missing note and the leader's own buttons stay (functional). */
+  return `<div class="card election-card"><p class="election-leader-line">👑 زعيم فصيلك: <b>${leader.name||'—'}</b>${leaderCache.live?' · تصويت مشترك':''}</p>
   ${rows}
-  <p>الزعيم الحالي: <b>${leader.name||'—'}</b>${leaderCache.live?' (تصويت مشترك)':' — المرشح الأوفر حظاً (تصويت محلي — الانتخابات المشتركة تحتاج جداول السيرفر)'}</p>
   ${leaderCache.tableMissing?'<p class="muted">الانتخابات المشتركة تحتاج تفعيل جداول السيرفر — شغّل schema.sql.</p>':''}
-  ${amLeader?`<div class="equip-actions"><button class="btn primary" onclick="window.__leaderDeclareWar()">⚔️ أعلن حرب الفصائل</button><button class="btn primary" onclick="window.__leaderBonus()"${bonusDone?' disabled':''}>🎁 وزّع مكافآت الأسبوع${bonusDone?' (تم التوزيع)':''}</button></div><p class="muted">مكافأة الزعيم الأسبوعية: +300 🪙 و+10 🩸 لك، وتُحسب كمشاركة في صندوق الفصيل.</p>`:''}</div>`;
+  ${amLeader?`<div class="equip-actions"><button class="btn primary" onclick="window.__leaderDeclareWar()">⚔️ أعلن حرب الفصائل</button><button class="btn primary" onclick="window.__leaderBonus()"${bonusDone?' disabled':''}>🎁 وزّع مكافآت الأسبوع${bonusDone?' (تم التوزيع)':''}</button></div><p class="muted">مكافأة الزعيم الأسبوعية: +300 🪙 و+10 🩸 لك.</p>`:''}</div>`;
 }
 async function loadFactionLeaders(){
   const wk = weekKey();
@@ -3747,7 +3762,9 @@ function megaCardHtml(){
   } else if(!megaWindowPassed()){
     /* v68 — before the Friday window there is no winner yet: never show a
        winner or a claim button. An enlisted player only sees their state. */
-    if(enlisted) action = `<p>✅ أنت مجنّد في معركة هذا الأسبوع — ضررك: ${Math.max(0, Math.round(num(state.mega.dmg, 0)))}</p><p class="muted">المعركة القادمة: الجمعة 20:00–22:00 بتوقيت القاهرة (${nextFridayCountdown()}).</p>`;
+    /* v82 — one line: enlistment state and the Friday countdown merged,
+       no second paragraph. */
+    if(enlisted) action = `<p>✅ أنت مجنّد في معركة هذا الأسبوع — ضررك: ${Math.max(0, Math.round(num(state.mega.dmg, 0)))} · المعركة القادمة: الجمعة 20:00–22:00 بتوقيت القاهرة (${nextFridayCountdown()}).</p>`;
     else action = `<p class="muted">المعركة القادمة: الجمعة 20:00–22:00 بتوقيت القاهرة (${nextFridayCountdown()}).</p><button class="btn primary" onclick="window.__enlistMega()">⚔️ انضم لمعركة فصيلك</button>`;
   } else {
     /* v68 — the window has closed: a winner exists only if a faction
@@ -3757,7 +3774,11 @@ function megaCardHtml(){
     else if(enlisted && w.id===state.faction) action = `<p>🏆 فصيلك فاز بالمعركة!</p><button class="btn primary" onclick="window.__claimMegaReward()">🎁 استلم مكافأة النصر (500 🪙 + 15 🩸)</button>`;
     else action = `<p class="muted">انتهت المعركة — فاز فصيل ${w.name} هذه المرة.</p>`;
   }
-  return `<div class="card mega-card"><h3>⚔️ معركة 20 ضد 20 — السيطرة على المدينة</h3><p>كل جمعة 20:00–22:00 بتوقيت القاهرة. ${open?'المعركة جارية الآن!':'انضم مبكراً وجهّز فصيلك.'}</p><p>${megaCache.live?'🌐 نتائج مشتركة مع كل اللاعبين':(megaCache.tableMissing||!sb?'<span class="muted">محاكاة محلية — المعركة المشتركة تحتاج جداول السيرفر</span>':'جارٍ تحميل النتائج…')}</p>${rows}${action}</div>`;
+  /* v82 — one line + button: the Friday schedule paragraph and the
+     live/local paragraph are gone. The countdown already carries the
+     Friday window, and the shared/local status stays as a small span in
+     the title so a local simulation is never presented as live. */
+  return `<div class="card mega-card"><h3>⚔️ معركة 20 ضد 20${open?' · جارية الآن!':''} <span class="muted" style="font-size:.8em">${megaCache.live?'🌐 مشتركة':(megaCache.tableMissing||!sb?'محلية':'…')}</span></h3>${rows}${action}</div>`;
 }
 async function loadMegaBattle(){
   const wk = weekKey();
@@ -4321,7 +4342,10 @@ function liveWarMapHtml(){
     const total = Math.max(1, Object.values(dp).reduce((a,b)=>a+b,0));
     return `<div class="live-district-row"><span>${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div><b>${FACTION_ICONS[ctrl.id]} ${ctrl.name} · ${dp[ctrl.id]}</b></div>`;
   }).join('') : '<p class="muted">جارٍ تحميل نقاط السيطرة…</p>';
-  return `<div class="card live-map-card"><h3>🗺️ خريطة الحرب المباشرة ${live?'<span class="live-dot">🔴 مباشر</span>':'<span class="muted">(وضع محلي)</span>'}</h3>${live?`<p class="muted">آخر تحديث: ${updated} — انتصاراتك في الساحة والغارات والعقود تضيف نقاطاً لفصيلك هنا.</p>`:'<p class="muted">الخريطة الحية تحتاج تفعيل جداول السيرفر — شغّل schema.sql. النقاط المعروضة تقديرية محلية.</p>'}${rows}</div>`;
+  /* v82 — no paragraph: title + live dot + rows only. The "(وضع محلي)"
+     span in the title already says the map is local; the update time
+     stays as a small muted span next to it. */
+  return `<div class="card live-map-card"><h3>🗺️ خريطة الحرب المباشرة ${live?'<span class="live-dot">🔴 مباشر</span>':'<span class="muted">(وضع محلي)</span>'}${live&&updated?` <span class="muted" style="font-size:.8em">${updated}</span>`:''}</h3>${rows}</div>`;
 }
 /* --- Co-op raids: weekly rotating boss with a shared HP pool. When the
    table is missing the raid runs in clearly-labelled solo TRAINING mode

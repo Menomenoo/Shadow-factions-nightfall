@@ -1682,3 +1682,14 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .loading-tip{color:#8A94A6;font-size:14px;margin-top:18px}
 /* v63 — the player's own row in the weekly tournament ranking. */
 .lb-rank-row.lb-me{background:rgba(212,175,55,.15)}
+
+/* v82 — War screen text cleanup: compact district rows (tap to expand). */
+.district-row{display:flex;align-items:center;gap:8px;cursor:pointer;padding:2px 0}
+.district-row-name{min-width:0;white-space:nowrap;font-weight:800}
+.district-row .bar-track{flex:1}
+.district-row .district-pill{white-space:nowrap}
+.district-chevron{color:var(--muted);font-weight:900;white-space:nowrap}
+.district-details{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.district-rule{margin:0 0 8px}
+.election-leader-line{margin:0 0 4px;font-weight:700}
+.war-declare-card p{margin:0 0 8px}
