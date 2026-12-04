@@ -1693,3 +1693,7 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .district-rule{margin:0 0 8px}
 .election-leader-line{margin:0 0 4px;font-weight:700}
 .war-declare-card p{margin:0 0 8px}
+
+/* v83 — market card images are tappable (open the item modal); short pane sub-labels. */
+.shop-img-click{cursor:pointer;display:block}
+.shop-sub{font-weight:700;margin:8px 0 2px}
