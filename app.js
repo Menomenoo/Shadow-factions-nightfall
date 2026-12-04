@@ -491,7 +491,12 @@ function defaultState(name, faction){
 function totalPower(){ if(!state) return 0; const st=(state.stats&&typeof state.stats==='object')?state.stats:{}; let p = num(st.attack,5)*2 + num(st.defense,5);
   ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=num(it.power,0) + Math.max(0, Math.round(num((state.enhance||{})[id], 0))); } });
   return Math.max(0, Math.round(p)); }
-function gainXp(n){ const applied=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*compXpMult())); state.xp += applied; let need = xpNeedFor(state.level); while(state.xp>=need){ state.level++; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } return applied; }
+function gainXp(n){ const applied=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*compXpMult())); state.xp += applied; let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); toast('🎉 مستوى جديد! أنت الآن مستوى '+state.level); } /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(leveled){ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); } return applied; }
+/* v73 — one place that awards Battle Pass XP. The Top-up card promises
+   XP from contracts, raids, challenges and the boss, but only contracts
+   and boss kills ever awarded it — raids and daily-quest claims gave 0,
+   so the bar sat at 0/100 after a full day of play. */
+function awardPassXp(n){ if(!state) return; state.passXp = Math.max(0, Math.round(num(state.passXp, 0))) + Math.max(0, Math.round(num(n, 0))); }
 /* Legacy gold bonus: +5% per legacy level. */
 function legacyMult(){ return 1 + 0.05*Math.max(0, Math.round(num(state?state.legacy:0, 0))); }
 /* Crit + combo (deterministic rules, random roll like the rest of combat):
@@ -691,10 +696,15 @@ window.__forgeNamedWeapon = async ()=>{
   await saveCloud(); renderTop(); renderMarket(); if(currentScreen==='character') renderCharacter();
   toast('⚒️ صُنع سلاحك الأسطوري «'+wname+'»! قوة 38 — مرتبط بك للأبد');
 };
+/* v73 — local YYYY-MM-DD (never toISOString, which is UTC: in Cairo
+   UTC+2 a local date renders as the previous day in UTC, so the clan-wars
+   week ended "Sunday 5 Dec" when 5 Dec is a Saturday — the real Sunday
+   is 6 Dec). */
 /* Monday-based week key (weekly quests + weekly boss reset together). */
+function localISODate(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0'); return y+'-'+m+'-'+dd; }
 function weekKey(){
   const d=new Date(); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day);
-  return d.toISOString().slice(0,10);
+  return localISODate(d);
 }
 /* Track earned gold for the daily "حصاد الليل" quest (400 gold) and
    the weekly "خزينة ممتلئة" quest (3000 gold). Call it wherever gold
@@ -780,7 +790,7 @@ window.__attackBoss = async ()=>{
   const dmg=Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
   b.hp=Math.max(0, b.hp-dmg);
   if(b.hp<=0){
-    b.done=true; const gold=Math.round(boss.gold*legacyMult()); state.gold+=gold; trackGold(gold); state.shards+=boss.shards; gainXp(40); state.passXp=Math.max(0, Math.round(num(state.passXp, 0)))+20;
+    b.done=true; const gold=Math.round(boss.gold*legacyMult()); state.gold+=gold; trackGold(gold); state.shards+=boss.shards; gainXp(40); awardPassXp(20);
     const got=grantTitle('صائد الزعماء');
     logActivity('هزمت زعيم اليوم «'+boss.name+'» +'+gold+' 🪙، +'+boss.shards+' 🩸');
     /* v69 (playtest #2) — render BEFORE the slow cloud save: the old
@@ -1023,6 +1033,10 @@ const DAILY_EVENTS = [
   { title:'يوم الزعماء', icon:'👹', desc:'غنائم الزعماء مضاعفة طوال اليوم.' },
 ];
 function dailyEvent(){ return DAILY_EVENTS[new Date().getDay()] || DAILY_EVENTS[0]; }
+/* v73 — Clan Day multiplier: the daily event «يوم العشائر» promises
+   double donation points, but no code ever applied it. */
+function isClanDay(){ return dailyEvent().title==='يوم العشائر'; }
+function clanDonateMult(){ return isClanDay()?2:1; }
 function flashCountdown(){
   const cycle = Math.floor(Date.now()/1728e5);
   const end = (cycle+1)*1728e5;
@@ -1217,6 +1231,22 @@ async function claimMarketCredits(){
     }
   }catch(e){}
 }
+/* v73 — pending credits mid-session (fix 8): invite + market credits were
+   claimed ONLY at login, so a friend signing up with your code (or a
+   market sale) while you were already online did not show in your
+   balance until the next login. Re-check, throttled to once a minute,
+   whenever the Character screen renders (that is where the invite card
+   lives); if anything landed, re-render the header and the screen. */
+let _pendingCreditsLastAt = 0;
+async function claimPendingCreditsThrottled(){
+  if(!sb || !user || !state) return;
+  const now = Date.now();
+  if(now - _pendingCreditsLastAt < 60000) return;
+  _pendingCreditsLastAt = now;
+  const g0 = Math.max(0, Math.round(num(state.gold, 0))), s0 = Math.max(0, Math.round(num(state.shards, 0)));
+  await claimInviteCredits(); await claimMarketCredits();
+  if(Math.max(0, Math.round(num(state.gold, 0)))!==g0 || Math.max(0, Math.round(num(state.shards, 0)))!==s0){ await saveCloud(); renderTop(); if(currentScreen==='character') renderCharacter(); }
+}
 async function loadProfile(){
   try{
     const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
@@ -1233,7 +1263,7 @@ async function loadProfile(){
     else { hideLoadingScreen(); showScreen('#onboarding-screen'); buildFactions(); }
   }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); hideLoadingScreen(); showScreen('#auth-screen'); }
 }
-function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-screen'); updateBanners(); loadKing(); settleWeeklyTournament(); checkFounder();
+function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-screen'); updateBanners(); loadKing(); settleWeeklyTournament(); checkFounder(); touchClanPresence();
   /* v69 (playtest #2) — refresh during matchmaking: the 4 ⚡ were already
      deducted and the in-page timers died with the tab. If a search is
      still flagged open and no PvP result was claimed this boot, the
@@ -1374,6 +1404,7 @@ function itemCard(it, btnHtml){
 }
 function renderCharacter(){
   if(!state) return;
+  claimPendingCreditsThrottled();
   sanitizeState(state, profile);
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   const comp = D.companions.find(c=>c.id===state.activeCompanion);
@@ -1460,6 +1491,7 @@ window.__redeemInvite = async ()=>{
   const code=($('#invite-code').value||'').trim().toUpperCase();
   if(!code) return toast('اكتب كود الدعوة'); if(state.inviteRedeemed) return toast('استخدمت كود دعوة من قبل'); if(code===state.inviteCode) return toast('لا يمكنك استخدام كودك أنت');
   state.inviteRedeemed=true; state.gold+=150; state.shards+=5;
+  renderTop(); /* v73 (fix 8) — show the new balance immediately: the profiles select below (200 rows) takes seconds, and the header showed the pre-redeem balance until it finished. */
   // Credit the inviter: find their profile by invite code stored in snapshot.
   if(sb){ try{ const { data } = await sb.from('profiles').select('id, snapshot').limit(200); const inv=(data||[]).find(p=>(p.snapshot||{}).inviteCode===code); if(inv) await sb.from('invite_credits').insert({ inviter_id:inv.id, redeemer_name:state.name }); }catch(e){} }
   await saveCloud(); renderTop(); renderCharacter(); toast('تم! +150 ذهب، +5 شظايا — وصاحب الكود سيأخذ 100 ذهب و20 شظية');
@@ -1604,7 +1636,7 @@ window.__moonBoss = async ()=>{
   const dmg=Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
   state.moonBossHp=Math.max(0, state.moonBossHp-dmg);
   if(state.moonBossHp<=0){
-    state.moonBossDone=true; state.moonBossBeatenEver=true; const gold=Math.round(boss.gold*legacyMult()); state.gold+=gold; trackGold(gold); state.shards+=boss.shards; gainXp(40); state.passXp=Math.max(0, Math.round(num(state.passXp, 0)))+20;
+    state.moonBossDone=true; state.moonBossBeatenEver=true; const gold=Math.round(boss.gold*legacyMult()); state.gold+=gold; trackGold(gold); state.shards+=boss.shards; gainXp(40); awardPassXp(20);
     logActivity('هزمت زعيم القمر «'+boss.name+'» +'+gold+' 🪙، +'+boss.shards+' 🩸');
     await saveCloud(); renderTop(); renderArena();
     toast('🏆 هزمت «'+boss.name+'»! +'+gold+' ذهب، +'+boss.shards+' شظايا');
@@ -1616,7 +1648,7 @@ window.__moonBoss = async ()=>{
 };
 window.__refreshContracts = async ()=>{ if(state.gold<20) return toast('ذهب غير كافٍ'); state.gold-=20; await saveCloud(); renderTop(); renderContracts(); toast('تم تحديث لوحة العقود'); };
 window.__mission = async (id,reward,energy,durMs,xp,drop)=>{ if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<energy) return toast('طاقة غير كافية'); state.energy-=energy; state.activeContract={ id, reward, endsAt:Date.now()+(durMs||30000), xp:Math.max(0, Math.round(num(xp, 30))), drop:Math.max(0, Math.min(100, Math.round(num(drop, 15)))) }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد! عُد عند انتهاء المؤقت لاستلام المكافأة'); };
-window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); const reward=Math.round(ac.reward*legacyMult()*(1+0.10*hideoutBoost('gold'))*clanGoldMult()); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)))); state.activeContract=null; state.gold+=reward; trackGold(reward); const xpGot=gainXp(xp); state.passXp=Math.max(0, Math.round(num(state.passXp, 0)))+20; state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; addClanWarPoints(5,'contract'); addClanQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; if(Math.random()*100<drop){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } logActivity('أكملت عقداً +'+reward+' 🪙'); await saveCloud(); renderTop(); renderContracts(); toast('أكملت العقد! +'+reward+' ذهب، +'+xpGot+' خبرة، +20 نقاط Battle Pass'); };
+window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); const reward=Math.round(ac.reward*legacyMult()*(1+0.10*hideoutBoost('gold'))*clanGoldMult()); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)))); state.activeContract=null; state.gold+=reward; trackGold(reward); const xpGot=gainXp(xp); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; addClanWarPoints(5,'contract'); addClanQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; if(Math.random()*100<drop){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } logActivity('أكملت عقداً +'+reward+' 🪙'); await saveCloud(); renderTop(); renderContracts(); toast('أكملت العقد! +'+reward+' ذهب، +'+xpGot+' خبرة، +20 نقاط Battle Pass'); };
 window.__finishContractNow = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); const cost=vipFinishCost(); if(state.shards<cost) return toast('شظايا غير كافية (تحتاج '+cost+' 🩸)'); state.shards-=cost; ac.endsAt=Date.now(); await window.__claimContract(); };
 /* ---------- Raids (were called but never defined — fixed) ---------- */
 window.__raid = async ()=>{
@@ -1625,7 +1657,7 @@ window.__raid = async ()=>{
   const win=Math.random()<0.55;
   if(win){
     const gold=Math.round((120+Math.random()*180)*legacyMult());
-    state.gold+=gold; trackGold(gold); state.raidWins=Math.max(0, Math.round(num(state.raidWins, 0)))+1; state.warPoints+=10; trackWarToday(10); addDistrictPoints('docks', state.faction, 10); state.seasonPoints+=5; state.tournamentPoints+=3; state.quests.q2=(state.quests.q2||0)+1; const xpGot=gainXp(25);
+    state.gold+=gold; trackGold(gold); state.raidWins=Math.max(0, Math.round(num(state.raidWins, 0)))+1; state.warPoints+=10; trackWarToday(10); addDistrictPoints('docks', state.faction, 10); state.seasonPoints+=5; state.tournamentPoints+=3; awardPassXp(10); state.quests.q2=(state.quests.q2||0)+1; const xpGot=gainXp(25);
     logActivity('غارة ناجحة +'+gold+' 🪙');
     await saveCloud(); renderTop(); if(currentScreen==='contracts') renderContracts(); if(currentScreen==='arena') renderArena();
     toast('🏆 غارة ناجحة! +'+gold+' ذهب، +10 نقاط حرب، +'+xpGot+' خبرة');
@@ -1654,7 +1686,7 @@ window.__raidRival = async (name, gold, warPts, rivalPower)=>{
        pass rewards, wheel, tower and dungeon; none is in the raid path,
        so the toast now lists every reward the raid actually grants). */
     const wpGain=Math.max(1, Math.round(num(warPts, 100)/10));
-    state.gold+=take; trackGold(take); state.raidWins=Math.max(0, Math.round(num(state.raidWins, 0)))+1; state.warPoints+=wpGain; trackWarToday(wpGain); addDistrictPoints('downtown', state.faction, 15); state.quests.q2=(state.quests.q2||0)+1; const xpGot=gainXp(40);
+    state.gold+=take; trackGold(take); state.raidWins=Math.max(0, Math.round(num(state.raidWins, 0)))+1; state.warPoints+=wpGain; trackWarToday(wpGain); addDistrictPoints('downtown', state.faction, 15); /* v73 — rival raids are غارات too: the Leaderboard card promises +3 tournament points per raid win, but this path never awarded them (only the generic __raid did) — that is why a win vs سليم الحداد left «نقاط البطولة 0». Season points and Battle Pass XP were missing here as well. */ state.seasonPoints+=5; state.tournamentPoints+=3; awardPassXp(10); state.quests.q2=(state.quests.q2||0)+1; const xpGot=gainXp(40);
     logActivity('غزوت '+name+' +'+take+' 🪙');
     await saveCloud(); renderTop(); renderArena();
     toast('🏆 غزوت '+name+' بنجاح! سرقت '+take+' ذهب، +'+wpGain+' نقاط حرب، +'+xpGot+' خبرة');
@@ -2066,14 +2098,14 @@ function renderWarCity(){
   const leader = D.factions.reduce((a,b)=> pts[b.id]>pts[a.id]?b:a, D.factions[0]);
   const fColor = { shadow:'#E63956', tech:'#22D3EE', blood:'#A855F7', void:'#6b7280' };
   const fIcon = { shadow:'🗡️', tech:'🛡️', blood:'🩸', void:'⚫' };
-  /* v69 — percentages must sum to exactly 100: independent Math.round
-     gave 32+36+33+0=101. Floor all, then hand the residual (0–3) to
-     the largest faction. When nobody has points yet, all stay 0. */
-  const ptsTotal = Object.values(pts).reduce((a,b)=>a+b,0);
+  /* v73 — one shared computation, floor for every faction: the v69
+     "must sum to 100" rule handed the rounding residual (0–3) to the
+     largest faction, so Tech showed 37% while its points (1,258 of
+     3,525) are 35.7% — the other two were floored (31.7% → 31%,
+     32.6% → 32%). Percentages now floor consistently; the total may
+     be 98–100 instead of a forced 100. When nobody has points yet,
+     all stay 0. */
   const rawPcts = D.factions.map(f=>{ const p=pts[f.id]; return { f, p, pct:Math.floor((p/total)*100) }; });
-  const pctSum = rawPcts.reduce((a,x)=>a+x.pct, 0);
-  const largestPct = rawPcts.reduce((a,b)=> b.p > a.p ? b : a, rawPcts[0]);
-  if(largestPct && ptsTotal>0) largestPct.pct += (100 - pctSum);
   const standings = rawPcts.map(({f, p, pct})=>{ return `<div class="faction-row"><div class="faction-row-top"><span style="color:${fColor[f.id]};font-weight:900">${fIcon[f.id]} ${f.name}${f.id===state.faction?' (أنت)':''}</span><span>${fmt(p)} نقطة · ${pct}%</span></div><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div></div>`; }).join('');
   /* v32 — district bars exactly like the original (seen in Mina's
      2026-12-01 screenshot): one row per faction — name right, bar middle,
@@ -2135,6 +2167,7 @@ function renderCityWar(){
     if(typeof loadClans==='function') loadClans();
   } else if(tab==='clans'){
     content = (typeof renderWarClans==='function') ? renderWarClans() : '<div class="card"><p>تبويب التحالفات قيد التجهيز.</p></div>';
+    if(typeof touchClanPresence==='function') touchClanPresence();
     if(typeof loadClans==='function') loadClans();
   } else {
     content = renderWarCity();
@@ -2270,6 +2303,24 @@ async function loadClans(){
   try{ const { data } = await sb.from('clans').select('*').order('war_points',{ascending:false}).limit(50); if(data) clanCache.clans=data; clanCache.loaded=true; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
   await loadClanMemberCounts();
   clanMaybeRerender(before);
+}
+/* v73 — clan presence heartbeat: last_seen was written only when a member
+   JOINED or CREATED a clan, so a member who had been online for hours
+   still showed «غير متصل» (online = last_seen within 10 min). Touch my
+   own row on login and whenever the Alliances tab renders (throttled to
+   once per 5 min per session), and update the local cache row at once so
+   the list shows 🟢 immediately. The clan_members write policy is
+   auth.uid() = player_id, so updating my own row is allowed. */
+let _presenceLastTouch = 0;
+async function touchClanPresence(){
+  if(!sb || !user || !state || !state.clanId) return;
+  const now = Date.now();
+  if(now - _presenceLastTouch < 5*60*1000) return;
+  _presenceLastTouch = now;
+  const iso = new Date().toISOString();
+  const me = (typeof clanCache!=='undefined' && clanCache && Array.isArray(clanCache.members)) ? clanCache.members.find(m=>String(m.player_id)===String(user.id)) : null;
+  if(me) me.last_seen = iso;
+  try{ await sb.from('clan_members').update({ last_seen:iso }).eq('clan_id', state.clanId).eq('player_id', user.id); }catch(e){}
 }
 async function loadMyClan(){
   const before = clanSig();
@@ -2903,6 +2954,8 @@ window.__donateClan = async (amount, kind)=>{
   amount=Math.max(0, Math.round(num(amount, 0))); if(!amount) return;
   if(kind==='shards'){ if(state.shards<amount) return toast('شظايا غير كافية'); state.shards-=amount; }
   else { if(state.gold<amount) return toast('ذهب غير كافٍ'); state.gold-=amount; }
+  renderTop(); /* v73 (fix 8) — show the new balance immediately: the server round-trips below take seconds, and the header showed the pre-donation balance until they finished. */
+  const mult = clanDonateMult();
   const cc=clanCC();
   const serverTr = await readServerTreasury();
   const base = serverTr || cc.treasury || {gold:0,shards:0};
@@ -2921,9 +2974,17 @@ window.__donateClan = async (amount, kind)=>{
   /* v69 (playtest #2) — awaited now: the old fire-and-forget call let
      renderCityWar() run before the quest progress landed, so a donation
      showed 0/1000 until a later reload won the race. */
-  if(kind==='gold' && typeof addClanQuestProgress === 'function'){ try{ await addClanQuestProgress('q3', amount); }catch(e){} }
+  /* v73 — Clan Day 2x (the banner promises double donation points, but
+     nothing doubled: quest progress counted the raw gold, and the
+     donation never touched clan activity points or the weekly
+     contribution at all). Quest progress counts the gold (doubled on
+     Clan Day); activity points are 1 per 10 🪙 (1 per 1 🩸), doubled on
+     Clan Day, via addClanPoints — which also feeds the weekly
+     contribution and the per-member points. */
+  if(kind==='gold' && typeof addClanQuestProgress === 'function'){ try{ await addClanQuestProgress('q3', amount*mult); }catch(e){} }
+  if(typeof addClanPoints === 'function'){ const basePts = kind==='shards' ? Math.max(1, amount) : Math.max(1, Math.round(amount/10)); try{ await addClanPoints(basePts*mult, 'donate'); }catch(e){} }
   logActivity('تبرعت للعشيرة '+amount+(kind==='shards'?' 🩸':' 🪙'));
-  await saveCloud(); renderTop(); renderCityWar(); toast('شكراً لتبرعك للعشيرة!');
+  await saveCloud(); renderTop(); renderCityWar(); toast(mult>1 ? 'شكراً لتبرعك للعشيرة! يوم العشائر: نقاط مضاعفة 2x 🏰' : 'شكراً لتبرعك للعشيرة!');
 };
 window.__buyClanBoost = async (k)=>{
   if(!state.clanId) return;
@@ -3056,7 +3117,7 @@ function renderWarClanWars(){
       const wkStart = weekKey();
       const endD = new Date(wkStart+'T00:00:00'); endD.setDate(endD.getDate()+6);
       const fmtDay = (iso)=>{ try{ return new Date(iso+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'}); }catch(e){ return iso; } };
-      html += `<div class="card"><h3>⚔️ تحدَّ عشيرة منافسة</h3><p>لا توجد عشيرة منافسة بعد — عشيرتك هي العشيرة الوحيدة المسجلة في اللعبة حالياً (${fmt(totalClans)} ${totalClans===1?'عشيرة':'عشائر'}).</p><p class="muted">حروب العشائر أسبوعية (الاثنين–الأحد). أسبوع الحرب الحالي: الاثنين ${fmtDay(wkStart)} — الأحد ${fmtDay(endD.toISOString().slice(0,10))}.</p><p>عندما تُنشأ عشيرة أخرى، ستظهر هنا ويمكن لقائد عشيرتك تحديها — الفائز يأخذ 10% من ذهب خزينة الخاسر (بحد أقصى 500 🪙).${isLeader?'':' أخبر قائد عشيرتك ليعلن الحرب عندما يظهر منافس.'}</p></div>`;
+      html += `<div class="card"><h3>⚔️ تحدَّ عشيرة منافسة</h3><p>لا توجد عشيرة منافسة بعد — عشيرتك هي العشيرة الوحيدة المسجلة في اللعبة حالياً (${fmt(totalClans)} ${totalClans===1?'عشيرة':'عشائر'}).</p><p class="muted">حروب العشائر أسبوعية (الاثنين–الأحد). أسبوع الحرب الحالي: الاثنين ${fmtDay(wkStart)} — الأحد ${fmtDay(localISODate(endD))}.</p><p>عندما تُنشأ عشيرة أخرى، ستظهر هنا ويمكن لقائد عشيرتك تحديها — الفائز يأخذ 10% من ذهب خزينة الخاسر (بحد أقصى 500 🪙).${isLeader?'':' أخبر قائد عشيرتك ليعلن الحرب عندما يظهر منافس.'}</p></div>`;
     }
   }
   const past = wars.filter(w=>w.status==='won'||w.status==='lost');
@@ -3592,7 +3653,7 @@ function renderQuests(){
   <div class="card"><h3>🏆 الإنجازات</h3>${D.achievements.map(a=>{ const met=achievementMet(a.id); const claimed=!!(state.achievements||{})[a.id]; return `<div class="quest-row"><span>${met||claimed?'✅':'⏳'} ${a.name} — ${a.desc} — المكافأة ${a.reward.gold} 🪙${a.reward.shards?(' + '+a.reward.shards+' 🩸'):''} ${claimed?'<b>(تم الاستلام)</b>':''}</span> ${(met && !claimed)?`<button class="btn small" onclick="window.__claimAchievement('${a.id}')">استلم</button>`:''}</div>`; }).join('')}<p class="muted">الألقاب الدائمة — اضغط على لقب مملوك لعرضه:</p>${titlesHtml()}</div>
   <div class="card"><h3>🌕 حدث ليلة البدر</h3><p>كل جمعة 20:00–22:00 بتوقيت القاهرة: مكافآت ×2 وزعيم قمري نادر. ${isFullMoonNow()?'الحدث جارٍ الآن!':'القادم '+fullMoonCountdown()}</p></div>`;
 }
-window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<q.target) return toast('لم تكمل هذه المهمة بعد'); state.dailyClaimed=state.dailyClaimed||{}; state.dailyClaimed[id]=true; state.gold+=q.reward.gold; state.shards+=q.reward.shards; logActivity('استلمت مكافأة مهمة يومية +'+q.reward.gold+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('استلمت المكافأة!'); };
+window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<q.target) return toast('لم تكمل هذه المهمة بعد'); state.dailyClaimed=state.dailyClaimed||{}; state.dailyClaimed[id]=true; state.gold+=q.reward.gold; state.shards+=q.reward.shards; /* v73 — daily challenges are one of the four Battle Pass XP sources the Top-up card lists, but claiming one awarded 0. */ awardPassXp(10); logActivity('استلمت مكافأة مهمة يومية +'+q.reward.gold+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('استلمت المكافأة!'); };
 window.__claimAchievement = async id=>{ const a=(D.achievements||[]).find(x=>x.id===id); if(!a) return; if((state.achievements||{})[id]) return toast('استلمت هذا الإنجاز من قبل'); if(!achievementMet(id)) return toast('لم تحقق شرط هذا الإنجاز بعد'); state.achievements[id]=true; state.gold+=a.reward.gold; state.shards+=a.reward.shards; const tt=(D.titles||[]).find(x=>x.check===id); const gotTitle=tt?grantTitle(tt.name):false; logActivity('إنجاز «'+a.name+'» +'+a.reward.gold+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('🏆 إنجاز «'+a.name+'»! +'+a.reward.gold+' ذهب'+(a.reward.shards?('، +'+a.reward.shards+' شظايا'):'')+(gotTitle?' — لقب جديد: 🏅 '+tt.name:'') ); };
 window.__claimWeekly = async id=>{ const q=(D.weeklyQuests||[]).find(x=>x.id===id); if(!q) return; if((state.weeklyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); if(weeklyProgress(id)<q.target) return toast('لم تكمل هذه المهمة بعد'); state.weeklyClaimed[id]=true; state.gold+=q.reward.gold; state.shards+=q.reward.shards; await saveCloud(); renderTop(); renderQuests(); toast('استلمت مكافأة المهمة الأسبوعية! +'+q.reward.gold+' ذهب، +'+q.reward.shards+' شظايا'); };
 /* v62 — wheel rework: 8 segments, weighted (shards are rare — it's
@@ -3939,7 +4000,7 @@ function districtOwnerHtml(d, idx){
   const price = districtPrice(idx), tax = districtTax(idx);
   const fName = fid=>{ const f=D.factions.find(x=>x.id===fid); return f?f.name:'—'; };
   const localNote = districtOwnersLive ? '' : '<p class="muted">الملكية محلية الآن — فعّل schema.sql لتظهر لكل اللاعبين.</p>';
-  if(!o) return `<div class="district-own"><p>👑 المالك: <b>بلا مالك</b></p><p class="muted">اشترِ هذا الحي واحصل على ضرائب يومية.</p><button class="btn primary" onclick="window.__buyDistrict('${d.id}',${idx})">اشترِ هذا الحي · ${price} 🪙</button>${localNote}</div>`;
+  if(!o) return `<div class="district-own"><p>👑 المالك: <b>بلا مالك</b></p><p class="muted">اشترِ هذا الحي واحصل على ضرائب يومية.</p><p class="muted">السعر يزيد 100 🪙 مع كل مستوى — مستواك ${Math.max(1, Math.round(num(state.level, 1)))}.</p><button class="btn primary" onclick="window.__buyDistrict('${d.id}',${idx})">اشترِ هذا الحي · ${price} 🪙</button>${localNote}</div>`;
   const mine = (user && o.owner_id && String(o.owner_id)===String(user.id)) || (!o.owner_id && (state.districtOwned||{})[d.id]);
   if(mine){
     const lastTax = o.last_tax || ((state.districtOwned||{})[d.id]||{}).lastTax || '';
@@ -4483,11 +4544,19 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ if(!sessionStorage.getItem('nf-sw-reloaded')){ sessionStorage.setItem('nf-sw-reloaded','1'); location.reload(); } }catch(e){} });
 }
 // Energy regen + in-app notifications while open.
-/* v69 — energy regen 1 per 2 minutes (was 1/min): at 1/min an active
-   player earned ~9,000 🪙/day from contracts and the whole gold market
-   (40,050 🪙) took ~4.5 days. Halving the regen halves contract
-   income and stretches the gold market to ~9 days. */
-setInterval(()=>{ if(!state) return; if(state.energy<state.maxEnergy){ state.energy++; if(state.energy===state.maxEnergy) notify('الطاقة ممتلئة','طاقتك عادت كاملة — عُد للعب!'); saveSoon(); renderTop(); } }, 120000);
+/* v73 — regen is level-aware. The v69 flat 1-per-2-minutes stays for
+   level 6+, where the economy needs it: at 1/min an active player
+   earned ~9,000 🪙/day from contracts and the whole gold market
+   (40,050 🪙) took ~4.5 days — halving the regen halves contract
+   income and stretches the gold market to ~9 days. But a level-1
+   player has 23 max energy and a contract costs 3–8, so ~4 actions
+   emptied the bar and a full refill took 46 minutes — new players got
+   bored and left before the game could hook them. So: 1 per minute
+   while level <= 5 (onboarding generosity), 1 per 2 minutes after.
+   The 60s tick grants every tick at level <= 5 and every other tick
+   above; the "energy full" notification is unchanged. */
+let _energyTick = 0;
+setInterval(()=>{ if(!state) return; _energyTick++; if(state.energy<state.maxEnergy){ const fast = Math.max(1, Math.round(num(state.level, 1)))<=5; if(fast || _energyTick%2===0){ state.energy++; if(state.energy===state.maxEnergy) notify('الطاقة ممتلئة','طاقتك عادت كاملة — عُد للعب!'); saveSoon(); renderTop(); } } }, 60000);
 // Timed-contract countdown: updates #contract-timer every second; re-renders
 // the contracts screen only when the timer hits 0.
 setInterval(()=>{
