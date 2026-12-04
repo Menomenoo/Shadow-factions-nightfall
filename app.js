@@ -2252,7 +2252,7 @@ function renderWarCity(){
     const open = warDistrictOpen===d.id;
     const bars = DISTRICT_BAR_ORDER.map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
     const details = open ? `<div class="district-details"><div class="district-pills"><span class="district-pill status">🔥 مدمرة / متنازع عليها</span></div><p class="gold">🎁 ${d.bonus}</p>${bars}<p class="${mine?'green':'muted'}">${mine?'✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.':'فصيلك لا يسيطر على هذه المنطقة بعد.'}</p>${districtOwnerHtml(d, idx)}</div>` : '';
-    return `<div class="card district-card${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><span class="district-row-name">${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">${mine?'✅ فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div>${details}</div>`;
+    return `<div class="card district-card${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><span class="district-row-name">${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">المسيطر: ${mine?'✅ فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div>${details}</div>`;
   }).join('') : '<div class="card"><h3>🏙️ الأحياء</h3><p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p></div>';
   /* v54 — war loaders were dead code after the return below (never ran,
      so the live map / leaders / owners stayed in local mode even
@@ -2261,6 +2261,7 @@ function renderWarCity(){
   loadDistrictControl();
   loadDistrictOwners();
   loadFactionLeaders();
+  loadElectionReal(); /* v89 — real faction-mates as election candidates */
   return `
   <div class="card standings-card"><p class="standings-title">السيطرة على المدينة — ${leader.name} في المقدمة</p>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
@@ -2299,19 +2300,62 @@ function renderCityWar(){
 window.__setWarTab = t => { state.warTab = (t==='wars'||t==='clans') ? t : 'city'; saveSoon(); renderCityWar(); };
 window.__declareWar = async ()=>{ if(!state.king) return toast('ملك المدينة فقط يعلن الحرب'); toast('⚔️ أعلنت حرب الفصائل لمدة ساعتين! +50% نقاط حرب'); await saveCloud(); };
 /* --- v42 — انتخابات زعيم الفصيل (أسبوعية). المرشحون: اللاعب نفسه
-   (بنقاط حربه الحقيقية) + منافسو الساحة من فصيله + أسماء المدينة
-   الأسبوعية. WEEKLY_SEEDS لا تحمل فصيلاً، فتدخل القرعة كمرشحي مدينة
+   (بنقاط حربه الحقيقية) + اللاعبون الحقيقيون من فصيله (v89 — من
+   profiles، بنقاط حربهم الحقيقية، بلا حسابات اختبار) + أسماء المدينة
+   الأسبوعية ومنافسو الساحة كملء فقط عندما يكون اللاعبون الحقيقيون
+   أقل من 4. WEEKLY_SEEDS لا تحمل فصيلاً، فتدخل القرعة كمرشحي مدينة
    وتُرتَّب مع الباقي بنقاط الحرب — أما ARENA_RIVALS فتُصفّى فعلاً
-   بفصيل اللاعب. لا يُخترع أي لاعب حقيقي هنا. --- */
+   بفصيل اللاعب. البذور ملء فقط ولا تطرد لاعباً حقيقياً أبداً. --- */
 let leaderCache = { week:'', faction:'', leaderName:'', leaderId:null, votes:0, live:false, loaded:false, tableMissing:false };
+/* v89 — real faction-mates as election candidates, loaded async from
+   profiles (same table/pattern as the v86 Arena board). Re-fetched on
+   every City War render; re-render only when the candidate set changes
+   (same change-guard style as loadFactionLeaders). */
+let electionRealCache = [];
+let electionRealLoaded = false;
+let electionRealLoading = false;
+async function loadElectionReal(){
+  if(electionRealLoading) return;
+  electionRealLoading = true;
+  const before = JSON.stringify(electionRealCache);
+  try{
+    if(!sb || !user){ electionRealCache = []; electionRealLoaded = true; }
+    else {
+      const { data } = await sb.from('profiles').select('id, username, faction, level, snapshot').limit(100);
+      const rows = (data||[]).filter(p=> p && p.id!==user.id && p.faction===state.faction && !(cleanStr(p.username,'').indexOf(BOARD_TEST_PREFIX)===0));
+      electionRealCache = rows.map(p=>{
+        const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{};
+        return { id:p.id, name:cleanStr(p.username,'لاعب'), war:Math.max(0, Math.round(num(s.warPoints, 0))), level:Math.max(1, Math.round(num(p.level, num(s.level, 1)))) };
+      }).sort((a,b)=> b.war - a.war);
+      electionRealLoaded = true;
+    }
+  }catch(e){ electionRealCache = []; electionRealLoaded = true; }
+  electionRealLoading = false;
+  if(currentScreen==='citywar' && JSON.stringify(electionRealCache)!==before) renderCityWar();
+}
 function electionCandidates(){
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
-  const pool = [{ name:cleanStr(state.name, 'لاعب'), war:Math.max(0, Math.round(num(state.warPoints, 0))), me:true }];
-  ARENA_RIVALS.forEach(r=>{ if(r.faction===f.name) pool.push({ name:r.name, war:Math.max(0, Math.round(num(r.war, 0))), me:false }); });
-  WEEKLY_SEEDS.forEach(s=>{ pool.push({ name:s.name, war:Math.max(0, Math.round(num(s.pts, 0))), me:false }); });
+  /* Real players first (v89): me + real faction-mates — seeds can never
+     push a real player out of the top 4. */
+  const real = [{ name:cleanStr(state.name, 'لاعب'), war:Math.max(0, Math.round(num(state.warPoints, 0))), me:true, id:(user&&user.id)||null, real:true }];
+  (electionRealCache||[]).forEach(p=>{ real.push({ name:p.name, war:p.war, me:false, id:p.id||null, real:true }); });
   const byName = {};
-  pool.forEach(c=>{ if(!byName[c.name] || byName[c.name].war < c.war) byName[c.name]=c; });
-  return Object.values(byName).sort((a,b)=>b.war-a.war).slice(0,4);
+  real.forEach(c=>{ if(!byName[c.name] || byName[c.name].war < c.war) byName[c.name]=c; });
+  const list = Object.values(byName).sort((a,b)=>b.war-a.war).slice(0,4);
+  if(list.length < 4){
+    const seeds = [];
+    ARENA_RIVALS.forEach(r=>{ if(r.faction===f.name) seeds.push({ name:r.name, war:Math.max(0, Math.round(num(r.war, 0))), me:false }); });
+    WEEKLY_SEEDS.forEach(s=>{ seeds.push({ name:s.name, war:Math.max(0, Math.round(num(s.pts, 0))), me:false }); });
+    seeds.sort((a,b)=>b.war-a.war);
+    const taken = new Set(list.map(c=>c.name));
+    for(const s of seeds){
+      if(list.length>=4) break;
+      if(taken.has(s.name)) continue;
+      taken.add(s.name);
+      list.push(s);
+    }
+  }
+  return list.sort((a,b)=>b.war-a.war);
 }
 function electionLeader(){
   const cands = electionCandidates();
@@ -2334,13 +2378,14 @@ function electionCardHtml(){
     const votesTxt = (leaderCache.live && isLeader) ? ' · '+Math.max(0, Math.round(num(leaderCache.votes, 0)))+' صوت' : '';
     const votedMark = voted===c.name ? ' ✅ صوتك' : '';
     const btn = !voted ? `<button class="btn small" onclick="window.__voteLeader('${c.name.replace(/'/g,'')}')">صوّت</button>` : '';
-    return `<div class="election-row"><span>${isLeader?'👑 ':''}<b>${c.name}</b>${c.me?' (أنت)':''} — ${c.war} نقطة حرب${votesTxt}${votedMark}</span>${btn}</div>`;
+    return `<div class="election-row"><span>${isLeader?'👑 ':''}<b>${c.name}</b>${c.me?' (أنت)':''}${(!c.me && c.real)?' · 👤 لاعب حقيقي':''} — ${c.war} نقطة حرب${votesTxt}${votedMark}</span>${btn}</div>`;
   }).join('');
   /* v82 — one line: the leader's name + the vote rows. The explanatory
      paragraph and the "(تصويت محلي — …)" suffix are gone; the
      table-missing note and the leader's own buttons stay (functional). */
   return `<div class="card election-card"><p class="election-leader-line">👑 زعيم فصيلك: <b>${leader.name||'—'}</b>${leaderCache.live?' · تصويت مشترك':''}</p>
   ${rows}
+  ${(!electionRealLoaded && sb && user)?'<p class="muted">جارٍ تحميل المرشحين الحقيقيين…</p>':''}
   ${leaderCache.tableMissing?'<p class="muted">الانتخابات المشتركة غير متاحة حالياً.</p>':''}
   ${amLeader?`<div class="equip-actions"><button class="btn primary" onclick="window.__leaderDeclareWar()">⚔️ أعلن حرب الفصائل</button><button class="btn primary" onclick="window.__leaderBonus()"${bonusDone?' disabled':''}>🎁 وزّع مكافآت الأسبوع${bonusDone?' (تم التوزيع)':''}</button></div><p class="muted">مكافأة الزعيم الأسبوعية: +300 🪙 و+10 🩸 لك.</p>`:''}</div>`;
 }
@@ -2370,18 +2415,22 @@ window.__voteLeader = async (name)=>{
   const wk = weekKey();
   if(state.electionVote && state.electionVote.week===wk) return toast('صوّت بالفعل هذا الأسبوع — لا يمكن تغيير الصوت');
   const cands = electionCandidates();
-  if(!cands.some(c=>c.name===name)) return toast('مرشح غير موجود في هذه الانتخابات');
+  const cand = cands.find(c=>c.name===name);
+  if(!cand) return toast('مرشح غير موجود في هذه الانتخابات');
   state.electionVote = { week:wk, candidate:name };
   const isMe = name===cleanStr(state.name, 'لاعب');
+  /* v89 — voting for a real player stores their profile id as leader_id
+     (before: leader_id was set only when voting for yourself). */
+  const votedId = isMe ? ((user&&user.id)||null) : (cand.id || null);
   if(sb){
     try{
       const { data } = await sb.from('faction_leaders').select('*').eq('week_key', wk).eq('faction_id', state.faction).maybeSingle();
       if(data && data.leader_name===name){
-        await sb.from('faction_leaders').update({ votes:Math.max(0, Math.round(num(data.votes, 0)))+1 }).eq('week_key', wk).eq('faction_id', state.faction);
-        leaderCache.votes = Math.max(0, Math.round(num(data.votes, 0)))+1; leaderCache.leaderName=name; leaderCache.live=true;
+        await sb.from('faction_leaders').update({ votes:Math.max(0, Math.round(num(data.votes, 0)))+1, leader_id:votedId }).eq('week_key', wk).eq('faction_id', state.faction);
+        leaderCache.votes = Math.max(0, Math.round(num(data.votes, 0)))+1; leaderCache.leaderName=name; leaderCache.leaderId=votedId; leaderCache.live=true;
       } else {
-        await sb.from('faction_leaders').upsert({ week_key:wk, faction_id:state.faction, leader_id:(isMe && user)?user.id:null, leader_name:name, votes:1 });
-        leaderCache.leaderName=name; leaderCache.leaderId=(isMe && user)?user.id:null; leaderCache.votes=1; leaderCache.live=true;
+        await sb.from('faction_leaders').upsert({ week_key:wk, faction_id:state.faction, leader_id:votedId, leader_name:name, votes:1 });
+        leaderCache.leaderName=name; leaderCache.leaderId=votedId; leaderCache.votes=1; leaderCache.live=true;
       }
     }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); leaderCache.tableMissing=true; }
   }
@@ -3906,14 +3955,27 @@ const SEEDED_LEGENDS = [
   { id:'dario', name:'Dario Volt', title:'أسطورة الساحة', season:739, achievement:'أسطورة الساحة في الموسم 739', avatar:'av6', power:500 },
 ];
 /* District points: fixed seeds as the base, live district_control rows
-   overlaying where they exist (see districtPointsFor below). */
+   overlaying where they exist (see districtPointsFor below). v89: when
+   live rows exist for a district, they REPLACE the seeds entirely for
+   that district — a stale seed must not crown a faction with zero real
+   activity (downtown blood 240 beat live shadow 60 / tech 160). */
 function districtPointsFor(d){
+  /* v89 — live-only control: when live district_control rows exist for
+     this district, decide its points from LIVE rows only (factions with
+     no live row read 0 — never the seed). Districts with no live rows
+     keep the seed display. Before the live cache loads
+     (districtCacheLive false), seeds as before — no flicker. */
+  const dp = {};
+  const live = (districtCacheLive && districtCache && districtCache[d.id]) ? districtCache[d.id] : null;
+  if(live && Object.keys(live).length > 0){
+    D.factions.forEach(f=>{ dp[f.id] = Math.max(0, Math.round(num(live[f.id], 0))); });
+    return dp;
+  }
   /* v69 (playtest #2) — the fixed/hash seed is the BASE; live
      district_control values overlay it only where a row exists. The old
      code replaced the whole district with the live cache, so a partial
      table (rows for some factions only) read 0 for the missing factions
      and the bars flickered 305 → 0 → 305 between renders. */
-  const dp = {};
   const fixed = DISTRICT_POINTS[d.id];
   D.factions.forEach(f=>{ if(f.id==='void'){ dp[f.id]=0; return; } if(fixed && fixed[f.id]!=null){ dp[f.id]=fixed[f.id]; return; } let h=0; const s=d.id+f.id; for(let i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i))%997; dp[f.id]=200 + (h%200); });
   /* v70 (playtest #3) — REMOVED the old "+warPoints/10" drift for
