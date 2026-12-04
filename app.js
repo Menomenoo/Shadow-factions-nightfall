@@ -252,6 +252,8 @@ function sanitizeState(s, row){
   if(!s.activeTitle && s.titles.length) s.activeTitle = s.titles[0];
   s.guild = cleanStr(s.guild, null); s.guildId = cleanStr(s.guildId, null);
   s.clanId=cleanStr(s.clanId,null); s.clanName=cleanStr(s.clanName,null); s.clanRole=cleanStr(s.clanRole,null);
+  /* v75 — party room I belong to (verified against the server on load). */
+  s.partyRoomId=cleanStr(s.partyRoomId,null);
   if(!s.clanBoosts||typeof s.clanBoosts!=='object') s.clanBoosts={gold:0,xp:0,train:0};
   s.warTab = (s.warTab==='wars'||s.warTab==='clans') ? s.warTab : 'city';
   s.activeCompanion = cleanStr(s.activeCompanion, null);
@@ -444,7 +446,7 @@ function defaultState(name, faction){
     vipUntil:0, passPremium:false, passXp:0,
     factionCard:0, nameCard:0, nameChangesThisSeason:0, factionChangesThisSeason:0, freeNameChangeUsed:false,
     elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0,
-    guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', titles:[], activeTitle:'',
+    guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:742,
     nemesis:null, legendQuests:{}, merchantBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
@@ -1101,9 +1103,9 @@ window.__flash = async ()=>{
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p><p class="muted">قوة '+Math.round(num(it.power,0))+'</p>'+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
-const IMMERSIVE = { market:'🛒 السوق', companions:'🐾 المرافقون', hideout:'🏰 المخبأ', topup:'💎 متجر الشحن', leaderboard:'🏆 الترتيب', quests:'📋 المهام', tower:'🗼 برج الظل', dungeon:'🕳️ الزنزانة اليومية', community:'👥 المجتمع', story:'📖 قصة الموسم' };
+const IMMERSIVE = { market:'🛒 السوق', companions:'🐾 المرافقون', hideout:'🏰 المخبأ', topup:'💎 متجر الشحن', leaderboard:'🏆 الترتيب', quests:'📋 المهام', tower:'🗼 برج الظل', dungeon:'🕳️ الزنزانة اليومية', party:'🤝 الغرف الجماعية', giftcodes:'🎁 أكواد الهدايا', community:'👥 المجتمع', story:'📖 قصة الموسم' };
 const FACTION_ICONS = { shadow:'🗡️', tech:'🛡️', blood:'🩸', void:'⚫' };
-const TITLES = { character:'الشخصية', contracts:'العقود', arena:'الساحة', citywar:'حرب المدينة', market:'🛒 السوق', companions:'🐾 المرافقون', hideout:'🏰 المخبأ', topup:'💎 متجر الشحن', leaderboard:'🏆 الترتيب', quests:'📋 المهام', settings:'الإعدادات', tower:'🗼 برج الظل', dungeon:'🕳️ الزنزانة اليومية', community:'👥 المجتمع', story:'📖 قصة الموسم' };
+const TITLES = { character:'الشخصية', contracts:'العقود', arena:'الساحة', citywar:'حرب المدينة', market:'🛒 السوق', companions:'🐾 المرافقون', hideout:'🏰 المخبأ', topup:'💎 متجر الشحن', leaderboard:'🏆 الترتيب', quests:'📋 المهام', settings:'الإعدادات', tower:'🗼 برج الظل', dungeon:'🕳️ الزنزانة اليومية', party:'الغرف الجماعية', giftcodes:'إدارة أكواد الهدايا', community:'👥 المجتمع', story:'📖 قصة الموسم' };
 /* v41 — cosmetic frame class for the player avatar (top bar, Character
    king card, leaderboard showcase). Empty string = no frame. */
 function frameClass(){ const fr = state && state.cosmetics ? state.cosmetics.frame : ''; return fr ? ' frame-'+fr : ''; }
@@ -1392,7 +1394,7 @@ async function loadKing(){
 /* ---------- Screens ---------- */
 function renderScreen(s){
   if(!state) return;
-  const renderers={ character:renderCharacter, contracts:renderContracts, arena:renderArena, citywar:renderCityWar, market:renderMarket, companions:renderCompanions, hideout:renderHideout, topup:renderTopup, leaderboard:renderLeaderboard, quests:renderQuests, settings:renderSettings, tower:renderTower, dungeon:renderDungeon, community:renderCommunity, story:renderStory };
+  const renderers={ character:renderCharacter, contracts:renderContracts, arena:renderArena, citywar:renderCityWar, market:renderMarket, companions:renderCompanions, hideout:renderHideout, topup:renderTopup, leaderboard:renderLeaderboard, quests:renderQuests, settings:renderSettings, tower:renderTower, dungeon:renderDungeon, party:renderParty, giftcodes:renderGiftCodes, community:renderCommunity, story:renderStory };
   if(renderers[s]) renderers[s]();
 }
 function cardRow(title, body, btnLabel, onClick){
@@ -1766,6 +1768,7 @@ function renderArena(){
   <div class="entry-grid">
     <div class="card entry-card" onclick="window.__goScreen('tower')"><span class="entry-ic">🗼</span><b>برج الظل</b><span class="muted">أفضل طابق: ${Math.max(Math.max(0, Math.round(num(tw.best, 0))), Math.max(1, Math.round(num(tw.floor, 1))))}/100</span></div>
     <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">🕳️</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم ✅':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
+    <div class="card entry-card" onclick="window.__goScreen('party')"><span class="entry-ic">🤝</span><b>الغرف الجماعية</b><span class="muted">${partyOpenText()}</span></div>
   </div>
   ${ARENA_RIVALS.map(r=>{ const pw=calcPowerFromStats(r.stats, r.level); /* v54 — heroes face off: my faction character vs the rival's. The rival's faction is stored as its Arabic name, so look it up by name; no faction (or unknown) = no strip at all, never a wrong image — the fight buttons below are untouched. */
   const rf=D.factions.find(x=>x.name===r.faction); const vsHtml=(rf&&rf.img)?`<div class="vs-strip">${imgTag(pf.img,'vs-img',pf.name)}<span class="vs-label">⚔️</span>${imgTag(rf.img,'vs-img',rf.name)}</div>`:''; return `<div class="card rival-card">${vsHtml}<div class="rival-top"><div class="rival-info"><h3>${r.name}</h3><p class="rival-faction">${r.ficon} ${r.faction} · مستوى ${r.level}</p><p>يحمل ${r.gold} 🪙 · ${r.war} نقطة حرب</p><p class="muted">قوة ${r.stats.attack} · رشاقة ${r.stats.speed} · دفاع ${r.stats.defense} · تحمّل ${r.stats.stamina} · حدس ${r.stats.crit}</p></div><span class="rival-power-chip">🔥 قوة ${pw}</span></div><div class="rival-actions"><button class="btn raid-btn" onclick="window.__raidRival('${r.name}',${r.gold},${r.war},${pw})">⚔️ اغزُ · 5 طاقة</button><button class="btn challenge-btn" onclick="window.__challengeRival('${r.name}')">🎯 تحدَّ · 50 🪙</button></div></div>`; }).join('')}
@@ -1793,6 +1796,7 @@ function renderArena(){
   $('#btn-pvp-join').onclick = joinPvpQueue;
   $('#btn-pvp-cancel').onclick = cancelPvpQueue;
   loadRaidState();
+  loadPartyRooms();
   loadBounties();
   loadLiveBattles();
 }
@@ -2311,7 +2315,7 @@ function clanMaybeRerender(before){ if(currentScreen==='citywar' && clanSig()!==
 async function loadClans(){
   const before = clanSig();
   if(!sb){ clanCache.clans=[]; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
-  try{ const { data } = await sb.from('clans').select('*').order('war_points',{ascending:false}).limit(50); if(data) clanCache.clans=data; clanCache.loaded=true; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
+  try{ const { data } = await sb.from('clans').select('*').order('war_points',{ascending:false}).limit(50); if(data) clanCache.clans=data; clanCache.loaded=true; clanCache.tableMissing=false; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
   await loadClanMemberCounts();
   clanMaybeRerender(before);
 }
@@ -2451,7 +2455,7 @@ function clanMemberCount(c){ if(!c) return 0; if(typeof c.memberCount==='number'
 async function loadClanWars(){
   const before = clanSig();
   if(!sb){ clanCache.wars=[]; clanCache.activeWar=null; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
-  try{ const { data } = await sb.from('clan_wars').select('*').eq('week_key', weekKey()); if(data){ clanCache.wars=data; const mine=(state&&state.clanId)?(data.find(w=>w.clan_id===state.clanId)||null):null; if(mine){ const oppRow=data.find(w=>w.clan_id===mine.opponent_id)||null; const oppClan=(clanCache.clans||[]).find(c=>String(c.id)===String(mine.opponent_id))||null; mine.opponent_points=oppRow?Math.max(0,Math.round(num(oppRow.points,0))):0; if(oppClan){ mine.opponent_name=oppClan.name; mine.opponent_banner=oppClan.banner; } } clanCache.activeWar=mine; } clanCache.loaded=true; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
+  try{ const { data } = await sb.from('clan_wars').select('*').eq('week_key', weekKey()); if(data){ clanCache.wars=data; const mine=(state&&state.clanId)?(data.find(w=>w.clan_id===state.clanId)||null):null; if(mine){ const oppRow=data.find(w=>w.clan_id===mine.opponent_id)||null; const oppClan=(clanCache.clans||[]).find(c=>String(c.id)===String(mine.opponent_id))||null; mine.opponent_points=oppRow?Math.max(0,Math.round(num(oppRow.points,0))):0; if(oppClan){ mine.opponent_name=oppClan.name; mine.opponent_banner=oppClan.banner; } } clanCache.activeWar=mine; } clanCache.loaded=true; clanCache.tableMissing=false; }catch(e){ clanCache.tableMissing=true; clanCache.loaded=true; }
   clanMaybeRerender(before);
 }
 async function addClanWarPoints(n, reason){
@@ -3111,8 +3115,14 @@ function renderWarClanWars(){
     /* v69 (playtest #2) — the rival list is visible to EVERY member
        (it used to render only for the leader, so a normal member saw an
        effectively empty tab). Only the leader gets the challenge button;
-       members see who can declare. */
-    const rivals = clans.filter(c=>c.id!==state.clanId && ((c.faction_id||c.faction) ? (c.faction_id||c.faction)===state.faction : true));
+       members see who can declare.
+       v75 — ANY other clan is a valid rival, even from another faction:
+       the v47 same-faction rule made the tab dead with only 2 clans in
+       the whole game (النار = shadow, الاقوياء = tech — no rival ever
+       showed). Cross-faction wars are the point of a faction-war game,
+       and the winner's faction still gains +100 city-war points on
+       resolve either way. */
+    const rivals = clans.filter(c=>c.id!==state.clanId);
     if(rivals.length){
       const rows = rivals.map(c=>{ const nm=cleanStr(c.name||c.clan_name, 'عشيرة'); return `<div class="election-row"><span>${cleanStr(c.banner, '🛡️')} <b>${nm}</b> — ${fmt(clanMemberCount(c))} عضو</span>${isLeader?`<button class="btn small" onclick="window.__challengeClan('${String(c.id).replace(/'/g,'')}')">تحدَّ</button>`:`<span class="muted">القائد فقط يعلن الحرب</span>`}</div>`; }).join('');
       html += `<div class="card"><h3>⚔️ تحدَّ عشيرة منافسة</h3><p class="muted">حرب أسبوعية واحدة في كل مرة — الفائز يأخذ 10% من ذهب خزينة الخاسر (بحد أقصى 500).${isLeader?'':' أخبر قائد عشيرتك ليعلن الحرب.'}</p>${rows}</div>`;
@@ -3120,10 +3130,12 @@ function renderWarClanWars(){
       html += `<div class="card"><h3>⚔️ تحدَّ عشيرة منافسة</h3><p class="muted">جارٍ تحميل قائمة العشائر…</p></div>`;
     } else {
       /* v70 (playtest #3) — the tab was a dead end: one line and nothing
-         else. There is genuinely only ONE clan in the whole game right
-         now (verified live: «النار» only), so no rival exists — say so
-         honestly, show the real count and the weekly schedule, and
-         explain how a war starts. Never invent a fake rival clan. */
+         else. This empty state now shows ONLY when there is genuinely no
+         other clan in the whole game (v75 removed the same-faction
+         filter, so any second clan — any faction — appears as a rival
+         above). Say so honestly, show the real count and the weekly
+         schedule, and explain how a war starts. Never invent a fake
+         rival clan. */
       const totalClans = clans.length;
       const wkStart = weekKey();
       const endD = new Date(wkStart+'T00:00:00'); endD.setDate(endD.getDate()+6);
@@ -3248,6 +3260,7 @@ function renderTopup(){
     ? `<div class="card"><div class="card-row"><div class="text"><h3>🎁 عرض الشحنة الأولى</h3><p>تم الحصول عليها ✓ — «سيف الشحنة الأولى» + «درع الشحنة الأولى» في مخزونك، جهّزهما من شاشة الشخصية.</p></div></div></div>`
     : `<div class="card"><div class="card-row"><div class="text"><h3>🎁 عرض الشحنة الأولى — مرة واحدة</h3><p>اشحن لأول مرة (أي باقة شظايا) واحصل مجاناً على سلاح قوي + درع قوي — مرة واحدة فقط للحساب.</p></div></div><div class="gear-rows">${[firstTopupW,firstTopupA].map(it=>it?`<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${itemStatLine(it)} · الفئة ${itemTier(it)}</span></div></div>`:'').join('')}</div></div>`;
   $('#screen-topup').innerHTML = `<p class="banner-green">🎁 عرض الشحنة الأولى: سيف ودرع أسطوريان حصريان لا يوجدان إلا هنا — اشحن أي باقة مرة واحدة واحصل عليهما.</p>
+  <div class="card"><h3>🎁 كود هدية</h3><p>عندك كود هدية؟ اكتبه هنا.</p><div class="chat-send"><input id="gift-code-input" placeholder="الكود" maxlength="16" style="text-transform:uppercase"><button class="btn primary" onclick="window.__redeemGiftCode()">استبدال</button></div>${isOwner()?`<button class="btn" onclick="window.__goScreen('giftcodes')">🎁 إدارة أكواد الهدايا</button>`:''}</div>
   <div class="card topup-faction-card"><div class="topup-head"><h3>بطاقة تغيير الفصيل</h3><span class="topup-ic">🔄</span></div>
     <p>غيّر فصيلك إلى أحد الفصائل الثلاثة الأساسية واحصل فوراً على مكافأته +15%. التغيير يُصفّر نقاط حرب فصيلك القديم، ومتاح مرة واحدة في الموسم، ولا يعمل أثناء حرب فصائل جارية.</p>
     <p class="topup-current">فصيلك الحالي: ${FACTION_ICONS[f.id]} ${f.name} · نقاط حربك الآن: ${Math.max(0, Math.round(num(state.warPoints, 0)))}</p>
@@ -4337,6 +4350,281 @@ window.__fightDungeonRoom = async (roomIdx)=>{
     toast('ضربت عدو الغرفة بـ '+dmg+' ضرر من '+hp+' — حاول مرة أخرى (2 ⚡)');
   }
 };
+/* --- v75 — Party Rooms (غرف جماعية): async co-op dungeon rooms.
+   NOT live real-time: like the weekly co-op raid boss, a monster's HP is
+   shared and every member's damage is recorded server-side whenever they
+   are online; the room advances when the shared HP hits 0. Rewards are
+   split by damage share, like the raid boss. No fake members ever — only
+   real accounts appear. Rooms belong to today (local date) and close at
+   midnight; unclaimed rewards are lost. Needs the v75 SQL delta. --- */
+const PARTY_MONSTERS = [
+  { name:'ذئب الظلال الأكبر', img:'cp3-shadow-wolf', desc:'ذئب ضخم يحرس مدخل الغرفة.' },
+  { name:'ساحرة اللهب', img:'av3-blood-witch', desc:'ساحرة نار تحرق كل من يقترب.' },
+  { name:'حارس النيون', img:'av6-neon-warrior', desc:'حارس مدرّع بدروع النيون.' },
+  { name:'ملكة الليل', img:'av5-night-queen', desc:'ملكة الليل تنتظر تحدي الفريق.' },
+  { name:'سيد العدم الأعظم', img:'av4-void-lord', desc:'الزعيم الأخير — اجمعوا قوتكم.' },
+];
+const PARTY_MAX_MEMBERS = 4;
+const PARTY_HIT_ENERGY = 3;
+const PARTY_FINAL_SHARD_POOL = 30;
+function partyDay(){ return localISODate(new Date()); }
+/* Monster HP = (500 + room×400) × memberCount (room 1..5). */
+function partyRoomMaxHp(roomIdx, memberCount){ return Math.round((500 + Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))))*400) * Math.max(1, Math.round(num(memberCount, 1)))); }
+/* Gold pool per cleared room: room 1 = 300 … room 5 = 700. */
+function partyGoldPool(roomIdx){ return 200 + Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))))*100; }
+function partyShare(myDmg, totalDmg){ return totalDmg>0 ? Math.max(0, Math.round(num(myDmg, 0)))/totalDmg : 0; }
+function partyRewardFor(roomIdx, myDmg, totalDmg){
+  const r = Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))));
+  const share = partyShare(myDmg, totalDmg);
+  return { gold: Math.round(share * partyGoldPool(r)), shards: r===5 ? Math.round(share * PARTY_FINAL_SHARD_POOL) : 0, share };
+}
+let partyCache = { rooms:[], myRoom:null, members:[], hits:[], claims:[], chat:[], loaded:false, tableMissing:false };
+let partyChatLoadedAt = 0;
+function partySig(){ return [partyCache.rooms.map(r=>r.id+':'+r.current_room+':'+r.status+':'+(r.memberCount||0)).join(','), (partyCache.myRoom&&partyCache.myRoom.id)||'', (partyCache.myRoom&&partyCache.myRoom.current_room)||0, (partyCache.myRoom&&partyCache.myRoom.status)||'', partyCache.members.length, partyCache.hits.map(h=>h.player_id+':'+h.room_idx+':'+h.damage).join(','), partyCache.claims.map(c=>c.room_idx+':'+c.player_id).join(','), partyCache.chat.length, partyCache.loaded, partyCache.tableMissing].join('|'); }
+function partyMaybeRerender(before){ if((currentScreen==='arena' || currentScreen==='party') && partySig()!==before){ if(currentScreen==='arena') renderArena(); else renderParty(); } }
+function partyOpenText(){
+  if(partyCache.tableMissing) return 'تحتاج تفعيل الجداول';
+  if(state && state.partyRoomId && partyCache.myRoom) return 'أنت في غرفة — الوحش '+Math.max(1, Math.min(5, Math.round(num(partyCache.myRoom.current_room, 1))))+'/5';
+  const n = (partyCache.rooms||[]).length;
+  return n>0 ? n+' غرف مفتوحة' : 'لا غرف مفتوحة — أنشئ أول غرفة';
+}
+async function loadPartyRooms(){
+  const before = partySig();
+  if(!sb){ partyCache.rooms=[]; partyCache.loaded=true; partyCache.tableMissing=false; partyMaybeRerender(before); return; }
+  try{
+    const { data } = await sb.from('party_rooms').select('*').eq('day', partyDay()).eq('status','open').order('created_at',{ascending:true}).limit(50);
+    const rooms = data||[];
+    let counts = {};
+    if(rooms.length){
+      const ids = rooms.map(r=>r.id);
+      const { data:mem } = await sb.from('party_members').select('room_id').in('room_id', ids);
+      (mem||[]).forEach(m=>{ counts[m.room_id]=(counts[m.room_id]||0)+1; });
+    }
+    rooms.forEach(r=>{ r.memberCount = counts[r.id]||0; });
+    partyCache.rooms = rooms; partyCache.loaded=true; partyCache.tableMissing=false;
+    /* My room: fetch by id even if done (rewards stay claimable today);
+       clear only if it is from another day or gone. */
+    if(state && state.partyRoomId){
+      const open = rooms.find(r=>String(r.id)===String(state.partyRoomId));
+      if(open) partyCache.myRoom = open;
+      else {
+        const { data:mine } = await sb.from('party_rooms').select('*').eq('id', state.partyRoomId).maybeSingle();
+        if(mine && mine.day===partyDay()) partyCache.myRoom = mine;
+        else { state.partyRoomId=null; partyCache.myRoom=null; saveSoon(); }
+      }
+    } else partyCache.myRoom = null;
+  }catch(e){ partyCache.tableMissing=true; partyCache.loaded=true; }
+  partyMaybeRerender(before);
+}
+async function loadPartyRoomDetail(){
+  const before = partySig();
+  const room = partyCache.myRoom;
+  if(!sb || !room){ partyCache.members=[]; partyCache.hits=[]; partyCache.claims=[]; partyMaybeRerender(before); return; }
+  try{
+    const [mem, hits, claims] = await Promise.all([
+      sb.from('party_members').select('*').eq('room_id', room.id),
+      sb.from('party_hits').select('*').eq('room_id', room.id),
+      sb.from('party_claims').select('*').eq('room_id', room.id),
+    ]);
+    if(mem.data) partyCache.members = mem.data;
+    if(hits.data) partyCache.hits = hits.data;
+    if(claims.data) partyCache.claims = claims.data;
+    room.memberCount = partyCache.members.length;
+  }catch(e){ partyCache.tableMissing=true; }
+  partyMaybeRerender(before);
+}
+async function loadPartyChat(){
+  const room = partyCache.myRoom;
+  const box=$('#party-chat-box');
+  if(!sb || !room){ if(box) box.innerHTML='<p class="muted">انضم إلى غرفة أولاً.</p>'; return; }
+  try{
+    const { data } = await sb.from('party_messages').select('*').eq('room_id', room.id).order('created_at',{ascending:false}).limit(30);
+    partyChatLoadedAt=Date.now();
+    partyCache.chat = (data||[]).reverse();
+    if(box) box.innerHTML = partyCache.chat.map(m=>`<p class="chat-msg"><b>${String(m.author_name||'لاعب').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</p>`).join('') || '<p class="muted">لا رسائل بعد — قل مرحباً لفريقك.</p>';
+  }catch(e){ partyCache.tableMissing=true; if(box) box.innerHTML='<p class="muted">الدردشة تحتاج تفعيل جداول الغرف — شغّل schema-v75-party-delta.sql.</p>'; }
+}
+window.__createPartyRoom = async ()=>{
+  if(!sb) return toast('الغرف الجماعية تحتاج السحابة');
+  const name=(($('#party-room-name')||{}).value||'').trim();
+  if(!name) return toast('اكتب اسم الغرفة');
+  if(name.length>24) return toast('اسم الغرفة طويل — 24 حرفاً كحد أقصى');
+  if(state.partyRoomId) return toast('أنت في غرفة بالفعل — غادرها أولاً');
+  const id='pr-'+Date.now().toString(36);
+  const row={ id, name, creator_name:state.name, created_by:(user&&user.id)||null, day:partyDay(), status:'open', current_room:1 };
+  try{
+    await sb.from('party_rooms').insert(row);
+    await sb.from('party_members').insert({ room_id:id, player_id:user.id, player_name:state.name });
+    /* verify the room really landed (tables not deployed = silent reject). */
+    const { data:back } = await sb.from('party_rooms').select('id').eq('id', id).maybeSingle();
+    if(!back) throw new Error('room not saved');
+  }catch(e){
+    partyCache.tableMissing=true;
+    renderParty();
+    return toast('تعذّر إنشاء الغرفة — شغّل schema-v75-party-delta.sql');
+  }
+  state.partyRoomId=id;
+  partyCache.myRoom=Object.assign({}, row, { memberCount:1 });
+  partyCache.members=[{ room_id:id, player_id:(user&&user.id)||'', player_name:state.name, joined_at:new Date().toISOString() }];
+  partyCache.hits=[]; partyCache.claims=[]; partyCache.chat=[];
+  logActivity('أنشأت غرفة جماعية «'+name+'»');
+  await saveCloud(); renderTop(); renderParty(); toast('أنشأت الغرفة «'+name+'» — ادعُ أصدقاءك للانضمام!');
+};
+async function leavePartyRoom(silent){
+  const id = state.partyRoomId;
+  if(!id) return;
+  state.partyRoomId=null; partyCache.myRoom=null; partyCache.members=[]; partyCache.hits=[]; partyCache.claims=[]; partyCache.chat=[];
+  if(sb && user){ try{ await sb.from('party_members').delete().eq('room_id', id).eq('player_id', user.id); }catch(e){} }
+  await saveCloud(); renderTop();
+  if(!silent){ renderParty(); toast('غادرت الغرفة — المكافآت غير المستلمة ضاعت'); }
+}
+window.__leavePartyRoom = ()=>leavePartyRoom(false);
+async function joinPartyRoom(id){
+  if(!sb) return toast('الغرف الجماعية تحتاج السحابة');
+  if(state.partyRoomId && String(state.partyRoomId)===String(id)) return toast('أنت في هذه الغرفة بالفعل');
+  const room=(partyCache.rooms||[]).find(r=>String(r.id)===String(id));
+  if(!room) return toast('الغرفة غير موجودة');
+  if(room.status!=='open') return toast('هذه الغرفة انتهت');
+  const count = Math.max(0, Math.round(num(room.memberCount, 0)));
+  if(count>=PARTY_MAX_MEMBERS) return toast('الغرفة مكتملة (4/4)');
+  /* One room at a time: leaving the old room first. */
+  if(state.partyRoomId) await leavePartyRoom(true);
+  try{
+    await sb.from('party_members').insert({ room_id:id, player_id:user.id, player_name:state.name });
+    const { data:back } = await sb.from('party_members').select('room_id').eq('room_id', id).eq('player_id', user.id).maybeSingle();
+    if(!back) throw new Error('member not saved');
+  }catch(e){
+    partyCache.tableMissing=true; renderParty();
+    return toast('تعذّر الانضمام — شغّل schema-v75-party-delta.sql');
+  }
+  state.partyRoomId=id; partyCache.myRoom=room;
+  room.memberCount = count+1;
+  partyCache.hits=[]; partyCache.claims=[]; partyCache.chat=[];
+  await loadPartyRoomDetail(); await loadPartyChat();
+  logActivity('انضممت إلى الغرفة الجماعية «'+room.name+'»');
+  await saveCloud(); renderTop(); renderParty(); toast('انضممت إلى «'+room.name+'»');
+}
+window.__joinPartyRoom = joinPartyRoom;
+window.__hitPartyMonster = async ()=>{
+  const room = partyCache.myRoom;
+  if(!room || room.status!=='open') return toast('لا توجد غرفة مفتوحة');
+  const idx = Math.max(1, Math.min(5, Math.round(num(room.current_room, 1))));
+  if(state.energy<PARTY_HIT_ENERGY) return toast('طاقة غير كافية (تحتاج 3 ⚡)');
+  state.energy-=PARTY_HIT_ENERGY;
+  /* Same damage formula as the co-op raid boss hit. */
+  const dmg = Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
+  const myRow = (partyCache.hits||[]).find(h=>h.room_idx===idx && String(h.player_id)===String(user&&user.id));
+  const myTotal = Math.max(0, Math.round(num(myRow&&myRow.damage, 0))) + dmg;
+  const totalBefore = (partyCache.hits||[]).filter(h=>h.room_idx===idx).reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
+  const memberCount = (partyCache.members.length>0 ? partyCache.members.length : Math.max(1, Math.round(num(room.memberCount, 1))));
+  const maxHp = partyRoomMaxHp(idx, memberCount);
+  if(myRow) myRow.damage = myTotal; else partyCache.hits.push({ room_id:room.id, room_idx:idx, player_id:user&&user.id, player_name:state.name, damage:myTotal });
+  if(sb){ try{ await sb.from('party_hits').upsert({ room_id:room.id, room_idx:idx, player_id:user.id, player_name:state.name, damage:myTotal }, { onConflict:'room_id,room_idx,player_id' }); }catch(e){} }
+  /* Re-read the room's hits so a teammate's simultaneous hit is counted
+     before deciding whether the room is cleared. */
+  let totalAfter = totalBefore + dmg;
+  if(sb){ try{ const { data:fresh } = await sb.from('party_hits').select('damage').eq('room_id', room.id).eq('room_idx', idx); if(fresh) totalAfter = fresh.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0); }catch(e){} }
+  logActivity('ضربت وحش الغرفة '+idx+' في غرفتك — '+dmg+' ضرر');
+  if(totalAfter>=maxHp){
+    if(idx>=5){ room.status='done'; }
+    else room.current_room = idx+1;
+    if(sb){ try{ await sb.from('party_rooms').update({ current_room:room.current_room, status:room.status }).eq('id', room.id); }catch(e){} }
+    toast(idx>=5 ? '🏆 أكملتم الزنزانة الجماعية! استلموا مكافآتكم.' : '🏆 طهّرتم الغرفة '+idx+'! الغرفة '+(idx+1)+' بانتظاركم.');
+    logActivity('فريقك طهّر الغرفة '+idx+' من الزنزانة الجماعية');
+  } else {
+    toast('ضربت وحش الغرفة بـ '+dmg+' ضرر! بقي '+(maxHp-totalAfter)+' من صحته');
+  }
+  await saveCloud(); renderTop(); renderParty();
+};
+window.__claimPartyReward = async (roomIdx)=>{
+  const room = partyCache.myRoom;
+  if(!room) return;
+  roomIdx = Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))));
+  const cleared = room.status==='done' ? 5 : Math.max(0, Math.round(num(room.current_room, 1)))-1;
+  if(roomIdx>cleared) return toast('هذه الغرفة لم تُطهَّر بعد');
+  if((partyCache.claims||[]).some(c=>c.room_idx===roomIdx && String(c.player_id)===String(user&&user.id))) return toast('استلمت مكافأة هذه الغرفة بالفعل');
+  const hits = (partyCache.hits||[]).filter(h=>h.room_idx===roomIdx);
+  const total = hits.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
+  const myRow = hits.find(h=>String(h.player_id)===String(user&&user.id));
+  const myDmg = Math.max(0, Math.round(num(myRow&&myRow.damage, 0)));
+  const rw = partyRewardFor(roomIdx, myDmg, total);
+  if(rw.gold<=0 && rw.shards<=0) return toast('لم تساهم في هذه الغرفة — لا مكافأة لك');
+  if(sb){ try{ await sb.from('party_claims').insert({ room_id:room.id, room_idx:roomIdx, player_id:user.id }); }catch(e){ return toast('تعذّر تسجيل الاستلام — حاول مجدداً'); } }
+  partyCache.claims.push({ room_id:room.id, room_idx:roomIdx, player_id:user.id });
+  state.gold=Math.max(0, Math.round(num(state.gold, 0)))+rw.gold; if(rw.gold) trackGold(rw.gold);
+  state.shards=Math.max(0, Math.round(num(state.shards, 0)))+rw.shards;
+  gainXp(20);
+  logActivity('استلمت مكافأة غرفة جماعية +'+rw.gold+' 🪙'+(rw.shards?'، +'+rw.shards+' 🩸':''));
+  await saveCloud(); renderTop(); renderParty();
+  toast('🏆 استلمت مكافأتك: +'+rw.gold+' ذهب'+(rw.shards?' و+'+rw.shards+' شظايا':''));
+};
+window.__postPartyChat = async ()=>{
+  const room = partyCache.myRoom; if(!room) return;
+  const inp=$('#party-chat-input'); const text=(inp&&inp.value||'').trim(); if(!text) return;
+  if(!sb) return toast('الدردشة تحتاج السحابة');
+  try{ await sb.from('party_messages').insert({ room_id:room.id, author_id:user.id, author_name:state.name, text }); }catch(e){ return toast('تعذّر إرسال الرسالة'); }
+  inp.value=''; loadPartyChat();
+};
+function partyRoomHtml(room){
+  const idx = Math.max(1, Math.min(5, Math.round(num(room.current_room, 1))));
+  const done = room.status==='done';
+  const mon = PARTY_MONSTERS[idx-1];
+  const memberCount = Math.max(1, (partyCache.members.length>0 ? partyCache.members.length : Math.max(1, Math.round(num(room.memberCount, 1)))));
+  const hits = (partyCache.hits||[]).filter(h=>h.room_idx===idx);
+  const total = hits.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
+  const maxHp = partyRoomMaxHp(idx, memberCount);
+  const left = Math.max(0, maxHp-total);
+  const pct = Math.max(0, Math.min(100, Math.round((total/maxHp)*100)));
+  const myDmg = Math.max(0, Math.round(num(((hits.find(h=>String(h.player_id)===String(user&&user.id)))||{}).damage, 0)));
+  const membersHtml = (partyCache.members||[]).map(m=>{
+    const dmg = Math.max(0, Math.round(num(((hits.find(h=>String(h.player_id)===String(m.player_id)))||{}).damage, 0)));
+    return `<div class="party-member-row"><span>${String(m.player_name||'لاعب').replace(/</g,'&lt;')}</span><span class="muted">${dmg} ضرر</span></div>`;
+  }).join('') || '<p class="muted">لا أعضاء بعد.</p>';
+  const cleared = done ? 5 : idx-1;
+  let rewardsHtml = '';
+  for(let r=1;r<=cleared;r++){
+    const rh = (partyCache.hits||[]).filter(h=>h.room_idx===r);
+    const rt = rh.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
+    const rm = rh.find(h=>String(h.player_id)===String(user&&user.id));
+    const rw = partyRewardFor(r, Math.max(0, Math.round(num(rm&&rm.damage, 0))), rt);
+    const claimed = (partyCache.claims||[]).some(c=>c.room_idx===r && String(c.player_id)===String(user&&user.id));
+    rewardsHtml += `<div class="party-reward-row"><span>الغرفة ${r} — حصتك: <b>${rw.gold} 🪙${rw.shards?' + '+rw.shards+' 🩸':''}</b></span>${claimed?'<span class="badge">استلمتها ✅</span>':(rw.gold>0||rw.shards>0)?`<button class="btn small" onclick="window.__claimPartyReward(${r})">استلم مكافأتك</button>`:'<span class="muted">لا مكافأة لك</span>'}</div>`;
+  }
+  const chatHtml = (partyCache.chat||[]).map(m=>`<p class="chat-msg"><b>${String(m.author_name||'لاعب').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</p>`).join('') || '<p class="muted">لا رسائل بعد — قل مرحباً لفريقك.</p>';
+  return `<div class="card"><h3>🏠 ${String(room.name||'غرفة').replace(/</g,'&lt;')}</h3><p class="muted">أعضاء: ${partyCache.members.length}/4 · الغرفة ${done?5:idx} من 5 ${done?'✅ أكملتموها!':''}</p><button class="btn ghost" onclick="window.__leavePartyRoom()">مغادرة الغرفة</button></div>
+  <div class="card"><h3>👹 الوحش ${idx}: ${mon.name}</h3>${imgTag(mon.img,'item-img',mon.name)}<p>${mon.desc}</p>
+  <div class="bar-track raid-bar"><i class="bar-fill" style="width:${pct}%"></i></div>
+  <p>ضرر الفريق: ${total} / ${maxHp} (${pct}%) — بقي ${left}</p><p>ضررك في هذه الغرفة: ${myDmg}</p>
+  ${done?'<p><b>✅ أكملتم الزنزانة الجماعية!</b></p>':`<button class="btn primary" onclick="window.__hitPartyMonster()">⚔️ اضرب (3 ⚡)</button>`}
+  <p class="muted">المكافأة لكل غرفة تُقسَّم حسب مساهمتك: ${partyGoldPool(idx)} 🪙${idx===5?' + 30 🩸 عند الغرفة الأخيرة':''}.</p></div>
+  <div class="card"><h3>👥 أعضاء الفريق</h3>${membersHtml}</div>
+  ${rewardsHtml?`<div class="card"><h3>🏆 مكافآت الغرف المطهّرة</h3>${rewardsHtml}</div>`:''}
+  <div class="card"><h3>💬 دردشة الفريق</h3><div id="party-chat-box">${chatHtml}</div>
+  <div class="chat-send"><input id="party-chat-input" placeholder="اكتب رسالتك…" maxlength="200"><button class="btn primary" onclick="window.__postPartyChat()">إرسال</button></div>
+  <p class="muted">تتحدث كل 15 ثانية تلقائياً.</p></div>`;
+}
+function renderParty(){
+  const el = $('#screen-party'); if(!el) return;
+  if(partyCache.tableMissing){
+    el.innerHTML = `<h2>🤝 الغرف الجماعية</h2><div class="card"><h3>الغرف الجماعية غير مفعّلة بعد</h3><p>تحتاج جداول السيرفر — شغّل schema-v75-party-delta.sql في محرر SQL.</p></div>`;
+    return;
+  }
+  const myRoom = partyCache.myRoom;
+  const rooms = partyCache.rooms||[];
+  let html = `<h2>🤝 الغرف الجماعية</h2><p class="muted">غرف تنتهي بنهاية اليوم — المكافآت غير المستلمة تضيع.</p>`;
+  if(!myRoom){
+    html += `<div class="card"><h3>➕ أنشئ غرفتك</h3><p>فريق حتى 4 لاعبين — وحوش بدم مشترك.</p><div class="chat-send"><input id="party-room-name" placeholder="اسم الغرفة" maxlength="24"><button class="btn primary" onclick="window.__createPartyRoom()">إنشاء الغرفة</button></div></div>`;
+    html += `<div class="card"><h3>🚪 غرف مفتوحة اليوم (${rooms.length})</h3>` + (rooms.length ? rooms.map(r=>{
+      const full = Math.max(0, Math.round(num(r.memberCount, 0)))>=PARTY_MAX_MEMBERS;
+      return `<div class="party-room-row"><span><b>${String(r.name||'غرفة').replace(/</g,'&lt;')}</b> <span class="muted">· بواسطة ${String(r.creator_name||'لاعب').replace(/</g,'&lt;')} · ${Math.max(0, Math.round(num(r.memberCount, 0)))}/4 · الوحش ${Math.max(1, Math.min(5, Math.round(num(r.current_room, 1))))}/5</span></span>${full?'<span class="badge">مكتملة</span>':`<button class="btn small" onclick="window.__joinPartyRoom('${String(r.id).replace(/'/g,'')}')">انضمام</button>`}</div>`;
+    }).join('') : '<p class="muted">لا غرف مفتوحة — أنشئ أول غرفة!</p>') + `</div>`;
+  } else {
+    html += partyRoomHtml(myRoom);
+  }
+  el.innerHTML = html;
+  loadPartyRooms();
+  if(myRoom){ loadPartyRoomDetail(); loadPartyChat(); }
+}
 /* --- Global chat + friends. Chat polls every 15s while the Community
    screen is open (see the boot interval); missing table = honest note. --- */
 let chatLoadedAt = 0, chatTableMissing = false;
@@ -4539,6 +4827,163 @@ window.__copyCreatorCode = async ()=>{
   catch(e){ showModal('<h3>كود صناع المحتوى</h3><p>'+code+'</p>'); }
 };
 
+/* ---------- v76 — Gift codes (أكواد هدايا) + owner page. ----------
+   Player side: a redeem box in the top-up store. The code is validated
+   SERVER-side by the SECURITY DEFINER RPC redeem_gift_code() (same
+   pattern as the v71 founder RPC): the client never lists codes and
+   grants the reward ONLY after the RPC confirms. One redemption per
+   player per code, enforced by the gift_code_redemptions PK.
+   Owner side: a manage screen visible ONLY to Mina's account
+   (OWNER_ID = her player_id "Meno"). Non-owners never see the button
+   or the screen. The owner creates codes (reward shards/gold, amount,
+   max uses, expiry), toggles them active/stopped, and deletes them.
+   Without the v76 SQL delta the redeem box shows an honest
+   "not enabled yet" message and nothing else breaks. --- */
+const OWNER_ID = '579eb2b8-0941-4a28-932b-ea83025b49ee';
+function isOwner(){ return !!(user && user.id===OWNER_ID); }
+/* Normalize exactly like the SQL function: upper-case, Latin
+   letters/digits only (spaces/dashes stripped). */
+function normGiftCode(s){ return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
+function randomGiftCode(){
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; /* no 0/O/1/I — no confusion */
+  let c=''; for(let i=0;i<8;i++) c+=chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+const GIFT_ERROR_MSGS = { not_found:'الكود غير صحيح', inactive:'الكود متوقف', expired:'الكود انتهت صلاحيته', exhausted:'انتهت كل استخدامات هذا الكود', already_redeemed:'استخدمت هذا الكود من قبل' };
+let giftCache = { codes:[], loaded:false, tableMissing:false };
+function giftSig(){ return [giftCache.codes.map(c=>c.code+':'+c.uses_count+':'+(c.active?'1':'0')).join(','), giftCache.loaded, giftCache.tableMissing].join('|'); }
+function giftMaybeRerender(before){ if(currentScreen==='giftcodes' && giftSig()!==before) renderGiftCodes(); }
+async function loadGiftCodes(){
+  const before = giftSig();
+  if(!sb || !isOwner()){ giftCache.codes=[]; giftCache.loaded=true; giftCache.tableMissing=false; giftMaybeRerender(before); return; }
+  try{
+    const { data, error } = await sb.from('gift_codes').select('*').order('created_at',{ascending:false}).limit(100);
+    if(error) throw error;
+    giftCache.codes=data||[]; giftCache.loaded=true; giftCache.tableMissing=false;
+  }catch(e){ giftCache.tableMissing=true; giftCache.loaded=true; }
+  giftMaybeRerender(before);
+}
+function giftRewardText(code){
+  const amt=Math.max(0, Math.round(num(code.reward_amount, 0)));
+  return code.reward_type==='gold' ? amt+' 🪙' : amt+' 🩸';
+}
+function giftUsesText(code){
+  const used=Math.max(0, Math.round(num(code.uses_count, 0)));
+  return code.max_uses==null ? used+' / ∞' : used+' / '+Math.max(0, Math.round(num(code.max_uses, 0)));
+}
+function giftExpiryText(code){
+  if(!code.expires_at) return 'بلا انتهاء';
+  try{
+    /* The stored instant is end-of-day in the creator's local time; format
+       from its ISO date part in UTC so the shown date is always the date
+       that was picked, whatever the viewer's timezone is (a Cairo viewer
+       would otherwise see Jan 1 for a Dec-31 23:59:59Z code). */
+    const ymd=String(code.expires_at).slice(0,10);
+    const p=ymd.split('-');
+    const y=+p[0], m=+p[1], d=+p[2];
+    if(!y||!m||!d) return '';
+    return new Date(Date.UTC(y,m-1,d,12)).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  }catch(e){ return ''; }
+}
+function renderGiftCodes(){
+  const el = $('#screen-giftcodes'); if(!el) return;
+  if(!isOwner()){ el.innerHTML = `<h2>🎁 أكواد الهدايا</h2><div class="card"><p>هذه الصفحة غير متاحة.</p></div>`; return; }
+  if(!giftCache.loaded) loadGiftCodes();
+  if(giftCache.tableMissing){
+    el.innerHTML = `<h2>🎁 إدارة أكواد الهدايا</h2><div class="card"><h3>أكواد الهدايا غير مفعّلة بعد</h3><p>تحتاج جداول السيرفر — شغّل schema-v76-gift-codes-delta.sql في محرر SQL.</p></div>`;
+    return;
+  }
+  if(!giftCache.loaded){
+    el.innerHTML = `<h2>🎁 إدارة أكواد الهدايا</h2><div class="card"><p class="muted">جارٍ تحميل أكوادك…</p></div>`;
+    return;
+  }
+  const codes = giftCache.codes||[];
+  const rows = codes.length ? codes.map(c=>{
+    const code=String(c.code||'').replace(/</g,'&lt;');
+    return `<div class="party-room-row"><span><b>${code}</b> <span class="muted">· ${giftRewardText(c)} · استُخدم ${giftUsesText(c)} · ينتهي: ${giftExpiryText(c)} · ${c.active?'✅ مفعّل':'⏸️ متوقف'}</span></span><span><button class="btn small" onclick="window.__toggleGiftCode('${code}')">${c.active?'إيقاف':'تفعيل'}</button> <button class="btn small" onclick="window.__deleteGiftCode('${code}')">حذف</button></span></div>`;
+  }).join('') : '<p class="muted">لا أكواد بعد — أنشئ أول كود!</p>';
+  el.innerHTML = `<h2>🎁 إدارة أكواد الهدايا</h2>
+  <div class="card"><h3>➕ إنشاء كود هدية</h3><p class="muted">الكود يُستبدل مرة واحدة لكل لاعب — شاركه في منشوراتك.</p>
+    <div class="chat-send"><input id="gc-code-input" placeholder="الكود (حروف وأرقام)" maxlength="16" style="text-transform:uppercase"><button class="btn" onclick="window.__randomGiftCode()">🎲 توليد عشوائي</button></div>
+    <div class="chat-send"><select id="gc-reward-type"><option value="shards">شظايا 🩸</option><option value="gold">ذهب 🪙</option></select><input id="gc-amount-input" type="number" min="1" placeholder="الكمية"></div>
+    <div class="chat-send"><input id="gc-maxuses-input" type="number" min="1" placeholder="مرات الاستخدام (فارغ = غير محدود)"><input id="gc-expiry-input" type="date"></div>
+    <button class="btn primary" onclick="window.__createGiftCode()">إنشاء الكود</button></div>
+  <div class="card"><h3>📋 أكوادك (${codes.length})</h3>${rows}</div>`;
+}
+window.__randomGiftCode = ()=>{ const el=$('#gc-code-input'); if(el) el.value=randomGiftCode(); };
+window.__createGiftCode = async ()=>{
+  if(!isOwner()) return;
+  if(!sb) return toast('أكواد الهدايا تحتاج السحابة');
+  const code=normGiftCode((($('#gc-code-input')||{}).value||''));
+  if(code.length<4 || code.length>16) return toast('الكود من 4 إلى 16 حرفاً أو رقماً');
+  if((giftCache.codes||[]).some(c=>c.code===code)) return toast('هذا الكود موجود بالفعل');
+  const rewardType=(($('#gc-reward-type')||{}).value==='gold')?'gold':'shards';
+  const amount=Math.max(0, Math.round(num((($('#gc-amount-input')||{}).value||''), 0)));
+  if(amount<=0) return toast('اكتب كمية المكافأة');
+  const maxRaw=String((($('#gc-maxuses-input')||{}).value||'')).trim();
+  const maxUses=maxRaw==='' ? null : Math.max(1, Math.round(num(maxRaw, 0)));
+  const expRaw=String((($('#gc-expiry-input')||{}).value||'')).trim();
+  let expiresAt=null;
+  if(expRaw){ const d=new Date(expRaw+'T23:59:59'); if(isNaN(d.getTime())) return toast('تاريخ الانتهاء غير صحيح'); expiresAt=d.toISOString(); }
+  try{
+    const { error } = await sb.from('gift_codes').insert({ code, reward_type:rewardType, reward_amount:amount, max_uses:maxUses, expires_at:expiresAt, active:true, created_by:(user&&user.id)||null });
+    if(error) throw error;
+    const { data:back } = await sb.from('gift_codes').select('code').eq('code', code).maybeSingle();
+    if(!back) throw new Error('code not saved');
+  }catch(e){
+    const msg=String((e && e.message)||'');
+    if(msg.indexOf('duplicate')>=0 || msg.indexOf('23505')>=0) return toast('هذا الكود موجود بالفعل');
+    giftCache.tableMissing=true; renderGiftCodes();
+    return toast('تعذّر إنشاء الكود — شغّل schema-v76-gift-codes-delta.sql');
+  }
+  logActivity('أنشأت كود هدية «'+code+'» ('+giftRewardText({reward_type:rewardType, reward_amount:amount})+')');
+  await loadGiftCodes(); renderGiftCodes(); toast('تم إنشاء الكود «'+code+'» 🎁');
+};
+window.__toggleGiftCode = async (code)=>{
+  if(!isOwner() || !sb) return;
+  const row=(giftCache.codes||[]).find(c=>c.code===code); if(!row) return;
+  try{
+    const { error } = await sb.from('gift_codes').update({ active:!row.active }).eq('code', code);
+    if(error) throw error;
+  }catch(e){ return toast('تعذّر تغيير حالة الكود — حاول لاحقاً'); }
+  await loadGiftCodes(); renderGiftCodes(); toast(row.active?'تم إيقاف الكود «'+code+'»':'تم تفعيل الكود «'+code+'»');
+};
+window.__deleteGiftCode = async (code)=>{
+  if(!isOwner() || !sb) return;
+  if(!confirm('حذف الكود «'+code+'» نهائياً؟')) return;
+  try{
+    const { error } = await sb.from('gift_codes').delete().eq('code', code);
+    if(error) throw error;
+  }catch(e){ return toast('تعذّر حذف الكود — حاول لاحقاً'); }
+  await loadGiftCodes(); renderGiftCodes(); toast('تم حذف الكود «'+code+'»');
+};
+window.__redeemGiftCode = async ()=>{
+  if(!sb) return toast('أكواد الهدايا تحتاج السحابة');
+  const raw=(($('#gift-code-input')||{}).value||'');
+  const code=normGiftCode(raw);
+  if(!code) return toast('اكتب الكود أولاً');
+  let res;
+  try{
+    const { data, error } = await sb.rpc('redeem_gift_code', { p_code:code });
+    if(error) throw error;
+    res=data;
+  }catch(e){
+    const msg=String((e && e.message)||'');
+    if(msg.indexOf('does not exist')>=0 || msg.indexOf('42883')>=0) return toast('أكواد الهدايا غير مفعّلة بعد — شغّل schema-v76-gift-codes-delta.sql');
+    return toast('تعذّر التحقق من الكود — حاول لاحقاً');
+  }
+  if(!res || res.ok!==true){
+    const key=(res && res.error)||'not_found';
+    return toast(GIFT_ERROR_MSGS[key]||'الكود غير صحيح');
+  }
+  const amt=Math.max(0, Math.round(num(res.reward_amount, 0)));
+  if(res.reward_type==='gold'){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' 🪙'); }
+  else { state.shards=Math.max(0, Math.round(num(state.shards, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' 🩸'); }
+  const inp=$('#gift-code-input'); if(inp) inp.value='';
+  await saveCloud(); renderTop(); renderTopup();
+  toast('🎁 حصلت على '+(res.reward_type==='gold'?amt+' 🪙!':amt+' 🩸!'));
+};
+
 /* ---------- Boot ---------- */
 if('serviceWorker' in navigator){
   /* v70 (playtest #3) — the old tab stayed on v68 after a reopen: the
@@ -4575,6 +5020,8 @@ setInterval(()=>{
   const wc=document.querySelector('#war-countdown'); if(wc) wc.textContent=nextFridayCountdown();
   /* v41 — global chat polls every 15s while the Community screen is open. */
   if(currentScreen==='community' && Date.now()-chatLoadedAt>15000) loadGlobalChat();
+  /* v75 — party chat polls the same way while the Party screen is open. */
+  if(currentScreen==='party' && Date.now()-partyChatLoadedAt>15000) loadPartyChat();
   if(!state || !state.activeContract || currentScreen!=='contracts') return;
   const el=document.querySelector('#contract-timer'); if(!el) return;
   const left=Math.max(0, state.activeContract.endsAt-Date.now());
