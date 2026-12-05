@@ -2507,6 +2507,18 @@ async function loadClanMembers(){
        real calcPower so the clan header and the member list agree, and
        re-sync the clans row's members/power columns from the real list. */
     if(user && typeof calcPower==='function'){ const me=(data||[]).find(m=>String(m.player_id)===String(user.id)); const real=calcPower(); if(me && Math.max(0,Math.round(num(me.power,0)))!==real){ me.power=real; if(sb){ sb.from('clan_members').update({ power:real }).eq('clan_id', state.clanId).eq('player_id', user.id).catch(()=>{}); } } }
+    /* v91 — leader self-heal: when the leader leaves, __leaveClan passes
+       leadership via clans.leader_id, but its cross-row clan_members
+       update is rejected by RLS (write policy is auth.uid()=player_id),
+       so the new leader's member row stays 'عضو' and the v90 role sync
+       keeps reading 'عضو'. If the clans row says I am the leader but my
+       own member row does not, heal MY OWN row (allowed by RLS — same
+       self-heal pattern as the power fix above) and flip the local row
+       BEFORE the v90 sync runs, so the snapshot becomes leader. Only
+       writes when a change is needed; silent on error. clanCache.myClan
+       may not be loaded yet (loaders fire concurrently), so fall back
+       to one direct leader_id read when it is missing. */
+    if(user){ const me=(data||[]).find(m=>String(m.player_id)===String(user.id)); if(me && me.role!=='قائد'){ const mc=clanCache.myClan; let isLeader=!!(mc && String(mc.leader_id)===String(user.id)); if(!isLeader && !mc){ try{ const { data:cr } = await sb.from('clans').select('leader_id').eq('id', state.clanId).maybeSingle(); if(cr) isLeader=String(cr.leader_id)===String(user.id); }catch(e){} } if(isLeader){ me.role='قائد'; if(sb){ sb.from('clan_members').update({ role:'قائد' }).eq('clan_id', state.clanId).eq('player_id', user.id).catch(()=>{}); } } } }
     /* v90 — sync my clan role from my server member row. clanRole was
        only ever set at create ('قائد') / join ('عضو') / leave (null),
        so a leadership transfer in clan_members never reached the
