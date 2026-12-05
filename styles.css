@@ -1742,3 +1742,29 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .journey-step.current .journey-step-txt b{color:var(--gold)}
 .journey-mark{font-size:1.2em;line-height:1.4}
 .journey-step-txt{line-height:1.5}
+
+/* ================= v93 — hero nav button + drawn icon set + المزيد badge ====
+   The nav keeps its 6 buttons in the same order. The drawn icons are
+   gold-on-navy tiles (assets/ic-*.webp, 96px, ~2KB each) replacing the
+   emoji glyphs. The الساحة button is the hero: a raised gold circle
+   that sticks up above the bar. The bar itself must let it stick out,
+   so its overflow is visible (buttons are flex 1 1 0 / min-width 0,
+   so nothing can scroll horizontally at 360px). */
+#bottomnav{overflow:visible}
+.nav-ic-img{width:28px;height:28px;border-radius:8px;border:1px solid rgba(212,175,55,.45);display:block;object-fit:cover}
+@media(min-width:720px){ .nav-ic-img{width:32px;height:32px} }
+#bottomnav button.nav-hero{overflow:visible;padding-top:0}
+.nav-hero-circle{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F6DC7D,#D4AF37 55%,#9A7B24);border:2px solid #F6DC7D;box-shadow:0 0 0 3px #0E1220,0 6px 16px rgba(0,0,0,.55),0 0 18px rgba(212,175,55,.55);margin-top:-22px;margin-bottom:-12px;flex-shrink:0}
+.nav-hero-img{width:52px;height:52px;border-radius:50%;display:block;object-fit:cover}
+#bottomnav button.nav-hero.active{color:var(--cyan)}
+#bottomnav button.nav-hero.active .nav-hero-circle{box-shadow:0 0 0 3px #0E1220,0 0 0 5px var(--red),0 6px 16px rgba(0,0,0,.55),0 0 24px rgba(212,175,55,.85)}
+#bottomnav button.nav-hero:active{transform:scale(.96)}
+/* Red-dot badge on the المزيد button (v93): shown when the wheel is
+   unspun today OR a daily quest is ready to claim (updateMoreDot in
+   app.js, refreshed by renderTop). NOT a dot on the المهام row — v85
+   deliberately left that out. */
+.nav-more-wrap{position:relative;display:block}
+.nav-dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#E74C3C;border:2px solid #0E1220;box-shadow:0 0 6px rgba(231,76,60,.9);pointer-events:none}
+/* Drawn icons in the «المزيد» sheet rows (built by JS in app.js). */
+.more-sheet-ic{display:flex;align-items:center}
+.more-sheet-ic img{width:30px;height:30px;border-radius:8px;border:1px solid rgba(212,175,55,.45);display:block;object-fit:cover}

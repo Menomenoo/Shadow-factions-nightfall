@@ -907,6 +907,7 @@ function renderTop(){
   byId('bar-xp').style.width=Math.min(100, Math.round((xp/xpNeed)*100))+'%';
   byId('bar-energy-num').textContent=energy+'/'+maxE;
   byId('bar-energy').style.width=Math.min(100, Math.round((energy/maxE)*100))+'%';
+  updateMoreDot(); /* v93 — refresh the المزيد red-dot badge */
 }
 /* ---------- v25 original-match helpers ----------
    The standalone catalog stores a single `power` per item; the original
@@ -1180,16 +1181,36 @@ function go(screen){
    untouched). Each row closes the sheet then calls go() as usual.
    The optional red dot on «المهام» was NOT included (open decision,
    Mina did not approve it) — see v85-summary.md follow-ups. */
+/* v93 — the sheet rows use the drawn icon set (assets/ic-*.webp,
+   gold on navy), same set as the bottom nav. */
 const MORE_SHEET_ROWS = [
-  { screen:'quests', icon:'✅', label:'المهام' },
-  { screen:'topup', icon:'💰', label:'الشحن' },
-  { screen:'companions', icon:'🐾', label:'المرافق' },
-  { screen:'hideout', icon:'🏰', label:'المخبأ' },
-  { screen:'leaderboard', icon:'📊', label:'الترتيب' },
-  { screen:'community', icon:'👥', label:'المجتمع' },
-  { screen:'settings', icon:'⚙️', label:'الإعدادات' },
+  { screen:'quests', icon:'assets/ic-quests.webp', label:'المهام' },
+  { screen:'topup', icon:'assets/ic-topup.webp', label:'الشحن' },
+  { screen:'companions', icon:'assets/ic-companions.webp', label:'المرافق' },
+  { screen:'hideout', icon:'assets/ic-hideout.webp', label:'المخبأ' },
+  { screen:'leaderboard', icon:'assets/ic-leaderboard.webp', label:'الترتيب' },
+  { screen:'community', icon:'assets/ic-community.webp', label:'المجتمع' },
+  { screen:'settings', icon:'assets/ic-settings.webp', label:'الإعدادات' },
 ];
 let moreSheetOpen = false;
+/* v93 — red-dot badge on the «المزيد» nav button: shown when something
+   inside the sheet needs attention — the Wheel of Fortune is unspun
+   today OR a daily quest is ready to claim. Same two conditions as
+   nextGoal() branches (a)/(c), so the dot never lies. Refreshed by
+   renderTop() on every action. */
+function moreDotNeeded(){
+  if(!state) return false;
+  const t = todayStr();
+  if(state.wheelDate!==t) return true;
+  return (D.dailyQuests||[]).some(q=>{
+    const qv = Math.max(0, Math.round(num((state.quests||{})[q.id], 0)));
+    return qv>=q.target && !((state.dailyClaimed||{})[q.id]);
+  });
+}
+function updateMoreDot(){
+  const d = byId('more-dot');
+  if(d) d.classList.toggle('hidden', !moreDotNeeded());
+}
 function closeMoreSheet(){
   if(!moreSheetOpen) return;
   moreSheetOpen = false;
@@ -1203,7 +1224,7 @@ window.__openMoreSheet = ()=>{
     MORE_SHEET_ROWS.forEach(r=>{
       const b = document.createElement('button');
       b.className = 'more-sheet-row';
-      b.innerHTML = '<span class="more-sheet-ic">'+r.icon+'</span><span class="more-sheet-lb">'+r.label+'</span>';
+      b.innerHTML = '<span class="more-sheet-ic"><img src="'+r.icon+'" alt=""></span><span class="more-sheet-lb">'+r.label+'</span>';
       b.onclick = ()=>{ closeMoreSheet(); go(r.screen); };
       rowsEl.appendChild(b);
     });
