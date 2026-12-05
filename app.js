@@ -2485,12 +2485,13 @@ function renderWarCity(){
      OWNER, so it claimed control while the bars showed another faction
      ahead 240 vs 15). Ownership is still shown by the owner line
      (districtOwnerHtml) below. */
-  /* v82 — districts are compact rows: one row per district (icon + name,
-     leading faction's bar, control pill). Tap a row to expand the full
-     details (bonus, all 4 faction bars, owner). The old per-card status
-     paragraph ("صراع محتدم — نقاط حرب الغارات هنا +25%…") was identical
-     on every card, so it is gone; the +25% raid-points rule now appears
-     exactly once, as the muted line above the rows. */
+  /* v82 — districts are compact rows: one row per district. Tap a row to
+     expand the full details (bonus, all 4 faction bars, owner). v95 — each
+     row is TWO lines (line 1: icon + name + chevron; line 2: control pill +
+     leading-faction bar) so the name can never paint over the pill at 360px.
+     The old per-card status paragraph ("صراع محتدم — نقاط حرب الغارات هنا
+     +25%…") was identical on every card, so it is gone; the +25% raid-points
+     rule now appears exactly once, as the muted line above the rows. */
   const districtsHtml = (!sb || districtCacheReady) ? `<p class="muted district-rule">🔥 نقاط حرب الغارات في الأحياء +25%.</p>` + D.districts.map((d,idx)=>{
     const dp = districtPointsFor(d);
     const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
@@ -2499,7 +2500,12 @@ function renderWarCity(){
     const open = warDistrictOpen===d.id;
     const bars = DISTRICT_BAR_ORDER.map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
     const details = open ? `<div class="district-details"><div class="district-pills"><span class="district-pill status">🔥 مدمرة / متنازع عليها</span></div><p class="gold">🎁 ${d.bonus}</p>${bars}<p class="${mine?'green':'muted'}">${mine?'✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.':'فصيلك لا يسيطر على هذه المنطقة بعد.'}</p>${districtOwnerHtml(d, idx)}</div>` : '';
-    return `<div class="card district-card${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><span class="district-row-name">${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">المسيطر: ${mine?'✅ فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div>${details}</div>`;
+    /* v95 — two-line row: line 1 = icon + name + chevron, line 2 = control
+       pill + leading-faction bar. The v82 single line let the name shrink
+       below its text width (min-width:0 + nowrap + visible overflow), so on
+       a 360px phone its text painted over the pill ("ساحة التقنية" jumble).
+       Split lines make a name/pill collision structurally impossible. */
+    return `<div class="card district-card${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><div class="district-row-top"><span class="district-row-name">${DISTRICT_ICONS[d.id]||'🏙️'} ${d.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div><div class="district-row-bottom"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">المسيطر: ${mine?'✅ فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div></div></div>${details}</div>`;
   }).join('') : '<div class="card"><h3>🏙️ الأحياء</h3><p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p></div>';
   /* v54 — war loaders were dead code after the return below (never ran,
      so the live map / leaders / owners stayed in local mode even

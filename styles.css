@@ -1688,12 +1688,20 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 /* v63 — the player's own row in the weekly tournament ranking. */
 .lb-rank-row.lb-me{background:rgba(212,175,55,.15)}
 
-/* v82 — War screen text cleanup: compact district rows (tap to expand). */
-.district-row{display:flex;align-items:center;gap:8px;cursor:pointer;padding:2px 0}
-.district-row-name{min-width:0;white-space:nowrap;font-weight:800}
-.district-row .bar-track{flex:1}
-.district-row .district-pill{white-space:nowrap}
-.district-chevron{color:var(--muted);font-weight:900;white-space:nowrap}
+/* v82 — War screen text cleanup: compact district rows (tap to expand).
+   v95 — two lines: line 1 = icon + name + chevron, line 2 = control pill +
+   leading-faction bar. The v82 single line let the name shrink below its
+   text width (min-width:0 + nowrap + visible overflow), so on a 360px phone
+   its text painted over the pill. Split lines make a collision impossible:
+   the name truncates with an ellipsis on line 1, the pill never shrinks on
+   line 2 and the bar absorbs all remaining shrink. */
+.district-row{display:flex;flex-direction:column;gap:6px;cursor:pointer;padding:2px 0}
+.district-row-top{display:flex;align-items:center;gap:8px;min-width:0}
+.district-row-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+.district-row-bottom{display:flex;align-items:center;gap:8px;min-width:0}
+.district-row-bottom .bar-track{flex:1;min-width:0}
+.district-row-bottom .district-pill{white-space:nowrap;flex-shrink:0}
+.district-chevron{color:var(--muted);font-weight:900;white-space:nowrap;flex-shrink:0}
 .district-details{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .district-rule{margin:0 0 8px}
 .election-leader-line{margin:0 0 4px;font-weight:700}
