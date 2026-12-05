@@ -410,6 +410,7 @@ function sanitizeState(s, row){
   s.newPlayerJourney = (s.newPlayerJourney && typeof s.newPlayerJourney==='object') ? s.newPlayerJourney : {};
   s.newPlayerJourney.step = Math.max(0, Math.min(3, Math.round(num(s.newPlayerJourney.step, 0))));
   s.newPlayerJourney.done = !!s.newPlayerJourney.done;
+  if(Array.isArray(s.newPlayerJourney.steps)) s.newPlayerJourney.steps = s.newPlayerJourney.steps.slice(0,3).map(x=>!!x);
   s.boughtWeapon = !!s.boughtWeapon;
   s.powerCache = Math.max(0, Math.round(num(s.powerCache, 0)));
   s.pqWarToday = (s.pqWarToday && typeof s.pqWarToday==='object' && s.pqWarToday.date===today42) ? s.pqWarToday : { date:today42, amount:0 };
@@ -677,7 +678,10 @@ window.__claimPersonalQuest = async id=>{
   if(state.pquests.claimed[id]) return toast('استلمت هذه المهمة من قبل');
   if(q.prog()<q.target) return toast('لم تكمل هذه المهمة بعد');
   state.pquests.claimed[id]=true;
-  state.gold+=Math.max(0, Math.round(num(q.reward.gold, 0)));
+  /* v92 — personal-quest gold now counts toward the daily/weekly gold
+     counters (it never called trackGold, so the quests screen stayed 0). */
+  const pqGold=Math.max(0, Math.round(num(q.reward.gold, 0)));
+  state.gold+=pqGold; trackGold(pqGold);
   state.shards+=Math.max(0, Math.round(num(q.reward.shards, 0)));
   logActivity('مهمة مخصصة «'+q.name+'» +'+(q.reward.gold||0)+' 🪙'+(q.reward.shards?'، +'+q.reward.shards+' 🩸':''));
   await saveCloud(); renderTop(); renderQuests();
@@ -739,7 +743,7 @@ function weekKey(){
    the weekly "خزينة ممتلئة" quest (3000 gold). Call it wherever gold
    is granted. */
 function trackGold(n){
-  if(!state || !(n>0)) return;
+  if(!state || !(n>0)) return 0;
   const t=todayStr(), wk=weekKey();
   if(!state.goldToday || state.goldToday.date!==t) state.goldToday={ date:t, amount:0 };
   if(!state.questDate || state.questDate!==t){ state.questDate=t; state.quests={}; }
@@ -749,17 +753,24 @@ function trackGold(n){
   state.quests.q4=state.goldToday.amount;
   /* v69 — the active قط الظلال (cp1) adds its scaled bonus (+10% at L1,
      ~+19% at L10) on top of every tracked gold gain. trackGold is called
-     at all 30 earned-gold sites, so one hook covers them all. The toast
-     shows the base reward; the bonus lands in the balance. */
+     at all 30 earned-gold sites, so one hook covers them all. The bonus
+     lands in the balance on top of the base; v92 returns it so callers
+     that announce gold can show the true total. */
   const cBonus = Math.round(Math.max(0, Math.round(n))*(compGoldMult()-1));
   if(cBonus>0) state.gold = Math.max(0, Math.round(num(state.gold, 0))) + cBonus;
   /* v69 — VIP +25% gold on every tracked gain (the card advertised it
      since v41 but no code ever applied it). Same pattern as cp1: the
      bonus lands in the balance on top of the base reward. */
+  let vBonus = 0;
   if(state.vipUntil && state.vipUntil>Date.now()){
-    const vBonus = Math.round(Math.max(0, Math.round(n))*0.25);
+    vBonus = Math.round(Math.max(0, Math.round(n))*0.25);
     if(vBonus>0) state.gold = Math.max(0, Math.round(num(state.gold, 0))) + vBonus;
   }
+  /* v92 — returns the bonus actually added on top of the base amount, so
+     callers that announce gold (arena win / bet / bounty) can show the true
+     total instead of the base only (the v91 playtest saw +350 against an
+     announced +260: +34 of it was the silent companion bonus). */
+  return Math.max(0, Math.round(num(cBonus, 0))) + Math.max(0, Math.round(num(vBonus, 0)));
 }
 /* v69 — VIP instant-finish price: half price (5 → 2 🩸) while VIP is
    active, full price otherwise. Used by __finishContractNow and the
@@ -799,7 +810,9 @@ window.__claimLoginReward = async ()=>{
   const r = (D.loginRewards||[])[nextDay-1]; if(!r) return toast('تعذّر تحميل المكافأة');
   lr.lastDate=t; lr.day=nextDay; lr.streak=continued ? Math.min(7,(lr.streak||0)+1) : 1;
   state.loginStreak=lr.streak;
-  state.gold+=r.gold; state.shards+=r.shards; state.energy=Math.min(state.maxEnergy, state.energy+r.energy);
+  /* v92 — the daily login gift is the biggest single daily gold source
+     (300 🪙) and never called trackGold, so «اكسب 400 ذهب اليوم» stayed 0. */
+  state.gold+=r.gold; trackGold(r.gold); state.shards+=r.shards; state.energy=Math.min(state.maxEnergy, state.energy+r.energy);
   let extra='';
   if(nextDay===7 && grantTitle('المثابر')) extra=' — لقب جديد: 🏅 المثابر';
   logActivity('مكافأة دخول يوم '+nextDay+': +'+r.gold+' 🪙'+(r.shards?'، +'+r.shards+' 🩸':'')+(r.energy?'، +'+r.energy+' ⚡':''));
@@ -1340,7 +1353,7 @@ async function claimInviteCredits(){
   try{
     const { data } = await sb.from('invite_credits').select('*').eq('inviter_id', user.id).eq('claimed', false);
     for(const c of (data||[])){
-      state.gold += 100; state.shards += 20;
+      state.gold += 100; trackGold(100); state.shards += 20;
       state.creatorStats = state.creatorStats||{ signups:0, earnedGold:0, earnedShards:0 };
       state.creatorStats.signups = Math.max(0, Math.round(num(state.creatorStats.signups, 0)))+1;
       state.creatorStats.earnedGold = Math.max(0, Math.round(num(state.creatorStats.earnedGold, 0)))+100;
@@ -1540,16 +1553,35 @@ const JOURNEY_STEPS = [
 const JOURNEY_REWARD = { gold:100, shards:10 };
 function journeyHasWeapon(){
   const ids = [...(state.inventory||[]), ...Object.values(state.equipped||{}).filter(Boolean)];
-  return ids.some(id=>((D.weapons||[]).find(w=>w.id===id)));
+  /* v92 — any weapon counts, not only market rows: legend/premium weapons
+     (w17/w19/w20-tournament/p1–p4) are not in D.weapons. */
+  return ids.some(id=>((D.weapons||[]).find(w=>w.id===id)) || String(id||'').indexOf('w')===0);
+}
+/* v92 — the three journey steps are INDEPENDENT, not a chain: the old code
+   gated the weapon step behind the daily boss (step>=2), so a player who
+   bought a weapon before beating the boss saw «اشترِ أول سلاح» stuck at ⏳
+   even with the weapon in inventory. Each step latches once done (j.steps),
+   so a boss beaten on an earlier day still counts. */
+function journeyStepLive(i){
+  if(!state) return false;
+  if(i===0) return Math.max(0, Math.round(num(state.contractsDone, 0)))>0;
+  if(i===1){ const b=state.boss||{}; return b.date===todayStr() && !!b.done; }
+  if(i===2) return !!(state.boughtWeapon || journeyHasWeapon());
+  return false;
+}
+function journeyStepsDone(){
+  const j = (state && state.newPlayerJourney && typeof state.newPlayerJourney==='object') ? state.newPlayerJourney : {};
+  const latched = Array.isArray(j.steps) ? j.steps : [];
+  return [0,1,2].map(i=>!!latched[i] || journeyStepLive(i));
+}
+function journeyNextStep(){
+  const done = journeyStepsDone();
+  const idx = done.findIndex(x=>!x);
+  return idx<0 ? 2 : idx;
 }
 function journeyDetectedStep(){
   if(!state) return 0;
-  let step = 0;
-  if(Math.max(0, Math.round(num(state.contractsDone, 0)))>0) step = 1;
-  const b = state.boss||{};
-  if(step>=1 && b.date===todayStr() && !!b.done) step = 2;
-  if(step>=2 && (state.boughtWeapon || journeyHasWeapon())) step = 3;
-  return step;
+  return journeyStepsDone().filter(Boolean).length;
 }
 /* Syncs the stored step from real progress; on reaching step 3 it grants
    the reward ONCE (done flag) and the card disappears. Called from
@@ -1559,7 +1591,13 @@ function syncJourney(){
   if(!state) return;
   const j = state.newPlayerJourney || (state.newPlayerJourney = { step:0, done:false });
   if(j.done) return;
-  const det = journeyDetectedStep();
+  /* v92 — migrate old saves: a stored linear step latches the first N steps. */
+  if(!Array.isArray(j.steps)){
+    const old = Math.max(0, Math.min(3, Math.round(num(j.step, 0))));
+    j.steps = [old>=1, old>=2, old>=3];
+  }
+  j.steps = journeyStepsDone();
+  const det = j.steps.filter(Boolean).length;
   if(det > j.step) j.step = det;
   if(j.step>=3){
     j.done = true; j.step = 3;
@@ -1574,10 +1612,11 @@ function syncJourney(){
 function journeyCardHtml(){
   const j = state.newPlayerJourney;
   if(!j || j.done) return '';
-  const cur = Math.max(0, Math.min(2, Math.round(num(j.step, 0))));
+  const done = journeyStepsDone();
+  const cur = journeyNextStep();
   const steps = JOURNEY_STEPS.map((s,i)=>{
-    const mark = i<j.step ? '✅' : (i===j.step ? '👉' : '⏳');
-    return `<div class="journey-step ${i<j.step?'done':(i===j.step?'current':'')}"><span class="journey-mark">${mark}</span><div class="journey-step-txt"><b>${s.title}</b><span class="muted"> — ${s.desc}</span></div></div>`;
+    const mark = done[i] ? '✅' : (i===cur ? '👉' : '⏳');
+    return `<div class="journey-step ${done[i]?'done':(i===cur?'current':'')}"><span class="journey-mark">${mark}</span><div class="journey-step-txt"><b>${s.title}</b><span class="muted"> — ${s.desc}</span></div></div>`;
   }).join('');
   return `<div class="card journey-card"><h3>🗺️ رحلة البداية — خطواتك الأولى</h3>${steps}<p class="muted">المكافأة عند الإكمال: +${JOURNEY_REWARD.gold} 🪙 +${JOURNEY_REWARD.shards} 🩸</p><button class="btn primary" onclick="window.__goScreen('${JOURNEY_STEPS[cur].screen}')">ابدأ: ${JOURNEY_STEPS[cur].title} ➜</button></div>`;
 }
@@ -1608,7 +1647,7 @@ function nextGoal(){
   if(isWarDay()) return { text:'اليوم يوم نقاط الحرب — تحدَّ لاعباً حقيقياً ⚔️', screen:'arena' };
   if(isClanDay()) return { text:'اليوم يوم العشائر — تبرع لعشيرتك 🏰', screen:'citywar' };
   const j = state.newPlayerJourney;
-  if(j && !j.done){ const cur = JOURNEY_STEPS[Math.max(0, Math.min(2, Math.round(num(j.step, 0))))]; return { text:'رحلة البداية: '+cur.title+' 🗺️', screen:cur.screen }; }
+  if(j && !j.done){ const cur = JOURNEY_STEPS[journeyNextStep()]; return { text:'رحلة البداية: '+cur.title+' 🗺️', screen:cur.screen }; }
   if(trainRemaining()>0) return { text:'درّب إحصائية لرفع قوتك 💪', screen:'character' };
   return { text:'عقدك ينتهي قريباً — جهّز التالي 📝', screen:'contracts' };
 }
@@ -1659,8 +1698,8 @@ function renderCharacter(){
   ${playerProfileCardHtml()}
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
   <div class="card train-card" id="train-card">
-    ${/* v62 — per-level training cap: each level grants 5 points shared across all stats. */''}
-    ${trainRemaining()>0 ? `<p class="muted">نقاط التدريب: ${trainRemaining()}/5</p>` : `<p class="muted">لا نقاط متبقية — ارفع مستواك</p>`}
+    ${/* v62 — per-level training cap: each level grants 5 points shared across all stats. v92 — the denominator is the real cap (5×level), not a hardcoded 5. */''}
+    ${trainRemaining()>0 ? `<p class="muted">نقاط التدريب: ${trainRemaining()}/${trainAllowed()}</p>` : `<p class="muted">لا نقاط متبقية — ارفع مستواك</p>`}
     ${statRows.map(r=>`<div class="train-row"><span class="train-ic">${r.ic}</span><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد)</div></div><button class="train-btn"${trainRemaining()<=0?' disabled':''} onclick="window.__train('${r.k}')">${trainCost(r.base)} 🪙 · 1+</button></div>`).join('')}
   </div>
   <h2 class="section-title">العتاد المجهّز</h2>
@@ -1705,7 +1744,7 @@ window.__enhance = async id=>{ const it=findItem(id); if(!it) return toast('غي
    them); this is only the direct «بيع» button. */
 function sellInfo(it){ if(!it) return null; const isShard = it.kind==='shard' || (it.kind==='trader' && it.cur==='shard'); const p=Math.round(num(it.price,0)); if(p>0) return { amount: Math.max(1, Math.floor(p/2)), cur: isShard?'shard':'gold' }; return { amount: Math.floor(num(it.power,0)*50), cur: isShard?'shard':'gold' }; }
 function sellLabel(it){ const sv=sellInfo(it); if(!sv) return ''; return 'بيع ('+sv.amount.toLocaleString('en-US')+' '+(sv.cur==='shard'?'🩸':'🪙')+')'; }
-window.__sell = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const sv=sellInfo(it); if(!sv || sv.amount<=0) return toast('لا يمكن بيعه'); if(sv.cur==='shard') state.shards+=sv.amount; else state.gold+=sv.amount; /* v62 — selling an equipped item must clear its slot, or the ghost keeps granting stats. */ Object.keys(state.equipped||{}).forEach(k=>{ if(state.equipped[k]===id) state.equipped[k]=null; }); state.inventory=state.inventory.filter(x=>x!==id); await saveCloud(); renderTop(); renderCharacter(); toast('بعت '+namedItemName(it)+' بـ '+sv.amount.toLocaleString('en-US')+' '+(sv.cur==='shard'?'🩸':'🪙')); };
+window.__sell = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const sv=sellInfo(it); if(!sv || sv.amount<=0) return toast('لا يمكن بيعه'); if(sv.cur==='shard') state.shards+=sv.amount; else { state.gold+=sv.amount; trackGold(sv.amount); } /* v92 — selling for gold now counts toward the gold counters. */ /* v62 — selling an equipped item must clear its slot, or the ghost keeps granting stats. */ Object.keys(state.equipped||{}).forEach(k=>{ if(state.equipped[k]===id) state.equipped[k]=null; }); state.inventory=state.inventory.filter(x=>x!==id); await saveCloud(); renderTop(); renderCharacter(); toast('بعت '+namedItemName(it)+' بـ '+sv.amount.toLocaleString('en-US')+' '+(sv.cur==='shard'?'🩸':'🪙')); };
 /* v63 — the chapter reward is paid ONCE per chapter (first read only):
    the old code paid +100 gold + 40 XP on every tap, an infinite free
    gold fountain. state.readChapters tracks which chapters already paid. */
@@ -1714,14 +1753,14 @@ window.__readChapter = async ()=>{
   state.readChapters = state.readChapters||{};
   if(state.readChapters[chap]) return toast('قرأت هذا الفصل بالفعل — المكافأة مرة واحدة فقط لكل فصل');
   state.readChapters[chap]=true;
-  state.gold+=100; const xpGot=gainXp(40); await saveCloud(); renderTop(); renderScreen(currentScreen);
+  state.gold+=100; trackGold(100); const xpGot=gainXp(40); await saveCloud(); renderTop(); renderScreen(currentScreen);
   toast('قرأت فصلاً جديداً: +100 ذهب، +'+xpGot+' خبرة');
 };
-window.__gift = async ()=>{ const code=($('#gift-code').value||'').trim().toUpperCase(); const r=D.giftCodes[code]; if(!r) return toast('كود غير صحيح'); if(state.giftCodes.includes(code)) return toast('استخدمت هذا الكود من قبل'); state.giftCodes.push(code); state.gold+=r.gold; state.shards+=r.shards; await saveCloud(); renderTop(); renderCharacter(); toast('تم! +'+r.gold+' ذهب، +'+r.shards+' شظايا'); };
+window.__gift = async ()=>{ const code=($('#gift-code').value||'').trim().toUpperCase(); const r=D.giftCodes[code]; if(!r) return toast('كود غير صحيح'); if(state.giftCodes.includes(code)) return toast('استخدمت هذا الكود من قبل'); state.giftCodes.push(code); state.gold+=r.gold; trackGold(r.gold); state.shards+=r.shards; await saveCloud(); renderTop(); renderCharacter(); toast('تم! +'+r.gold+' ذهب، +'+r.shards+' شظايا'); };
 window.__redeemInvite = async ()=>{
   const code=($('#invite-code').value||'').trim().toUpperCase();
   if(!code) return toast('اكتب كود الدعوة'); if(state.inviteRedeemed) return toast('استخدمت كود دعوة من قبل'); if(code===state.inviteCode) return toast('لا يمكنك استخدام كودك أنت');
-  state.inviteRedeemed=true; state.gold+=150; state.shards+=5;
+  state.inviteRedeemed=true; state.gold+=150; trackGold(150); state.shards+=5;
   renderTop(); /* v73 (fix 8) — show the new balance immediately: the profiles select below (200 rows) takes seconds, and the header showed the pre-redeem balance until it finished. */
   // Credit the inviter: find their profile by invite code stored in snapshot.
   if(sb){ try{ const { data } = await sb.from('profiles').select('id, snapshot').limit(200); const inv=(data||[]).find(p=>(p.snapshot||{}).inviteCode===code); if(inv) await sb.from('invite_credits').insert({ inviter_id:inv.id, redeemer_name:state.name }); }catch(e){} }
@@ -1997,9 +2036,9 @@ async function finishPvp(opponent){
      The dead server-function call is gone (404 on GitHub Pages);
      pvp_matches + the claim paths replace it. */
   if(sb){ try{ await sb.from('pvp_matches').insert({ winner_id: win?user.id:oppId, loser_id: win?oppId:user.id, winner_name: win?state.name:oppName, loser_name: win?oppName:state.name, winner_elo_after: win?myEloAfter:oppEloAfter, loser_elo_after: win?oppEloAfter:myEloAfter, winner_gold:160, loser_gold:30, winner_claimed:win, loser_claimed:!win }); }catch(e){} }
-  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15*warEventMult(); addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(15*warEventMult()); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +210 ذهب (مهارة الفصيل +50)، +2 شظايا، Elo '+myEloAfter); } else toast('🏆 فزت على لاعب حقيقي! +160 ذهب، +2 شظايا، Elo '+myEloAfter); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); }
+  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; const winBonus=trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15*warEventMult(); addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(15*warEventMult()); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +'+(210+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، Elo '+myEloAfter); } else toast('🏆 فزت على لاعب حقيقي! +'+(160+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، Elo '+myEloAfter); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); }
   if(win){ await claimBountyFor(oppName); }
-  else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; trackGold(30); state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +30 ذهب تعزية، Elo '+myEloAfter); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter); }
+  else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; const loseBonus=trackGold(30); state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +'+(30+loseBonus)+' ذهب تعزية، Elo '+myEloAfter); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter); }
   /* v42 — this is a real match already resolved: if a tournament
      real-round was pending (legacy v85 flag, cleared at boot in v86),
      advance the tournament or knock the player out. */
@@ -2144,7 +2183,7 @@ async function settleSelfBet(won){
   if(!bet) return;
   const amt = Math.max(0, Math.round(num(bet.amount, 0)));
   if(!amt){ state.pendingBet=null; return; }
-  if(won){ state.gold+=amt*2; trackGold(amt*2); toast('💰 رهانك على نفسك ربح! +'+(amt*2)+' ذهب (ضعف الرهان)'); logActivity('ربحت رهاناً على نفسك في PvP حقيقي +'+(amt*2)+' 🪙'); }
+  if(won){ state.gold+=amt*2; const betBonus=trackGold(amt*2); toast('💰 رهانك على نفسك ربح! +'+((amt*2)+betBonus)+' ذهب (ضعف الرهان'+(betBonus>0?'، شامل مكافأة المرافق +'+betBonus:'')+')'); logActivity('ربحت رهاناً على نفسك في PvP حقيقي +'+(amt*2)+' 🪙'); }
   else { toast('💰 خسرت رهانك على نفسك — خسرت '+amt+' ذهب'); logActivity('خسرت رهاناً على نفسك في PvP حقيقي −'+amt+' 🪙'); }
   if(sb && bet.betId){ try{ await sb.from('match_bets').update({ status: won?'won':'lost' }).eq('id', bet.betId); }catch(e){} }
   if(Array.isArray(state.betsLocal)){ state.betsLocal.forEach(b=>{ if(b && Math.max(0, Math.round(num(b.at, 0)))===Math.max(0, Math.round(num(bet.at, 0)))) b.settled=true; }); }
@@ -2191,14 +2230,20 @@ function renderWarCity(){
   const leader = D.factions.reduce((a,b)=> pts[b.id]>pts[a.id]?b:a, D.factions[0]);
   const fColor = { shadow:'#E63956', tech:'#22D3EE', blood:'#A855F7', void:'#6b7280' };
   const fIcon = { shadow:'🗡️', tech:'🛡️', blood:'🩸', void:'⚫' };
-  /* v73 — one shared computation, floor for every faction: the v69
-     "must sum to 100" rule handed the rounding residual (0–3) to the
-     largest faction, so Tech showed 37% while its points (1,258 of
-     3,525) are 35.7% — the other two were floored (31.7% → 31%,
-     32.6% → 32%). Percentages now floor consistently; the total may
-     be 98–100 instead of a forced 100. When nobody has points yet,
-     all stay 0. */
+  /* v92 — floor every faction, then hand the rounding residual (0–3) to
+     the LARGEST faction so the four always sum to exactly 100: v73 floored
+     without the residual and the total came out 99% (shadow 32 / tech 35 /
+     blood 32 / void 0 — tech's true share 1258/3542 = 35.5% must show 36%).
+     When nobody has points yet, all stay 0 (no residual handed out). */
   const rawPcts = D.factions.map(f=>{ const p=pts[f.id]; return { f, p, pct:Math.floor((p/total)*100) }; });
+  if(total>1){
+    const resid = 100 - rawPcts.reduce((a,x)=>a+x.pct, 0);
+    if(resid>0){
+      let big = rawPcts[0];
+      rawPcts.forEach(x=>{ if(x.p>big.p) big = x; });
+      big.pct += resid;
+    }
+  }
   const standings = rawPcts.map(({f, p, pct})=>{ return `<div class="faction-row"><div class="faction-row-top"><span style="color:${fColor[f.id]};font-weight:900">${fIcon[f.id]} ${f.name}${f.id===state.faction?' (أنت)':''}</span><span>${fmt(p)} نقطة · ${pct}%</span></div><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div></div>`; }).join('');
   /* v32 — district bars exactly like the original (seen in Mina's
      2026-12-01 screenshot): one row per faction — name right, bar middle,
@@ -3511,7 +3556,7 @@ function passReward(l, paid){
   return (paid?paidTypes:freeTypes)[i];
 }
 function passRewardText(l, paid){ const r=passReward(l,paid); return r.amt+' '+r.ic+' '+r.label; }
-function grantPassReward(r){ if(r.k==='gold') state.gold+=r.amt; else if(r.k==='shards') state.shards+=r.amt; else state.scrap=(state.scrap||0)+r.amt; }
+function grantPassReward(r){ if(r.k==='gold'){ state.gold+=r.amt; trackGold(r.amt); } else if(r.k==='shards') state.shards+=r.amt; else state.scrap=(state.scrap||0)+r.amt; }
 function passCurLevel(){ return Math.min(20, Math.floor(Math.max(0, Math.round(num(state.passXp, 0)))/100)+1); }
 window.__claimPassFree = async lvl=>{ const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return toast('لم تصل إلى هذا المستوى بعد'); state.passClaimed=state.passClaimed||[]; if(state.passClaimed.includes(lvl)) return toast('استلمت المكافأة المجانية لهذا المستوى من قبل'); state.passClaimed.push(lvl); grantPassReward(passReward(lvl,false)); await saveCloud(); renderTop(); renderTopup(); toast('استلمت مكافأة المستوى '+lvl+' المجانية: '+passRewardText(lvl,false)); };
 window.__claimPassPaid = async lvl=>{ if(!state.passPremium) return toast('المسار المدفوع مقفل — اشترِ المدفوع أولاً'); const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return toast('لم تصل إلى هذا المستوى بعد'); state.passPaidClaimed=state.passPaidClaimed||[]; if(state.passPaidClaimed.includes(lvl)) return toast('استلمت المكافأة المدفوعة لهذا المستوى من قبل'); state.passPaidClaimed.push(lvl); grantPassReward(passReward(lvl,true)); await saveCloud(); renderTop(); renderTopup(); toast('استلمت مكافأة المستوى '+lvl+' المدفوعة: '+passRewardText(lvl,true)); };
@@ -3582,7 +3627,7 @@ function renderLeaderboard(){
   <div class="card weekly-card"><h3 class="weekly-title">🏆 البطولة الأسبوعية — نقاطك هذا الأسبوع: ${weeklyPts} · ترتيبك #${myRank}</h3>
   <p class="weekly-prizes">🥇 500🪙/20🩸 · 🥈 300/12 · 🥉 150/6</p>
   <p class="muted">الغارات +3 · PvP حقيقي +10</p>
-  ${last?`<p><b>🏆 نتيجة الأسبوع الماضي:</b> ترتيبك #${last.rank} بنقاط ${last.pts}${last.gold?` — +${last.gold} 🪙، +${last.shards} 🩸`:' — لم تصل للمراكز الثلاثة الأولى'}</p>`:''}
+  ${last && last.pts>0?`<p><b>🏆 نتيجة الأسبوع الماضي:</b> ترتيبك #${last.rank} بنقاط ${last.pts}${last.gold?` — +${last.gold} 🪙، +${last.shards} 🩸`:' — لم تصل للمراكز الثلاثة الأولى'}</p>`:''}
   ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${r.me?'👤':r.medal}</span><span class="lb-name">${r.name}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>
   <div class="card hall-card"><h3>🏛️ قاعة الأساطير</h3><div id="hall-of-legends"><p class="muted">جارٍ التحميل…</p></div></div>
   <div class="card"><h3>📊 ترتيب اللاعبين الحقيقيين</h3><div id="lb-list"><p class="muted">جارٍ التحميل…</p></div></div>
@@ -3650,25 +3695,27 @@ async function loadHallOfLegends(){
              once (Battle Pass 742, Meno "الموسم 1", seeded legends
              739–741): one stale DB row (Meno, season 1, title 'أسطورة
              الموسم الحالي') survived the v69 code fix. Dedupe by player
-             (newest season wins — the query is ordered by season desc),
-             and normalize any row whose title asserts current-season
-             status but carries a stale season: the current legend must
-             show the current season, not 1. v80 — the v70 fire-and-
-             forget heal never landed (Meno's row STILL says season 1
-             in the DB): collect the viewer's own stale rows and AWAIT
-             the heal below; the v80 SQL delta also heals every stale
-             row server-side. Past-season seeded legends keep their real
-             seasons — they are history, labelled as such by the hall. */
+             (newest season wins — the query is ordered by season desc).
+             v92 — DEMOTE any row whose title asserts current-season status
+             but carries a stale season: it is a PAST legend, not the current
+             one (the v70 promotion to the current season created a second
+             «أسطورة الموسم الحالي» beside the real holder, Kiras). v80 —
+             the v70 fire-and-forget heal never landed (Meno's row STILL says
+             season 1 in the DB): collect the viewer's own stale rows and
+             AWAIT the heal below (it now demotes the title, not the season);
+             the v80 SQL delta also heals every stale row server-side.
+             Past-season seeded legends keep their real seasons — they are
+             history, labelled as such by the hall. */
           .filter((l,i,arr)=> arr.findIndex(x=>x.name===l.name)===i)
           .map(l=>{
             if(l.title==='أسطورة الموسم الحالي' && l.season!==currentSeason()){
               if(sb && user && l.playerId && String(l.playerId)===String(user.id)) ownStaleRowIds.push(String(l.id).replace('db-',''));
-              return { ...l, season:currentSeason() };
+              return { ...l, title:'أسطورة سابقة' };
             }
             return l;
           });
         if(ownStaleRowIds.length){
-          try{ await sb.from('hall_of_legends').update({ season:currentSeason() }).in('id', ownStaleRowIds).eq('player_id', user.id); }catch(e){}
+          try{ await sb.from('hall_of_legends').update({ title:'أسطورة سابقة' }).in('id', ownStaleRowIds).eq('player_id', user.id); }catch(e){}
         }
         const names = new Set(dbLegends.map(l=>l.name));
         legends = dbLegends.concat(legends.filter(l=>!names.has(l.name)));
@@ -3699,6 +3746,18 @@ async function loadHallOfLegends(){
         }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); hallCache.tableMissing = true; }
       }
     }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); hallCache.tableMissing = true; }
+  }
+  /* v92 — exactly ONE legend of the current season: if several entries still
+     claim the title (a stale row, a re-enshrined king, the viewer's own 'me'
+     entry beside the succession winner), keep the succession winner first,
+     then the viewer's own entry if they are king, then the first row —
+     and demote the rest to past legends (display-only). */
+  const curSeason = currentSeason();
+  const currentOnes = legends.filter(l=>l.title==='أسطورة الموسم الحالي' && l.season===curSeason);
+  if(currentOnes.length>1){
+    const rank = l => ((l.achievement||'').indexOf('هزم الأسطورة')===0 ? 0 : (l.id==='me' && state.king ? 1 : 2));
+    const keep = currentOnes.slice().sort((a,b)=>rank(a)-rank(b))[0];
+    legends = legends.map(l=>(l!==keep && l.title==='أسطورة الموسم الحالي' && l.season===curSeason) ? { ...l, title:'أسطورة سابقة' } : l);
   }
   hallCache.legends = legends;
   if(currentScreen==='leaderboard') box.innerHTML = hallHtml();
@@ -3770,9 +3829,9 @@ function renderQuests(){
   <div class="card"><h3>🎖️ الإنجازات</h3>${D.achievements.map(a=>{ const met=achievementMet(a.id); const claimed=!!(state.achievements||{})[a.id]; return `<div class="quest-row"><span>${met||claimed?'✅':'⏳'} ${a.name} — ${a.desc} — المكافأة ${a.reward.gold} 🪙${a.reward.shards?(' + '+a.reward.shards+' 🩸'):''} ${claimed?'<b>(تم الاستلام)</b>':''}</span> ${(met && !claimed)?`<button class="btn small" onclick="window.__claimAchievement('${a.id}')">استلم</button>`:''}</div>`; }).join('')}<p class="muted">الألقاب الدائمة — اضغط على لقب مملوك لعرضه:</p>${titlesHtml()}</div>
   <div class="card"><h3>🌕 حدث ليلة البدر</h3><p>${isFullMoonNow()?'الحدث جارٍ الآن!':'القادم '+fullMoonCountdown()}</p></div>`;
 }
-window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<q.target) return toast('لم تكمل هذه المهمة بعد'); state.dailyClaimed=state.dailyClaimed||{}; state.dailyClaimed[id]=true; state.gold+=q.reward.gold; state.shards+=q.reward.shards; /* v73 — daily challenges are one of the four Battle Pass XP sources the Top-up card lists, but claiming one awarded 0. */ awardPassXp(10); logActivity('استلمت مكافأة مهمة يومية +'+q.reward.gold+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('استلمت المكافأة!'); };
-window.__claimAchievement = async id=>{ const a=(D.achievements||[]).find(x=>x.id===id); if(!a) return; if((state.achievements||{})[id]) return toast('استلمت هذا الإنجاز من قبل'); if(!achievementMet(id)) return toast('لم تحقق شرط هذا الإنجاز بعد'); state.achievements[id]=true; state.gold+=a.reward.gold; state.shards+=a.reward.shards; const tt=(D.titles||[]).find(x=>x.check===id); const gotTitle=tt?grantTitle(tt.name):false; logActivity('إنجاز «'+a.name+'» +'+a.reward.gold+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('🏆 إنجاز «'+a.name+'»! +'+a.reward.gold+' ذهب'+(a.reward.shards?('، +'+a.reward.shards+' شظايا'):'')+(gotTitle?' — لقب جديد: 🏅 '+tt.name:'') ); };
-window.__claimWeekly = async id=>{ const q=(D.weeklyQuests||[]).find(x=>x.id===id); if(!q) return; if((state.weeklyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); if(weeklyProgress(id)<q.target) return toast('لم تكمل هذه المهمة بعد'); state.weeklyClaimed[id]=true; state.gold+=q.reward.gold; state.shards+=q.reward.shards; await saveCloud(); renderTop(); renderQuests(); toast('استلمت مكافأة المهمة الأسبوعية! +'+q.reward.gold+' ذهب، +'+q.reward.shards+' شظايا'); };
+window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<q.target) return toast('لم تكمل هذه المهمة بعد'); state.dailyClaimed=state.dailyClaimed||{}; state.dailyClaimed[id]=true; state.gold+=q.reward.gold; trackGold(q.reward.gold); state.shards+=q.reward.shards; /* v73 — daily challenges are one of the four Battle Pass XP sources the Top-up card lists, but claiming one awarded 0. */ awardPassXp(10); logActivity('استلمت مكافأة مهمة يومية +'+q.reward.gold+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('استلمت المكافأة!'); };
+window.__claimAchievement = async id=>{ const a=(D.achievements||[]).find(x=>x.id===id); if(!a) return; if((state.achievements||{})[id]) return toast('استلمت هذا الإنجاز من قبل'); if(!achievementMet(id)) return toast('لم تحقق شرط هذا الإنجاز بعد'); state.achievements[id]=true; state.gold+=a.reward.gold; trackGold(a.reward.gold); state.shards+=a.reward.shards; const tt=(D.titles||[]).find(x=>x.check===id); const gotTitle=tt?grantTitle(tt.name):false; logActivity('إنجاز «'+a.name+'» +'+a.reward.gold+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('🏆 إنجاز «'+a.name+'»! +'+a.reward.gold+' ذهب'+(a.reward.shards?('، +'+a.reward.shards+' شظايا'):'')+(gotTitle?' — لقب جديد: 🏅 '+tt.name:'') ); };
+window.__claimWeekly = async id=>{ const q=(D.weeklyQuests||[]).find(x=>x.id===id); if(!q) return; if((state.weeklyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); if(weeklyProgress(id)<q.target) return toast('لم تكمل هذه المهمة بعد'); state.weeklyClaimed[id]=true; state.gold+=q.reward.gold; trackGold(q.reward.gold); state.shards+=q.reward.shards; await saveCloud(); renderTop(); renderQuests(); toast('استلمت مكافأة المهمة الأسبوعية! +'+q.reward.gold+' ذهب، +'+q.reward.shards+' شظايا'); };
 /* v62 — wheel rework: 8 segments, weighted (shards are rare — it's
    luck). Shard chance 10% total (was 50%): 5 🩸 at 7.5%, 10 🩸 jackpot
    at 2.5%. Expected shards ~0.6/day (was ~3.75). Prize is still picked
@@ -3842,7 +3901,7 @@ window.__wheel = async ()=>{
   const finish = async ()=>{
     if(done) return; done = true; wheelSpinning = false;
     state.wheelDate = new Date().toDateString();
-    if(p.kind==='gold') state.gold+=p.amt;
+    if(p.kind==='gold'){ state.gold+=p.amt; trackGold(p.amt); } /* v92 — wheel gold now counts toward the gold counters. */
     else if(p.kind==='shard') state.shards+=p.amt;
     else if(p.kind==='energy') state.energy=Math.min(Math.max(1, Math.round(num(state.maxEnergy, 20))), Math.max(0, Math.round(num(state.energy, 0)))+p.amt);
     else if(p.kind==='scrap') state.scrap=(state.scrap||0)+p.amt;
@@ -4099,9 +4158,9 @@ async function claimBountyFor(targetName){
     }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); bountyTableMissing=true; }
   }
   if(claimed>0){
-    state.gold+=claimed; trackGold(claimed);
+    state.gold+=claimed; const btyBonus=trackGold(claimed);
     logActivity('طالبت بمكافأة على '+targetName+' +'+claimed+' 🪙');
-    toast('🎯 طالبت بمكافأة «'+targetName+'»! +'+claimed+' ذهب');
+    toast('🎯 طالبت بمكافأة «'+targetName+'»! +'+(claimed+btyBonus)+' ذهب');
   }
 }
 
@@ -4748,9 +4807,45 @@ function renderCommunity(){
   <div class="chat-send"><input id="chat-input" placeholder="اكتب رسالتك…" maxlength="200"><button class="btn primary" onclick="window.__postGlobalChat()">إرسال</button></div>
   </div>
   <div class="card"><h3>👥 أصدقائي (${friends.length})</h3>
+  <p class="muted">كودك: <b>${String(state.inviteCode||'').replace(/</g,'&lt;')}</b> — شاركه مع أصدقائك ليضيفوك</p>
   ${friends.length ? friends.map(fr=>`<div class="friend-row"><span>${String(fr.name||fr.code).replace(/</g,'&lt;')} <span class="muted">(${String(fr.code||'').replace(/</g,'&lt;')})</span></span><span><button class="btn small" onclick="window.__challengeFriend('${String(fr.code||'').replace(/'/g,'')}')">تحدَّ</button> <button class="btn small ghost" onclick="window.__removeFriend('${String(fr.code||'').replace(/'/g,'')}')">إزالة</button></span></div>`).join('') : '<p class="muted">لا أصدقاء بعد.</p>'}
   <div class="chat-send"><input id="friend-code" placeholder="كود دعوة صديق"><button class="btn" onclick="window.__addFriend()">إضافة صديق</button></div></div>`;
   loadGlobalChat();
+  syncIncomingFriends();
+}
+/* v92 — friendship is MUTUAL with no new server table: adding a friend only
+   wrote to the adder's own snapshot, so the other side never saw anything
+   and their «أضف صديقاً واحداً» quest stayed 0/1. On every Community visit,
+   scan public profiles (the same read the leaderboard and __addFriend already
+   use) for players whose saved friends list contains MY invite code, and add
+   them to MY list (my own row — allowed by RLS). The other side sees me the
+   same way on their next visit. No SQL delta needed. */
+let _friendsSyncAt = 0;
+async function syncIncomingFriends(){
+  if(!sb || !user || !state || !state.inviteCode) return;
+  if(Date.now()-_friendsSyncAt < 30000) return; /* once per 30s at most */
+  _friendsSyncAt = Date.now();
+  try{
+    const { data } = await sb.from('profiles').select('username, snapshot').limit(200);
+    const mine = (state.friends||[]).map(f=>f.code);
+    let added = false;
+    (data||[]).forEach(p=>{
+      const snap = (p.snapshot&&typeof p.snapshot==='object') ? p.snapshot : {};
+      const theirCode = cleanStr(snap.inviteCode, '');
+      if(!theirCode || theirCode===state.inviteCode) return;
+      const fr = snap.friends;
+      if(!Array.isArray(fr) || !fr.some(f=>f && f.code===state.inviteCode)) return;
+      if(mine.indexOf(theirCode)>=0) return;
+      state.friends = state.friends||[];
+      state.friends.push({ code:theirCode, name:cleanStr(p.username, theirCode) });
+      mine.push(theirCode);
+      added = true;
+    });
+    if(added){
+      await saveCloud();
+      if(currentScreen==='community') renderCommunity();
+    }
+  }catch(e){}
 }
 window.__postGlobalChat = async ()=>{
   const inp=$('#chat-input'); const text=(inp.value||'').trim(); if(!text) return;
@@ -4798,7 +4893,7 @@ window.__challengeFriend = async (code)=>{
   if(fPower==null) return toast('تعذّر تحميل بيانات '+fr.name+' — حاول لاحقاً');
   state.energy-=2;
   const win=Math.random()<friendDuelWinChance(calcPower(), fPower);
-  if(win){ state.gold+=100; trackGold(100); const xpGot=gainXp(10); logActivity('فزت في مباراة ودية ضد '+fr.name+' +100 🪙'); await saveCloud(); renderTop(); renderCommunity(); toast('🤝 فزت في مباراة ودية ضد '+fr.name+'! +100 ذهب، +'+xpGot+' خبرة — مباراة ودية، لا تغيّر تصنيفك'); }
+  if(win){ state.gold+=100; const frBonus=trackGold(100); const xpGot=gainXp(10); logActivity('فزت في مباراة ودية ضد '+fr.name+' +100 🪙'); await saveCloud(); renderTop(); renderCommunity(); toast('🤝 فزت في مباراة ودية ضد '+fr.name+'! +'+(100+frBonus)+' ذهب، +'+xpGot+' خبرة — مباراة ودية، لا تغيّر تصنيفك'); }
   else { await saveCloud(); renderTop(); renderCommunity(); toast('🤝 خسرت المباراة الودية ضد '+fr.name+' — مباراة ودية، لا تغيّر تصنيفك'); }
 };
 /* --- Seasonal story: 4 chapters vs the Red Cardinal. --- */

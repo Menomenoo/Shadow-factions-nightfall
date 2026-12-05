@@ -1100,6 +1100,9 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 .chat-msg{margin:6px 0;padding:6px 10px;background:var(--panel2);border-radius:8px;word-break:break-word}
 .chat-send{display:flex;gap:8px;margin-top:10px}
 .chat-send input{flex:1}
+/* v92 — the .btn base is width:100%, which squeezed the input to a ~30px
+   strip inside the flex .chat-send row (friend code + global chat fields). */
+.chat-send .btn{width:auto;flex-shrink:0;white-space:nowrap;margin:0}
 .friend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 /* Seasonal story. */
 .story-chapter.done{border-color:var(--green);opacity:.85}
@@ -1305,7 +1308,9 @@ body{background:#F7F1E3;background-image:none!important}
 /* ---- 4. Buttons / inputs ---- */
 .btn{background:#FFFDF6;border-color:#D9CFAF;color:#16233F}
 .btn.primary,.btn.danger{background:#C0392B;border-color:#C0392B;color:#fff;box-shadow:none}
-.btn.ghost{background:transparent;color:#16233F}
+/* v92 — ghost buttons sit on NAVY cards (white text), so navy #16233F text
+   was invisible and only the 🔁 icon showed (tutorial button). */
+.btn.ghost{background:transparent;color:#FFFFFF}
 input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .auth-input{background:#FFFFFF}
 
