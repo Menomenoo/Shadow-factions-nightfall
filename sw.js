@@ -4,8 +4,8 @@
    scheduled by the open app (energy full / war / Full Moon).
    v28 re-run: Pages deploy #11 failed on a transient GitHub artifact
    fetch error ("Found 0 artifact(s)"); this no-op change re-triggers it. */
-const CACHE = 'nightfall-v112';
-const CORE = ['./', './index.html', './styles.css', './data.js', './app.js', './config.js', './supabase-js.js', './manifest.json'];
+const CACHE = 'nightfall-v113';
+const CORE = ['./', './index.html', './styles.css', './data.js', './app.js', './config.js', './supabase-js.js', './manifest.json', './assets/cover-nightfall.webp'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

@@ -138,12 +138,13 @@
   </div>
 
   <!-- ===== Loading screen — "entering the city" (v63): shown after sign-in
-       and on session restore while the cloud save loads, then fades. The
-       faction image is filled by JS (the player's OWN faction art). ===== -->
+       and on session restore while the cloud save loads, then fades.
+       v113: the official cover is the visual (whole image, contain —
+       the title is baked into the cover, so the text title is gone and
+       the old faction-art ring is replaced by the cover). ===== -->
   <div id="loading-screen" class="hidden">
     <div class="loading-inner">
-      <div class="loading-title">فصائل الظل: نايتفل</div>
-      <div class="loading-ring"><span id="loading-img">🌃</span></div>
+      <img class="loading-cover" src="assets/cover-nightfall.webp" alt="فصائل الظل: نايتفل">
       <div id="loading-name" class="loading-name"></div>
       <div id="loading-faction" class="loading-faction"></div>
       <div class="loading-text">جارٍ تحميل حسابك…</div>

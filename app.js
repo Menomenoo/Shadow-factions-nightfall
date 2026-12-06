@@ -527,8 +527,10 @@ function sanitizeState(s, row){
   s.namedWeapon.forged = !!s.namedWeapon.forged;
   s.namedWeapon.name = cleanStr(s.namedWeapon.name, '');
   /* v112 — catch-up: a stage whose trigger is already met (level, blade,
-     PvP wins) completes on load, with its cryptic hint (once ever). */
-  checkVoidPath(s);
+     PvP wins) completes on load, with its cryptic hint (once ever).
+     v113 hotfix — the catch-up must NEVER block login: if anything in the
+     void-path check throws, login continues without the catch-up. */
+  try{ checkVoidPath(s); }catch(e){}
   return s;
 }
 /* Image helper: every item/avatar/faction has a real 3D image in assets/.
@@ -643,18 +645,25 @@ function combatBonus(base){
   return { total: Math.round(base*mult), crit, combo, mult };
 }
 /* Legend-chain stage check (live from state). */
-function legendStageDone(chainId, idx){
+function legendStageDone(chainId, idx, st){
+  /* v113 hotfix — the stage check used to read the GLOBAL state, but
+     sanitizeState calls checkVoidPath(s) during login while the global
+     state is still null, so every login threw "Cannot read properties of
+     null (reading 'nemesis')" and loadProfile reported "server
+     unavailable". The state to check is now passed in (falls back to the
+     global when callers run in-game with state assigned). */
+  const S = st || state; if(!S) return false;
   const c = (D.legendChains||[]).find(x=>x.id===chainId); if(!c) return false;
   const key = c.stages[idx].key;
-  if(key==='nemesis') return (state.nemesis?Math.max(0, Math.round(num(state.nemesis.defeats, 0))):0)>=1;
-  if(key==='raids3') return Math.max(0, Math.round(num(state.raidWins, 0)))>=3;
-  if(key==='level8') return Math.max(1, Math.round(num(state.level, 1)))>=8;
-  if(key==='contracts10') return Math.max(0, Math.round(num(state.contractsDone, 0)))>=10;
-  if(key==='pvp5') return Math.max(0, Math.round(num(state.realPvpWins, 0)))>=5;
-  if(key==='level10') return Math.max(1, Math.round(num(state.level, 1)))>=10;
+  if(key==='nemesis') return (S.nemesis?Math.max(0, Math.round(num(S.nemesis.defeats, 0))):0)>=1;
+  if(key==='raids3') return Math.max(0, Math.round(num(S.raidWins, 0)))>=3;
+  if(key==='level8') return Math.max(1, Math.round(num(S.level, 1)))>=8;
+  if(key==='contracts10') return Math.max(0, Math.round(num(S.contractsDone, 0)))>=10;
+  if(key==='pvp5') return Math.max(0, Math.round(num(S.realPvpWins, 0)))>=5;
+  if(key==='level10') return Math.max(1, Math.round(num(S.level, 1)))>=10;
   return false;
 }
-function legendDoneCount(chainId){ const c=(D.legendChains||[]).find(x=>x.id===chainId); if(!c) return 0; let n=0; for(let i=0;i<c.stages.length;i++) if(legendStageDone(chainId,i)) n++; return n; }
+function legendDoneCount(chainId, st){ const c=(D.legendChains||[]).find(x=>x.id===chainId); if(!c) return 0; let n=0; for(let i=0;i<c.stages.length;i++) if(legendStageDone(chainId,i,st)) n++; return n; }
 /* Achievement condition (live from state). */
 function achievementMet(id){
   switch(id){
@@ -1608,7 +1617,8 @@ const LOADING_TIPS = [
 let loadingShownAt = 0, loadingHideTimer = null, loadingMaxTimer = null;
 function fillLoadingScreen(){
   const f = (state && state.faction) ? (D.factions.find(x=>x.id===state.faction)||D.factions[0]) : null;
-  const img = $('#loading-img'); if(img) img.innerHTML = f ? imgTag(f.img, 'loading-img-el', f.name) : '🌃';
+  /* v113 — the loading visual is the official cover now (static <img> in
+     index.html); the old per-faction ring image is gone. */
   const nm = $('#loading-name'); if(nm) nm.textContent = (state && state.name) ? cleanStr(state.name, 'لاعب') : '';
   const fc = $('#loading-faction'); if(fc) fc.textContent = f ? f.name : '';
   const tip = $('#loading-tip'); if(tip) tip.textContent = 'تلميح: '+LOADING_TIPS[Math.floor(Math.random()*LOADING_TIPS.length)];
@@ -2674,7 +2684,7 @@ function checkVoidPath(s){
   const vp = s.voidPath;
   const done = {
     level10: Math.max(1, Math.round(num(s.level, 1)))>=10,
-    blade: legendDoneCount('void-blade')>=3 && (s.inventory||[]).includes('w13'),
+    blade: legendDoneCount('void-blade', s)>=3 && (s.inventory||[]).includes('w13'),
     pvp10: Math.max(0, Math.round(num(s.realPvpWins, 0)))>=10,
     voidLord: !!vp.voidLord,
   };
