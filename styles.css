@@ -610,7 +610,8 @@ input,select{max-width:100%}
       never shrink, the faction line may wrap instead of being cut.
    3. Bottom-nav label "الشخصية" wrapped to two lines — labels are
       nowrap now (smaller on phones so all 10 fit).
-   4. Blood shards are 🩸 (red droplet) everywhere, never blue 💎
+   4. Blood shards are a drawn RED GEM everywhere (v106 — was a red
+      droplet emoji, which rendered as a plain circle), never blue 💎
       (the one remaining 💎 is the bottom-nav الشحن icon, exactly as
       in the original).
    5. Market weapons are single-column vertical cards like the
@@ -978,7 +979,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    of its own centered line. (3) THEME: cards get a soft vertical
    gradient + 16px radius, event cards get rich purple/red
    gradients, primary buttons get a crimson gradient + glow.
-   Fixed boundaries kept: Arabic only, blood shards 🩸, full-width
+   Fixed boundaries kept: Arabic only, blood shards as a red gem,
    market cards, cloud-only save, real PvP, 10-item bottom nav.
    ============================================================ */
 #topbar{padding:6px 10px 6px;gap:5px}
@@ -1633,6 +1634,11 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .stat-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;background:transparent;border:none;padding:0}
 .stat-line{display:flex;align-items:center;gap:3px;min-width:0;white-space:nowrap}
 .stat-ic{font-size:.95em;line-height:1;flex:none}
+/* v106 — blood-shard icon is a DRAWN RED GEM (inline SVG, class ic-gem):
+   the droplet emoji rendered as a plain red circle on Mina's phone.
+   1em so it scales with its context (top bar ~16px, pack cards 2.4em,
+   wheel hub 26px); the same markup is SHARD_GEM in app.js. */
+.ic-gem{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
 .stat-num{font-size:.88em;line-height:1.2;white-space:nowrap;min-width:0}
 /* Number colors: darker palette variants so they read on the
    cream #FFFDF6 topbar (the old panel colors were made for navy) */

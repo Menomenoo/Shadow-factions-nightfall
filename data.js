@@ -68,7 +68,7 @@ window.NIGHTFALL_DATA = {
        image. Powers sit inside the existing curve: gold 1200→12 / 1600→13
        / 2000→14 / 2800→16 / 3000→17 (market: 1500→12, 2000→14, 3950→19);
        shard 120→20 / 150→22 / 180→24 / 220→27 / 260→29 — all cheaper AND
-       weaker than p1 (300 🩸 → 34), so no shard trap. `cur` is the trader
+       weaker than p1 (300 ◆ → 34), so no shard trap. `cur` is the trader
        currency (gold/shard). */
     { id:'wt1', name:'سيف رمال الصحراء', power:12, price:1200, kind:'trader', cur:'gold', img:'w-t1-sand-blade', tier:'نادر', stats:[['attack',10],['speed',2]], quote:'شُحذ في رمالٍ لا تعرف الليل.' },
     { id:'wt2', name:'رمح عاصفة الشرق', power:14, price:2000, kind:'trader', cur:'gold', img:'w-t2-storm-spear', tier:'نادر', stats:[['attack',12],['crit',2]], quote:'يضرب قبل أن يُسمع صوته.' },
@@ -84,8 +84,8 @@ window.NIGHTFALL_DATA = {
        10 gold + 10 shard) so the trader library totals 30 (15 gold +
        15 shard) = a month of different daily weapons, 3/day rotating
        over a 30-day cycle. Same bands as v55: gold power 12–19 at
-       1200–3000 🪙, shard power 20–29 at 120–260 🩸 — all cheaper AND
-       weaker than p1 (300 🩸 → 34), so no shard trap. */
+       1200–3000 🪙, shard power 20–29 at 120–260 ◆ — all cheaper AND
+       weaker than p1 (300 ◆ → 34), so no shard trap. */
     { id:'wt11', name:'سيف لهب العنقاء', power:12, price:1200, kind:'trader', cur:'gold', img:'w-t11-phoenix-blade', tier:'نادر', stats:[['attack',10],['crit',2]], quote:'من رماد عنقاءٍ لا تموت.' },
     { id:'wt12', name:'خنجر ظلال الليل', power:13, price:1400, kind:'trader', cur:'gold', img:'w-t12-night-dagger', tier:'نادر', stats:[['attack',11],['speed',2]], quote:'يضرب من حيث لا تنظر.' },
     { id:'wt13', name:'رمح برق الصحراء', power:14, price:1700, kind:'trader', cur:'gold', img:'w-t13-desert-spear', tier:'نادر', stats:[['attack',12],['speed',2]], quote:'برقٌ محبوس في رمح.' },
@@ -118,7 +118,7 @@ window.NIGHTFALL_DATA = {
     { id:'a-abyss-plate', name:'بدلة درع السبح', power:11, price:2100, img:'a-abyss-plate', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'صُقّحت تحت الكاتدرائية القديمة.' },
     /* v59 — shard armors (Mina asked for every type in gold AND shards).
        Same power band as the gold armors (3–11) extended to 14, priced
-       on the shard scale like the shard weapons (300–800 🩸); defense =
+       on the shard scale like the shard weapons (300–800 ◆); defense =
        power and stamina ≈ power/2.5, like the gold armors. */
     { id:'a-dragon-scales', name:'درع حراشف التنين', power:8, price:400, kind:'shard', img:'a-shard-1-dragon-scales', tier:'ممتاز', stats:[['defense',8],['stamina',3]], quote:'حراشف تنينٍ لم يهزم قط.' },
     { id:'a-storm-heart', name:'درع قلب العاصفة', power:11, price:600, kind:'shard', img:'a-shard-2-storm-heart', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'في قلبه عاصفة محبوسة.' },
@@ -137,7 +137,7 @@ window.NIGHTFALL_DATA = {
     { id:'r-metro', name:'رمز قديس المترو', power:2, price:300, kind:'gold', img:'r-metro-saint', stats:[['crit',2],['stamina',2]] },
     { id:'r5', name:'شظية تاج نايتفل', power:10, price:900, kind:'gold', img:'r4-night-crown', stats:[['crit',10],['attack',4]] },
     /* v59 — shard relics: same band as the gold relics (power 2–10)
-       extended to 18, priced on the shard scale (400–800 🩸). Like the
+       extended to 18, priced on the shard scale (400–800 ◆). Like the
        gold relics, `power` is the formula input, not the sum of stats. */
     { id:'r-falcon-eye', name:'عين الصقر الذهبية', power:12, price:400, kind:'shard', img:'r-shard-1-falcon-eye', stats:[['crit',12],['speed',2]], quote:'ترى هدفك قبل أن يراك.' },
     { id:'r-meteor-heart', name:'قلب النيزك المتوهج', power:15, price:600, kind:'shard', img:'r-shard-2-meteor-heart', stats:[['crit',14],['attack',4]], quote:'سقط من السماء وما زال يحترق.' },
@@ -146,7 +146,7 @@ window.NIGHTFALL_DATA = {
   gloves: [
     /* v59 — NEW category: gauntlets. Gold gloves follow the weapon
        price curve (power = sum of stats, like weapons); shard gloves
-       are premium (power 9–15 at 300–700 🩸, all weaker than p1's 34).
+       are premium (power 9–15 at 300–700 ◆, all weaker than p1's 34).
        Gloves feed the attack bonus when equipped (see gearBonus). */
     { id:'gl-shadow-leather', name:'قفازا جلد الظل', power:2, price:220, kind:'gold', img:'gl1-shadow-leather', tier:'شائع', stats:[['attack',1],['speed',1]], quote:'خفيفة كالهمس، قاسية كالليل.' },
     { id:'gl-alley-iron', name:'قفازا حديد الأزقة', power:4, price:550, kind:'gold', img:'gl2-alley-iron', tier:'شائع', stats:[['attack',3],['speed',1]], quote:'صُقلا في ورش الأرصفة.' },
@@ -233,7 +233,7 @@ window.NIGHTFALL_DATA = {
     { id:'s300', shards:300, egp:140, usd:4.99, best:true }, { id:'s650', shards:650, egp:280, usd:9.99 },
     { id:'s1500', shards:1500, egp:600, usd:19.99 },
   ],
-  /* v69 — shard→gold exchange REMOVED (it was a trap: 200 🩸 = 3000 🪙
+  /* v69 — shard→gold exchange REMOVED (it was a trap: 200 ◆ = 3000 🪙
      ≈ 20 minutes of contracts). Shards are never converted to gold. */
   districts: [
     { id:'downtown', name:'وسط المدينة', bonus:'+5% ذهب العقود للفصيل المسيطر' },
@@ -338,7 +338,7 @@ window.NIGHTFALL_DATA = {
       { id:'faction-blood', name:'مظهر ساحر الدماء', price:150, img:'skin-faction-blood', faction:'blood' },
       { id:'faction-void', name:'مظهر سيد العدم', price:150, img:'skin-faction-void', faction:'void' },
       /* v60 — two more exclusive skins per faction (3 per faction total).
-         Same character, alternate outfit; same 150 🩸 price; same `faction`
+         Same character, alternate outfit; same 150 ◆ price; same `faction`
          restriction as the v58 skins. */
       { id:'faction-shadow-2', name:'مظهر صياد الليل', price:150, img:'skin-faction-shadow-2', faction:'shadow' },
       { id:'faction-shadow-3', name:'مظهر شبح المدينة', price:150, img:'skin-faction-shadow-3', faction:'shadow' },
@@ -409,7 +409,7 @@ window.NIGHTFALL_DATA = {
 /* v47 — Clans: banners (one per faction color), weekly clan quests,
    clan-level perks and treasury-bought boosts (max level 3 each). */
 const CLAN_BANNERS = [{id:'shadow',name:'صيادو الظل',color:'#E63956'},{id:'tech',name:'حرّاس التقنية',color:'#22D3EE'},{id:'blood',name:'سحرة الدم',color:'#A855F7'},{id:'void',name:'أسياد العدم',color:'#6b7280'}];
-/* v69 — clan quest rewards are FIXED per member (100 🪙 + 2 🩸 for every
+/* v69 — clan quest rewards are FIXED per member (100 🪙 + 2 ◆ for every
    quest). They used to be split by member count, which punished big
    clans — a 10-member clan paid each member 1/10 of a solo clan's share. */
 const CLAN_QUEST_DEFS = [{id:'q1',name:'عقود العشيرة',desc:'اجمعوا 2000 ذهب من العقود معاً',target:2000,rewardGold:100,rewardShards:2},{id:'q2',name:'انتصارات العشيرة',desc:'اربحوا 10 مباريات PvP حقيقية معاً',target:10,rewardGold:100,rewardShards:2},{id:'q3',name:'تبرعات العشيرة',desc:'تبرعوا بـ 1000 ذهب لخزينة العشيرة',target:1000,rewardGold:100,rewardShards:2}];
