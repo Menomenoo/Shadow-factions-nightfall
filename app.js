@@ -2520,6 +2520,13 @@ window.__challengeBoardPlayer = async (oppId)=>{
    أي منهم كلاعب حقيقي أبداً. الجولة الحقيقية اختيارية عبر طابور
    PvP (انظر hook في finishPvp). v96 — اسمها الآن «بطولة خروج
    المغلوب» تمييزاً لها عن «دوري النقاط الأسبوعي» في الترتيب. --- */
+/* v101 — PAUSE the knockout tournament (Mina, 2026-12-06: «أوقفها
+   مؤقتاً لحد ما ييجي لاعبين»). Presentation-only: the tournament card
+   and the self-bet card simply do not render while paused. NOTHING is
+   deleted — the state, round-fight, settlement, champion reward and bet
+   logic all stay in place. To bring the tournament back: set
+   TOURNAMENT_PAUSED = false (one line) and bump the version. */
+const TOURNAMENT_PAUSED = true;
 const TOURNAMENT_ROUNDS = ['ربع النهائي','نصف النهائي','النهائي'];
 function tournamentSeeds(){
   const list = WEEKLY_SEEDS.map(s=>({ name:s.name, pts:Math.max(0, Math.round(num(s.pts, 0))), power:300+Math.max(0, Math.round(num(s.pts, 0))) }));
@@ -2534,6 +2541,9 @@ function tournamentOpponent(round){
   return pick(seeds.slice(3,7));
 }
 function tournamentCardHtml(){
+  /* v101 — tournament paused: the card does not render. The state and
+     round logic below stay intact for re-activation. */
+  if(TOURNAMENT_PAUSED) return '';
   const wk = weekKey();
   const t = state.tournament||{};
   /* v96 — the knockout and the points league are two different
@@ -2626,6 +2636,11 @@ async function settleSelfBet(won){
    eliminated, not champion); settlement still runs on the next real
    PvP fight via the v86 hook in finishPvp + claimMatchBets. */
 function selfBetCardHtml(){
+  /* v101 — the bet depends on knockout registration, so it is hidden
+     with the paused tournament. settleSelfBet / claimMatchBets stay
+     alive: a bet placed before the pause still settles on the next
+     real PvP fight. */
+  if(TOURNAMENT_PAUSED) return '';
   const bet = state.pendingBet;
   const last = state.lastBetResult;
   const t = state.tournament||{};
