@@ -81,7 +81,12 @@ if (hasSupabase && window.supabase) sb = window.supabase.createClient(CFG.supaba
 let user = null, profile = null, state = null, currentScreen = 'character';
 let kingCache = null;
 
-function toast(msg){ const t=byId('toast'); if(!t) return; t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add('hidden'),3200); }
+/* v97 — animated combat: while a battle scene is being prepared, toasts
+   are buffered instead of shown, so the scene's result panel can show
+   the exact same result lines the toast would have shown. The buffer
+   only reroutes the message — never the rewards or any math. */
+let battleToastBuffer = null;
+function toast(msg){ if(battleToastBuffer){ battleToastBuffer.push(String(msg)); return; } const t=byId('toast'); if(!t) return; t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add('hidden'),3200); }
 function notify(title, body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} toast(title+' — '+body); }
 function showModal(html){ byId('modal-body').innerHTML=html; byId('modal').classList.remove('hidden'); }
 /* Top-level screens: #auth-screen, #onboarding-screen, #game-screen.
@@ -510,6 +515,8 @@ function defaultState(name, faction){
     pqWarToday:{ date:'', amount:0 },
     legendMats:{ shadowStone:false, moonHeart:false, bossBlood:false },
     namedWeapon:{ forged:false, name:'' },
+    /* v97 — animated combat scenes (toggle in Settings; default on). */
+    battleAnim:true,
   };
 }
 /* v78 — enhancement bonus: each +1 level adds +2 effective power
@@ -2251,6 +2258,11 @@ async function finishPvp(opponent){
   /* v86 — resolves a RANKED board challenge (see __challengeBoardPlayer).
      The opponent is a real player row from public.profiles; the fight is
      async vs their saved snapshot, with Elo-weighted odds. */
+  /* v97 — animated combat: buffer this fight's toasts so the scene's
+     result panel shows them; the outcome + rewards below are already
+     applied and are NOT touched by the scene. */
+  const useScene = battleAnimOn();
+  if(useScene) battleToastBuffer = [];
   state.pvpSearchAt=0; // legacy queue flag: always 0 now, kept harmless
   const oppElo = opponent.elo||1000, oppId = opponent.player_id, oppName = opponent.player_name || 'لاعب حقيقي';
   const win = Math.random() < 0.5 + (state.elo-oppElo)/1000;
@@ -2285,7 +2297,143 @@ async function finishPvp(opponent){
     }
   }
   await saveCloud(); renderTop(); renderArena();
+  if(useScene){
+    const lines = battleToastBuffer || []; battleToastBuffer = null;
+    const mp = totalPower();
+    const op = Math.max(0, Math.round(num(opponent.power, mp)));
+    try{
+      await playBattleScene({ title:'⚔️ تحدٍّ في الساحة', meName:state.name, meAvatar:avatarImg(D.avatars.find(a=>a.id===(state.avatar||'av1'))), mePower:mp, oppName:oppName, oppAvatar:battleAvatarFor(opponent), oppPower:op, win, plan:battlePlan(mp, op, win), lines });
+    }catch(e){ lines.forEach(l=>toast(l)); }
+  }
 }
+/* ================= v97 — Animated combat =================
+   A fight's outcome is computed EXACTLY as before (same roll, same
+   rewards, same energy, same Elo); the scene only PRESENTS it. The
+   caller buffers its toasts (battleToastBuffer) and hands the lines to
+   playBattleScene, which shows the two fighters, HP bars draining over
+   5 dramatized exchanges, floating damage numbers, then the result
+   panel with the very same lines. Damage numbers / HP are presentation
+   only — they are NOT game math (PvP has no per-hit damage formula;
+   the single win roll decides). Skipping jumps straight to the result;
+   the result was already applied + saved before the scene, so it is
+   never lost. The scene is off when state.battleAnim === false
+   (Settings toggle); then the old instant toast path runs unchanged. */
+function battleAnimOn(){ return !state || state.battleAnim!==false; }
+const BATTLE_EXCHANGES = 5;
+const BATTLE_STEP_MS = 650;
+const BATTLE_FLAVOR = ['ضربة قوية!','هجمة مباغتة!','طعنة سريعة!','لكمة مباشرة!','ضربة ثقيلة!'];
+function battlePlan(mePower, oppPower, win){
+  /* Display-only HP + damage. HP grows with combat power so a strong
+     fighter visibly has a longer bar; the winner's 3 hits sum exactly
+     to the loser's HP (final blow = the kill), the loser's 2 hits leave
+     the winner with ~22–40% HP. */
+  const meHp = Math.min(300, 100 + Math.round(Math.max(0, num(mePower, 0))/5));
+  const oppHp = Math.min(300, 100 + Math.round(Math.max(0, num(oppPower, 0))/5));
+  const winnerIsMe = !!win;
+  const winnerHp = winnerIsMe ? meHp : oppHp;
+  const loserHp = winnerIsMe ? oppHp : meHp;
+  const winnerLeft = Math.max(8, Math.round(winnerHp*(0.22 + Math.random()*0.18)));
+  const splitTotal = (total, n)=>{
+    const ws = []; let wSum = 0;
+    for(let i=0;i<n;i++){ const w = 0.7 + Math.random()*0.6; ws.push(w); wSum += w; }
+    const out = []; let acc = 0;
+    for(let i=0;i<n;i++){
+      if(i===n-1){ out.push(Math.max(1, total-acc)); }
+      else { const d = Math.max(1, Math.min(total-acc-(n-1-i), Math.round(total*ws[i]/wSum))); out.push(d); acc += d; }
+    }
+    return out;
+  };
+  const winnerHits = splitTotal(loserHp, 3);
+  const loserHits = splitTotal(winnerHp - winnerLeft, 2);
+  const exchanges = [];
+  let curMe = meHp, curOpp = oppHp, wi = 0, li = 0;
+  for(let i=0;i<BATTLE_EXCHANGES;i++){
+    const winnerTurn = (i%2===0); // exchanges 0,2,4 = winner hits; 1,3 = loser hits; final blow by the winner
+    const attacker = winnerTurn ? (winnerIsMe?'me':'opp') : (winnerIsMe?'opp':'me');
+    const dmg = winnerTurn ? winnerHits[wi++] : loserHits[li++];
+    if(attacker==='me') curOpp = Math.max(0, curOpp-dmg); else curMe = Math.max(0, curMe-dmg);
+    exchanges.push({ attacker, dmg, meHp:curMe, oppHp:curOpp, final:i===BATTLE_EXCHANGES-1 });
+  }
+  return { meHp, oppHp, exchanges, durationMs: 400 + BATTLE_EXCHANGES*BATTLE_STEP_MS };
+}
+function battleAvatarFor(opp){
+  const av = D.avatars.find(a=>a.id===(opp && opp.avatar)) || D.avatars[0];
+  return avatarImg(av);
+}
+function battleSeedAvatar(name){
+  /* Seeded city names have no avatar: pick one deterministically from
+     the name, so the same rival always shows the same face. */
+  let h = 0; const s = String(name||'');
+  for(let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i)) >>> 0;
+  return avatarImg(D.avatars[h % D.avatars.length] || D.avatars[0]);
+}
+function battleSceneHtml(o){
+  const esc = s=> String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const fighter = (side, name, avHtml, power, hp)=>`<div class="battle-fighter battle-${side}"><div class="battle-avatar">${avHtml}</div><h3>${esc(name)}</h3><p class="muted">🔥 قوة ${Math.max(0, Math.round(num(power, 0)))}</p><div class="bar-track battle-hp"><i id="battle-hp-${side}" class="bar-fill battle-hp-${side}" style="width:100%"></i></div><p class="battle-hpnum"><b id="battle-hpnum-${side}">${hp}</b> / ${hp}</p></div>`;
+  return `<div class="battle-stage"><div class="battle-head"><h3>${esc(o.title||'⚔️ قتال')}</h3><button class="btn small ghost" onclick="window.__battleSkip()">تخطَّ ⏭</button></div><div class="battle-fighters">${fighter('me', o.meName, o.meAvatar, o.mePower, o.plan.meHp)}<div class="battle-vs">⚔️</div>${fighter('opp', o.oppName, o.oppAvatar, o.oppPower, o.plan.oppHp)}</div><p class="battle-log" id="battle-log">⚔️ بدأ القتال!</p><div class="battle-result hidden" id="battle-result"></div></div>`;
+}
+function battleResultHtml(st){
+  const esc = s=> String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return `<h3>${st.win?'🏆 فزت!':'💔 خسرت…'}</h3>${(st.lines||[]).map(l=>`<p>${esc(l)}</p>`).join('')}<button class="btn primary" onclick="window.__battleClose()">متابعة</button>`;
+}
+let battleState = null;
+function playBattleScene(o){
+  if(battleState) return battleState.done.then(()=>playBattleScene(o));
+  if(!document || !document.body || typeof document.createElement!=='function') return Promise.reject(new Error('no DOM for battle scene'));
+  let resolveDone;
+  const done = new Promise(r=>{ resolveDone = r; });
+  const overlay = document.createElement('div');
+  overlay.className = 'battle-overlay';
+  overlay.innerHTML = battleSceneHtml(o);
+  document.body.appendChild(overlay);
+  const q = s=> (overlay.querySelector ? overlay.querySelector(s) : null);
+  battleState = { overlay, plan:o.plan, lines:o.lines||[], win:!!o.win, idx:0, timer:0, done, resolveDone, phase:'intro',
+    hpMeEl:q('#battle-hp-me'), hpOppEl:q('#battle-hp-opp'), hpMeNum:q('#battle-hpnum-me'), hpOppNum:q('#battle-hpnum-opp'),
+    logEl:q('#battle-log'), resultEl:q('#battle-result'), meBox:q('.battle-me'), oppBox:q('.battle-opp') };
+  battleState.timer = setTimeout(battleStep, 400);
+  return done;
+}
+function battleStep(){
+  const st = battleState; if(!st || st.phase==='result') return;
+  const ex = st.plan.exchanges[st.idx];
+  if(!ex){ battleShowResult(); return; }
+  const attackerIsMe = ex.attacker==='me';
+  const atkBox = attackerIsMe ? st.meBox : st.oppBox;
+  const defBox = attackerIsMe ? st.oppBox : st.meBox;
+  if(atkBox) atkBox.classList.add(attackerIsMe?'battle-lunge-me':'battle-lunge-opp');
+  if(defBox){ defBox.classList.add('battle-shake'); defBox.classList.add('battle-flash'); }
+  setTimeout(()=>{ if(atkBox) atkBox.classList.remove('battle-lunge-me','battle-lunge-opp'); if(defBox) defBox.classList.remove('battle-shake','battle-flash'); }, 380);
+  if(defBox && typeof document!=='undefined' && typeof document.createElement==='function'){
+    const dmgEl = document.createElement('span');
+    dmgEl.className = 'battle-dmg';
+    dmgEl.textContent = '-'+ex.dmg;
+    defBox.appendChild(dmgEl);
+    setTimeout(()=>{ if(dmgEl.remove) dmgEl.remove(); }, 950);
+  }
+  const setBar = (el, numEl, cur, max)=>{ if(el) el.style.width = Math.max(0, Math.round(cur/max*100))+'%'; if(numEl) numEl.textContent = String(cur); };
+  setBar(st.hpMeEl, st.hpMeNum, ex.meHp, st.plan.meHp);
+  setBar(st.hpOppEl, st.hpOppNum, ex.oppHp, st.plan.oppHp);
+  if(st.logEl) st.logEl.textContent = (ex.final ? '💥 ضربة قاضية! ' : BATTLE_FLAVOR[Math.floor(Math.random()*BATTLE_FLAVOR.length)]+' ') + (attackerIsMe?'أنت تضرب':'الخصم يضرب') + ' بـ '+ex.dmg;
+  st.idx++;
+  if(st.idx>=st.plan.exchanges.length){ st.timer = setTimeout(battleShowResult, BATTLE_STEP_MS); }
+  else { st.timer = setTimeout(battleStep, BATTLE_STEP_MS); }
+}
+function battleShowResult(){
+  const st = battleState; if(!st || st.phase==='result') return;
+  st.phase = 'result';
+  if(st.timer) clearTimeout(st.timer);
+  if(st.resultEl){ st.resultEl.innerHTML = battleResultHtml(st); st.resultEl.classList.remove('hidden'); }
+  if(st.logEl) st.logEl.textContent = st.win ? '🏆 انتهى القتال — فزت!' : 'انتهى القتال — خسرت.';
+}
+window.__battleSkip = ()=>{ if(battleState) battleShowResult(); };
+window.__battleClose = ()=>{
+  const st = battleState; if(!st) return;
+  battleState = null;
+  if(st.timer) clearTimeout(st.timer);
+  if(st.overlay && st.overlay.remove) st.overlay.remove();
+  if(st.resolveDone) st.resolveDone();
+};
+window.__battleStep = ()=>{ battleStep(); };
 /* --- v86 — Arena board of REAL players (replaces the matchmaking queue).
    Reads public.profiles (same table the leaderboard reads): every profile
    except self and the test accounts (usernames starting with موس_تجربة).
@@ -2304,7 +2452,7 @@ async function loadBoardPlayers(){
     /* Elo lives in the snapshot (profiles has no elo column). */
     rows.forEach(p=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; p._elo=Math.max(800, Math.round(num(s.elo, 1000))); p._power=powerFromSnapshot(s); p._wins=Math.max(0, Math.round(num(s.realPvpWins, 0))); p._losses=Math.max(0, Math.round(num(s.realPvpLosses, 0))); p._level=Math.max(1, Math.round(num(p.level, num(s.level, 1)))); });
     rows.sort((a,b)=> b._elo - a._elo);
-    boardPlayersCache = rows.map(p=>({ id:p.id, username:cleanStr(p.username,'لاعب'), elo:p._elo }));
+    boardPlayersCache = rows.map(p=>({ id:p.id, username:cleanStr(p.username,'لاعب'), elo:p._elo, power:p._power, faction:p.faction, level:p._level, avatar:cleanStr((p.snapshot&&p.snapshot.avatar)||'av1','av1') }));
     if(!rows.length){ el.innerHTML = '<p class="muted">لا يوجد لاعبون حقيقيون آخرون بعد — ادعُ أصدقاءك للعبة!</p>'; return; }
     const today = todayStr();
     el.innerHTML = rows.map(p=>{
@@ -2332,7 +2480,7 @@ window.__challengeBoardPlayer = async (oppId)=>{
   state.energy -= 4;
   /* finishPvp applies the exact ranked rewards + records pvp_matches
      (winner/loser claimed flags) so the opponent claims at boot. */
-  await finishPvp({ player_id:opp.id, player_name:opp.username, elo:opp.elo });
+  await finishPvp({ player_id:opp.id, player_name:opp.username, elo:opp.elo, power:opp.power, faction:opp.faction, avatar:opp.avatar });
 };
 
 /* --- v42 — بطولة خروج المغلوب (8 مقاتلين). كل الخصوم
@@ -2393,6 +2541,9 @@ window.__fightTournamentRound = async ()=>{
   if(t.realRoundPending) return toast('لديك جولة حقيقية جارية — انتظر نتيجتها');
   if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3 ⚡)');
   state.energy-=3;
+  /* v97 — animated combat (same toast-buffer pattern as finishPvp). */
+  const useScene = battleAnimOn();
+  if(useScene) battleToastBuffer = [];
   const round = Math.max(0, Math.min(2, Math.round(num(t.round, 0))));
   const opp = tournamentOpponent(round);
   const myPow = totalPower();
@@ -2410,6 +2561,12 @@ window.__fightTournamentRound = async ()=>{
     state.tournament.lost = true;
     await saveCloud(); renderTop(); renderArena();
     toast('خرجت من بطولة خروج المغلوب أمام '+opp.name+' — حاول الأسبوع القادم');
+  }
+  if(useScene){
+    const lines = battleToastBuffer || []; battleToastBuffer = null;
+    try{
+      await playBattleScene({ title:'🏆 بطولة خروج المغلوب — '+TOURNAMENT_ROUNDS[round], meName:state.name, meAvatar:avatarImg(D.avatars.find(a=>a.id===(state.avatar||'av1'))), mePower:myPow, oppName:opp.name, oppAvatar:battleSeedAvatar(opp.name), oppPower:opp.power, win, plan:battlePlan(myPow, opp.power, win), lines });
+    }catch(e){ lines.forEach(l=>toast(l)); }
   }
 };
 
@@ -4245,6 +4402,7 @@ function renderSettings(){
     <div class="avatar-grid">${D.avatars.map(a=>`<div class="avatar-opt ${a.id===av?'selected':''}" data-av="${a.id}" title="${a.name}">${avatarImg(a)}<div style="font-size:.8em">${a.name}</div></div>`).join('')}</div>
     <button class="btn primary" id="btn-save-settings">حفظ</button>
     <label><input type="checkbox" id="set-sound" ${state.sound!==false?'checked':''} style="width:auto"> الصوت والموسيقى</label>
+    <label><input type="checkbox" id="set-battle" ${state.battleAnim!==false?'checked':''} style="width:auto"> مشاهد القتال المتحركة</label>
     <button class="btn ghost" onclick="window.__tutorial()">🔁 إعادة الشرح التعليمي</button>
   </div>
   <div class="card"><h3>🎬 أكواد صناع المحتوى</h3>
@@ -4270,6 +4428,7 @@ function renderSettings(){
       state.name=newName;
     }
     state.sound=$('#set-sound').checked;
+    const bEl=$('#set-battle'); if(bEl) state.battleAnim=bEl.checked;
     await saveCloud(); renderTop(); toast('✅ تم الحفظ بنجاح!'); renderSettings();
   };
   /* v70 (playtest #3) — logout did nothing: the handler relied on the
@@ -5203,13 +5362,22 @@ function friendDuelWinChance(myPower, friendPower){ return Math.max(0.1, Math.mi
 window.__challengeFriend = async (code)=>{
   const fr=(state.friends||[]).find(f=>f.code===code); if(!fr) return toast('هذا الصديق غير موجود');
   if(state.energy<2) return toast('طاقة غير كافية (تحتاج 2 ⚡)');
-  let fPower=null;
-  if(sb){ try{ const { data } = await sb.from('profiles').select('username, snapshot').limit(200); const p=(data||[]).find(x=>(x.snapshot||{}).inviteCode===code); if(p) fPower=powerFromSnapshot(p.snapshot||{}); }catch(e){} }
+  let fPower=null, fAvatar='av1';
+  if(sb){ try{ const { data } = await sb.from('profiles').select('username, snapshot').limit(200); const p=(data||[]).find(x=>(x.snapshot||{}).inviteCode===code); if(p){ fPower=powerFromSnapshot(p.snapshot||{}); fAvatar=cleanStr((p.snapshot||{}).avatar,'av1'); } }catch(e){} }
   if(fPower==null) return toast('تعذّر تحميل بيانات '+fr.name+' — حاول لاحقاً');
   state.energy-=2;
+  /* v97 — animated combat (same toast-buffer pattern as finishPvp). */
+  const useScene = battleAnimOn();
+  if(useScene) battleToastBuffer = [];
   const win=Math.random()<friendDuelWinChance(calcPower(), fPower);
   if(win){ state.gold+=100; const frBonus=trackGold(100); const xpGot=gainXp(10); logActivity('فزت في مباراة ودية ضد '+fr.name+' +'+(100+frBonus)+' 🪙'); await saveCloud(); renderTop(); renderCommunity(); toast('🤝 فزت في مباراة ودية ضد '+fr.name+'! +'+(100+frBonus)+' ذهب، +'+xpGot+' خبرة — مباراة ودية، لا تغيّر تصنيفك'); }
   else { await saveCloud(); renderTop(); renderCommunity(); toast('🤝 خسرت المباراة الودية ضد '+fr.name+' — مباراة ودية، لا تغيّر تصنيفك'); }
+  if(useScene){
+    const lines = battleToastBuffer || []; battleToastBuffer = null;
+    try{
+      await playBattleScene({ title:'🤝 مباراة ودية', meName:state.name, meAvatar:avatarImg(D.avatars.find(a=>a.id===(state.avatar||'av1'))), mePower:calcPower(), oppName:fr.name, oppAvatar:battleAvatarFor({ avatar:fAvatar }), oppPower:fPower, win, plan:battlePlan(calcPower(), fPower, win), lines });
+    }catch(e){ lines.forEach(l=>toast(l)); }
+  }
 };
 /* --- Seasonal story: 4 chapters vs the Red Cardinal. --- */
 function storyReqMet(ch){

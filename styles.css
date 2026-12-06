@@ -1802,3 +1802,34 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .activity-ic{font-size:1.05em;line-height:1}
 .activity-txt{flex:1;line-height:1.5}
 .activity-time{color:var(--muted);font-size:.82em;white-space:nowrap}
+/* v97 — animated combat scene (CSS-only, no new images, no dependencies).
+   Full-screen navy overlay above the modal; gold = you, crimson = rival. */
+.battle-overlay{position:fixed;inset:0;background:rgba(10,14,28,.96);z-index:80;display:flex;align-items:center;justify-content:center;padding:14px}
+.battle-stage{width:100%;max-width:520px;background:#16233F;border:1px solid #D4AF37;border-radius:16px;padding:18px 16px;box-shadow:0 18px 60px #000c;animation:pop-in .25s ease both}
+.battle-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.battle-head h3{margin:0;color:#F7F1E3}
+.battle-fighters{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:14px 0 6px}
+.battle-fighter{flex:1;text-align:center;min-width:0;position:relative}
+.battle-fighter .avatar-img{width:84px;height:84px;margin:0 auto;border-radius:50%;border:3px solid #D4AF37}
+.battle-fighter.battle-opp .avatar-img{border-color:#C0392B}
+.battle-fighter h3{margin:.4em 0 .1em;color:#F7F1E3;font-size:1.05em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.battle-fighter .muted{color:#C9BFA6}
+.battle-vs{align-self:center;font-size:1.6em;flex-shrink:0}
+.battle-hp{margin:8px 0 4px;height:12px}
+.battle-hp-me{background:#D4AF37}
+.battle-hp-opp{background:#C0392B}
+.battle-hpnum{margin:0;color:#F7F1E3;font-size:.85em}
+.battle-log{text-align:center;min-height:1.4em;color:#F7F1E3;font-weight:700;margin:10px 0}
+.battle-result{text-align:center;border-top:1px solid #2C3E63;margin-top:10px;padding-top:12px}
+.battle-result h3{color:#D4AF37}
+.battle-result p{color:#F7F1E3;margin:.35em 0}
+.battle-dmg{position:absolute;top:6px;left:50%;transform:translate(-50%,6px);color:#FF5D73;font-weight:900;font-size:1.4em;text-shadow:0 2px 6px #000;animation:battle-dmg-rise .9s ease-out both;pointer-events:none}
+@keyframes battle-lunge-me{0%{transform:translateX(0)}40%{transform:translateX(-16px)}100%{transform:translateX(0)}}
+@keyframes battle-lunge-opp{0%{transform:translateX(0)}40%{transform:translateX(16px)}100%{transform:translateX(0)}}
+@keyframes battle-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+@keyframes battle-flash{0%{filter:brightness(1)}40%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+@keyframes battle-dmg-rise{0%{opacity:0;transform:translate(-50%,6px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-44px)}}
+.battle-lunge-me{animation:battle-lunge-me .32s ease}
+.battle-lunge-opp{animation:battle-lunge-opp .32s ease}
+.battle-shake{animation:battle-shake .32s ease}
+.battle-flash{animation:battle-flash .32s ease}
