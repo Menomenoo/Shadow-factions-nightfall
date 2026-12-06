@@ -2471,7 +2471,10 @@ function eloAfter(winnerElo, loserElo){
 async function finishPvp(opponent){
   /* v86 — resolves a RANKED board challenge (see __challengeBoardPlayer).
      The opponent is a real player row from public.profiles; the fight is
-     async vs their saved snapshot, with Elo-weighted odds. */
+     async vs their saved snapshot. v115 — POWER decides the odds (was
+     Elo-only): same shape as the tournament rounds, power /400 + a
+     small Elo term /2000, clamped 0.15–0.85. Both powers are the
+     calcPower() scale (opponent.power = powerFromSnapshot). */
   /* v97 — animated combat: buffer this fight's toasts so the scene's
      result panel shows them; the outcome + rewards below are already
      applied and are NOT touched by the scene. */
@@ -2479,7 +2482,12 @@ async function finishPvp(opponent){
   if(useScene) battleToastBuffer = [];
   state.pvpSearchAt=0; // legacy queue flag: always 0 now, kept harmless
   const oppElo = opponent.elo||1000, oppId = opponent.player_id, oppName = opponent.player_name || 'لاعب حقيقي';
-  const win = Math.random() < 0.5 + (state.elo-oppElo)/1000;
+  /* v115 — power-first odds: the numbers the board shows decide the fight. */
+  const myPow = calcPower();
+  const oppPow = Math.max(0, Math.round(num(opponent.power, myPow)));
+  const p = Math.max(0.15, Math.min(0.85, 0.5 + (myPow - oppPow)/400 + (state.elo - oppElo)/2000));
+  const win = Math.random() < p;
+  const chanceTxt = ' · فرصة الفوز كانت '+Math.round(p*100)+'%';
   const res = eloAfter(win?state.elo:oppElo, win?oppElo:state.elo);
   const myEloAfter = win?res.w:res.l, oppEloAfter = win?res.l:res.w;
   /* v80 — record the match in pvp_matches so the OTHER side can claim
@@ -2491,9 +2499,9 @@ async function finishPvp(opponent){
      The dead server-function call is gone (404 on GitHub Pages);
      pvp_matches + the claim paths replace it. */
   if(sb){ try{ await sb.from('pvp_matches').insert({ winner_id: win?user.id:oppId, loser_id: win?oppId:user.id, winner_name: win?state.name:oppName, loser_name: win?oppName:state.name, winner_elo_after: win?myEloAfter:oppEloAfter, loser_elo_after: win?oppEloAfter:myEloAfter, winner_gold:160, loser_gold:30, winner_claimed:win, loser_claimed:!win }); }catch(e){} }
-  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; const winBonus=trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15*warEventMult(); addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(15*warEventMult()); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +'+(210+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، Elo '+myEloAfter); } else toast('🏆 فزت على لاعب حقيقي! +'+(160+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، Elo '+myEloAfter); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); checkVoidPath(); }
+  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; const winBonus=trackGold(160); state.shards+=2; state.elo=myEloAfter; state.warPoints+=15*warEventMult(); addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(15*warEventMult()); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('🏆 فزت على لاعب حقيقي! +'+(210+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، Elo '+myEloAfter+chanceTxt); } else toast('🏆 فزت على لاعب حقيقي! +'+(160+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، Elo '+myEloAfter+chanceTxt); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); checkVoidPath(); }
   if(win){ await claimBountyFor(oppName); }
-  else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; const loseBonus=trackGold(30); state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +'+(30+loseBonus)+' ذهب تعزية، Elo '+myEloAfter); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter); }
+  else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; const loseBonus=trackGold(30); state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +'+(30+loseBonus)+' ذهب تعزية، Elo '+myEloAfter+chanceTxt); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter); }
   /* v42 — this is a real match already resolved: if a tournament
      real-round was pending (legacy v85 flag, cleared at boot in v86),
      advance the tournament or knock the player out. */
@@ -2513,7 +2521,8 @@ async function finishPvp(opponent){
   await saveCloud(); renderTop(); renderArena();
   if(useScene){
     const lines = battleToastBuffer || []; battleToastBuffer = null;
-    const mp = totalPower();
+    /* v115 — scene shows the same calcPower() numbers that decided the fight. */
+    const mp = calcPower();
     const op = Math.max(0, Math.round(num(opponent.power, mp)));
     try{
       await playBattleScene({ title:'⚔️ تحدٍّ في الساحة', meName:state.name, meAvatar:avatarImg(D.avatars.find(a=>a.id===(state.avatar||'av1'))), mePower:mp, oppName:oppName, oppAvatar:battleAvatarFor(opponent), oppPower:op, win, plan:battlePlan(mp, op, win), lines });
