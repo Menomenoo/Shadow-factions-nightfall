@@ -930,7 +930,7 @@ function renderTop(){
   byId('bar-xp').style.width=Math.min(100, Math.round((xp/xpNeed)*100))+'%';
   byId('bar-energy-num').textContent=energy+'/'+maxE;
   byId('bar-energy').style.width=Math.min(100, Math.round((energy/maxE)*100))+'%';
-  updateMoreDot(); /* v93 — refresh the المزيد red-dot badge */
+  updateQuestsDot(); /* v105 — refresh the المهام red-dot badge (moved from المزيد) */
 }
 /* ---------- v25 original-match helpers ----------
    The standalone catalog stores a single `power` per item; the original
@@ -1405,17 +1405,20 @@ function go(screen){
   renderScreen(screen); renderTop(); window.scrollTo(0,0);
 }
 /* v85 — Phase 1 (screen-merge plan §3.1/§3.2, M1/M2, N1): the bottom nav
-   has 6 buttons; the 7 remaining destinations live in the «المزيد»
+   has 7 buttons (v105: المهام promoted from the sheet, so الساحة is 4th
+   of 7 — dead center, 3 buttons on each side; with 6 buttons there was
+   no true center and the hero circle sat half a button off-center);
+   the 6 remaining destinations live in the «المزيد»
    bottom sheet. The sheet is a modal layer, NOT a screen: opening it
    does not call go(), does not change currentScreen/prevScreen, and
    does not create a screen id (so currentScreen-keyed loaders are
    untouched). Each row closes the sheet then calls go() as usual.
-   The optional red dot on «المهام» was NOT included (open decision,
-   Mina did not approve it) — see v85-summary.md follow-ups. */
+   v105: the red dot moved from the المزيد button to the المهام nav
+   button (Mina approved the move 2026-12-06) — same two conditions,
+   wheel unspun OR a daily quest ready to claim. */
 /* v93 — the sheet rows use the drawn icon set (assets/ic-*.webp,
    gold on navy), same set as the bottom nav. */
 const MORE_SHEET_ROWS = [
-  { screen:'quests', icon:'assets/ic-quests.webp', label:'المهام' },
   { screen:'topup', icon:'assets/ic-topup.webp', label:'الشحن' },
   { screen:'companions', icon:'assets/ic-companions.webp', label:'المرافق' },
   { screen:'hideout', icon:'assets/ic-hideout.webp', label:'المخبأ' },
@@ -1428,8 +1431,11 @@ let moreSheetOpen = false;
    inside the sheet needs attention — the Wheel of Fortune is unspun
    today OR a daily quest is ready to claim. Same two conditions as
    nextGoal() branches (a)/(c), so the dot never lies. Refreshed by
-   renderTop() on every action. */
-function moreDotNeeded(){
+   renderTop() on every action.
+   v105 — the badge MOVED to the «المهام» nav button (Mina, 2026-12-06):
+   المهام is in the nav now, so the dot belongs on it; المزيد has no
+   badge anymore. Conditions unchanged. */
+function questsDotNeeded(){
   if(!state) return false;
   const t = todayStr();
   if(state.wheelDate!==t) return true;
@@ -1438,9 +1444,9 @@ function moreDotNeeded(){
     return qv>=q.target && !((state.dailyClaimed||{})[q.id]);
   });
 }
-function updateMoreDot(){
-  const d = byId('more-dot');
-  if(d) d.classList.toggle('hidden', !moreDotNeeded());
+function updateQuestsDot(){
+  const d = byId('quests-dot');
+  if(d) d.classList.toggle('hidden', !questsDotNeeded());
 }
 function closeMoreSheet(){
   if(!moreSheetOpen) return;

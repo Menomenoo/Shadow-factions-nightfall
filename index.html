@@ -116,21 +116,24 @@
       <section id="screen-story" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
     </main>
 
-    <!-- Bottom nav — v85 Phase 1 (screen-merge plan §3.1, N1): 6 buttons
-         only (الشخصية، العقود، الساحة، السوق، الحرب، المزيد). The other
-         5 screens (المهام، الشحن، المرافق، المخبأ، الترتيب) + المجتمع +
+    <!-- Bottom nav — v85 Phase 1 (screen-merge plan §3.1, N1), v105:
+         7 buttons (الشخصية، العقود، المهام، الساحة، السوق، الحرب، المزيد)
+         so الساحة is 4th of 7 — dead center, 3 buttons on each side
+         (Mina's idea, 2026-12-06: with 6 buttons there is no true center).
+         The other 4 screens (الشحن، المرافق، المخبأ، الترتيب) + المجتمع +
          الإعدادات live in the «المزيد» bottom sheet below. All 17
          <section id="screen-..."> stay — nothing is deleted.
          v93: drawn icon set (assets/ic-*.webp, gold on navy) replaces
          the emoji icons; الساحة is the hero button (raised gold circle);
-         the المزيد button carries the red-dot badge (#more-dot). -->
+         v105: the المهام button carries the red-dot badge (#quests-dot). -->
     <nav id="bottomnav">
       <button data-screen="character"><img class="nav-ic-img" src="assets/ic-character.webp" alt=""><span class="nav-lb">الشخصية</span></button>
       <button data-screen="contracts"><img class="nav-ic-img" src="assets/ic-contracts.webp" alt=""><span class="nav-lb">العقود</span></button>
+      <button data-screen="quests"><span class="nav-dot-wrap"><img class="nav-ic-img" src="assets/ic-quests.webp" alt=""><span id="quests-dot" class="nav-dot hidden"></span></span><span class="nav-lb">المهام</span></button>
       <button data-screen="arena" class="nav-hero"><span class="nav-hero-circle"><img class="nav-hero-img" src="assets/ic-arena-hero.webp" alt=""></span><span class="nav-lb">الساحة</span></button>
       <button data-screen="market"><img class="nav-ic-img" src="assets/ic-market.webp" alt=""><span class="nav-lb">السوق</span></button>
       <button data-screen="citywar"><img class="nav-ic-img" src="assets/ic-war.webp" alt=""><span class="nav-lb">الحرب</span></button>
-      <button id="btn-more"><span class="nav-more-wrap"><img class="nav-ic-img" src="assets/ic-more.webp" alt=""><span id="more-dot" class="nav-dot hidden"></span></span><span class="nav-lb">المزيد</span></button>
+      <button id="btn-more"><img class="nav-ic-img" src="assets/ic-more.webp" alt=""><span class="nav-lb">المزيد</span></button>
     </nav>
   </div>
 

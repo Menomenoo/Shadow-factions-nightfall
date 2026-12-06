@@ -1786,15 +1786,15 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .nav-ic-img{width:28px;height:28px;border-radius:8px;border:1px solid rgba(212,175,55,.45);display:block;object-fit:cover}
 @media(min-width:720px){ .nav-ic-img{width:32px;height:32px} }
 #bottomnav button.nav-hero{overflow:visible;padding-top:0}
-.nav-hero-circle{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F6DC7D,#D4AF37 55%,#9A7B24);border:2px solid #F6DC7D;box-shadow:0 0 0 3px #0E1220,0 6px 16px rgba(0,0,0,.55),0 0 18px rgba(212,175,55,.55);margin-top:-22px;margin-bottom:-12px;flex-shrink:0}
+.nav-hero-circle{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F6DC7D,#D4AF37 55%,#9A7B24);border:2px solid #F6DC7D;box-shadow:0 0 0 3px #0E1220,0 6px 16px rgba(0,0,0,.55),0 0 18px rgba(212,175,55,.55);margin-top:-22px;margin-bottom:0;flex-shrink:0}
 .nav-hero-img{width:52px;height:52px;border-radius:50%;display:block;object-fit:cover}
 #bottomnav button.nav-hero.active{color:var(--cyan)}
 #bottomnav button.nav-hero.active .nav-hero-circle{box-shadow:0 0 0 3px #0E1220,0 0 0 5px var(--red),0 6px 16px rgba(0,0,0,.55),0 0 24px rgba(212,175,55,.85)}
 #bottomnav button.nav-hero:active{transform:scale(.96)}
 /* Red-dot badge on the المزيد button (v93): shown when the wheel is
-   unspun today OR a daily quest is ready to claim (updateMoreDot in
-   app.js, refreshed by renderTop). NOT a dot on the المهام row — v85
-   deliberately left that out. */
+   unspun today OR a daily quest is ready to claim (updateQuestsDot in
+   app.js, refreshed by renderTop). v105: the dot moved from المزيد to
+   the المهام nav button — المزيد has no badge anymore. */
 .nav-more-wrap{position:relative;display:block}
 .nav-dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#E74C3C;border:2px solid #0E1220;box-shadow:0 0 6px rgba(231,76,60,.9);pointer-events:none}
 /* Drawn icons in the «المزيد» sheet rows (built by JS in app.js). */
@@ -1857,3 +1857,27 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .battle-lunge-opp{animation:battle-lunge-opp .32s ease}
 .battle-shake{animation:battle-shake .32s ease}
 .battle-flash{animation:battle-flash .32s ease}
+
+/* ================= v105 — 7-button bottom nav, Arena truly centered ====
+   Mina's idea (2026-12-06): with 6 buttons there is no true center —
+   the center falls between the 3rd and 4th button, so the big gold
+   الساحة circle sat half a button off-center while its negative bottom
+   margin (-12px) pulled the «الساحة» label up under the circle, hiding
+   its top half. With 7 buttons الساحة is 4th of 7 — dead center, 3 on
+   each side — and the circle finally looks right because it IS centered.
+   - The circle shrinks 56px -> 44px (img 52px -> 40px): a 360px phone
+     gives each of the 7 buttons ~51px, so the old 56px circle spilled
+     into its neighbours. margin-bottom:-12px is GONE — the label now
+     sits a full flex gap below the circle, fully visible.
+   - Buttons go back to flex:1 1 0 (equal ~51px slots) instead of the
+     v29 flex:1 1 auto (content-sized, which let the widest label
+     truncate «الشخصية» with an ellipsis). Labels stay .6em / nowrap;
+     PIL-measured with real Arabic strings at 360px (v105 harness):
+     widest label «الشخصية» ~37px < ~49px slot, so nothing truncates.
+   - The red dot moved from المزيد to المهام: .nav-dot-wrap is the
+     relative wrapper for #quests-dot (same .nav-dot look). المزيد has
+     no badge anymore; .nav-more-wrap stays defined but unused. */
+.nav-dot-wrap{position:relative;display:block}
+.nav-hero-circle{width:44px;height:44px;margin-top:-22px;margin-bottom:0}
+.nav-hero-img{width:40px;height:40px}
+#bottomnav button{flex:1 1 0;min-width:0}
