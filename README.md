@@ -6,6 +6,17 @@ Standalone, deployable web version of the Arabic RTL dark-fantasy RPG
 Arabic-only. Cloud-only save via Supabase (email sign-in, `public.profiles`).
 Top-up is **simulated only** in this build — no real money moves.
 
+## License — الترخيص
+
+© 2026 Mina (Menomenoo). All rights reserved.
+
+This game is source-available under the **PolyForm Noncommercial License 1.0.0** — see [LICENSE](LICENSE).
+You may play it, study it, and share it for noncommercial purposes. Commercial use, selling, or
+republishing it as your own game requires a separate written license from the owner.
+
+اللعبة محمية بترخيص PolyForm Noncommercial: الاستخدام الشخصي والتعليمي مسموح، والاستخدام التجاري
+(البيع أو النشر كأنها لعبتك) ممنوع بدون إذن كتابي من المالك.
+
 ## What is in this repo
 
 - `index.html` — game shell (auth gate, onboarding, top bar, slim immersive bar, bottom nav)
