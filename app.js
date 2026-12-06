@@ -4178,6 +4178,12 @@ window.__postClanChat = async ()=>{
   await saveCloud(); renderCityWar();
   clanLoad(loadClanChat);
 };
+/* v114 — per-faction hideout art: each faction sees its own 3D art for the
+   3 buildings (hideout-<building>-<faction>.webp). An unknown or missing
+   faction falls back to the shared generic image, so nothing ever renders
+   broken. Art only — no function, price or bonus change. */
+const HIDEOUT_FACTIONS = ['shadow','tech','blood','void'];
+function hideoutImg(k, f){ return HIDEOUT_FACTIONS.includes(f) ? 'hideout-'+k+'-'+f : 'hideout-'+k; }
 function renderHideout(){
   /* v43 — the mine starts accumulating from the first hideout visit. */
   if(!state.hideout.mineAt){ state.hideout.mineAt=Date.now(); saveSoon(); }
@@ -4195,7 +4201,7 @@ function renderHideout(){
        including the altar's +2 max energy per level (real since v68). */
     const cur = k==='vault' ? `يحمي حالياً ${vaultProtected()} 🪙 من الغارات` : k==='altar' ? `يولّد حالياً ${30*lvl} 🪙/ساعة · +${2*lvl} طاقة قصوى` : `يمنح حالياً +${lvl} دفاع`;
     const segs = Array.from({length:10},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('');
-    return `<div class="card building-card"><div class="building-img-wrap"><span class="shop-img-click" onclick="window.__viewBuilding('${k}')">${b?imgTag(b.img,'building-img',b.name):''}</span><span class="view-full" onclick="window.__viewBuilding('${k}')">🔍</span></div>
+    return `<div class="card building-card"><div class="building-img-wrap"><span class="shop-img-click" onclick="window.__viewBuilding('${k}')">${b?imgTag(hideoutImg(k, state.faction),'building-img',b.name):''}</span><span class="view-full" onclick="window.__viewBuilding('${k}')">🔍</span></div>
     <h3 class="building-name">${b?b.name:k}</h3>
     <div class="level-segs">${segs}</div>
     <p class="building-cur">${cur}</p>
@@ -4205,7 +4211,7 @@ function renderHideout(){
   <div class="card"><h3>✨ تعزيزات المخبأ</h3>${boostRows}</div>
   <div class="card"><h3>⛏️ منجم الذهب</h3><p>جاهز للجمع الآن: <b>${pending} 🪙</b></p><button class="btn primary" ${pending>0?'':'disabled'} onclick="window.__collectMine()">اجمع ${pending} 🪙</button></div>`;
 }
-window.__viewBuilding = k=>{ const b=D.hideoutBuildings.find(x=>x.id===k); if(!b) return; showModal('<h3>'+b.name+'</h3>'+imgTag(b.img,'item-img',b.name)); };
+window.__viewBuilding = k=>{ const b=D.hideoutBuildings.find(x=>x.id===k); if(!b) return; showModal('<h3>'+b.name+'</h3>'+imgTag(hideoutImg(k, state && state.faction),'item-img',b.name)); };
 window.__shareHideout = ()=>{ showModal(`<h3>مخبأ ${cleanStr(state.name, 'لاعب')}</h3><p>السمة: ${cleanStr(state.hideout.theme, 'قمري بنفسجي')}<br>الخزنة ${Math.max(1, Math.round(num(state.hideout.vault, 1)))} • الأمان ${Math.max(1, Math.round(num(state.hideout.security, 1)))} • المذبح ${Math.max(1, Math.round(num(state.hideout.altar, 1)))}</p>`); };
 window.__upgradeHideout = async k=>{ const lvl=Math.max(1, Math.round(num(state.hideout[k], 1))); if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=hideoutCost(lvl); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.hideout[k]=lvl+1; refreshMaxEnergy(); await saveCloud(); renderTop(); renderHideout(); toast('تمت الترقية!'); };
 window.__buyBoost = async k=>{ const lvl=hideoutBoost(k); if(lvl>=3) return toast('وصلت للحد الأقصى'); const cost=boostCost(lvl); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.hideout.boosts=state.hideout.boosts||{}; state.hideout.boosts[k]=lvl+1; await saveCloud(); renderTop(); renderHideout(); toast('تمت الترقية!'); };
