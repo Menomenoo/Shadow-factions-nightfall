@@ -1563,6 +1563,13 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .market-tab-icon{font-size:1.25em;line-height:1}
 .market-tab-label{font-size:.85em;line-height:1.2;white-space:nowrap}
 .market-tab.active{background:#D4AF37;color:#16233F;border-color:#D4AF37}
+
+/* ---- v98 — Leaderboard tabs (ترتيب اللاعبين / دوري النقاط الأسبوعي /
+   قاعة الأساطير). Same model as the War tabs: a flex row of three
+   buttons; the active tab is the gold .btn.primary, the rest are plain
+   .btn — the container only lays them out. ---- */
+.lb-tabs{display:flex;gap:8px;margin-bottom:10px}
+.lb-tabs .btn{flex:1}
 .clan-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #2C3E63}
 .clan-row:last-child{border-bottom:none}
 .clan-banner-dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #D4AF37;vertical-align:middle;margin-left:6px}

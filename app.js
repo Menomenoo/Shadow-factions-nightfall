@@ -263,6 +263,8 @@ function sanitizeState(s, row){
   s.partyRoomId=cleanStr(s.partyRoomId,null);
   if(!s.clanBoosts||typeof s.clanBoosts!=='object') s.clanBoosts={gold:0,xp:0,train:0};
   s.warTab = (s.warTab==='wars'||s.warTab==='clans') ? s.warTab : 'city';
+  /* v98 — Leaderboard tabs (players / points / hall): sanitize like warTab. */
+  s.lbTab = (s.lbTab==='points'||s.lbTab==='hall') ? s.lbTab : 'players';
   s.activeCompanion = cleanStr(s.activeCompanion, null);
   s.freeNameChangeUsed = !!s.freeNameChangeUsed; s.passPremium = !!s.passPremium;
   s.starterClaimed = !!s.starterClaimed; s.firstTopupClaimed = !!s.firstTopupClaimed; s.king = !!s.king;
@@ -470,7 +472,7 @@ function defaultState(name, faction){
     vipUntil:0, passPremium:false, passXp:0,
     factionCard:0, nameCard:0, nameChangesThisSeason:0, factionChangesThisSeason:0, freeNameChangeUsed:false,
     elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0,
-    guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', titles:[], activeTitle:'',
+    guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', lbTab:'players', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:742,
     nemesis:null, legendQuests:{}, merchantBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
@@ -1365,6 +1367,8 @@ function frameClass(){ const fr = state && state.cosmetics ? state.cosmetics.fra
 let prevScreen = 'character';
 function go(screen){
   closeMoreSheet(); /* v85 — any navigation closes the «المزيد» sheet (no-op when closed) */
+  /* v98 — opening the Leaderboard always lands on the players tab. */
+  if(screen==='leaderboard' && currentScreen!=='leaderboard' && state) state.lbTab = 'players';
   if(screen!==currentScreen) prevScreen = currentScreen;
   currentScreen = screen;
   $$('.game-screen').forEach(s=>s.classList.remove('active'));
@@ -4067,29 +4071,47 @@ async function settleWeeklyTournament(){
   await saveCloud();
   toast(prize ? '🏆 انتهى دوري النقاط الأسبوعي! ترتيبك #'+rank+' — +'+prizeTotal+' 🪙، +'+prize.shards+' 🩸' : '🏆 انتهى دوري النقاط الأسبوعي! ترتيبك #'+rank+' — لم تصل للمراكز الثلاثة الأولى هذه المرة');
 }
+/* v98 — Leaderboard tabs (Mina decided 2026-12-06: the Hall of Legends
+   becomes a top tab in the Leaderboard screen instead of a card buried
+   in the scroll). Same model as the War screen tabs (state.warTab):
+   state.lbTab is 'players' | 'points' | 'hall'; only the active pane
+   renders, and only its loaders run. The Hall code (legendCardHtml /
+   loadHallOfLegends / __challengeLegend / the v96 one-king rule) is
+   untouched — it now lives in the hall pane. */
 function renderLeaderboard(){
-  const weeklyPts = Math.max(0, Math.round(num(state.tournamentPoints, 0)));
-  const myRank = weeklyRank(weeklyPts, weekKey());
-  const last = state.tournamentLast||null;
-  const seedRows = WEEKLY_SEEDS.map(s=>({ name:s.name, pts:weeklySeedPts(s, weekKey()), medal:s.medal })).sort((a,b)=>b.pts-a.pts);
-  const rows = seedRows.slice();
-  rows.splice(myRank-1, 0, { name:cleanStr(state.name, 'لاعب')+' (أنت)', pts:weeklyPts, medal:'', me:true });
-  $('#screen-leaderboard').innerHTML = `<div class="entry-grid">
-    <div class="card entry-card" onclick="window.__goScreen('community')"><span class="entry-ic">👥</span><b>المجتمع</b><span class="muted">دردشة وأصدقاء</span></div>
-  </div>
-  <div class="card weekly-card"><h3 class="weekly-title">🏆 دوري النقاط الأسبوعي — نقاطك هذا الأسبوع: ${weeklyPts} · ترتيبك #${myRank}</h3>
+  const tab = (state && (state.lbTab==='points'||state.lbTab==='hall')) ? state.lbTab : 'players';
+  if(state) state.lbTab = tab;
+  const btn = (t,label)=>`<button class="btn${tab===t?' primary':''}" style="flex:1" onclick="window.__setLbTab('${t}')">${label}</button>`;
+  const tabsHtml = `<div class="lb-tabs">${btn('players','📊 ترتيب اللاعبين')}${btn('points','🏆 دوري النقاط الأسبوعي')}${btn('hall','🏛️ قاعة الأساطير')}</div>`;
+  if(tab==='points'){
+    const weeklyPts = Math.max(0, Math.round(num(state.tournamentPoints, 0)));
+    const myRank = weeklyRank(weeklyPts, weekKey());
+    const last = state.tournamentLast||null;
+    const seedRows = WEEKLY_SEEDS.map(s=>({ name:s.name, pts:weeklySeedPts(s, weekKey()), medal:s.medal })).sort((a,b)=>b.pts-a.pts);
+    const rows = seedRows.slice();
+    rows.splice(myRank-1, 0, { name:cleanStr(state.name, 'لاعب')+' (أنت)', pts:weeklyPts, medal:'', me:true });
+    $('#screen-leaderboard').innerHTML = tabsHtml + `<div class="card weekly-card"><h3 class="weekly-title">🏆 دوري النقاط الأسبوعي — نقاطك هذا الأسبوع: ${weeklyPts} · ترتيبك #${myRank}</h3>
   <p class="weekly-prizes">🥇 500🪙/20🩸 · 🥈 300/12 · 🥉 150/6</p>
   <p class="muted">الغارات +3 · PvP حقيقي +10</p>
   <p class="muted">دوري نقاط مستقل عن «بطولة خروج المغلوب» في الساحة — جوائز مختلفة.</p>
   ${last && last.pts>0?`<p><b>🏆 نتيجة الأسبوع الماضي:</b> ترتيبك #${last.rank} بنقاط ${last.pts}${last.gold?` — +${last.gold} 🪙، +${last.shards} 🩸`:' — لم تصل للمراكز الثلاثة الأولى'}</p>`:''}
-  ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${r.me?'👤':r.medal}</span><span class="lb-name">${r.name}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>
-  <div class="card hall-card"><h3>🏛️ قاعة الأساطير</h3><div id="hall-of-legends"><p class="muted">جارٍ التحميل…</p></div></div>
+  ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${r.me?'👤':r.medal}</span><span class="lb-name">${r.name}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>`;
+    return;
+  }
+  if(tab==='hall'){
+    $('#screen-leaderboard').innerHTML = tabsHtml + `<div class="card hall-card"><h3>🏛️ قاعة الأساطير</h3><div id="hall-of-legends"><p class="muted">جارٍ التحميل…</p></div></div>`;
+    loadHallOfLegends();
+    return;
+  }
+  $('#screen-leaderboard').innerHTML = tabsHtml + `<div class="entry-grid">
+    <div class="card entry-card" onclick="window.__goScreen('community')"><span class="entry-ic">👥</span><b>المجتمع</b><span class="muted">دردشة وأصدقاء</span></div>
+  </div>
   <div class="card"><h3>📊 ترتيب اللاعبين الحقيقيين</h3><div id="lb-list"><p class="muted">جارٍ التحميل…</p></div></div>
   <div class="card"><h3>📊 ترتيب العشائر</h3><p class="muted">العشائر مرتبة بنقاط النشاط.</p><div id="clan-lb-list"><p class="muted">جارٍ التحميل…</p></div></div>`;
   loadLadderInto('#lb-list');
   loadClanLeaderboardInto('#clan-lb-list');
-  loadHallOfLegends();
 }
+window.__setLbTab = t => { state.lbTab = (t==='points'||t==='hall') ? t : 'players'; saveSoon(); renderLeaderboard(); };
 /* v69 (playtest #2) — the clan leaderboard also lives on the main
    Leaderboard screen (it used to exist only at the bottom of the clan
    tab, where nobody found it). Same data as the clan tab: clans ranked
