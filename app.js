@@ -1164,11 +1164,12 @@ function flashCountdown(){
    king from the Hall's data (currentKingId), never to row #1
    automatically. The king loader (kingCache / state.king) still feeds
    the «ملك المدينة» title grant — do not remove. */
-/* v65 — the player's own profile card (name/avatar/faction/level + edit button) lived inside kingCardHtml(), so it showed on the Leaderboard. Mina: it belongs on Character, under the hero card. */
-function playerProfileCardHtml(){
+/* v65 — the player's own profile card (name/avatar/faction/level + edit button) lived inside kingCardHtml(), so it showed on the Leaderboard. Mina: it belongs on Character, under the hero card.
+   v104 — Mina (2026-12-06): the card belongs in Settings ONLY, so it moved off Character. showEdit=false in Settings (the edit controls are right below it — a button back to Settings would be pointless). */
+function playerProfileCardHtml(showEdit){
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
-  return `<div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>${av?av.name:''} · ${FACTION_ICONS[f.id]} ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p></div><div class="king-avatar${frameClass()}">${avatarImg(av)}</div></div><button class="btn edit-profile-btn" onclick="window.__goScreen('settings')">⚙️ تعديل الاسم والصورة</button></div>`;
+  return `<div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>${av?av.name:''} · ${FACTION_ICONS[f.id]} ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p></div><div class="king-avatar${frameClass()}">${avatarImg(av)}</div></div>${showEdit===false?'':'<button class="btn edit-profile-btn" onclick="window.__goScreen(\'settings\')">⚙️ تعديل الاسم والصورة</button>'}</div>`;
 }
 
 function eventCardsHtml(){
@@ -2013,7 +2014,7 @@ function renderCharacter(){
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name}</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · 🔥 ${power}</div></div>
   ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
   <p class="hero-lore muted">${f.desc}</p><p class="hero-bonus">✨ ميزة فصيلك: ${f.bonus}</p>
-  ${playerProfileCardHtml()}
+  ${/* v104 — the profile card moved to Settings ONLY (Mina 2026-12-06); it no longer renders here. */''}
   <h2 class="section-title-center">التدريب — أنفق الذهب وازدد خطورة</h2>
   <div class="card train-card" id="train-card">
     ${/* v62 — per-level training cap: each level grants 5 points shared across all stats. v92 — the denominator is the real cap (5×level), not a hardcoded 5. */''}
@@ -4571,6 +4572,7 @@ window.__setTitle = async t=>{ if(!(state.titles||[]).includes(t)) return toast(
 function renderSettings(){
   const av = state.avatar||'av1';
   $('#screen-settings').innerHTML = `<h2>الإعدادات</h2>
+  ${/* v104 — the profile card lives here ONLY now (Mina 2026-12-06). showEdit=false: the edit controls are directly below, so no button back to Settings. */playerProfileCardHtml(false)}
   <div class="card"><h3>الاسم والصورة</h3>
     <label>اسم العرض<input id="set-name" value="${cleanStr(state.name, 'لاعب').replace(/"/g,'')}" maxlength="16"></label>
     <p class="muted">لديك: ${Math.round(num(state.nameCard, 0))} بطاقة · استخدمت هذا الموسم: ${Math.round(num(state.nameChangesThisSeason, 0))}</p>
