@@ -211,6 +211,22 @@ function sanitizeState(s, row){
      still equipped. */
   ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(k=>{ const id=s.equipped[k]; if(id && !(s.inventory||[]).includes(id)) s.inventory.push(id); });
   s.companions = Array.isArray(s.companions) ? s.companions.filter(x=>typeof x==='string' && !isBad(x)) : [];
+  /* v110 — companions are per-faction now (6 per faction, same 6 roles).
+     Migrate old shared ids cp1–cp6 to the SAME ROLE in the player's
+     CURRENT faction (shadow player owning cp4 drone → shadow defense
+     companion; tech player owning cp4 → the drone itself; blood player
+     owning cp1 cat → blood gold companion). Levels and the active
+     companion migrate with the id. Idempotent, grants nothing extra,
+     never duplicates. Runs after s.faction is normalized above. */
+  const CP_MIGRATE = { cp1:'1', cp2:'2', cp3:'3', cp4:'4', cp5:'5', cp6:'6' };
+  const migrateComp = id => CP_MIGRATE[id] ? ('cp-'+s.faction+'-'+CP_MIGRATE[id]) : id;
+  if(s.companions.some(x=>CP_MIGRATE[x])){
+    const newLevels = {};
+    Object.keys(s.companionLevels).forEach(k=>{ newLevels[migrateComp(k)] = s.companionLevels[k]; });
+    s.companionLevels = newLevels;
+    s.companions = [...new Set(s.companions.map(migrateComp))];
+    if(s.activeCompanion && CP_MIGRATE[s.activeCompanion]) s.activeCompanion = migrateComp(s.activeCompanion);
+  }
   s.companionLevels = (s.companionLevels && typeof s.companionLevels==='object') ? s.companionLevels : {};
   Object.keys(s.companionLevels).forEach(k=>{ s.companionLevels[k]=Math.max(1, Math.round(num(s.companionLevels[k], 1))); });
   s.hideout = (s.hideout && typeof s.hideout==='object') ? s.hideout : {};
@@ -1087,22 +1103,30 @@ function companionPower(c, lvl){ const goldEquiv = c.kind==='shard' ? Math.round
 function compLevel(id){ return Math.max(1, Math.min(10, Math.round(num((state.companionLevels||{})[id], 1)))); }
 function compScale(id){ return 1 + 0.10*(compLevel(id)-1); }
 function activeCompId(){ const id = state && state.activeCompanion; return (id && (state.companions||[]).includes(id)) ? id : null; }
+/* v110 — companions are per-faction now (6 per faction, same 6 roles);
+   effects are keyed on the companion's ROLE, not its id, so every
+   faction's gold/XP/attack/defense/crit/energy companion behaves
+   identically. Old cp1–cp6 ids are migrated in sanitizeState. */
+function compRoleOf(id){ const c=(typeof D!=='undefined'&&D.companions)?D.companions.find(x=>x.id===id):null; return c?c.role:null; }
+function compByRole(faction, role){ return (D.companions||[]).find(c=>c.faction===faction && c.role===role) || null; }
 function compEffect(id){
   if(!id || activeCompId()!==id) return 0;
   const s = compScale(id);
   const m = compEventMult(); /* v94 — companions day: the ACTIVE companion's effect ×2 (gold %, XP %, attack, defense, crit, energy) */
-  return { cp1: 0.10*s*m, cp2: 0.10*s*m, cp3: Math.round(8*s*m), cp4: Math.round(8*s*m), cp5: Math.round(5*s*m), cp6: Math.round(5*s*m) }[id] || 0;
+  return { gold: 0.10*s*m, xp: 0.10*s*m, attack: Math.round(8*s*m), defense: Math.round(8*s*m), crit: Math.round(5*s*m), energy: Math.round(5*s*m) }[compRoleOf(id)] || 0;
 }
-function compGoldMult(){ return 1 + compEffect('cp1'); }
-function compXpMult(){ return 1 + compEffect('cp2'); }
-function compAttackBonus(){ return compEffect('cp3'); }
-function compDefenseBonus(){ return compEffect('cp4'); }
-function compCritBonus(){ return compEffect('cp5'); }
-function compEnergyBonus(){ return compEffect('cp6'); }
+function compRoleMult(role){ const id=activeCompId(); return (id && compRoleOf(id)===role) ? compEffect(id) : 0; }
+function compGoldMult(){ return 1 + compRoleMult('gold'); }
+function compXpMult(){ return 1 + compRoleMult('xp'); }
+function compAttackBonus(){ return compRoleMult('attack'); }
+function compDefenseBonus(){ return compRoleMult('defense'); }
+function compCritBonus(){ return compRoleMult('crit'); }
+function compEnergyBonus(){ return compRoleMult('energy'); }
 function compEnergyBonusFor(s){
-  if(!s || s.activeCompanion!=='cp6' || !(s.companions||[]).includes('cp6')) return 0;
-  const lvl = Math.max(1, Math.min(10, Math.round(num((s.companionLevels||{})['cp6'], 1))));
-  return Math.round(5*(1+0.10*(lvl-1))*compEventMult()); /* v94 — cp6 max-energy bonus ×2 on companions day, like the other effects */
+  const id = s ? s.activeCompanion : null;
+  if(!s || !id || !(s.companions||[]).includes(id) || compRoleOf(id)!=='energy') return 0;
+  const lvl = Math.max(1, Math.min(10, Math.round(num((s.companionLevels||{})[id], 1))));
+  return Math.round(5*(1+0.10*(lvl-1))*compEventMult()); /* v94 — energy max-energy bonus ×2 on companions day, like the other effects */
 }
 /* v67 — recompute the energy cap from scratch (level + active cp6).
    Called whenever the active companion or its level changes, so the
@@ -1114,12 +1138,9 @@ function refreshMaxEnergy(){ if(!state) return; const oldMax=Math.max(1, Math.ro
 function compBonusText(c, lvl){
   const s = 1 + 0.10*(Math.max(1, Math.round(num(lvl, 1)))-1);
   const m = compEventMult(); /* v94 — the card shows the doubled bonus on companions day, matching compEffect */
-  return { cp1: '+'+Math.round(10*s*m)+'% ذهب', cp2: '+'+Math.round(10*s*m)+'% خبرة', cp3: '+'+Math.round(8*s*m)+' هجوم', cp4: '+'+Math.round(8*s*m)+' دفاع', cp5: '💥 +'+Math.round(5*s*m)+'% فرصة ضربة حاسمة', cp6: '+'+Math.round(5*s*m)+' طاقة قصوى' }[c.id] || c.bonus;
+  return { gold: '+'+Math.round(10*s*m)+'% ذهب', xp: '+'+Math.round(10*s*m)+'% خبرة', attack: '+'+Math.round(8*s*m)+' هجوم', defense: '+'+Math.round(8*s*m)+' دفاع', crit: '💥 +'+Math.round(5*s*m)+'% فرصة ضربة حاسمة', energy: '+'+Math.round(5*s*m)+' طاقة قصوى' }[c.role] || c.bonus;
 }
-function compDesc(c){
-  const d={ cp1:'قط صغير يتحرك في الظلام — يعرف أين يختبئ الذهب.', cp2:'غراب يرى كل شيء من فوق المدينة.', cp3:'ذئب وفيّ يقاتل بجانبك في أصعب المعارك.', cp4:'درون تقني يمسح المنطقة ويحميك من الكمائن.', cp5:'مخلوق صغير بضحكة شريرة — يعرف أين تنغز الضربة القاتلة.', cp6:'تنين صغير يتنفس ناراً زرقاء ويحرسك ليلاً.' };
-  return d[c.id]||c.bonus;
-}
+function compDesc(c){ return c.desc || c.bonus; } /* v110 — desc lives on the data entry now (24 companions) */
 /* Daily event card (rotates by weekday) + 48h flash-event countdown. */
 /* v33 — pro UI: one short sentence per event (the old descs repeated a
    second sentence on every card and filled the screen). */
@@ -1387,18 +1408,22 @@ function stopEmbers(){
   if(emberRaf && typeof cancelAnimationFrame==='function') cancelAnimationFrame(emberRaf);
   emberRaf = 0;
 }
-/* v53 — flash offer: «ذئبة القمر الدموي» (companion cp3, the one behind the
-   card's image) for 600 gold + 4 scrap — v69: it MUST be cheaper than
-   the 900 🪙 list price (it was 1200 + 8, i.e. MORE expensive than
-   buying the wolf normally — a backwards "discount"). The button was
-   dead (no handler existed); it now buys the companion and activates it. */
+/* v53 — flash offer: the player's faction ATTACK companion (shadow:
+   «ذئبة القمر الدموي», the wolf behind the card's image) for 600 gold +
+   4 scrap — v69: it MUST be cheaper than the 900 🪙 list price (it was
+   1200 + 8, i.e. MORE expensive than buying the wolf normally — a
+   backwards "discount"). The button was dead (no handler existed); it
+   now buys the companion and activates it. v110 — the offer follows the
+   player's faction (attack role), not the old shared cp3. */
 window.__flash = async ()=>{
-  if((state.companions||[]).includes('cp3')) return toast('لديك ذئبة القمر الدموي بالفعل ✓');
+  const fc = compByRole(state.faction, 'attack');
+  if(!fc) return;
+  if((state.companions||[]).includes(fc.id)) return toast('لديك «'+fc.name+'» بالفعل ✓');
   if(state.gold<600) return toast('ذهب غير كافٍ (تحتاج 600 🪙)');
   if((state.scrap||0)<4) return toast('أحجار الظل غير كافية (تحتاج 4 🪨)');
   state.gold-=600; state.scrap-=4;
-  state.companions.push('cp3'); state.companionLevels['cp3']=1; state.activeCompanion='cp3'; refreshMaxEnergy();
-  await saveCloud(); renderTop(); renderCompanions(); toast('تم! «ذئبة القمر الدموي» انضمت إليك 🐺');
+  state.companions.push(fc.id); state.companionLevels[fc.id]=1; state.activeCompanion=fc.id; refreshMaxEnergy();
+  await saveCloud(); renderTop(); renderCompanions(); toast('تم! «'+fc.name+'» انضم إليك');
 };
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
@@ -3462,10 +3487,14 @@ window.__buyListing = async (lid,price,itemId,sellerId,sellerName)=>{
   toast('اشتريت السلعة من لاعب آخر!');
 };
 function renderCompanions(){
-  /* v53 — the flash offer lives here now (it sells a companion). */
-  $('#screen-companions').innerHTML = `<div class="card event-card event-flash"><div class="flash-head"><h3>🎉 فعالية خاطفة — 48 ساعة فقط!</h3><span class="event-countdown"><b id="flash-countdown">${flashCountdown()}</b></span></div><div class="flash-body">${imgTag('cp3-shadow-wolf','flash-thumb','ذئبة القمر الدموي')}<div class="flash-text"><p>«ذئبة القمر الدموي» (⚔️ +8 قوة هجوم)</p><p class="flash-price">باللعب فقط: 600 🪙 + 4 🪨</p></div></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>
+  /* v110 — the flash offer shows the player's faction ATTACK companion
+     (was the shared shadow wolf); the list below shows ONLY the
+     player's current faction's 6 companions (same filter pattern as
+     the v109 skins filter). */
+  const fc = compByRole(state.faction, 'attack') || D.companions[2];
+  $('#screen-companions').innerHTML = `<div class="card event-card event-flash"><div class="flash-head"><h3>🎉 فعالية خاطفة — 48 ساعة فقط!</h3><span class="event-countdown"><b id="flash-countdown">${flashCountdown()}</b></span></div><div class="flash-body">${imgTag(fc.img,'flash-thumb',fc.name)}<div class="flash-text"><p>«${fc.name}» (⚔️ +8 قوة هجوم)</p><p class="flash-price">باللعب فقط: 600 🪙 + 4 🪨</p></div></div><button class="btn" onclick="window.__flash()">احصل على عرض الحدث</button></div>
   <div class="companion-list">` +
-    D.companions.map(c=>{ const owned=state.companions.includes(c.id); const lvl=state.companionLevels[c.id]||1; const power=companionPower(c, lvl);
+    D.companions.filter(c=>c.faction===state.faction).map(c=>{ const owned=state.companions.includes(c.id); const lvl=state.companionLevels[c.id]||1; const power=companionPower(c, lvl);
       const badges = c.kind==='shard' ? `<span class="rarity-badge exclusive">💎 حصري للشحن</span>` : '';
       let action='';
       if(owned) action=`<div class="equip-actions"><button class="btn" onclick="window.__activateComp('${c.id}')">${state.activeCompanion===c.id?'نشط ✅':'تفعيل'}</button>${lvl>=10?'<button class="btn small" disabled>الحد الأقصى</button>':`<button class="btn small" onclick="window.__upgradeComp('${c.id}')">ترقية (${lvl*300} 🪙) — مستوى ${lvl}</button>`}</div>`;

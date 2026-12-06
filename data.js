@@ -215,13 +215,41 @@ window.NIGHTFALL_DATA = {
     { itemId:'w-rust-shard-blade', price:108, oldPrice:180 },
     { itemId:'r-metro', price:180, oldPrice:300 },
   ],
+  /* v110 — companions are PER-FACTION now (Mina, 2026-12-06 22:12:
+     6 per faction, each themed to express its faction). Same 6 roles,
+     same prices, same bonuses — balance unchanged, only names + art
+     differ per faction. Roles: 1 gold +10%, 2 XP +10%, 3 attack +8,
+     4 defense +8, 5 crit +5%, 6 energy +5. Old shared ids cp1–cp6 are
+     migrated to the player's faction role-equivalent in sanitizeState. */
   companions: [
-    { id:'cp1', name:'قط الظلال', bonus:'+10% ذهب', price:400, kind:'gold', img:'cp1-shadow-cat' },
-    { id:'cp2', name:'غراب الليل', bonus:'+10% خبرة', price:600, kind:'gold', img:'cp2-night-raven' },
-    { id:'cp3', name:'ذئب الظل', bonus:'+8 هجوم', price:900, kind:'gold', img:'cp3-shadow-wolf' },
-    { id:'cp4', name:'درون الحارس التقني', bonus:'+8 دفاع', price:1200, kind:'gold', img:'cp4-tech-drone' },
-    { id:'cp5', name:'😈 عفريت الدم', bonus:'🎯 +5% فرصة ضربة حاسمة', price:220, kind:'shard', img:'cp5-blood-imp' },
-    { id:'cp6', name:'تنين الليل الصغير', bonus:'+5 طاقة قصوى', price:300, kind:'shard', img:'cp6-night-dragon' },
+    /* SHADOW — cat / raven / wolf / dragon art reused (v108 3D); gargoyle + panther new. */
+    { id:'cp-shadow-1', name:'قط الظلال', bonus:'+10% ذهب', price:400, kind:'gold', img:'cp1-shadow-cat', faction:'shadow', role:'gold', desc:'قط صغير يتحرك في الظلام — يعرف أين يختبئ الذهب.' },
+    { id:'cp-shadow-2', name:'غراب الليل', bonus:'+10% خبرة', price:600, kind:'gold', img:'cp2-night-raven', faction:'shadow', role:'xp', desc:'غراب يرى كل شيء من فوق المدينة.' },
+    { id:'cp-shadow-3', name:'ذئب الظل', bonus:'+8 هجوم', price:900, kind:'gold', img:'cp3-shadow-wolf', faction:'shadow', role:'attack', desc:'ذئب وفيّ يقاتل بجانبك في أصعب المعارك.' },
+    { id:'cp-shadow-4', name:'حارس الظل الحجري', bonus:'+8 دفاع', price:1200, kind:'gold', img:'cp-shadow-gargoyle', faction:'shadow', role:'defense', desc:'تمثال حجري حيّ يحرسك من الكمائن — جلده أصلب من الفولاذ.' },
+    { id:'cp-shadow-5', name:'نمر الظل', bonus:'🎯 +5% فرصة ضربة حاسمة', price:220, kind:'shard', img:'cp-shadow-panther', faction:'shadow', role:'crit', desc:'نمر أسود ينقضّ من الظلام — ضربته تأتي حيث لا تتوقعها.' },
+    { id:'cp-shadow-6', name:'تنين الليل الصغير', bonus:'+5 طاقة قصوى', price:300, kind:'shard', img:'cp6-night-dragon', faction:'shadow', role:'energy', desc:'تنين صغير يتنفس ناراً زرقاء ويحرسك ليلاً.' },
+    /* TECH — drone art reused (v108 3D); the other 5 new. */
+    { id:'cp-tech-1', name:'روبوت الكنز', bonus:'+10% ذهب', price:400, kind:'gold', img:'cp-tech-treasure-bot', faction:'tech', role:'gold', desc:'روبوت صغير يشمّ رائحة الذهب من بعيد.' },
+    { id:'cp-tech-2', name:'بومة البيانات', bonus:'+10% خبرة', price:600, kind:'gold', img:'cp-tech-data-owl', faction:'tech', role:'xp', desc:'بومة آلية تحلّل كل شيء وتعلّمك أسرع.' },
+    { id:'cp-tech-3', name:'ميكا قتالية', bonus:'+8 هجوم', price:900, kind:'gold', img:'cp-tech-combat-mech', faction:'tech', role:'attack', desc:'ميكا قتالية بسيف بلازما — لا تعرف التراجع.' },
+    { id:'cp-tech-4', name:'درون الحارس التقني', bonus:'+8 دفاع', price:1200, kind:'gold', img:'cp4-tech-drone', faction:'tech', role:'defense', desc:'درون تقني يمسح المنطقة ويحميك من الكمائن.' },
+    { id:'cp-tech-5', name:'قناص آلي', bonus:'🎯 +5% فرصة ضربة حاسمة', price:220, kind:'shard', img:'cp-tech-sniper-bot', faction:'tech', role:'crit', desc:'قناص آلي لا يخطئ — عينه الحمراء ترى نقطة الضعف.' },
+    { id:'cp-tech-6', name:'نواة الطاقة', bonus:'+5 طاقة قصوى', price:300, kind:'shard', img:'cp-tech-power-core', faction:'tech', role:'energy', desc:'نواة طاقة متوهجة تمدّك بطاقة لا تنتهي.' },
+    /* BLOOD — imp art reused (v108 3D); the other 5 new. */
+    { id:'cp-blood-1', name:'عفريت الكنز', bonus:'+10% ذهب', price:400, kind:'gold', img:'cp-blood-treasure-goblin', faction:'blood', role:'gold', desc:'عفريت أحمر صغير يجمع الذهب بشراهة.' },
+    { id:'cp-blood-2', name:'خفاش الدم', bonus:'+10% خبرة', price:600, kind:'gold', img:'cp-blood-bat', faction:'blood', role:'xp', desc:'خفاش قرمزي يرى في الظلام ويقودك للفريسة.' },
+    { id:'cp-blood-3', name:'كلب الدم', bonus:'+8 هجوم', price:900, kind:'gold', img:'cp-blood-hound', faction:'blood', role:'attack', desc:'كلب دم شرس لا يترك فريسته أبداً.' },
+    { id:'cp-blood-4', name:'غولم الدم', bonus:'+8 دفاع', price:1200, kind:'gold', img:'cp-blood-golem', faction:'blood', role:'defense', desc:'غولم ضخم من حجر الدم — جدار لا يُخترق.' },
+    { id:'cp-blood-5', name:'😈 عفريت الدم', bonus:'🎯 +5% فرصة ضربة حاسمة', price:220, kind:'shard', img:'cp5-blood-imp', faction:'blood', role:'crit', desc:'مخلوق صغير بضحكة شريرة — يعرف أين تنغز الضربة القاتلة.' },
+    { id:'cp-blood-6', name:'عنقاء الدم', bonus:'+5 طاقة قصوى', price:300, kind:'shard', img:'cp-blood-phoenix', faction:'blood', role:'energy', desc:'عنقاء قرمزية بأجنحة من لهب — تحترق وتولد من جديد.' },
+    /* VOID (secret 4th faction) — all 6 new. */
+    { id:'cp-void-1', name:'وميض العدم', bonus:'+10% ذهب', price:400, kind:'gold', img:'cp-void-wisp', faction:'void', role:'gold', desc:'وميض بنفسجي صغير يلتقط الذهب من بين الأبعاد.' },
+    { id:'cp-void-2', name:'ثعبان العدم', bonus:'+10% خبرة', price:600, kind:'gold', img:'cp-void-serpent', faction:'void', role:'xp', desc:'ثعبان بنجمة على جلده — يرى ما لا يراه أحد.' },
+    { id:'cp-void-3', name:'شبح العدم', bonus:'+8 هجوم', price:900, kind:'gold', img:'cp-void-wraith', faction:'void', role:'attack', desc:'شبح مقنّع بمنجل من طاقة العدم — ضربته تأتي من الفراغ.' },
+    { id:'cp-void-4', name:'عين العدم', bonus:'+8 دفاع', price:1200, kind:'gold', img:'cp-void-eye', faction:'void', role:'defense', desc:'عين عملاقة تراقب كل شيء — لا يمرّ منها أي هجوم.' },
+    { id:'cp-void-5', name:'شيطان العدم', bonus:'🎯 +5% فرصة ضربة حاسمة', price:220, kind:'shard', img:'cp-void-fiend', faction:'void', role:'crit', desc:'شيطان صغير بقرون بنفسجية — يعرف أضعف نقطة في العدو.' },
+    { id:'cp-void-6', name:'ليفياثان العدم', bonus:'+5 طاقة قصوى', price:300, kind:'shard', img:'cp-void-leviathan', faction:'void', role:'energy', desc:'ليفياثان عملاق من أعماق العدم — طاقته بلا حدود.' },
   ],
   hideoutBuildings: [
     { id:'vault', name:'الخزنة الرئيسية', img:'hideout-vault' },
