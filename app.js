@@ -84,6 +84,9 @@ let user = null, profile = null, state = null, currentScreen = 'character';
    navigation (set by __goQuestsTab from a notification). */
 const QUEST_TABS = ['daily','personal','weekly','legend','rewards','achievements','story','moon'];
 let pendingQuestTab = null;
+/* v102 — Character tabs (same model as the v98 Leaderboard / v100 Quests
+   tabs): 3 tabs, hero first. */
+const CHAR_TABS = ['hero','gear','card'];
 let kingCache = null;
 
 /* v97 — animated combat: while a battle scene is being prepared, toasts
@@ -272,6 +275,8 @@ function sanitizeState(s, row){
   s.lbTab = (s.lbTab==='points'||s.lbTab==='hall') ? s.lbTab : 'players';
   /* v100 — Quests tabs: sanitize like lbTab. Default is the daily tab. */
   s.questTab = (QUEST_TABS.indexOf(s.questTab)>=0) ? s.questTab : 'daily';
+  /* v102 — Character tabs: sanitize like questTab. Default is the hero tab. */
+  s.charTab = (CHAR_TABS.indexOf(s.charTab)>=0) ? s.charTab : 'hero';
   s.activeCompanion = cleanStr(s.activeCompanion, null);
   s.freeNameChangeUsed = !!s.freeNameChangeUsed; s.passPremium = !!s.passPremium;
   s.starterClaimed = !!s.starterClaimed; s.firstTopupClaimed = !!s.firstTopupClaimed; s.king = !!s.king;
@@ -479,7 +484,7 @@ function defaultState(name, faction){
     vipUntil:0, passPremium:false, passXp:0,
     factionCard:0, nameCard:0, nameChangesThisSeason:0, factionChangesThisSeason:0, freeNameChangeUsed:false,
     elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0,
-    guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', lbTab:'players', questTab:'daily', titles:[], activeTitle:'',
+    guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', lbTab:'players', questTab:'daily', charTab:'hero', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:742,
     nemesis:null, legendQuests:{}, merchantBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
@@ -1383,6 +1388,8 @@ function go(screen){
      by this one navigation only. */
   if(screen==='quests' && currentScreen!=='quests' && state) state.questTab = (pendingQuestTab && QUEST_TABS.indexOf(pendingQuestTab)>=0) ? pendingQuestTab : 'daily';
   pendingQuestTab = null;
+  /* v102 — opening Character always lands on the hero tab. */
+  if(screen==='character' && currentScreen!=='character' && state) state.charTab = 'hero';
   if(screen!==currentScreen) prevScreen = currentScreen;
   currentScreen = screen;
   $$('.game-screen').forEach(s=>s.classList.remove('active'));
@@ -1920,6 +1927,14 @@ window.__nextGoalGo = (screen, tab)=>{
   if(screen==='quests' && tab){ window.__goQuestsTab(tab); return; }
   go(screen);
 };
+/* ================= v102 — Character tabs =================
+   The 6 stacked sections become 3 top tabs (hero / gear / card).
+   Same model as the v98 Leaderboard / v100 Quests tabs:
+   state.charTab sanitized on load, go() resets to the hero tab on every
+   open, only the active pane renders. The home widgets (event banner,
+   next goal, week calendar, activity feed, journey) stay above the tabs
+   — they are the home screen, not character sections. */
+window.__setCharTab = t => { state.charTab = CHAR_TABS.indexOf(t)>=0 ? t : 'hero'; saveSoon(); renderCharacter(); };
 function renderCharacter(){
   if(!state) return;
   claimPendingCreditsThrottled();
@@ -1948,13 +1963,41 @@ function renderCharacter(){
   const skinDef = (state.cosmetics && state.cosmetics.skin) ? (D.cosmetics.skins.find(x=>x.id===state.cosmetics.skin)||null) : null;
   /* v58 — the equipped skin wins over the faction art; a faction skin only counts for its own faction (defense in depth: the store never sells it to others, and the sanitize + faction-change code unequip it). */
   const heroStem = (skinDef && (!skinDef.faction || skinDef.faction===state.faction)) ? skinDef.img : f.img;
-  $('#screen-character').innerHTML = `
+  /* v102 — only the active pane renders; the tab lives in state.charTab
+     (sanitized on load), so handlers that re-render keep the tab. */
+  const tab = (state && CHAR_TABS.indexOf(state.charTab)>=0) ? state.charTab : 'hero';
+  if(state) state.charTab = tab;
+  const btn = (t,label)=>`<button class="btn${tab===t?' primary':''}" onclick="window.__setCharTab('${t}')">${label}</button>`;
+  const tabsHtml = `<div class="char-tabs">${btn('hero','🦸 البطل')}${btn('gear','🎒 المعدات')}${btn('card','🪪 بطاقتي')}</div>`;
+  const topHtml = `
   <canvas id="ember-canvas" class="ember-canvas" aria-hidden="true"></canvas>
   ${eventCardsHtml()}
   ${nextGoalHtml()}
   ${weekCalendarHtml()}
   ${activityFeedHtml()}
-  ${journeyCardHtml()}
+  ${journeyCardHtml()}`;
+  if(tab==='gear'){
+    $('#screen-character').innerHTML = topHtml + tabsHtml + `<div class="card"><h3>المعدات</h3>
+    <p class="muted">أحجار الظل: ${state.scrap||0} — المخزون: ${state.inventory.length? state.inventory.length+' قطعة' : 'فارغ — اشترِ من السوق.'}</p>
+    <div class="gear-rows">${state.inventory.map(id=>{ const it=findItem(id); if(!it) return ''; const isEq = Object.values(state.equipped||{}).includes(id); const enhLvl=(state.enhance||{})[id]||0; return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}${isEq?' · ✅ مجهّز':''}</span><span class="gear-row-actions"><button class="btn small" onclick="window.__equip('${id}')">تجهيز</button>${enhLvl>=5?`<button class="btn small" disabled>الحد الأقصى ✓</button>`:`<button class="btn small" onclick="window.__enhance('${id}')">تطوير +1 (${200*(enhLvl+1)} 🪙)</button>`}<button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button></span></div></div>`; }).join('')}</div>
+  </div>`;
+    loadActivityFeed(); /* v94 — refresh the real activity feed + online count on every home visit (throttled to 60s inside) */
+    startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
+    return;
+  }
+  if(tab==='card'){
+    $('#screen-character').innerHTML = topHtml + tabsHtml + `<div class="card"><h3>بطاقة اللاعب</h3>
+  <div class="info-lines"><span>انتصارات PvP <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> • هزائم <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> • سلسلة <b>${state.streak}</b></span></div></div>
+  <div class="card"><h3>🏅 ألقابي</h3>${titlesHtml()}</div>
+  <div class="card"><h3>🎁 أكواد الهدايا والدعوات</h3><input id="gift-code" placeholder="مثال: CODE123"><button class="btn" onclick="window.__gift()">استبدال الكود</button>
+  <p class="muted">كود الدعوة الخاص بك: <b>${state.inviteCode}</b> — صديقك يأخذ 150 🪙 + 5 🩸 عند استخدامه، وأنت تأخذ 100 🪙 + 20 🩸 عن كل صديق يسجّل بكودك.</p>
+  <input id="invite-code" placeholder="أدخل كود دعوة صديق"><button class="btn" onclick="window.__redeemInvite()">استخدام كود الدعوة</button></div>`;
+    loadActivityFeed(); /* v94 — refresh the real activity feed + online count on every home visit (throttled to 60s inside) */
+    startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
+    return;
+  }
+  /* default tab: hero — frame + training + equipped gear (+ legacy). */
+  $('#screen-character').innerHTML = topHtml + tabsHtml + `
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name}</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · 🔥 ${power}</div></div>
   ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
   <p class="hero-lore muted">${f.desc}</p><p class="hero-bonus">✨ ميزة فصيلك: ${f.bonus}</p>
@@ -1974,18 +2017,8 @@ function renderCharacter(){
     ${slots.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
       return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button><button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button>`:`<div class="trader-thumb gear-thumb-empty">${s.ic}</div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="window.__goScreen('market')">السوق</button>`}</div>`; }).join('')}
   </div>
-  <div class="card"><h3>بطاقة اللاعب</h3>
-  <div class="info-lines"><span>انتصارات PvP <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> • هزائم <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> • سلسلة <b>${state.streak}</b></span></div></div>
-  <div class="card"><h3>🏅 ألقابي</h3>${titlesHtml()}</div>
   ${/* v62 — the activity card is gone (Mina: it was useless — 7 identical training lines in one minute). logActivity() itself stays; other code still calls it. */''}
-  <div class="card"><h3>المعدات</h3>
-    <p class="muted">أحجار الظل: ${state.scrap||0} — المخزون: ${state.inventory.length? state.inventory.length+' قطعة' : 'فارغ — اشترِ من السوق.'}</p>
-    <div class="gear-rows">${state.inventory.map(id=>{ const it=findItem(id); if(!it) return ''; const isEq = Object.values(state.equipped||{}).includes(id); const enhLvl=(state.enhance||{})[id]||0; return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}${isEq?' · ✅ مجهّز':''}</span><span class="gear-row-actions"><button class="btn small" onclick="window.__equip('${id}')">تجهيز</button>${enhLvl>=5?`<button class="btn small" disabled>الحد الأقصى ✓</button>`:`<button class="btn small" onclick="window.__enhance('${id}')">تطوير +1 (${200*(enhLvl+1)} 🪙)</button>`}<button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button></span></div></div>`; }).join('')}</div>
-  </div>
-  ${lvl>=10?`<div class="card"><h3>🔄 إرث جديد (Legacy)</h3><p>إرث جديد: عودة للمستوى 1 مع +5% ذهب دائم لكل إرث. إرثك الحالي: ${Math.max(0, Math.round(num(state.legacy, 0)))}</p><button class="btn primary" onclick="window.__legacyReset()">ابدأ إرثاً جديداً</button></div>`:''}
-  <div class="card"><h3>🎁 أكواد الهدايا والدعوات</h3><input id="gift-code" placeholder="مثال: CODE123"><button class="btn" onclick="window.__gift()">استبدال الكود</button>
-  <p class="muted">كود الدعوة الخاص بك: <b>${state.inviteCode}</b> — صديقك يأخذ 150 🪙 + 5 🩸 عند استخدامه، وأنت تأخذ 100 🪙 + 20 🩸 عن كل صديق يسجّل بكودك.</p>
-  <input id="invite-code" placeholder="أدخل كود دعوة صديق"><button class="btn" onclick="window.__redeemInvite()">استخدام كود الدعوة</button></div>`;
+  ${lvl>=10?`<div class="card"><h3>🔄 إرث جديد (Legacy)</h3><p>إرث جديد: عودة للمستوى 1 مع +5% ذهب دائم لكل إرث. إرثك الحالي: ${Math.max(0, Math.round(num(state.legacy, 0)))}</p><button class="btn primary" onclick="window.__legacyReset()">ابدأ إرثاً جديداً</button></div>`:''}`;
   loadActivityFeed(); /* v94 — refresh the real activity feed + online count on every home visit (throttled to 60s inside) */
   startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
 }

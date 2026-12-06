@@ -1578,6 +1578,10 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .quest-tabs{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .quest-tabs::-webkit-scrollbar{display:none}
 .quest-tabs .btn{flex:0 0 auto;white-space:nowrap}
+/* ---- v102 — Character tabs: 3 short tabs fit one phone row (same flex
+   model as the Leaderboard .lb-tabs). ---- */
+.char-tabs{display:flex;gap:8px;margin-bottom:10px}
+.char-tabs .btn{flex:1}
 .clan-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #2C3E63}
 .clan-row:last-child{border-bottom:none}
 .clan-banner-dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #D4AF37;vertical-align:middle;margin-left:6px}
