@@ -79,6 +79,11 @@ const hasSupabase = CFG.supabaseUrl && !CFG.supabaseUrl.startsWith('__') && CFG.
 let sb = null;
 if (hasSupabase && window.supabase) sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabasePublishableKey);
 let user = null, profile = null, state = null, currentScreen = 'character';
+/* v100 — Quests tabs (same model as the v98 Leaderboard tabs): 8 tabs,
+   daily first. pendingQuestTab is a deep-link tab consumed by one
+   navigation (set by __goQuestsTab from a notification). */
+const QUEST_TABS = ['daily','personal','weekly','legend','rewards','achievements','story','moon'];
+let pendingQuestTab = null;
 let kingCache = null;
 
 /* v97 — animated combat: while a battle scene is being prepared, toasts
@@ -265,6 +270,8 @@ function sanitizeState(s, row){
   s.warTab = (s.warTab==='wars'||s.warTab==='clans') ? s.warTab : 'city';
   /* v98 — Leaderboard tabs (players / points / hall): sanitize like warTab. */
   s.lbTab = (s.lbTab==='points'||s.lbTab==='hall') ? s.lbTab : 'players';
+  /* v100 — Quests tabs: sanitize like lbTab. Default is the daily tab. */
+  s.questTab = (QUEST_TABS.indexOf(s.questTab)>=0) ? s.questTab : 'daily';
   s.activeCompanion = cleanStr(s.activeCompanion, null);
   s.freeNameChangeUsed = !!s.freeNameChangeUsed; s.passPremium = !!s.passPremium;
   s.starterClaimed = !!s.starterClaimed; s.firstTopupClaimed = !!s.firstTopupClaimed; s.king = !!s.king;
@@ -472,7 +479,7 @@ function defaultState(name, faction){
     vipUntil:0, passPremium:false, passXp:0,
     factionCard:0, nameCard:0, nameChangesThisSeason:0, factionChangesThisSeason:0, freeNameChangeUsed:false,
     elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0,
-    guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', lbTab:'players', titles:[], activeTitle:'',
+    guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', lbTab:'players', questTab:'daily', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:742,
     nemesis:null, legendQuests:{}, merchantBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
@@ -1370,6 +1377,12 @@ function go(screen){
   closeMoreSheet(); /* v85 — any navigation closes the «المزيد» sheet (no-op when closed) */
   /* v98 — opening the Leaderboard always lands on the players tab. */
   if(screen==='leaderboard' && currentScreen!=='leaderboard' && state) state.lbTab = 'players';
+  /* v100 — opening Quests always lands on the daily tab, UNLESS a deep-link
+     tab was requested (pendingQuestTab, set by __goQuestsTab from a
+     notification): then open that tab instead. The pending tab is consumed
+     by this one navigation only. */
+  if(screen==='quests' && currentScreen!=='quests' && state) state.questTab = (pendingQuestTab && QUEST_TABS.indexOf(pendingQuestTab)>=0) ? pendingQuestTab : 'daily';
+  pendingQuestTab = null;
   if(screen!==currentScreen) prevScreen = currentScreen;
   currentScreen = screen;
   $$('.game-screen').forEach(s=>s.classList.remove('active'));
@@ -1755,8 +1768,19 @@ async function loadKing(){
   // Weekly King = top real player by Elo on the leaderboard.
   if(!sb) return;
   try{
-    const { data } = await sb.from('profiles').select('username, snapshot').order('level',{ascending:false}).limit(1);
-    if(data && data.length){ const s=(data[0].snapshot&&typeof data[0].snapshot==='object')?data[0].snapshot:{}; kingCache={ name:cleanStr(data[0].username, 'لاعب'), elo:num(s.elo, 1000) }; state.king = (kingCache.name===cleanStr(state.name, 'لاعب')); if(state.king && grantTitle('ملك المدينة')) saveSoon(); }
+    const { data } = await sb.from('profiles').select('username, snapshot').limit(100);
+    /* v100 — rank by Elo desc like the Arena board (Elo lives in the
+       snapshot, floor 800, default 1000). The old query ordered by level
+       desc, limit 1, so the king was the highest-LEVEL player even when a
+       lower-level player had the higher Elo. Test accounts (موس_تجربة*)
+       are excluded like the Arena board — otherwise test account A
+       (Elo 1031) would outrank every real player and nobody could be
+       king. Everything else is unchanged: the pool, the name-match for
+       state.king, the title grant, the war declaration. */
+    const rows = (data||[]).filter(p=> p && !(cleanStr(p.username,'').indexOf(BOARD_TEST_PREFIX)===0));
+    const eloOf = p=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; return Math.max(800, Math.round(num(s.elo, 1000))); };
+    rows.sort((a,b)=>eloOf(b)-eloOf(a));
+    if(rows.length){ const top=rows[0]; kingCache={ name:cleanStr(top.username, 'لاعب'), elo:eloOf(top) }; state.king = (kingCache.name===cleanStr(state.name, 'لاعب')); if(state.king && grantTitle('ملك المدينة')) saveSoon(); }
   }catch(e){}
   updateBanners();
 }
@@ -1864,8 +1888,8 @@ function nextGoal(){
   if(!state) return null;
   const t = todayStr();
   const lr = state.loginReward||{};
-  if(lr.lastDate!==t) return { text:'استلم مكافأة دخول اليوم 🎁', screen:'quests' };
-  if(state.wheelDate!==t) return { text:'أدر عجلة الحظ اليومية 🎡', screen:'quests' };
+  if(lr.lastDate!==t) return { text:'استلم مكافأة دخول اليوم 🎁', screen:'quests', tab:'rewards' };
+  if(state.wheelDate!==t) return { text:'أدر عجلة الحظ اليومية 🎡', screen:'quests', tab:'rewards' };
   const ac = state.activeContract;
   if(ac && Date.now()>=ac.endsAt) return { text:'عقدك جاهز — استلم مكافأته ⏳', screen:'contracts' };
   if(!ac) return { text:'ابدأ عقداً جديداً من لوحة العقود 📝', screen:'contracts' };
@@ -1873,7 +1897,7 @@ function nextGoal(){
     const qv = Math.max(0, Math.round(num((state.quests||{})[q.id], 0)));
     return qv>=q.target && !((state.dailyClaimed||{})[q.id]);
   });
-  if(claimable) return { text:'استلم مكافأة مهمة: '+claimable.name+' ✅', screen:'quests' };
+  if(claimable) return { text:'استلم مكافأة مهمة: '+claimable.name+' ✅', screen:'quests', tab:'daily' };
   if(isFullMoonNow()) return { text:'ليلة البدر جارية — زعيم القمر بانتظارك 🌕', screen:'arena' };
   if(isXpDay()) return { text:'اليوم يوم الخبرة — كل الخبرة ×2 ⭐', screen:'contracts' };
   if(isGoldDay()) return { text:'اليوم يوم الذهب — الذهب ×2 🪙', screen:'contracts' };
@@ -1887,10 +1911,13 @@ function nextGoal(){
 function nextGoalHtml(){
   const g = nextGoal();
   if(!g) return '';
-  return `<div class="card next-goal-bar" onclick="window.__nextGoalGo('${g.screen}')"><span class="next-goal-ic">🎯</span><span class="next-goal-txt"><b>اعمل إيه دلوقتي؟</b> ${g.text}</span><span class="next-goal-arrow">➜</span></div>`;
+  return `<div class="card next-goal-bar" onclick="window.__nextGoalGo('${g.screen}','${g.tab||''}')"><span class="next-goal-ic">🎯</span><span class="next-goal-txt"><b>اعمل إيه دلوقتي؟</b> ${g.text}</span><span class="next-goal-arrow">➜</span></div>`;
 }
-window.__nextGoalGo = (screen)=>{
+window.__nextGoalGo = (screen, tab)=>{
   if(screen==='character'){ go('character'); setTimeout(()=>{ const el=document.getElementById('train-card'); if(el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 60); return; }
+  /* v100 — a quests notification opens the RIGHT tab (rewards for the
+     login gift / wheel, daily for a claimable quest), not the first one. */
+  if(screen==='quests' && tab){ window.__goQuestsTab(tab); return; }
   go(screen);
 };
 function renderCharacter(){
@@ -4331,6 +4358,17 @@ window.__challengeLegend = async (id)=>{
 };
 
 /* ================= v42 — 20v20 faction battle ================= */
+/* ================= v100 — Quests tabs =================
+   The 9 stacked sections become 8 top tabs (login reward + wheel merge
+   into «مكافآت اليوم»). Same model as the v98 Leaderboard tabs:
+   state.questTab sanitized on load, go() resets to the first tab on every
+   open, only the active pane renders. */
+window.__goQuestsTab = t=>{
+  const tab = QUEST_TABS.indexOf(t)>=0 ? t : 'daily';
+  if(currentScreen==='quests' && state){ state.questTab = tab; saveSoon(); renderQuests(); return; }
+  pendingQuestTab = tab; go('quests');
+};
+window.__setQuestTab = t => { state.questTab = QUEST_TABS.indexOf(t)>=0 ? t : 'daily'; saveSoon(); renderQuests(); };
 function renderQuests(){
   const qRow = (q, prog, claimed, claimCall)=>{
     const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, Math.round(num(prog, 0)))/q.target)*100)));
@@ -4341,16 +4379,42 @@ function renderQuests(){
       : '<span class="quest-chip ongoing">جارية...</span>';
     return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">المكافأة: ${rewardTxt} · ${Math.min(Math.max(0, Math.round(num(prog, 0))),q.target)}/${q.target}</p></div>`;
   };
-  $('#screen-quests').innerHTML = `
-  ${(()=>{ const ss=state.seasonStory||{chapter:0, done:[]}; const storyDone=(ss.done||[]).length; return `<div class="entry-grid"><div class="card entry-card" onclick="window.__goScreen('story')"><span class="entry-ic">📖</span><b>قصة الموسم</b><span class="muted">${storyDone>=4?'أكملتها 🏆':'الفصل '+(storyDone+1)+' من 4'}</span></div></div>`; })()}
-  ${(()=>{ const pqs=generatePersonalQuests(); return `<div class="card quest-card"><h3 class="quest-head">⭐ مهامك أنت</h3>${pqs.map(q=>{ const prog=q.prog(); const claimed=!!((state.pquests||{}).claimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimPersonalQuest('"+q.id+"')"); }).join('')}</div>`; })()}
-  <div class="card"><h3>⚔️ مهام الأسلحة الأسطورية</h3>${(D.legendChains||[]).map(ch=>{ const done=legendDoneCount(ch.id); const claimed=(state.inventory||[]).includes(ch.reward); state.legendQuests[ch.id]=done; return `<div style="margin:10px 0"><b>${ch.name}</b> — الجائزة: ${ch.rewardName} ${claimed?'<span class="badge">✅ تم الاستلام</span>':''}<br>${ch.stages.map((st,i)=>`<span>${legendStageDone(ch.id,i)?'✅':'⏳'} ${st.desc}</span>`).join('<br>')}<br>${(!claimed && done>=3)?`<button class="btn primary" onclick="window.__claimLegend('${ch.id}')">استلم ${ch.rewardName}</button>`:''}</div>`; }).join('')}</div>
-  <div class="card quest-card"><h3 class="quest-head">✅ المهام اليومية</h3>${D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')"); }).join('')}</div>
-  <div class="card quest-card"><h3 class="quest-head">🗓️ المهام الأسبوعية</h3>${D.weeklyQuests.map(q=>{ const prog=weeklyProgress(q.id); const claimed=!!(state.weeklyClaimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimWeekly('"+q.id+"')"); }).join('')}</div>
-  ${wheelCardHtml()}
-  ${loginRewardHtml()}
-  <div class="card"><h3>🎖️ الإنجازات</h3>${D.achievements.map(a=>{ const met=achievementMet(a.id); const claimed=!!(state.achievements||{})[a.id]; return `<div class="quest-row"><span>${met||claimed?'✅':'⏳'} ${a.name} — ${a.desc} — المكافأة ${a.reward.gold} 🪙${a.reward.shards?(' + '+a.reward.shards+' 🩸'):''} ${claimed?'<b>(تم الاستلام)</b>':''}</span> ${(met && !claimed)?`<button class="btn small" onclick="window.__claimAchievement('${a.id}')">استلم</button>`:''}</div>`; }).join('')}<p class="muted">الألقاب الدائمة — اضغط على لقب مملوك لعرضه:</p>${titlesHtml()}</div>
-  <div class="card"><h3>🌕 حدث ليلة البدر</h3><p>${isFullMoonNow()?'الحدث جارٍ الآن!':'القادم '+fullMoonCountdown()}</p></div>`;
+  /* v100 — only the active pane renders; the tab lives in state.questTab
+     (sanitized on load), so claim handlers that re-render keep the tab. */
+  const tab = (state && QUEST_TABS.indexOf(state.questTab)>=0) ? state.questTab : 'daily';
+  if(state) state.questTab = tab;
+  const btn = (t,label)=>`<button class="btn${tab===t?' primary':''}" onclick="window.__setQuestTab('${t}')">${label}</button>`;
+  const tabsHtml = `<div class="quest-tabs">${btn('daily','✅ اليومية')}${btn('personal','⭐ مهامي')}${btn('weekly','🗓️ الأسبوعية')}${btn('legend','⚔️ الأسطورية')}${btn('rewards','🎁 مكافآت اليوم')}${btn('achievements','🎖️ الإنجازات')}${btn('story','📖 القصة')}${btn('moon','🌕 البدر')}</div>`;
+  if(tab==='personal'){
+    $('#screen-quests').innerHTML = tabsHtml + `${(()=>{ const pqs=generatePersonalQuests(); return `<div class="card quest-card"><h3 class="quest-head">⭐ مهامك أنت</h3>${pqs.map(q=>{ const prog=q.prog(); const claimed=!!((state.pquests||{}).claimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimPersonalQuest('"+q.id+"')"); }).join('')}</div>`; })()}`;
+    return;
+  }
+  if(tab==='weekly'){
+    $('#screen-quests').innerHTML = tabsHtml + `<div class="card quest-card"><h3 class="quest-head">🗓️ المهام الأسبوعية</h3>${D.weeklyQuests.map(q=>{ const prog=weeklyProgress(q.id); const claimed=!!(state.weeklyClaimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimWeekly('"+q.id+"')"); }).join('')}</div>`;
+    return;
+  }
+  if(tab==='legend'){
+    $('#screen-quests').innerHTML = tabsHtml + `<div class="card"><h3>⚔️ مهام الأسلحة الأسطورية</h3>${(D.legendChains||[]).map(ch=>{ const done=legendDoneCount(ch.id); const claimed=(state.inventory||[]).includes(ch.reward); state.legendQuests[ch.id]=done; return `<div style="margin:10px 0"><b>${ch.name}</b> — الجائزة: ${ch.rewardName} ${claimed?'<span class="badge">✅ تم الاستلام</span>':''}<br>${ch.stages.map((st,i)=>`<span>${legendStageDone(ch.id,i)?'✅':'⏳'} ${st.desc}</span>`).join('<br>')}<br>${(!claimed && done>=3)?`<button class="btn primary" onclick="window.__claimLegend('${ch.id}')">استلم ${ch.rewardName}</button>`:''}</div>`; }).join('')}</div>`;
+    return;
+  }
+  if(tab==='rewards'){
+    $('#screen-quests').innerHTML = tabsHtml + wheelCardHtml() + loginRewardHtml();
+    return;
+  }
+  if(tab==='achievements'){
+    $('#screen-quests').innerHTML = tabsHtml + `<div class="card"><h3>🎖️ الإنجازات</h3>${D.achievements.map(a=>{ const met=achievementMet(a.id); const claimed=!!(state.achievements||{})[a.id]; return `<div class="quest-row"><span>${met||claimed?'✅':'⏳'} ${a.name} — ${a.desc} — المكافأة ${a.reward.gold} 🪙${a.reward.shards?(' + '+a.reward.shards+' 🩸'):''} ${claimed?'<b>(تم الاستلام)</b>':''}</span> ${(met && !claimed)?`<button class="btn small" onclick="window.__claimAchievement('${a.id}')">استلم</button>`:''}</div>`; }).join('')}<p class="muted">الألقاب الدائمة — اضغط على لقب مملوك لعرضه:</p>${titlesHtml()}</div>`;
+    return;
+  }
+  if(tab==='story'){
+    $('#screen-quests').innerHTML = tabsHtml + `${(()=>{ const ss=state.seasonStory||{chapter:0, done:[]}; const storyDone=(ss.done||[]).length; return `<div class="entry-grid"><div class="card entry-card" onclick="window.__goScreen('story')"><span class="entry-ic">📖</span><b>قصة الموسم</b><span class="muted">${storyDone>=4?'أكملتها 🏆':'الفصل '+(storyDone+1)+' من 4'}</span></div></div>`; })()}`;
+    return;
+  }
+  if(tab==='moon'){
+    $('#screen-quests').innerHTML = tabsHtml + `<div class="card"><h3>🌕 حدث ليلة البدر</h3><p>${isFullMoonNow()?'الحدث جارٍ الآن!':'القادم '+fullMoonCountdown()}</p></div>`;
+    return;
+  }
+  /* default tab: daily quests. */
+  $('#screen-quests').innerHTML = tabsHtml + `<div class="card quest-card"><h3 class="quest-head">✅ المهام اليومية</h3>${D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')"); }).join('')}</div>`;
 }
 window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<q.target) return toast('لم تكمل هذه المهمة بعد'); state.dailyClaimed=state.dailyClaimed||{}; state.dailyClaimed[id]=true; state.gold+=q.reward.gold; const dqBonus=trackGold(q.reward.gold); const dqTotal=q.reward.gold+dqBonus; state.shards+=q.reward.shards; /* v73 — daily challenges are one of the four Battle Pass XP sources the Top-up card lists, but claiming one awarded 0. */ awardPassXp(10); logActivity('استلمت مكافأة مهمة يومية +'+dqTotal+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('استلمت المكافأة!'); };
 window.__claimAchievement = async id=>{ const a=(D.achievements||[]).find(x=>x.id===id); if(!a) return; if((state.achievements||{})[id]) return toast('استلمت هذا الإنجاز من قبل'); if(!achievementMet(id)) return toast('لم تحقق شرط هذا الإنجاز بعد'); state.achievements[id]=true; state.gold+=a.reward.gold; const achBonus=trackGold(a.reward.gold); const achTotal=a.reward.gold+achBonus; state.shards+=a.reward.shards; const tt=(D.titles||[]).find(x=>x.check===id); const gotTitle=tt?grantTitle(tt.name):false; logActivity('إنجاز «'+a.name+'» +'+achTotal+' 🪙'); await saveCloud(); renderTop(); renderQuests(); toast('🏆 إنجاز «'+a.name+'»! +'+achTotal+' ذهب'+(a.reward.shards?('، +'+a.reward.shards+' شظايا'):'')+(gotTitle?' — لقب جديد: 🏅 '+tt.name:'') ); };

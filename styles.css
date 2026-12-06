@@ -1572,6 +1572,12 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
    .btn — the container only lays them out. ---- */
 .lb-tabs{display:flex;gap:8px;margin-bottom:10px}
 .lb-tabs .btn{flex:1}
+/* ---- v100 — Quests tabs: 8 tabs do not fit one phone row, so the bar
+   scrolls horizontally with short labels; the active tab is the gold
+   .btn.primary like the Leaderboard tabs. ---- */
+.quest-tabs{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.quest-tabs::-webkit-scrollbar{display:none}
+.quest-tabs .btn{flex:0 0 auto;white-space:nowrap}
 .clan-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #2C3E63}
 .clan-row:last-child{border-bottom:none}
 .clan-banner-dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #D4AF37;vertical-align:middle;margin-left:6px}
