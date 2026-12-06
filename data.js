@@ -220,7 +220,7 @@ window.NIGHTFALL_DATA = {
     { id:'cp2', name:'غراب الليل', bonus:'+10% خبرة', price:600, kind:'gold', img:'cp2-night-raven' },
     { id:'cp3', name:'ذئب الظل', bonus:'+8 هجوم', price:900, kind:'gold', img:'cp3-shadow-wolf' },
     { id:'cp4', name:'درون الحارس التقني', bonus:'+8 دفاع', price:1200, kind:'gold', img:'cp4-tech-drone' },
-    { id:'cp5', name:'😈 عفريت الدم', bonus:'🎯 +5% فرصة ضربة حاسمة', price:220, power:45, kind:'shard', img:'cp5-blood-imp' },
+    { id:'cp5', name:'😈 عفريت الدم', bonus:'🎯 +5% فرصة ضربة حاسمة', price:220, kind:'shard', img:'cp5-blood-imp' },
     { id:'cp6', name:'تنين الليل الصغير', bonus:'+5 طاقة قصوى', price:300, kind:'shard', img:'cp6-night-dragon' },
   ],
   hideoutBuildings: [

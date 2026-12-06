@@ -1053,10 +1053,21 @@ function itemTier(it){
   const p = Math.max(0, Math.round(num(it.power,0)));
   if(p<=5) return 'شائع'; if(p<=11) return 'ممتاز'; if(p<=16) return 'نادر'; if(p<=21) return 'ملحمي'; return 'أسطوري';
 }
-/* v67 — companion power grows with level: base + 5 per level above 1
-   (the Night Dragon: 90 at L1 → 135 at L10). Before, the level was
-   read at the card render but never used, so the 🔥 chip was frozen. */
-function companionPower(c, lvl){ const base = c.power ? Math.round(num(c.power, 0)) : (c.kind==='shard' ? Math.max(5, Math.round(c.price/3.33)) : Math.max(5, Math.round(c.price/10))); return base + 5*(Math.max(1, Math.round(num(lvl, 1)))-1); }
+/* v67 — companion power grows with level: base + 5 per level above 1.
+   v107 — the base is the price in GOLD EQUIVALENT. Gold companions use
+   price/10; shard companions are priced in shards, the top-up currency,
+   and the trader/market economy prices 1 shard ≈ 10 gold (gold trader
+   weapons 1200–3000 🪙 vs shard trader weapons 120–260 🩸 for the same
+   power tiers), so a shard companion's gold-equivalent price is
+   price×10 and its base is price (220 🩸 → 220, 300 🩸 → 300). The old
+   divisor 3.33 undervalued shards, so the gold drone (base 120) beat
+   the premium Night Dragon (base 90); cp5 also carried an explicit
+   power:45 override that pinned it to 45/90 — both fixed here. Display
+   ONLY: companionPower feeds the 🔥 chip on the card + the upgrade
+   toast, never combat (combat uses the compEffect bonuses). New table:
+   cp1 40/85, cp2 60/105, cp3 90/135, cp4 120/165, cp5 220/265,
+   cp6 300/345 (L1/L10). */
+function companionPower(c, lvl){ const goldEquiv = c.kind==='shard' ? Math.round(num(c.price, 0))*10 : Math.round(num(c.price, 0)); const base = Math.max(5, Math.round(goldEquiv/10)); return base + 5*(Math.max(1, Math.round(num(lvl, 1)))-1); }
 /* v67 — companion bonuses are REAL now. Before, the level and the
    advertised bonus were text only: the power chip never moved and the
    active companion changed nothing. Level scales the effect:
