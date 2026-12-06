@@ -1147,9 +1147,10 @@ function flashCountdown(){
 }
 /* v90 — the king card was removed from the Leaderboard (it showed the
    fake seeded name 'Petra Hale' and its duel was a dice roll, not real
-   PvP). The real king is still crowned in the ladder (#1 👑) and can be
-   challenged from the Arena board. The king loader (kingCache /
-   state.king) still feeds the «ملك المدينة» title grant — do not remove. */
+   PvP). v99 — the ladder crown 👑 goes ONLY to the true current-season
+   king from the Hall's data (currentKingId), never to row #1
+   automatically. The king loader (kingCache / state.king) still feeds
+   the «ملك المدينة» title grant — do not remove. */
 /* v65 — the player's own profile card (name/avatar/faction/level + edit button) lived inside kingCardHtml(), so it showed on the Leaderboard. Mina: it belongs on Character, under the hero card. */
 function playerProfileCardHtml(){
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
@@ -4103,9 +4104,11 @@ function renderLeaderboard(){
     loadHallOfLegends();
     return;
   }
-  $('#screen-leaderboard').innerHTML = tabsHtml + `<div class="entry-grid">
-    <div class="card entry-card" onclick="window.__goScreen('community')"><span class="entry-ic">👥</span><b>المجتمع</b><span class="muted">دردشة وأصدقاء</span></div>
-  </div>
+  /* v99 — the Community entry card is removed from the Leaderboard
+     (Mina: «مش عاوزو الوقتي» — temporary). The Community screen itself
+     stays reachable from the المزيد sheet, with friends and friendly
+     duels intact. */
+  $('#screen-leaderboard').innerHTML = tabsHtml + `
   <div class="card"><h3>📊 ترتيب اللاعبين الحقيقيين</h3><div id="lb-list"><p class="muted">جارٍ التحميل…</p></div></div>
   <div class="card"><h3>📊 ترتيب العشائر</h3><p class="muted">العشائر مرتبة بنقاط النشاط.</p><div id="clan-lb-list"><p class="muted">جارٍ التحميل…</p></div></div>`;
   loadLadderInto('#lb-list');
@@ -4123,12 +4126,38 @@ async function loadClanLeaderboardInto(sel){
   if(typeof loadClanLeaderboard==='function'){ try{ await loadClanLeaderboard(); render(); }catch(e){} }
 }
 
+/* v99 — the true current-season king, from the Hall's own data: the
+   legend row titled «أسطورة الموسم الحالي» for the current season.
+   Same preference as the Hall tab's one-king rule (loadHallOfLegends):
+   succession winner («هزم الأسطورة…») first, then the viewer's own king
+   row, then the first row. Returns the king's profile id, or null when
+   the king cannot be determined — the board then shows NO crown. */
+async function currentKingId(){
+  if(!sb) return null;
+  try{
+    const { data } = await sb.from('hall_of_legends').select('player_id, player_name, title, season, achievement').order('season',{ascending:false}).limit(20);
+    const cur = (data||[]).filter(r=>cleanStr(r.title,'')==='أسطورة الموسم الحالي' && Math.round(num(r.season,0))===currentSeason());
+    if(!cur.length) return null;
+    const rank = r => ((r.achievement||'').indexOf('هزم الأسطورة')===0 ? 0 : (r.player_id && user && String(r.player_id)===String(user.id) ? 1 : 2));
+    const keep = cur.slice().sort((a,b)=>rank(a)-rank(b))[0];
+    return keep.player_id ? String(keep.player_id) : null;
+  }catch(e){ return null; }
+}
 async function loadLadderInto(sel){
   const el=$(sel); if(!el||!sb) return;
-  try{ const { data } = await sb.from('profiles').select('username, snapshot').order('level',{ascending:false}).limit(20);
-    el.innerHTML=(data||[]).map((p,i)=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; const av=D.avatars.find(a=>a.id===(cleanStr(s.avatar, 'av1'))); return `<div class="card lb-row"><b>#${i+1}</b> ${av?avatarImg(av):''} <span>${cleanStr(p.username, 'لاعب')}${s.activeTitle?' 🏅 '+cleanStr(s.activeTitle, ''):''} — مستوى ${Math.max(1, Math.round(num(s.level, 1)))} • تقييم PvP: ${Math.round(num(s.elo, 1000))} • ${Math.max(0, Math.round(num(s.realPvpWins, 0)))} فوز / ${Math.max(0, Math.round(num(s.realPvpLosses, 0)))} خسارة (PvP حقيقي)${s.inviteCode?' • كود الصديق: '+cleanStr(s.inviteCode,''):''} ${i===0?'👑 ملك المدينة':''}</span></div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
+  try{ const { data } = await sb.from('profiles').select('id, username, snapshot').order('level',{ascending:false}).limit(100);
+    /* v99 — rank by Elo desc like the Arena board (rows.sort by _elo):
+       the DB query orders by level, which is NOT the ranking; Elo lives
+       in the snapshot (profiles has no elo column). The fetch limit is
+       100 like the Arena board so the Elo sort has a fair pool. */
+    const rows = (data||[]).map(p=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; return { id:String(p.id||''), name:cleanStr(p.username, 'لاعب'), title:cleanStr(s.activeTitle,''), level:Math.max(1, Math.round(num(s.level, 1))), elo:Math.max(800, Math.round(num(s.elo, 1000))), wins:Math.max(0, Math.round(num(s.realPvpWins, 0))), losses:Math.max(0, Math.round(num(s.realPvpLosses, 0))), av:D.avatars.find(a=>a.id===(cleanStr(s.avatar, 'av1'))) }; });
+    rows.sort((a,b)=>b.elo-a.elo);
+    const kingId = await currentKingId();
+    const meId = (user && user.id) ? String(user.id) : '';
+    el.innerHTML = rows.map((r,i)=>{ const medal = (meId && r.id===meId) ? '👤' : (i<3 ? ['🥇','🥈','🥉'][i] : String(i+1)); const isKing = kingId && r.id===kingId; return `<div class="lb-rank-row${i<3?' top3':''}${(meId && r.id===meId)?' lb-me':''}"><span class="lb-medal">${medal}</span>${r.av?avatarImg(r.av):''}<span class="lb-name">${r.name}${r.title?' 🏅 '+r.title:''}${isKing?' 👑 ملك المدينة':''}<small class="muted">مستوى ${r.level} • ${r.wins} فوز / ${r.losses} خسارة</small></span><b class="lb-pts">${r.elo} تقييم</b></div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
   }catch(e){ el.innerHTML='<p class="muted">تعذّر تحميل الترتيب.</p>'; }
 }
+
 /* ================= v42 — Hall of Legends ================= */
 function playerLegend(){
   if(!(state.king || Math.max(0, Math.round(num(state.warPoints, 0)))>=1000)) return null;

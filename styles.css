@@ -700,6 +700,8 @@ input,select{max-width:100%}
 .lb-medal{font-size:1.2em;min-width:28px;text-align:center}
 .lb-name{flex:1;min-width:0;font-weight:700}
 .lb-pts{color:#f5c542;white-space:nowrap}
+.lb-rank-row .avatar-img{width:36px;height:36px;flex-shrink:0}
+.lb-rank-row .lb-name small{display:block;font-weight:400;font-size:.85em}
 .showcase-card{border:2px solid #7f1d1d;background:linear-gradient(180deg,#2a0d12,#141824)}
 .showcase-top{display:flex;gap:12px;align-items:flex-start}
 .showcase-text{flex:1;min-width:0}
