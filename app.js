@@ -328,7 +328,16 @@ function sanitizeState(s, row){
   s.boss.maxHp = Math.max(1, Math.round(num(s.boss.maxHp, 1)));
   s.boss.done = !!s.boss.done;
   s.activity = Array.isArray(s.activity) ? s.activity.filter(a=>a && typeof a==='object' && !isBad(a.text)).slice(-20) : [];
-  if(s.nemesis && typeof s.nemesis==='object'){ s.nemesis.level=Math.max(1, Math.round(num(s.nemesis.level, s.level+2))); s.nemesis.defeats=Math.max(0, Math.round(num(s.nemesis.defeats, 0))); s.nemesis.beats=Math.max(0, Math.round(num(s.nemesis.beats, 0))); s.nemesis.name=cleanStr(s.nemesis.name, 'داريو فولت'); }
+  /* v111 — the Nemesis is back (properly): every player has a personal
+     rival from the first load. Level tracks the player (level+2 base,
+     +1 per fight, capped at level+12) so he stays a challenge. */
+  if(!s.nemesis || typeof s.nemesis!=='object') s.nemesis = { name:'داريو فولت', level:Math.max(1, Math.round(num(s.level,1))+2), defeats:0, beats:0 };
+  const _nl = Math.max(1, Math.round(num(s.level,1)));
+  s.nemesis.level = Math.max(_nl+2, Math.min(_nl+12, Math.round(num(s.nemesis.level, _nl+2))));
+  s.nemesis.defeats = Math.max(0, Math.round(num(s.nemesis.defeats, 0)));
+  s.nemesis.beats = Math.max(0, Math.round(num(s.nemesis.beats, 0)));
+  s.nemesis.name = cleanStr(s.nemesis.name, 'داريو فولت');
+  s.nemesisFightDate = cleanStr(s.nemesisFightDate, '');
   /* v41 — new snapshot fields, all safely defaulted for old saves. */
   const wk41 = weekKey();
   s.tower = (s.tower && typeof s.tower==='object') ? s.tower : {};
@@ -524,7 +533,7 @@ function defaultState(name, faction){
     guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', lbTab:'players', questTab:'daily', charTab:'hero', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:742,
-    nemesis:null, legendQuests:{}, merchantBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
+    nemesis:null, nemesisFightDate:'', legendQuests:{}, merchantBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
     contractsDone:0, raidWins:0, guildDonated:0, guildPoints:0, enhance:{}, activeContract:null, skillCooldownAt:0, skillActive:false, passClaimed:[], weeklyClaimed:{},
     questDate:'', questWeek:'', dailyClaimed:{}, goldToday:{ date:'', amount:0 }, goldWeek:{ week:'', amount:0 }, weeklyBossHits:0, weeklyBoss:{ hp:2600, maxHp:2600, week:'' },
     dailyGiftDate:'', dailyGiftCount:0, loginReward:{ lastDate:'', streak:0, day:0 }, boss:{ date:'', hp:0, maxHp:1, done:false }, activity:[],
@@ -2343,6 +2352,7 @@ function renderArena(){
     <div class="card entry-card" onclick="window.__goScreen('party')"><span class="entry-ic">🤝</span><b>الغرف الجماعية</b><span class="muted">${partyOpenText()}</span></div>
   </div>
   <div class="card board-card"><h3>⚔️ لاعبون حقيقيون</h3><p class="muted">تحدَّ أي لاعب حقيقي في أي وقت — القتال مصنّف: الفوز +160 🪙 و+2 ${SHARD_GEM} ونقاط حرب وبطولة، والخصم يستلم نتيجته لما يفتح اللعبة.</p><div id="board-players"><p class="muted">جارٍ تحميل اللاعبين…</p></div></div>
+  ${nemesisCardHtml()}
   <div class="card war-timer-card"><p><span class="war-timer-chip">حرب المدينة تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
   <div class="card skill-card"><h3>🗡️ مهارة الفصيل: ${sk.name}</h3>
   <button class="btn skill-toggle-btn" onclick="window.__toggleSkill()">استخدمها في القتال القادم ${state.skillActive?'☑':'☐'}</button>
@@ -2447,6 +2457,105 @@ async function finishPvp(opponent){
     }catch(e){ lines.forEach(l=>toast(l)); }
   }
 }
+/* ================= v111 — Nemesis, restored PROPERLY =================
+   Mina (2026-12-06 22:37 «رجّع النمسيس صح»): the old Nemesis was one
+   static bot + one fight — weak, and it clashed with the real-PvP-only
+   Arena, so v86 cut it. What returns is a REAL evolving personal
+   rival: داريو فولت (Dario Volt, tech), whose level scales with the
+   player (level+2, +1 per fight, capped at level+12), who remembers
+   every fight (nemesisMemory: he boasts when ahead, grudges when
+   behind, and «learns» from the last fight), and who can be fought
+   once a day for 5 energy in a dedicated Arena card — CLEARLY labeled
+   a story rival, never a real player (the real-players board stays
+   real-only). A win also completes legendary chain 1 stage 1
+   (defeats>=1), which was UNCOMPLETABLE since v86 — w13 is obtainable
+   again. Rewards mirror the legend challenge (+300 gold / +10 shards
+   on a win); the fight gives NO Elo, war points or real-PvP stats. */
+const NEMESIS_NAME = 'داريو فولت';
+const NEMESIS_TAUNT_HIGH = [
+  'ما زلتَ أضعف من أن تهزمني مرتين.',
+  'أنا من صنعك مقاتلاً… ولا تنسَ ذلك.',
+  'المدينة كلها تعرف من هو الأقوى بيننا.',
+];
+const NEMESIS_TAUNT_LOW = [
+  'لن أنسى هذه الهزيمة… سأعود أقوى.',
+  'فزت هذه المرة — لكنني أتعلّم من كل ضربة.',
+  'استمتع بانتصارك… فالمرة القادمة لي.',
+];
+const NEMESIS_LEARNED_WIN = [
+  'تعلّم داريو أن ضربتك الأولى هي الأخطر — سيحرس يساره المرة القادمة.',
+  'تعلّم داريو أنك لا تتراجع أبداً — سيجهّز نفسه لقتال أطول.',
+];
+const NEMESIS_LEARNED_LOSE = [
+  'تعلّم داريو أن دفاعك ينهار تحت الضغط — سيهاجم بلا توقف.',
+  'تعلّم داريو إيقاع هجومك — لن تنفع معه نفس الخدعة مرتين.',
+];
+function nemesisStats(level){ const l=Math.max(1, Math.round(num(level,1))); const v=5+l; return { attack:v, speed:v, defense:v, stamina:v, crit:v }; }
+function nemesisPower(){ const n=(state && state.nemesis && typeof state.nemesis==='object') ? state.nemesis : { level: Math.max(1, Math.round(num(state?state.level:1,1)))+2 }; return calcPowerFromStats(nemesisStats(n.level), n.level); }
+function ensureNemesis(){ if(!state) return null; if(!state.nemesis || typeof state.nemesis!=='object') state.nemesis = { name:NEMESIS_NAME, level:Math.max(1, Math.round(num(state.level,1))+2), defeats:0, beats:0 }; return state.nemesis; }
+/* The line the rival says on his card: boast when ahead, grudge when
+   behind, a neutral watch-line while tied. */
+function nemesisTaunt(){
+  const n = ensureNemesis(); if(!n) return '';
+  const d = Math.max(0, Math.round(num(n.defeats, 0))), b = Math.max(0, Math.round(num(n.beats, 0)));
+  if(b>d) return (state.nemesisMemory && state.nemesisMemory.high) || NEMESIS_TAUNT_HIGH[0];
+  if(d>b) return (state.nemesisMemory && state.nemesisMemory.low) || NEMESIS_TAUNT_LOW[0];
+  return 'داريو فولت يراقبك من بعيد… ينتظر أن تتحداه.';
+}
+function updateNemesisMemory(win){
+  const n = ensureNemesis(); if(!n) return;
+  state.nemesisMemory = (state.nemesisMemory && typeof state.nemesisMemory==='object') ? state.nemesisMemory : {};
+  const d = Math.max(0, Math.round(num(n.defeats, 0))), b = Math.max(0, Math.round(num(n.beats, 0)));
+  if(win){ state.nemesisMemory.low = NEMESIS_TAUNT_LOW[d % NEMESIS_TAUNT_LOW.length]; state.nemesisMemory.learned = NEMESIS_LEARNED_WIN[d % NEMESIS_LEARNED_WIN.length]; }
+  else { state.nemesisMemory.high = NEMESIS_TAUNT_HIGH[b % NEMESIS_TAUNT_HIGH.length]; state.nemesisMemory.learned = NEMESIS_LEARNED_LOSE[b % NEMESIS_LEARNED_LOSE.length]; }
+}
+function nemesisCardHtml(){
+  const n = ensureNemesis(); if(!n) return '';
+  const lvl = Math.max(1, Math.round(num(n.level, 1)));
+  const d = Math.max(0, Math.round(num(n.defeats, 0))), b = Math.max(0, Math.round(num(n.beats, 0)));
+  const foughtToday = state.nemesisFightDate === todayStr();
+  const learned = (state.nemesisMemory && state.nemesisMemory.learned) || '';
+  const av = D.avatars.find(a=>a.id==='av6') || D.avatars[0];
+  return `<div class="card nemesis-card"><h3>👤 خصمك الشخصي — ${cleanStr(n.name, NEMESIS_NAME)}</h3><p class="muted">خصم قصصي من اللعبة — ليس لاعباً حقيقياً.</p><div class="legend-top"><div class="legend-avatar">${avatarImg(av)}</div><div><p>🤖 حرّاس التقنية · مستوى ${lvl}</p><p>🔥 قوة ${nemesisPower()}</p><p>سجلّك ضده: <b>${d} فوز لك</b> / <b>${b} فوز له</b></p></div></div><p>💬 «${nemesisTaunt()}»</p>${learned?`<p class="muted">🧠 آخر ما تعلّمه: ${learned}</p>`:''}<p class="muted">الفوز: +300 🪙 +10 ${SHARD_GEM} +50 خبرة · مرة واحدة في اليوم · 5 ⚡</p>${foughtToday?'<p><b>✅ قاتلت خصمك اليوم — عُد غداً.</b></p>':`<button class="btn primary" onclick="window.__fightNemesis()">⚔️ قاتل خصمك (5 ⚡)</button>`}</div>`;
+}
+window.__fightNemesis = async ()=>{
+  const n = ensureNemesis(); if(!n) return toast('تعذّر تحميل خصمك الشخصي');
+  if(state.nemesisFightDate === todayStr()) return toast('قاتلت خصمك اليوم بالفعل — عُد غداً');
+  if(state.energy<5) return toast('طاقة غير كافية (تحتاج 5 ⚡)');
+  state.energy -= 5;
+  state.nemesisFightDate = todayStr();
+  /* Same odds as a legend challenge: power-based, clamped 0.2–0.8. */
+  const myPower = calcPower();
+  const oppPower = nemesisPower();
+  const chance = Math.max(0.2, Math.min(0.8, 0.5 + (myPower - oppPower)/2000));
+  const win = Math.random() < chance;
+  const useScene = battleAnimOn();
+  if(useScene) battleToastBuffer = [];
+  if(win){
+    n.defeats = Math.max(0, Math.round(num(n.defeats, 0))) + 1;
+    state.gold += 300; const winBonus = trackGold(300); const winTotal = 300 + winBonus; state.shards += 10;
+    gainXp(50);
+    logActivity('هزمت خصمك الشخصي '+n.name+' +'+winTotal+' 🪙، +10 '+SHARD_TXT+'');
+    toast('🏆 هزمت خصمك الشخصي '+n.name+'! +'+winTotal+' ذهب، +10 شظايا');
+  } else {
+    n.beats = Math.max(0, Math.round(num(n.beats, 0))) + 1;
+    state.gold += 30; const loseBonus = trackGold(30); const loseTotal = 30 + loseBonus;
+    gainXp(10);
+    logActivity('خسرت أمام خصمك الشخصي '+n.name+' +'+loseTotal+' 🪙 تعزية');
+    toast('خسرت أمام خصمك الشخصي '+n.name+' — +'+loseTotal+' ذهب تعزية، جرّب غداً!');
+  }
+  /* Escalation: he trains after every fight (win or loss — he learns),
+     capped so he never runs away from the player entirely. */
+  n.level = Math.min(Math.max(1, Math.round(num(state.level,1)))+12, Math.max(1, Math.round(num(n.level,1)))+1);
+  updateNemesisMemory(win);
+  await saveCloud(); renderTop(); renderArena();
+  if(useScene){
+    const lines = battleToastBuffer || []; battleToastBuffer = null;
+    try{
+      await playBattleScene({ title:'👤 خصمك الشخصي — '+n.name, meName:state.name, meAvatar:avatarImg(D.avatars.find(a=>a.id===(state.avatar||'av1'))), mePower:myPower, oppName:n.name, oppAvatar:avatarImg(D.avatars.find(a=>a.id==='av6') || D.avatars[0]), oppPower, win, plan:battlePlan(myPower, oppPower, win), lines });
+    }catch(e){ lines.forEach(l=>toast(l)); }
+  }
+};
 /* ================= v97 — Animated combat =================
    A fight's outcome is computed EXACTLY as before (same roll, same
    rewards, same energy, same Elo); the scene only PRESENTS it. The
