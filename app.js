@@ -1098,8 +1098,9 @@ function compDesc(c){
    too (Wed hunting = contract drop chance ×2, Thu companions = active
    companion effect ×2, Sat bosses = boss loot ×2), so all 7 days have
    a real multiplier and the descs may claim ×2 honestly. Friday stays
-   Clan Day; the Full Moon window (Fri 20:00–22:00 Cairo, contracts ×2)
-   is a separate time window and is NOT touched or renamed. */
+   Clan Day; the Full Moon window (all Friday Cairo, contracts ×2 —
+   widened from Fri 20:00–22:00 in v103) is a separate time window
+   and is NOT renamed. */
 const DAILY_EVENTS = [
   { title:'يوم الخبرة', icon:'⭐', desc:'كل الخبرة ×2 طوال اليوم — من العقود والغارات والتحديات والزعيم.' },
   { title:'يوم الذهب', icon:'🪙', desc:'الذهب من العقود وزعيم اليوم ×2 طوال اليوم.' },
@@ -1755,13 +1756,19 @@ $('#btn-create-char').onclick = async ()=>{
 };
 
 /* ---------- Banners / events / King ---------- */
+/* v103 — Full Moon widened to ALL of Friday Cairo (was Fri 20:00–22:00):
+   Friday 00:00–23:59 Cairo = Thu 22:00 UTC → Fri 22:00 UTC. Everything
+   that reads isFullMoonNow() (contracts ×2, moon boss, notification,
+   next-goal) widens with this one change. */
 function isFullMoonNow(){
-  const now=new Date(); // Friday 18:00–20:00 UTC = 20:00–22:00 Cairo
-  return now.getUTCDay()===5 && now.getUTCHours()>=18 && now.getUTCHours()<20;
+  const now=new Date();
+  return (now.getUTCDay()===4 && now.getUTCHours()>=22) || (now.getUTCDay()===5 && now.getUTCHours()<22);
 }
 function fullMoonCountdown(){
-  const now=new Date(); const d=new Date(now); d.setUTCDate(now.getUTCDate()+((5-now.getUTCDay()+7)%7)); d.setUTCHours(18,0,0,0);
-  if(d<now) d.setUTCDate(d.getUTCDate()+7);
+  const now=new Date(); const d=new Date(now);
+  /* Next start of Friday Cairo = next Thursday 22:00 UTC. */
+  d.setUTCDate(now.getUTCDate()+((4-now.getUTCDay()+7)%7)); d.setUTCHours(22,0,0,0);
+  if(d<=now) d.setUTCDate(d.getUTCDate()+7);
   const h=Math.floor((d-now)/36e5), m=Math.floor(((d-now)%36e5)/6e4);
   return 'بعد '+h+' س و '+m+' د';
 }
@@ -1969,6 +1976,11 @@ function renderCharacter(){
   if(state) state.charTab = tab;
   const btn = (t,label)=>`<button class="btn${tab===t?' primary':''}" onclick="window.__setCharTab('${t}')">${label}</button>`;
   const tabsHtml = `<div class="char-tabs">${btn('hero','🦸 البطل')}${btn('gear','🎒 المعدات')}${btn('card','🪪 بطاقتي')}</div>`;
+  /* v103 — tab visibility fix (Mina's v102 phone test «نفس مشكلة»): the
+     tabs used to render BELOW this long widget stack, so they sat below
+     the fold on open and the player never saw them. The tabs now come
+     first and the widgets render below the active pane
+     (tabsHtml + pane + topHtml). */
   const topHtml = `
   <canvas id="ember-canvas" class="ember-canvas" aria-hidden="true"></canvas>
   ${eventCardsHtml()}
@@ -1977,27 +1989,27 @@ function renderCharacter(){
   ${activityFeedHtml()}
   ${journeyCardHtml()}`;
   if(tab==='gear'){
-    $('#screen-character').innerHTML = topHtml + tabsHtml + `<div class="card"><h3>المعدات</h3>
+    $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>المعدات</h3>
     <p class="muted">أحجار الظل: ${state.scrap||0} — المخزون: ${state.inventory.length? state.inventory.length+' قطعة' : 'فارغ — اشترِ من السوق.'}</p>
     <div class="gear-rows">${state.inventory.map(id=>{ const it=findItem(id); if(!it) return ''; const isEq = Object.values(state.equipped||{}).includes(id); const enhLvl=(state.enhance||{})[id]||0; return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}${isEq?' · ✅ مجهّز':''}</span><span class="gear-row-actions"><button class="btn small" onclick="window.__equip('${id}')">تجهيز</button>${enhLvl>=5?`<button class="btn small" disabled>الحد الأقصى ✓</button>`:`<button class="btn small" onclick="window.__enhance('${id}')">تطوير +1 (${200*(enhLvl+1)} 🪙)</button>`}<button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button></span></div></div>`; }).join('')}</div>
-  </div>`;
+  </div>` + topHtml;
     loadActivityFeed(); /* v94 — refresh the real activity feed + online count on every home visit (throttled to 60s inside) */
     startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
     return;
   }
   if(tab==='card'){
-    $('#screen-character').innerHTML = topHtml + tabsHtml + `<div class="card"><h3>بطاقة اللاعب</h3>
+    $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>بطاقة اللاعب</h3>
   <div class="info-lines"><span>انتصارات PvP <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> • هزائم <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> • سلسلة <b>${state.streak}</b></span></div></div>
   <div class="card"><h3>🏅 ألقابي</h3>${titlesHtml()}</div>
   <div class="card"><h3>🎁 أكواد الهدايا والدعوات</h3><input id="gift-code" placeholder="مثال: CODE123"><button class="btn" onclick="window.__gift()">استبدال الكود</button>
   <p class="muted">كود الدعوة الخاص بك: <b>${state.inviteCode}</b> — صديقك يأخذ 150 🪙 + 5 🩸 عند استخدامه، وأنت تأخذ 100 🪙 + 20 🩸 عن كل صديق يسجّل بكودك.</p>
-  <input id="invite-code" placeholder="أدخل كود دعوة صديق"><button class="btn" onclick="window.__redeemInvite()">استخدام كود الدعوة</button></div>`;
+  <input id="invite-code" placeholder="أدخل كود دعوة صديق"><button class="btn" onclick="window.__redeemInvite()">استخدام كود الدعوة</button></div>` + topHtml;
     loadActivityFeed(); /* v94 — refresh the real activity feed + online count on every home visit (throttled to 60s inside) */
     startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
     return;
   }
   /* default tab: hero — frame + training + equipped gear (+ legacy). */
-  $('#screen-character').innerHTML = topHtml + tabsHtml + `
+  $('#screen-character').innerHTML = tabsHtml + `
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name}</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · 🔥 ${power}</div></div>
   ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
   <p class="hero-lore muted">${f.desc}</p><p class="hero-bonus">✨ ميزة فصيلك: ${f.bonus}</p>
@@ -2018,7 +2030,7 @@ function renderCharacter(){
       return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button><button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button>`:`<div class="trader-thumb gear-thumb-empty">${s.ic}</div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="window.__goScreen('market')">السوق</button>`}</div>`; }).join('')}
   </div>
   ${/* v62 — the activity card is gone (Mina: it was useless — 7 identical training lines in one minute). logActivity() itself stays; other code still calls it. */''}
-  ${lvl>=10?`<div class="card"><h3>🔄 إرث جديد (Legacy)</h3><p>إرث جديد: عودة للمستوى 1 مع +5% ذهب دائم لكل إرث. إرثك الحالي: ${Math.max(0, Math.round(num(state.legacy, 0)))}</p><button class="btn primary" onclick="window.__legacyReset()">ابدأ إرثاً جديداً</button></div>`:''}`;
+  ${lvl>=10?`<div class="card"><h3>🔄 إرث جديد (Legacy)</h3><p>إرث جديد: عودة للمستوى 1 مع +5% ذهب دائم لكل إرث. إرثك الحالي: ${Math.max(0, Math.round(num(state.legacy, 0)))}</p><button class="btn primary" onclick="window.__legacyReset()">ابدأ إرثاً جديداً</button></div>`:''}` + topHtml;
   loadActivityFeed(); /* v94 — refresh the real activity feed + online count on every home visit (throttled to 60s inside) */
   startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
 }
@@ -4458,7 +4470,7 @@ function renderQuests(){
     return;
   }
   if(tab==='moon'){
-    $('#screen-quests').innerHTML = tabsHtml + `<div class="card"><h3>🌕 حدث ليلة البدر</h3><p>${isFullMoonNow()?'الحدث جارٍ الآن!':'القادم '+fullMoonCountdown()}</p></div>`;
+    $('#screen-quests').innerHTML = tabsHtml + `<div class="card"><h3>🌕 حدث ليلة البدر</h3><p>${isFullMoonNow()?'الحدث جارٍ الآن! — طوال يوم الجمعة':('القادم '+fullMoonCountdown())}</p></div>`;
     return;
   }
   /* default tab: daily quests. */

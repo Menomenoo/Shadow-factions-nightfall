@@ -1575,9 +1575,14 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 /* ---- v100 — Quests tabs: 8 tabs do not fit one phone row, so the bar
    scrolls horizontally with short labels; the active tab is the gold
    .btn.primary like the Leaderboard tabs. ---- */
-.quest-tabs{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.quest-tabs::-webkit-scrollbar{display:none}
-.quest-tabs .btn{flex:0 0 auto;white-space:nowrap}
+/* v103 — quest tab visibility fix (Mina's v100 phone test): the old bar was
+   a horizontal scroller with the scrollbar HIDDEN, so on a 360px phone
+   only the daily tab showed and the other 7 were off-screen with no cue
+   that they existed. Now 2 rows of 4 fitted buttons (same flex:1 model
+   as .lb-tabs / .char-tabs) — all 8 tabs visible at a glance, no
+   scrolling, labels may wrap to two lines. */
+.quest-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.quest-tabs .btn{flex:1 1 calc(25% - 6px);white-space:normal;line-height:1.35;padding:8px 4px;margin:0;font-size:14px;text-align:center}
 /* ---- v102 — Character tabs: 3 short tabs fit one phone row (same flex
    model as the Leaderboard .lb-tabs). ---- */
 .char-tabs{display:flex;gap:8px;margin-bottom:10px}
