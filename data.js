@@ -328,11 +328,16 @@ window.NIGHTFALL_DATA = {
       { id:'neon', name:'إطار نيون', price:60 },
     ],
     skins: [
-      { id:'gold', name:'مظهر المحارب الذهبي', price:150, img:'skin-gold-warrior' },
-      { id:'ninja', name:'مظهر نينجا الظل', price:150, img:'skin-shadow-ninja' },
+      /* v109 — Mina's rule (2026-12-06 21:58): the game has THREE fixed
+         characters, one hero per faction; skins are costume variants of
+         the faction's OWN hero and must NOT turn the hero into a
+         different character. The two generic skins (no faction) broke
+         the rule and are DELETED: 'gold' «مظهر المحارب الذهبي» (a golden
+         warrior) and 'ninja' «مظهر نينجا الظل» (a ninja). Every skin now
+         carries a `faction` and only that faction sees/buys/equips it. */
       /* v58 — one exclusive skin per faction (same character, alternate
          outfit). `faction` restricts it: only members of that faction can
-         buy/equip it; generic skins (no faction) are for everyone. */
+         buy/equip it. */
       { id:'faction-shadow', name:'مظهر قاتل الظلام', price:150, img:'skin-faction-shadow', faction:'shadow' },
       { id:'faction-tech', name:'مظهر حارس الفولاذ', price:150, img:'skin-faction-tech', faction:'tech' },
       { id:'faction-blood', name:'مظهر ساحر الدماء', price:150, img:'skin-faction-blood', faction:'blood' },
@@ -342,6 +347,12 @@ window.NIGHTFALL_DATA = {
          restriction as the v58 skins. */
       { id:'faction-shadow-2', name:'مظهر صياد الليل', price:150, img:'skin-faction-shadow-2', faction:'shadow' },
       { id:'faction-shadow-3', name:'مظهر شبح المدينة', price:150, img:'skin-faction-shadow-3', faction:'shadow' },
+      /* v109 — the ORIGINAL art of faction-shadow-3, restored as its own
+         skin: v108 replaced it with the 3D render, and Mina wants BOTH
+         versions available (21:53 «عاوز ترجعها تانى هى والجديدة تبقى
+         موجودة»). Owners of faction-shadow-3 get this free (auto-grant
+         in sanitizeState) — they bought this art originally. */
+      { id:'faction-shadow-3-classic', name:'مظهر شبح المدينة الكلاسيكي', price:150, img:'skin-faction-shadow-3-classic', faction:'shadow' },
       { id:'faction-tech-2', name:'مظهر قائد الآلات', price:150, img:'skin-faction-tech-2', faction:'tech' },
       { id:'faction-tech-3', name:'مظهر حارس النيون', price:150, img:'skin-faction-tech-3', faction:'tech' },
       { id:'faction-blood-2', name:'مظهر أمير الدم', price:150, img:'skin-faction-blood-2', faction:'blood' },

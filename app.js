@@ -342,11 +342,22 @@ function sanitizeState(s, row){
   s.seasonStory.done = Array.isArray(s.seasonStory.done) ? s.seasonStory.done.filter(x=>Number.isFinite(Number(x)) && Number(x)>=0 && Number(x)<4).map(x=>Math.round(Number(x))) : [];
   s.cosmetics = (s.cosmetics && typeof s.cosmetics==='object') ? s.cosmetics : {};
   s.cosmetics.frame = ['','gold','blood','neon'].includes(s.cosmetics.frame) ? s.cosmetics.frame : '';
-  s.cosmetics.skin = ['','gold','ninja','faction-shadow','faction-tech','faction-blood','faction-void','faction-shadow-2','faction-shadow-3','faction-tech-2','faction-tech-3','faction-blood-2','faction-blood-3','faction-void-2','faction-void-3'].includes(s.cosmetics.skin) ? s.cosmetics.skin : '';
+  /* v109 — 'gold' + 'ninja' skins deleted (Mina: not variants of the
+     faction hero); an equipped one sanitizes to '' (default skin). */
+  s.cosmetics.skin = ['','faction-shadow','faction-tech','faction-blood','faction-void','faction-shadow-2','faction-shadow-3','faction-shadow-3-classic','faction-tech-2','faction-tech-3','faction-blood-2','faction-blood-3','faction-void-2','faction-void-3'].includes(s.cosmetics.skin) ? s.cosmetics.skin : '';
   /* v58 — a faction skin owned before a faction change is not usable by the new faction: unequip it (ownership stays; it can be re-equipped if the player returns to that faction). v60 — skin ids now carry a -2/-3 suffix, so compare only the faction part (slice(8).split('-')[0]). */
   if(s.cosmetics.skin && s.cosmetics.skin.indexOf('faction-')===0 && ['shadow','tech','blood','void'].includes(s.faction) && s.cosmetics.skin.slice(8).split('-')[0]!==s.faction) s.cosmetics.skin='';
   s.cosmetics.hideoutTheme = ['','gold','shadow'].includes(s.cosmetics.hideoutTheme) ? s.cosmetics.hideoutTheme : '';
-  s.cosmeticsOwned = Array.isArray(s.cosmeticsOwned) ? s.cosmeticsOwned.filter(x=>typeof x==='string' && !isBad(x)) : [];
+  /* v109 — prune ownership of the two deleted skins (a deleted skin can
+     never be bought/equipped again; the classic auto-grant below is
+     unaffected). */
+  s.cosmeticsOwned = Array.isArray(s.cosmeticsOwned) ? s.cosmeticsOwned.filter(x=>typeof x==='string' && !isBad(x) && x!=='skin-gold' && x!=='skin-ninja') : [];
+  /* v109 — owners of faction-shadow-3 own the classic art too: v108
+     replaced the original art with the 3D render, and the classic skin
+     IS that original art — they bought it already, so it is granted
+     free (no second charge). sanitizeState runs on every load, so the
+     grant self-heals for old saves. */
+  if(s.cosmeticsOwned.includes('skin-faction-shadow-3') && !s.cosmeticsOwned.includes('skin-faction-shadow-3-classic')) s.cosmeticsOwned.push('skin-faction-shadow-3-classic');
   s.pushEnabled = !!s.pushEnabled;
   s.marketCredits = Math.max(0, Math.round(num(s.marketCredits, 0)));
   s.raidContrib = (s.raidContrib && typeof s.raidContrib==='object') ? s.raidContrib : {};
@@ -5642,6 +5653,11 @@ window.__fightStoryBoss = async (chIdx)=>{
 function cosmeticsHtml(){
   const owned = state.cosmeticsOwned||[];
   const cos = state.cosmetics||{};
+  /* v109 — hero skins are faction-filtered: the store lists ONLY the
+     skins of the player's CURRENT faction (Mina: 3 fixed characters; a
+     skin must be a variant of the faction's own hero). The filter used
+     to also pass factionless skins (!s.faction) — none remain, so the
+     pass-through is removed. */
   const frameBtn = f=> owned.includes('frame-'+f.id)
     ? `<button class="btn small" onclick="window.__applyCosmetic('frame','${f.id}')">${cos.frame===f.id?'مفعّل':'تفعيل'}</button>`
     : `<button class="btn primary small" onclick="window.__buyCosmetic('frame','${f.id}',${f.price})">شراء · ${f.price} ${SHARD_GEM}</button>`;
@@ -5652,7 +5668,7 @@ function cosmeticsHtml(){
     ? `<button class="btn small" onclick="window.__applyCosmetic('hideoutTheme','${t.id}')">${cos.hideoutTheme===t.id?'مفعّل':'تفعيل'}</button>`
     : `<button class="btn primary small" onclick="window.__buyCosmetic('hideoutTheme','${t.id}',${t.price})">شراء · ${t.price} ${SHARD_GEM}</button>`;
   return `<div class="card cosmetic-card"><h3>🖼️ إطارات الصورة</h3>${D.cosmetics.frames.map(f=>`<div class="cosmetic-row"><span class="frame-demo frame-${f.id}">👤</span><span>${f.name}</span>${frameBtn(f)}</div>`).join('')}</div>
-  <div class="card cosmetic-card"><h3>🦸 سكنات البطل</h3>${D.cosmetics.skins.filter(s=>!s.faction || s.faction===state.faction).map(s=>`<div class="cosmetic-row">${imgTag(s.img,'cosmetic-thumb',s.name)}<span>${s.name}</span>${skinBtn(s)}</div>`).join('')}</div>
+  <div class="card cosmetic-card"><h3>🦸 سكنات البطل</h3>${D.cosmetics.skins.filter(s=>s.faction===state.faction).map(s=>`<div class="cosmetic-row">${imgTag(s.img,'cosmetic-thumb',s.name)}<span>${s.name}</span>${skinBtn(s)}</div>`).join('')}</div>
   <div class="card cosmetic-card"><h3>🏰 ثيمات المخبأ</h3>${D.cosmetics.hideoutThemes.map(t=>`<div class="cosmetic-row"><span class="theme-demo theme-${t.id}"></span><span>${t.name}</span>${themeBtn(t)}</div>`).join('')}</div>`;
 }
 window.__buyCosmetic = async (kind,id,price)=>{
