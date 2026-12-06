@@ -55,9 +55,9 @@ window.NIGHTFALL_DATA = {
     { id:'w19-named', name:'سلاح أسطوري باسمك', power:38, price:0, kind:'exclusive', img:'w19-named' },
     { id:'w20-tournament', name:'سيف بطل البطولة', power:37, price:0, kind:'exclusive', img:'p4-king-sword' },
     { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:300, kind:'shard', img:'p1-dawn-blade' },
-    { id:'p2', name:'قوس القمر الدامي', power:35, price:450, kind:'shard', img:'p2-blood-moon-bow' },
-    { id:'p3', name:'مطرقة الفراغ', power:36, price:550, kind:'shard', img:'p3-void-hammer' },
-    { id:'p4', name:'سيف ملك المدينة', power:38, price:700, kind:'shard', img:'p4-king-sword' },
+    { id:'p2', name:'قوس القمر الدامي', power:35, price:345, kind:'shard', img:'p2-blood-moon-bow' },
+    { id:'p3', name:'مطرقة الفراغ', power:36, price:360, kind:'shard', img:'p3-void-hammer' },
+    { id:'p4', name:'سيف ملك المدينة', power:38, price:390, kind:'shard', img:'p4-king-sword' },
     /* v62 — first top-up bonus weapon (never sold, never in the trader):
        strong but not top-tier (power 25 < p1's 34 and the tournament
        sword's 37). power = sum of stats, like all weapons. */
@@ -71,15 +71,15 @@ window.NIGHTFALL_DATA = {
        weaker than p1 (300 ◆ → 34), so no shard trap. `cur` is the trader
        currency (gold/shard). */
     { id:'wt1', name:'سيف رمال الصحراء', power:12, price:1200, kind:'trader', cur:'gold', img:'w-t1-sand-blade', tier:'نادر', stats:[['attack',10],['speed',2]], quote:'شُحذ في رمالٍ لا تعرف الليل.' },
-    { id:'wt2', name:'رمح عاصفة الشرق', power:14, price:2000, kind:'trader', cur:'gold', img:'w-t2-storm-spear', tier:'نادر', stats:[['attack',12],['crit',2]], quote:'يضرب قبل أن يُسمع صوته.' },
-    { id:'wt3', name:'مطرقة قمم الجبال', power:17, price:3000, kind:'trader', cur:'gold', img:'w-t3-peak-hammer', tier:'ملحمي', stats:[['attack',15],['stamina',2]], quote:'حملها حارسُ قمةٍ لم ينزل منها قط.' },
+    { id:'wt2', name:'رمح عاصفة الشرق', power:14, price:1700, kind:'trader', cur:'gold', img:'w-t2-storm-spear', tier:'نادر', stats:[['attack',12],['crit',2]], quote:'يضرب قبل أن يُسمع صوته.' },
+    { id:'wt3', name:'مطرقة قمم الجبال', power:17, price:2600, kind:'trader', cur:'gold', img:'w-t3-peak-hammer', tier:'ملحمي', stats:[['attack',15],['stamina',2]], quote:'حملها حارسُ قمةٍ لم ينزل منها قط.' },
     { id:'wt4', name:'قوس ظلال الغابة', power:20, price:120, kind:'trader', cur:'shard', img:'w-t4-forest-bow', tier:'ملحمي', stats:[['attack',17],['speed',3]], quote:'سهامه لا تُرى — تُحسّ فقط.' },
     { id:'wt5', name:'نصل دم التنين', power:24, price:180, kind:'trader', cur:'shard', img:'w-t5-dragon-blade', tier:'ملحمي', stats:[['attack',20],['crit',4]], quote:'ما زال دافئاً بدم آخر تنين.' },
-    { id:'wt6', name:'عصا نجمة الشمال', power:29, price:260, kind:'trader', cur:'shard', img:'w-t6-north-star', tier:'أسطوري', stats:[['attack',24],['crit',5]], quote:'تهتدي بها النجوم حين تضلّ طريقها.' },
-    { id:'wt7', name:'خنجر سمّ الأفعى', power:13, price:1600, kind:'trader', cur:'gold', img:'w-t7-venom-dagger', tier:'نادر', stats:[['attack',11],['speed',2]], quote:'جرحٌ واحد يكفي.' },
-    { id:'wt8', name:'فأس حرب الرعد', power:16, price:2800, kind:'trader', cur:'gold', img:'w-t8-thunder-axe', tier:'ملحمي', stats:[['attack',14],['crit',2]], quote:'صوته يسبق ضربته.' },
+    { id:'wt6', name:'عصا نجمة الشمال', power:29, price:255, kind:'trader', cur:'shard', img:'w-t6-north-star', tier:'أسطوري', stats:[['attack',24],['crit',5]], quote:'تهتدي بها النجوم حين تضلّ طريقها.' },
+    { id:'wt7', name:'خنجر سمّ الأفعى', power:13, price:1400, kind:'trader', cur:'gold', img:'w-t7-venom-dagger', tier:'نادر', stats:[['attack',11],['speed',2]], quote:'جرحٌ واحد يكفي.' },
+    { id:'wt8', name:'فأس حرب الرعد', power:16, price:2400, kind:'trader', cur:'gold', img:'w-t8-thunder-axe', tier:'ملحمي', stats:[['attack',14],['crit',2]], quote:'صوته يسبق ضربته.' },
     { id:'wt9', name:'رمح أمواج البحر', power:22, price:150, kind:'trader', cur:'shard', img:'w-t9-sea-trident', tier:'ملحمي', stats:[['attack',19],['speed',3]], quote:'من أعماقٍ لا تصلها الشمس.' },
-    { id:'wt10', name:'سيف القمر الفضي', power:27, price:220, kind:'trader', cur:'shard', img:'w-t10-moon-blade', tier:'ملحمي', stats:[['attack',22],['crit',5]], quote:'يقطع في ضوء القمر كما في الظلام.' },
+    { id:'wt10', name:'سيف القمر الفضي', power:27, price:225, kind:'trader', cur:'shard', img:'w-t10-moon-blade', tier:'ملحمي', stats:[['attack',22],['crit',5]], quote:'يقطع في ضوء القمر كما في الظلام.' },
     /* v56 — trader weapon LIBRARY: 20 more exclusive weapons (wt11–wt30,
        10 gold + 10 shard) so the trader library totals 30 (15 gold +
        15 shard) = a month of different daily weapons, 3/day rotating
@@ -90,22 +90,22 @@ window.NIGHTFALL_DATA = {
     { id:'wt12', name:'خنجر ظلال الليل', power:13, price:1400, kind:'trader', cur:'gold', img:'w-t12-night-dagger', tier:'نادر', stats:[['attack',11],['speed',2]], quote:'يضرب من حيث لا تنظر.' },
     { id:'wt13', name:'رمح برق الصحراء', power:14, price:1700, kind:'trader', cur:'gold', img:'w-t13-desert-spear', tier:'نادر', stats:[['attack',12],['speed',2]], quote:'برقٌ محبوس في رمح.' },
     { id:'wt14', name:'فأس جليد الشمال', power:15, price:2000, kind:'trader', cur:'gold', img:'w-t14-ice-axe', tier:'نادر', stats:[['attack',13],['stamina',2]], quote:'باردٌ كليالي الشمال الطويلة.' },
-    { id:'wt15', name:'مطرقة زلزال الأرض', power:15, price:2200, kind:'trader', cur:'gold', img:'w-t15-quake-hammer', tier:'ملحمي', stats:[['attack',13],['stamina',2]], quote:'كل ضربةٍ تهزّ الأرض تحتك.' },
+    { id:'wt15', name:'مطرقة زلزال الأرض', power:15, price:2000, kind:'trader', cur:'gold', img:'w-t15-quake-hammer', tier:'نادر', stats:[['attack',13],['stamina',2]], quote:'كل ضربةٍ تهزّ الأرض تحتك.' },
     { id:'wt16', name:'قوس صياد النجوم', power:16, price:2400, kind:'trader', cur:'gold', img:'w-t16-star-bow', tier:'ملحمي', stats:[['attack',14],['speed',2]], quote:'سهامه تتبع النجوم.' },
     { id:'wt17', name:'نصل سيف الملوك', power:17, price:2600, kind:'trader', cur:'gold', img:'w-t17-kings-blade', tier:'ملحمي', stats:[['attack',15],['crit',2]], quote:'صُنع لتاجٍ واحد فقط.' },
     { id:'wt18', name:'صولجان العاصفة الذهبية', power:18, price:2800, kind:'trader', cur:'gold', img:'w-t18-storm-scepter', tier:'ملحمي', stats:[['attack',16],['crit',2]], quote:'العاصفة تطيعه.' },
-    { id:'wt19', name:'سيف دماء الفجر', power:18, price:2900, kind:'trader', cur:'gold', img:'w-t19-dawn-blade', tier:'ملحمي', stats:[['attack',16],['crit',2]], quote:'يشرب أول ضوءٍ كل فجر.' },
+    { id:'wt19', name:'سيف دماء الفجر', power:18, price:2800, kind:'trader', cur:'gold', img:'w-t19-dawn-blade', tier:'ملحمي', stats:[['attack',16],['crit',2]], quote:'يشرب أول ضوءٍ كل فجر.' },
     { id:'wt20', name:'رمح حارس البوابة', power:19, price:3000, kind:'trader', cur:'gold', img:'w-t20-gate-spear', tier:'ملحمي', stats:[['attack',17],['stamina',2]], quote:'لم يعبر أحدٌ من بوابته حيّاً.' },
     { id:'wt21', name:'قوس أرواح المقبرة', power:20, price:120, kind:'trader', cur:'shard', img:'w-t21-ghost-bow', tier:'ملحمي', stats:[['attack',17],['speed',3]], quote:'سهامه تمرّ عبر الجدران.' },
     { id:'wt22', name:'خنجر عين الشيطان', power:21, price:135, kind:'trader', cur:'shard', img:'w-t22-demon-dagger', tier:'ملحمي', stats:[['attack',18],['crit',3]], quote:'يرى ضعفك قبل أن تراه.' },
     { id:'wt23', name:'سيف لهب الجحيم', power:22, price:150, kind:'trader', cur:'shard', img:'w-t23-hellfire-sword', tier:'ملحمي', stats:[['attack',19],['crit',3]], quote:'نارٌ لا تنطفئ.' },
     { id:'wt24', name:'عصا ساحر الظلام', power:23, price:165, kind:'trader', cur:'shard', img:'w-t24-dark-staff', tier:'ملحمي', stats:[['attack',20],['crit',3]], quote:'يهمس بتعاويذ منسية.' },
     { id:'wt25', name:'فأس روح الذئب', power:24, price:180, kind:'trader', cur:'shard', img:'w-t25-wolf-axe', tier:'ملحمي', stats:[['attack',20],['crit',4]], quote:'يعوي مع كل ضربة.' },
-    { id:'wt26', name:'رمح ملك الأشباح', power:25, price:195, kind:'trader', cur:'shard', img:'w-t26-ghost-spear', tier:'ملحمي', stats:[['attack',21],['speed',3]], quote:'يحكم جيشاً لا يُرى.' },
+    { id:'wt26', name:'رمح ملك الأشباح', power:25, price:195, kind:'trader', cur:'shard', img:'w-t26-ghost-spear', tier:'ملحمي', stats:[['attack',22],['speed',3]], quote:'يحكم جيشاً لا يُرى.' },
     { id:'wt27', name:'نصل القمر الدموي', power:26, price:210, kind:'trader', cur:'shard', img:'w-t27-blood-moon-blade', tier:'ملحمي', stats:[['attack',22],['crit',4]], quote:'يستيقظ فقط في ليلة القمر الدموي.' },
     { id:'wt28', name:'مطرقة قلب البركان', power:27, price:225, kind:'trader', cur:'shard', img:'w-t28-volcano-hammer', tier:'ملحمي', stats:[['attack',22],['crit',5]], quote:'في قلبها جمرة بركانٍ حي.' },
     { id:'wt29', name:'سيف سيد العاصفة', power:28, price:240, kind:'trader', cur:'shard', img:'w-t29-storm-lord-sword', tier:'أسطوري', stats:[['attack',23],['crit',5]], quote:'البرق يركع لصاحبه.' },
-    { id:'wt30', name:'عصا تاج الظلال', power:29, price:260, kind:'trader', cur:'shard', img:'w-t30-shadow-crown-staff', tier:'أسطوري', stats:[['attack',24],['crit',5]], quote:'تاجٌ من ظلالٍ على رأس سيدها.' },
+    { id:'wt30', name:'عصا تاج الظلال', power:29, price:255, kind:'trader', cur:'shard', img:'w-t30-shadow-crown-staff', tier:'أسطوري', stats:[['attack',24],['crit',5]], quote:'تاجٌ من ظلالٍ على رأس سيدها.' },
   ],
   armors: [
     /* v45 — from the original's screenshots: 3 armors only. بدلة نسيج
@@ -120,9 +120,9 @@ window.NIGHTFALL_DATA = {
        Same power band as the gold armors (3–11) extended to 14, priced
        on the shard scale like the shard weapons (300–800 ◆); defense =
        power and stamina ≈ power/2.5, like the gold armors. */
-    { id:'a-dragon-scales', name:'درع حراشف التنين', power:8, price:400, kind:'shard', img:'a-shard-1-dragon-scales', tier:'ممتاز', stats:[['defense',8],['stamina',3]], quote:'حراشف تنينٍ لم يهزم قط.' },
-    { id:'a-storm-heart', name:'درع قلب العاصفة', power:11, price:600, kind:'shard', img:'a-shard-2-storm-heart', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'في قلبه عاصفة محبوسة.' },
-    { id:'a-void-lord', name:'درع سيد الفراغ', power:14, price:800, kind:'shard', img:'a-shard-3-void-lord', tier:'ملحمي', stats:[['defense',14],['stamina',5]], quote:'فراغٌ مصقول على هيئة درع.' },
+    { id:'a-dragon-scales', name:'درع حراشف التنين', power:8, price:110, kind:'shard', img:'a-shard-1-dragon-scales', tier:'ممتاز', stats:[['defense',8],['stamina',3]], quote:'حراشف تنينٍ لم يهزم قط.' },
+    { id:'a-storm-heart', name:'درع قلب العاصفة', power:11, price:151, kind:'shard', img:'a-shard-2-storm-heart', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'في قلبه عاصفة محبوسة.' },
+    { id:'a-void-lord', name:'درع سيد الفراغ', power:14, price:192, kind:'shard', img:'a-shard-3-void-lord', tier:'ملحمي', stats:[['defense',14],['stamina',5]], quote:'فراغٌ مصقول على هيئة درع.' },
     /* v62 — first top-up bonus armor (never sold, never in the trader):
        defense 10 sits in the strong band, below the top gold armor
        (a-abyss-plate, 11); stamina = power/2.5 like the gold armors. */
@@ -139,9 +139,9 @@ window.NIGHTFALL_DATA = {
     /* v59 — shard relics: same band as the gold relics (power 2–10)
        extended to 18, priced on the shard scale (400–800 ◆). Like the
        gold relics, `power` is the formula input, not the sum of stats. */
-    { id:'r-falcon-eye', name:'عين الصقر الذهبية', power:12, price:400, kind:'shard', img:'r-shard-1-falcon-eye', stats:[['crit',12],['speed',2]], quote:'ترى هدفك قبل أن يراك.' },
-    { id:'r-meteor-heart', name:'قلب النيزك المتوهج', power:15, price:600, kind:'shard', img:'r-shard-2-meteor-heart', stats:[['crit',14],['attack',4]], quote:'سقط من السماء وما زال يحترق.' },
-    { id:'r-shadow-king', name:'تاج ملك الظلال', power:18, price:800, kind:'shard', img:'r-shard-3-shadow-king-crown', stats:[['crit',16],['attack',6]], quote:'تاجٌ لمن يحكم من الظل.' },
+    { id:'r-falcon-eye', name:'عين الصقر الذهبية', power:12, price:144, kind:'shard', img:'r-shard-1-falcon-eye', stats:[['crit',12],['speed',2]], quote:'ترى هدفك قبل أن يراك.' },
+    { id:'r-meteor-heart', name:'قلب النيزك المتوهج', power:15, price:180, kind:'shard', img:'r-shard-2-meteor-heart', stats:[['crit',14],['attack',4]], quote:'سقط من السماء وما زال يحترق.' },
+    { id:'r-shadow-king', name:'تاج ملك الظلال', power:18, price:216, kind:'shard', img:'r-shard-3-shadow-king-crown', stats:[['crit',16],['attack',6]], quote:'تاجٌ لمن يحكم من الظل.' },
   ],
   gloves: [
     /* v59 — NEW category: gauntlets. Gold gloves follow the weapon
@@ -151,9 +151,9 @@ window.NIGHTFALL_DATA = {
     { id:'gl-shadow-leather', name:'قفازا جلد الظل', power:2, price:220, kind:'gold', img:'gl1-shadow-leather', tier:'شائع', stats:[['attack',1],['speed',1]], quote:'خفيفة كالهمس، قاسية كالليل.' },
     { id:'gl-alley-iron', name:'قفازا حديد الأزقة', power:4, price:550, kind:'gold', img:'gl2-alley-iron', tier:'شائع', stats:[['attack',3],['speed',1]], quote:'صُقلا في ورش الأرصفة.' },
     { id:'gl-neon-killer', name:'قفازا النيون القاتل', power:7, price:1300, kind:'gold', img:'gl3-neon-killer', tier:'ممتاز', stats:[['attack',5],['crit',2]], quote:'تتوهجان قبل كل ضربة.' },
-    { id:'gl-wolf-claws', name:'قفازا مخالب الذئب', power:9, price:300, kind:'shard', img:'gl4-wolf-claws', tier:'نادر', stats:[['attack',7],['speed',2]], quote:'مخالب لا تعرف الرحمة.' },
-    { id:'gl-blood-lord', name:'قفازا سيد الدم', power:12, price:500, kind:'shard', img:'gl5-blood-lord', tier:'نادر', stats:[['attack',9],['crit',3]], quote:'تشرب دم كل من تلمسه.' },
-    { id:'gl-void-fist', name:'قفازا قبضة العدم', power:15, price:700, kind:'shard', img:'gl6-void-fist', tier:'ملحمي', stats:[['attack',12],['crit',3]], quote:'قبضة من فراغٍ لا يرحم.' },
+    { id:'gl-wolf-claws', name:'قفازا مخالب الذئب', power:9, price:130, kind:'shard', img:'gl4-wolf-claws', tier:'نادر', stats:[['attack',7],['speed',2]], quote:'مخالب لا تعرف الرحمة.' },
+    { id:'gl-blood-lord', name:'قفازا سيد الدم', power:12, price:173, kind:'shard', img:'gl5-blood-lord', tier:'نادر', stats:[['attack',9],['crit',3]], quote:'تشرب دم كل من تلمسه.' },
+    { id:'gl-void-fist', name:'قفازا قبضة العدم', power:15, price:217, kind:'shard', img:'gl6-void-fist', tier:'ملحمي', stats:[['attack',12],['crit',3]], quote:'قبضة من فراغٍ لا يرحم.' },
   ],
   boots: [
     /* v59 — NEW category: armored boots. Boots feed the speed bonus
@@ -161,9 +161,9 @@ window.NIGHTFALL_DATA = {
     { id:'bt-wanderer', name:'حذاءا جلد المتجول', power:2, price:220, kind:'gold', img:'bt1-wanderer-leather', tier:'شائع', stats:[['speed',2]], quote:'قطعا المدينة ألف مرة.' },
     { id:'bt-light-steel', name:'حذاءا الفولاذ الخفيف', power:5, price:750, kind:'gold', img:'bt2-light-steel', tier:'ممتاز', stats:[['speed',3],['defense',2]], quote:'فولاذ لا يثقلك.' },
     { id:'bt-night-hunter', name:'حذاءا صياد الليل', power:8, price:1500, kind:'gold', img:'bt3-night-hunter', tier:'ممتاز', stats:[['speed',6],['defense',2]], quote:'خطوات لا تُسمع.' },
-    { id:'bt-wind-wings', name:'حذاءا أجنحة الريح', power:10, price:350, kind:'shard', img:'bt4-wind-wings', tier:'نادر', stats:[['speed',8],['stamina',2]], quote:'تركض مع الريح نفسها.' },
-    { id:'bt-moon-shadow', name:'حذاءا ظل القمر', power:13, price:550, kind:'shard', img:'bt5-moon-shadow', tier:'نادر', stats:[['speed',10],['defense',3]], quote:'ظلّك يسبقك بخطوة.' },
-    { id:'bt-neon-storm', name:'حذاءا عاصفة النيون', power:16, price:750, kind:'shard', img:'bt6-neon-storm', tier:'ملحمي', stats:[['speed',12],['crit',4]], quote:'برقٌ تحت قدميك.' },
+    { id:'bt-wind-wings', name:'حذاءا أجنحة الريح', power:10, price:149, kind:'shard', img:'bt4-wind-wings', tier:'نادر', stats:[['speed',8],['stamina',2]], quote:'تركض مع الريح نفسها.' },
+    { id:'bt-moon-shadow', name:'حذاءا ظل القمر', power:13, price:194, kind:'shard', img:'bt5-moon-shadow', tier:'نادر', stats:[['speed',10],['defense',3]], quote:'ظلّك يسبقك بخطوة.' },
+    { id:'bt-neon-storm', name:'حذاءا عاصفة النيون', power:16, price:239, kind:'shard', img:'bt6-neon-storm', tier:'ملحمي', stats:[['speed',12],['crit',4]], quote:'برقٌ تحت قدميك.' },
   ],
   helmets: [
     /* v59 — NEW category: helmets. Helmets feed the defense bonus when
@@ -171,9 +171,9 @@ window.NIGHTFALL_DATA = {
     { id:'hm-shadow-hood', name:'قلنسوة صياد الظل', power:3, price:300, kind:'gold', img:'hm1-shadow-hood', tier:'شائع', stats:[['defense',2],['crit',1]], quote:'تخفي وجهك، لا خطواتك.' },
     { id:'hm-neon-visor', name:'خوذة حارس النيون', power:5, price:800, kind:'gold', img:'hm2-neon-visor', tier:'ممتاز', stats:[['defense',3],['crit',2]], quote:'عيناها ترى في الظلام.' },
     { id:'hm-blood-mask', name:'قناع سيد الدم', power:8, price:1600, kind:'gold', img:'hm3-blood-mask', tier:'ممتاز', stats:[['defense',5],['crit',3]], quote:'قناعٌ شرب دماء أصحابه.' },
-    { id:'hm-void-helm', name:'خوذة سيد العدم', power:11, price:350, kind:'shard', img:'hm4-void-helm', tier:'نادر', stats:[['defense',7],['crit',4]], quote:'من الفراغ جاءت، وإليه تعود.' },
-    { id:'hm-blood-crown', name:'تاج ملك الدم', power:14, price:550, kind:'shard', img:'hm5-blood-crown', tier:'ملحمي', stats:[['defense',9],['crit',5]], quote:'تاجٌ لا يليق إلا بملك.' },
-    { id:'hm-void-storm', name:'خوذة عاصفة الفراغ', power:17, price:750, kind:'shard', img:'hm6-void-storm-helm', tier:'ملحمي', stats:[['defense',11],['crit',6]], quote:'داخلها عاصفة لا تهدأ.' },
+    { id:'hm-void-helm', name:'خوذة سيد العدم', power:11, price:169, kind:'shard', img:'hm4-void-helm', tier:'نادر', stats:[['defense',7],['crit',4]], quote:'من الفراغ جاءت، وإليه تعود.' },
+    { id:'hm-blood-crown', name:'تاج ملك الدم', power:14, price:215, kind:'shard', img:'hm5-blood-crown', tier:'ملحمي', stats:[['defense',9],['crit',5]], quote:'تاجٌ لا يليق إلا بملك.' },
+    { id:'hm-void-storm', name:'خوذة عاصفة الفراغ', power:17, price:261, kind:'shard', img:'hm6-void-storm-helm', tier:'ملحمي', stats:[['defense',11],['crit',6]], quote:'داخلها عاصفة لا تهدأ.' },
   ],
   cloaks: [
     /* v59 — NEW category: cloaks. Cloaks feed the stamina bonus when
@@ -181,9 +181,9 @@ window.NIGHTFALL_DATA = {
     { id:'ck-night-cloak', name:'عباءة ظل الليل', power:3, price:300, kind:'gold', img:'ck1-night-cloak', tier:'شائع', stats:[['stamina',2],['defense',1]], quote:'تلفّك بالليل نفسه.' },
     { id:'ck-tech-cape', name:'عباءة حارس التقنية', power:5, price:800, kind:'gold', img:'ck2-tech-cape', tier:'ممتاز', stats:[['stamina',3],['defense',2]], quote:'دوائرها ترى ما لا تراه عيناك.' },
     { id:'ck-blood-robe', name:'رداء الدم القرمزي', power:8, price:1500, kind:'gold', img:'ck3-blood-robe', tier:'ممتاز', stats:[['stamina',5],['defense',3]], quote:'أحمر كأول دماء المدينة.' },
-    { id:'ck-void-cloak', name:'عباءة سيد العدم', power:11, price:350, kind:'shard', img:'ck4-void-cloak', tier:'نادر', stats:[['stamina',7],['defense',4]], quote:'من يرتديها يختفي عن العالم.' },
-    { id:'ck-shadow-king', name:'عباءة ملك الظلال', power:14, price:550, kind:'shard', img:'ck5-shadow-king-cloak', tier:'ملحمي', stats:[['stamina',9],['defense',5]], quote:'عباءة من يحكم من الظل.' },
-    { id:'ck-void-storm', name:'عباءة عاصفة الفراغ', power:17, price:750, kind:'shard', img:'ck6-void-storm-cloak', tier:'ملحمي', stats:[['stamina',11],['defense',6]], quote:'عاصفة تتبع خطواتك.' },
+    { id:'ck-void-cloak', name:'عباءة سيد العدم', power:11, price:164, kind:'shard', img:'ck4-void-cloak', tier:'نادر', stats:[['stamina',7],['defense',4]], quote:'من يرتديها يختفي عن العالم.' },
+    { id:'ck-shadow-king', name:'عباءة ملك الظلال', power:14, price:209, kind:'shard', img:'ck5-shadow-king-cloak', tier:'ملحمي', stats:[['stamina',9],['defense',5]], quote:'عباءة من يحكم من الظل.' },
+    { id:'ck-void-storm', name:'عباءة عاصفة الفراغ', power:17, price:254, kind:'shard', img:'ck6-void-storm-cloak', tier:'ملحمي', stats:[['stamina',11],['defense',6]], quote:'عاصفة تتبع خطواتك.' },
   ],
   gadgets: [
     /* v45 — 2 gadgets only, from the screenshots. حذاء خطى الشبح's
@@ -436,6 +436,8 @@ window.NIGHTFALL_DATA = {
     { name:'قاتل الأساطير', desc:'اهزم أسطورة في قاعة الأساطير', check:'legend-slayer' },
     { name:'بطل الموسم', desc:'أكمل قصة الموسم', check:'season-story' },
     { name:'بطل البطولة', desc:'اربح بطولة الأسبوع', check:'tournament-champ' },
+    /* v112 — granted only by joining the secret faction via طريق العدم. */
+    { name:'سيد العدم', desc:'انضم إلى أسياد العدم عبر طريق العدم', check:'void-path' },
   ],
   allItems: function(){
     return [].concat(this.weapons, this.armors, this.relics, this.gloves, this.boots, this.helmets, this.cloaks, this.gadgets, this.crafted);
