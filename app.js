@@ -622,8 +622,11 @@ function defaultState(name, faction){
    power formula and display, so enhancing an item visibly raises
    stats, the 🔥 power number and combat power together. Shop/market
    catalog cards keep showing base power; sell values are unchanged. */
-function enhBonus(it){ if(!it) return 0; return 2*Math.max(0, Math.min(5, Math.round(num((state.enhance||{})[it.id], 0)))); }
-function effPower(it){ if(!it) return 0; return Math.max(0, Math.round(num(it.power,0))) + enhBonus(it); }
+/* v116 — enhBonus/effPower take an optional state object (default: the live
+   global state) so a saved snapshot can be scored with the exact same
+   derivation as the live player. All existing callers pass nothing. */
+function enhBonus(it, s){ if(!it) return 0; s = (s && typeof s==='object') ? s : state; return 2*Math.max(0, Math.min(5, Math.round(num((s.enhance||{})[it.id], 0)))); }
+function effPower(it, s){ if(!it) return 0; return Math.max(0, Math.round(num(it.power,0))) + enhBonus(it, s); }
 function totalPower(){ if(!state) return 0; const st=(state.stats&&typeof state.stats==='object')?state.stats:{}; let p = num(st.attack,5)*2 + num(st.defense,5);
   ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(slot=>{ const id=state.equipped&&state.equipped[slot]; if(id){ const it=findItem(id); if(it) p+=effPower(it); } });
   return Math.max(0, Math.round(p)); }
@@ -1030,25 +1033,26 @@ function renderTop(){
    everywhere (weapon -> قوة, armor -> دفاع, relic -> حدس, gadget -> تحمّل). */
 /* v45 — the original's security building: "+1 دفاع لكل مستوى، يعمل
    دائماً." (hideout screenshot 709fa564). Wired into the defense total. */
-function hideoutSecLvl(){ return Math.max(0, Math.round(num(state && state.hideout && state.hideout.security, 1))); }
+function hideoutSecLvl(s){ s = (s && typeof s==='object') ? s : state; return Math.max(0, Math.round(num(s && s.hideout && s.hideout.security, 1))); }
 /* v45 — the gadget's real defense bonus from `stats` (g5: 1). The old
    round(power/4) over-counted it by exactly 1 (round(9/4)=2), which is
    why the v25 defense total still worked — that extra 1 was the
    security building's +1 in disguise. With the real value here, the
    security term above is genuine and Meno's defense stays 16+1+1=18. */
-function gadgetDefBonus(g){
+function gadgetDefBonus(g, s){
   if(!g) return 0;
   /* v78 — enhancement adds +2 defense per level on top of the base
      bonus (the stats-pair value or the round(power/4) fallback). */
-  if(g.stats){ const d=g.stats.find(s=>s[0]==='defense'); if(d) return Math.round(num(d[1],0)) + enhBonus(g); }
-  return Math.round(num(g.power,0)/4) + enhBonus(g);
+  if(g.stats){ const d=g.stats.find(pr=>pr[0]==='defense'); if(d) return Math.round(num(d[1],0)) + enhBonus(g, s); }
+  return Math.round(num(g.power,0)/4) + enhBonus(g, s);
 }
 /* v45 — the vault's raid protection (original: "يحمي +500 ذهب من
    الغارات لكل مستوى. يحمي حالياً 1200 🪙" at level 2 — the 200 base
    is the existing formula that reproduces the observed 1200). */
 function vaultProtected(){ return 200 + 500*Math.max(1, Math.round(num(state && state.hideout && state.hideout.vault, 1))); }
-function gearBonus(){
-  const eq = state.equipped||{};
+function gearBonus(s){
+  s = (s && typeof s==='object') ? s : state;
+  const eq = s.equipped||{};
   const w = eq.weapon?findItem(eq.weapon):null, a = eq.armor?findItem(eq.armor):null,
         r = eq.relic?findItem(eq.relic):null, g = eq.gadget?findItem(eq.gadget):null,
         gl = eq.gloves?findItem(eq.gloves):null, bt = eq.boots?findItem(eq.boots):null,
@@ -1069,41 +1073,52 @@ function gearBonus(){
      enhancement effPower() is exactly the base power, so all the
      verified original totals above are unchanged. */
   return {
-    attack: effPower(w) + effPower(r) + effPower(gl) + compAttackBonus(),
-    defense: effPower(a) + effPower(hm) + gadgetDefBonus(g) + hideoutSecLvl() + compDefenseBonus(),
-    speed: Math.max(0, effPower(g) - 2) + effPower(bt),
-    stamina: Math.round((effPower(a) + effPower(ck))/2.5),
+    attack: effPower(w, s) + effPower(r, s) + effPower(gl, s) + compAttackBonus(s),
+    defense: effPower(a, s) + effPower(hm, s) + gadgetDefBonus(g, s) + hideoutSecLvl(s) + compDefenseBonus(s),
+    speed: Math.max(0, effPower(g, s) - 2) + effPower(bt, s),
+    stamina: Math.round((effPower(a, s) + effPower(ck, s))/2.5),
   };
 }
 /* Crit (حدس) bonus from gear — needed for the power formula. Meno's
    crit total is 23 = 5 base + 5 (weapon 16/3) + 10 (relic) + 3
    (gadget 9/3); with the other four totals (38/14/25/14) that gives
    power 4x114 + 12x4 = 504, exactly as in the original. */
-function critBonus(){
-  const eq = state.equipped||{};
+function critBonus(s){
+  s = (s && typeof s==='object') ? s : state;
+  const eq = s.equipped||{};
   const w = eq.weapon?findItem(eq.weapon):null,
         r = eq.relic?findItem(eq.relic):null, g = eq.gadget?findItem(eq.gadget):null;
-  return Math.floor(effPower(w)/3) + effPower(r) + Math.floor(effPower(g)/3) + compCritBonus(); /* v78 — crit also follows effective power. */
+  return Math.floor(effPower(w, s)/3) + effPower(r, s) + Math.floor(effPower(g, s)/3) + compCritBonus(s); /* v78 — crit also follows effective power. */
 }
-function statTotals(){
-  const st=(state.stats&&typeof state.stats==='object')?state.stats:{};
-  const gb=gearBonus();
+function statTotals(s){
+  s = (s && typeof s==='object') ? s : state;
+  const st=(s.stats&&typeof s.stats==='object')?s.stats:{};
+  const gb=gearBonus(s);
   return {
     attack: Math.max(0, Math.round(num(st.attack,5))) + gb.attack,
     defense: Math.max(0, Math.round(num(st.defense,5))) + gb.defense,
     speed: Math.max(0, Math.round(num(st.speed,5))) + gb.speed,
     stamina: Math.max(0, Math.round(num(st.stamina,5))) + gb.stamina,
-    crit: Math.max(0, Math.round(num(st.crit,5))) + critBonus(),
+    crit: Math.max(0, Math.round(num(st.crit,5))) + critBonus(s),
   };
 }
 /* Total power (قوة) — the big 🔥 number in the top bar and on the
    leaderboard card. Formula verified against the original (see
    renderTop comment): 4 x sum of the 5 stat totals + 12 x level. */
+/* v116 — calcPowerFor(s) scores ANY state-like object (live state or a saved
+   snapshot) with the one true derivation. calcPower() is just the live
+   player through it; powerFromSnapshot() is the opponent through it — so
+   the board number, the v115 PvP roll and the top-bar number can never
+   drift apart again. */
+function calcPowerFor(s){
+  if(!s || typeof s!=='object') return 0;
+  const t=statTotals(s);
+  const lvl=Math.max(1, Math.round(num(s.level,1)));
+  return Math.max(0, Math.round((t.attack+t.defense+t.speed+t.stamina+t.crit)*4 + lvl*12));
+}
 function calcPower(){
   if(!state) return 0;
-  const t=statTotals();
-  const lvl=Math.max(1, Math.round(num(state.level,1)));
-  return Math.max(0, Math.round((t.attack+t.defense+t.speed+t.stamina+t.crit)*4 + lvl*12));
+  return calcPowerFor(state);
 }
 function calcPowerFromStats(st, lvl){
   const s=st||{};
@@ -1155,22 +1170,22 @@ function companionPower(c, lvl){ const goldEquiv = c.kind==='shard' ? Math.round
    active companion changed nothing. Level scales the effect:
    scale = 1 + 0.10 per level above 1 (L1 = 1.0x, L10 = 1.9x).
    Only the ACTIVE companion's bonus applies, never all owned ones. */
-function compLevel(id){ return Math.max(1, Math.min(10, Math.round(num((state.companionLevels||{})[id], 1)))); }
-function compScale(id){ return 1 + 0.10*(compLevel(id)-1); }
-function activeCompId(){ const id = state && state.activeCompanion; return (id && (state.companions||[]).includes(id)) ? id : null; }
+function compLevel(id, s){ s = (s && typeof s==='object') ? s : state; return Math.max(1, Math.min(10, Math.round(num((s.companionLevels||{})[id], 1)))); }
+function compScale(id, s){ return 1 + 0.10*(compLevel(id, s)-1); }
+function activeCompId(s){ s = (s && typeof s==='object') ? s : state; const id = s && s.activeCompanion; return (id && (s.companions||[]).includes(id)) ? id : null; }
 /* v110 — companions are per-faction now (6 per faction, same 6 roles);
    effects are keyed on the companion's ROLE, not its id, so every
    faction's gold/XP/attack/defense/crit/energy companion behaves
    identically. Old cp1–cp6 ids are migrated in sanitizeState. */
 function compRoleOf(id){ const c=(typeof D!=='undefined'&&D.companions)?D.companions.find(x=>x.id===id):null; return c?c.role:null; }
 function compByRole(faction, role){ return (D.companions||[]).find(c=>c.faction===faction && c.role===role) || null; }
-function compEffect(id){
-  if(!id || activeCompId()!==id) return 0;
-  const s = compScale(id);
+function compEffect(id, s){
+  if(!id || activeCompId(s)!==id) return 0;
+  const sc = compScale(id, s);
   const m = compEventMult(); /* v94 — companions day: the ACTIVE companion's effect ×2 (gold %, XP %, attack, defense, crit, energy) */
-  return { gold: 0.10*s*m, xp: 0.10*s*m, attack: Math.round(8*s*m), defense: Math.round(8*s*m), crit: Math.round(5*s*m), energy: Math.round(5*s*m) }[compRoleOf(id)] || 0;
+  return { gold: 0.10*sc*m, xp: 0.10*sc*m, attack: Math.round(8*sc*m), defense: Math.round(8*sc*m), crit: Math.round(5*sc*m), energy: Math.round(5*sc*m) }[compRoleOf(id)] || 0;
 }
-function compRoleMult(role){ const id=activeCompId(); return (id && compRoleOf(id)===role) ? compEffect(id) : 0; }
+function compRoleMult(role, s){ const id=activeCompId(s); return (id && compRoleOf(id)===role) ? compEffect(id, s) : 0; }
 /* v112 — ROUNDING FIX (companions audit, pre-existing since v69): the
    bonus rate must be rounded to 3 decimals BEFORE it is used in a
    grant. (1.13-1) is 0.1299999999999999 in IEEE, so the old gold grant
@@ -1183,9 +1198,9 @@ function compRoleMult(role){ const id=activeCompId(); return (id && compRoleOf(i
 function compBonusRate(role){ return Math.round(compRoleMult(role)*1000)/1000; }
 function compGoldMult(){ return 1 + compRoleMult('gold'); }
 function compXpMult(){ return 1 + compRoleMult('xp'); }
-function compAttackBonus(){ return compRoleMult('attack'); }
-function compDefenseBonus(){ return compRoleMult('defense'); }
-function compCritBonus(){ return compRoleMult('crit'); }
+function compAttackBonus(s){ return compRoleMult('attack', s); }
+function compDefenseBonus(s){ return compRoleMult('defense', s); }
+function compCritBonus(s){ return compRoleMult('crit', s); }
 function compEnergyBonus(){ return compRoleMult('energy'); }
 function compEnergyBonusFor(s){
   const id = s ? s.activeCompanion : null;
@@ -5898,19 +5913,16 @@ window.__removeFriend = async code=>{ state.friends=(state.friends||[]).filter(f
    never presented as ranked or real-time PvP. Costs 2 energy; a win pays
    +100 gold + 10 XP. If the profile can't be loaded, no energy is charged
    and the player is told honestly. */
+/* v116 — the board's opponent power IS the opponent's true power: score the
+   snapshot with the exact same calcPowerFor() the live game uses (gear via
+   effPower incl. enhancements, companion bonuses, hideout security, crit
+   derivation). The old body summed only items' `stats` pairs, which
+   understated geared opponents by up to 196 (shard weapons have no stats
+   pairs). A missing/empty snapshot still scores a fresh player (base 5s,
+   level 1 → 112), exactly as before. Event multipliers (companions day)
+   are evaluated live, as the live calcPower() would for that player now. */
 function powerFromSnapshot(s){
-  const st=(s&&s.stats&&typeof s.stats==='object')?s.stats:{};
-  const eq=(s&&s.equipped&&typeof s.equipped==='object')?s.equipped:{};
-  const gb={attack:0,defense:0,speed:0,stamina:0,crit:0};
-  Object.keys(eq).forEach(slot=>{ const it=eq[slot]?findItem(eq[slot]):null; if(it) (it.stats||[]).forEach(pr=>{ if(gb[pr[0]]!=null) gb[pr[0]]+=Math.max(0, Math.round(num(pr[1],0))); }); });
-  const t={
-    attack: Math.max(0, Math.round(num(st.attack,5)))+gb.attack,
-    defense: Math.max(0, Math.round(num(st.defense,5)))+gb.defense,
-    speed: Math.max(0, Math.round(num(st.speed,5)))+gb.speed,
-    stamina: Math.max(0, Math.round(num(st.stamina,5)))+gb.stamina,
-    crit: Math.max(0, Math.round(num(st.crit,5)))+gb.crit,
-  };
-  return Math.max(0, Math.round((t.attack+t.defense+t.speed+t.stamina+t.crit)*4 + Math.max(1, Math.round(num(s&&s.level,1)))*12));
+  return calcPowerFor((s && typeof s==='object') ? s : {});
 }
 function friendDuelWinChance(myPower, friendPower){ return Math.max(0.1, Math.min(0.9, 0.5 + Math.max(-0.2, Math.min(0.2, (Math.max(0, Math.round(num(myPower, 0)))-Math.max(0, Math.round(num(friendPower, 0))))/2000)))); }
 window.__challengeFriend = async (code)=>{
