@@ -135,7 +135,7 @@ window.NIGHTFALL_DATA = {
        2026-12-01: "10 حدس+ · 4 قوة+"). The old r1–r4 had no original
        evidence and are gone (r1 أثر العين الساهرة moved to crafted). */
     { id:'r-metro', name:'رمز قديس المترو', power:2, price:300, kind:'gold', img:'r-metro-saint', stats:[['crit',2],['stamina',2]] },
-    { id:'r5', name:'شظية تاج نايتفل', power:10, price:900, kind:'gold', img:'r4-night-crown', stats:[['crit',10],['attack',4]] },
+    { id:'r5', name:'شظية تاج نايتفل', power:10, price:1200, kind:'gold', img:'r4-night-crown', stats:[['crit',10],['attack',4]] }, /* v129 (audit N5) — was 900: in the power-sorted market it showed ABOVE the stronger power-12 shard relic at 144◆, an apparent price/power inversion. At the 1◆≈10🪙 rate, 1,200🪙 = 120🪙/power, exactly the shard relics' 12◆/power — prices now rise with power in gold-equivalent terms. */
     /* v59 — shard relics: same band as the gold relics (power 2–10)
        extended to 18, priced on the shard scale (400–800 ◆). Like the
        gold relics, `power` is the formula input, not the sum of stats. */
@@ -214,6 +214,22 @@ window.NIGHTFALL_DATA = {
     { itemId:'a-kevlar', price:168, oldPrice:280 },
     { itemId:'w-rust-shard-blade', price:108, oldPrice:180 },
     { itemId:'r-metro', price:180, oldPrice:300 },
+  ],
+  /* v128 — potions (Mina approved 2026-12-07): 8 potions in 4 categories.
+     Timed potions last 4h, ONE active per category (buying another of the
+     same category replaces it, fresh 4h). Energy potions grant instantly,
+     capped at max energy. NO potion grants shadow stones or blood shards
+     — there is no such field on any potion, and __buyPotion never touches
+     state.scrap/state.shards except as payment. */
+  potions: [
+    { id:'p-en-small', name:'جرعة البرق الصغير', cat:'energy', effect:'+10 طاقة فوراً', short:'+10 طاقة', price:500, kind:'gold', level:1, img:'potion-energy', amount:10, durH:0 },
+    { id:'p-en-big', name:'جرعة البرق الكبير', cat:'energy', effect:'+25 طاقة فوراً', short:'+25 طاقة', price:1200, kind:'gold', level:3, img:'potion-energy', amount:25, durH:0 },
+    { id:'p-en-full', name:'قلب العاصفة', cat:'energy', effect:'تعبئة كاملة للطاقة فوراً', short:'طاقة كاملة', price:60, kind:'shard', level:5, img:'potion-energy', amount:0, durH:0, full:true },
+    { id:'p-dark-shadow', name:'إكسير الظل الداكن', cat:'combat', effect:'+10% قوة PvP لمدة 4 ساعات', short:'+10% قوة PvP', price:800, kind:'gold', level:2, img:'potion-combat', durH:4 },
+    { id:'p-void-blood', name:'دم سيد العدم', cat:'combat', effect:'+15% قوة ضد النيمسيس لمدة 4 ساعات', short:'+15% ضد النيمسيس', price:1500, kind:'gold', level:5, img:'potion-combat', durH:4 },
+    { id:'p-golden-contracts', name:'نبيذ العقود الذهبي', cat:'wealth', effect:'+15% ذهب العقود لمدة 4 ساعات', short:'+15% ذهب العقود', price:1000, kind:'gold', level:3, img:'potion-wealth', durH:4 },
+    { id:'p-wisdom', name:'إكسير الحكمة', cat:'wealth', effect:'+20% خبرة لمدة 4 ساعات', short:'+20% خبرة', price:900, kind:'gold', level:3, img:'potion-wealth', durH:4 },
+    { id:'p-blood-banner', name:'راية الدم', cat:'war', effect:'+10% نقاط حرب لمدة 4 ساعات', short:'+10% نقاط حرب', price:1200, kind:'gold', level:4, img:'potion-war', durH:4 },
   ],
   /* v110 — companions are PER-FACTION now (Mina, 2026-12-06 22:12:
      6 per faction, each themed to express its faction). Same 6 roles,

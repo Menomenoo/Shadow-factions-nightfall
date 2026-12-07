@@ -1654,14 +1654,15 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .ic-gem{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;object-fit:contain} /* v125-fix — 3D crystal PNG (230×256): contain keeps its aspect in the square box instead of stretching it */
 .ic-stone{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;object-fit:contain} /* v126 — 3D violet crystal (stone-A, Mina's pick 2026-12-07): same 1em box as ic-gem */
 .ic-swords{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;object-fit:contain} /* v126 — 3D crossed swords (swords-A, Mina's pick 2026-12-07): 1em box scales with parent font-size (battle VS 1.6em) exactly like the old SVG did via .ic */
+.ic-helmet{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;object-fit:contain} /* v129 — war-points icon: war helmet E (Mina's pick 2026-12-07), transparent 256px WebP; same 1em box as the other resource icons */
 .ic{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
 .ic-energy{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;filter:drop-shadow(0 0 1px #4C1D95) drop-shadow(0 0 3px rgba(124,58,237,.55))} /* v125.1 — dark violet outline: the near-white bolt core vanished on the ivory topbar (live check); the dark edge defines it on ivory and is invisible on navy */
 /* v125.1 hotfix — live check: the 3D shard + bolt were unreadable at ~15px in the topbar (raster art needs room to read). Enlarge the raster resource icons in the topbar/slimbar to ~22px (1.45em). v126 — the gold coin joins them at 1.45em in the topbar/slimbar (Mina: keep the coin, "خليها باينة"); the SVG heart stays 1em. v127.2 — the heart joins 1.45em too (Mina 2026-12-07: the flat 1em heart read as an emoji ❤️; the redrawn two-tone heart needs the same room as the other icons), and the slim-row stone image joins the 1.45em rule with the swords. */
-#topbar .stat-ic .ic-gem,#topbar .stat-ic .ic-energy,#topbar .stat-ic .ic-gold,#topbar .stat-ic .ic-health,#topbar .slim-resources .ic-swords,#topbar .slim-resources .ic-stone{width:1.45em;height:1.45em}
+#topbar .stat-ic .ic-gem,#topbar .stat-ic .ic-energy,#topbar .stat-ic .ic-gold,#topbar .stat-ic .ic-health,#topbar .slim-resources .ic-swords,#topbar .slim-resources .ic-stone,#topbar .slim-resources .ic-helmet{width:1.45em;height:1.45em}
 #slimbar .ic-gem,#slimbar .ic-gold{width:1.45em;height:1.45em}
 .ic-gold{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
 .ic-health{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
-.stat-num{font-size:.88em;line-height:1.2;white-space:nowrap;min-width:0}
+.stat-num{font-size:.88em;line-height:1.2;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis} /* v129 (audit N-M3) — overflow:hidden so a 7-digit number can never spill out of its cell; the compact 1.23M format in fmtTop() does the rest. */
 /* Number colors: bright variants so they read on the DARK navy topbar
    (#0E1220) — the old "darker palette for a cream topbar" made gold
    (#B8912A, dark mustard) look red-brown on navy (Mina 2026-12-07).
@@ -1767,7 +1768,7 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
    viewport, no horizontal scroll). This block is last in the file so
    it wins over the older nav rules above (same specificity). */
 #bottomnav{overflow:hidden;overflow-x:hidden;justify-content:stretch}
-#bottomnav button{flex:1 1 0;min-width:0;padding:10px 4px;font-size:.8em}
+#bottomnav button{flex:1 1 0;min-width:0;padding:10px 4px;font-size:.6em} /* v129 (audit N-M2) — was .8em: it overrode the v26 .6em rule and truncated «الشخصية» to «الشخصي…» on every screen. v105 measured the widest label at .6em (~37px < ~49px slot). Desktop keeps .85em below. */
 @media(min-width:720px){ #bottomnav button{font-size:.85em} }
 /* «المزيد» bottom sheet: overlay above the nav (z 20) and below the
    modal (z 60); sheet slides up from the bottom. */
@@ -1937,3 +1938,13 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 @keyframes ritual-glow{0%,100%{filter:drop-shadow(0 0 8px rgba(168,85,247,.4))}50%{filter:drop-shadow(0 0 26px rgba(168,85,247,.95))}}
 @keyframes ritual-dissolve{to{opacity:0;transform:scale(1.5);filter:blur(4px)}}
 @keyframes ritual-form{from{opacity:.25;transform:scale(.7);filter:blur(2px)}to{opacity:1;transform:scale(1);filter:drop-shadow(0 0 18px rgba(168,85,247,.8))}}
+
+/* v128 — potions + active buffs + market level lock */
+.active-buffs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;width:100%}
+.active-buffs:empty{display:none}
+.buff-chip{display:inline-flex;align-items:center;gap:4px;background:#16233F;color:#F5D76E;border:1px solid #D4AF37;border-radius:999px;padding:1px 8px;font-size:.72em;white-space:nowrap}
+.buff-chip .buff-ic{width:14px;height:14px}
+.slim-buffs{display:inline-flex;gap:4px;align-items:center;flex:0 0 auto}
+.slim-buffs:empty{display:none}
+.slim-buffs .buff-chip{padding:0 4px}
+.req-lock{color:#E5383B;font-weight:700;margin:4px 0}
