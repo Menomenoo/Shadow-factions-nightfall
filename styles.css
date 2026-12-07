@@ -692,6 +692,7 @@ input,select{max-width:100%}
 .pack-card{position:relative;border:1px solid #2a3352;border-radius:14px;background:#141a2e;padding:16px 10px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
 .pack-card.popular{border-color:#e11d48}
 .pack-drop{font-size:3em}
+.pack-drop .ic-gem{width:64px;height:64px} /* v125.1 — live check: the 3D crystal rendered only ~32px visible in the pack card (a 48px box holds a 74%-wide crystal). Explicit 64px box → ~44×57px visible crystal, the intended ~48px icon. */
 .pack-num{font-size:1.9em;font-weight:900}
 .pack-unit{color:#9aa3b8}
 .pack-rate{color:#9aa3b8;font-size:.85em}
@@ -1651,7 +1652,10 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
    soft glow so it reads as the glowing bolt in the reference image. */
 .ic-gem{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;object-fit:contain} /* v125-fix — 3D crystal PNG (230×256): contain keeps its aspect in the square box instead of stretching it */
 .ic{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
-.ic-energy{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;filter:drop-shadow(0 0 3px rgba(139,125,245,.8))}
+.ic-energy{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;filter:drop-shadow(0 0 1px #4C1D95) drop-shadow(0 0 3px rgba(124,58,237,.55))} /* v125.1 — dark violet outline: the near-white bolt core vanished on the ivory topbar (live check); the dark edge defines it on ivory and is invisible on navy */
+/* v125.1 hotfix — live check: the 3D shard + bolt were unreadable at ~15px in the topbar (raster art needs room to read). Enlarge ONLY the two raster resource icons in the topbar/slimbar to ~22px (1.45em); the SVG coin/heart stay 1em. */
+#topbar .stat-ic .ic-gem,#topbar .stat-ic .ic-energy{width:1.45em;height:1.45em}
+#slimbar .ic-gem{width:1.45em;height:1.45em}
 .ic-gold{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
 .ic-health{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
 .stat-num{font-size:.88em;line-height:1.2;white-space:nowrap;min-width:0}

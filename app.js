@@ -5412,11 +5412,11 @@ function renderSettings(){
     <button class="btn ghost" onclick="window.__tutorial()">إعادة الشرح التعليمي</button>
   </div>
   <div class="card"><h3>أكواد صناع المحتوى</h3>
-    <p>كودك هو كود دعوتك: <b>${cleanStr(state.inviteCode, '')}</b> <button class="btn small" onclick="window.__copyCreatorCode()">نسخ الكود</button></p>
+    ${/* v125.1 — the invite-code line lived here AND in the combined card below (Settings showed the code twice); the code now lives ONLY in the combined «أكواد الهدايا والدعوات» card, with the copy button moved there too. This card keeps the creator stats. */''}
     <p>سجّل بكودك: <b>${Math.max(0, Math.round(num((state.creatorStats||{}).signups, 0)))}</b> لاعب · أرباحك: <b>${Math.max(0, Math.round(num((state.creatorStats||{}).earnedGold, 0)))} ${goldIcon()} + ${Math.max(0, Math.round(num((state.creatorStats||{}).earnedShards, 0)))} ${SHARD_GEM}</b></p>
   </div>
   <div class="card"><h3>أكواد الهدايا والدعوات</h3><input id="gift-code" placeholder="مثال: CODE123"><button class="btn" onclick="window.__gift()">استبدال الكود</button>
-  <p class="muted">كود الدعوة الخاص بك: <b>${state.inviteCode}</b> — صديقك يأخذ 150 ${goldIcon()} + 5 ${SHARD_GEM} عند استخدامه، وأنت تأخذ 100 ${goldIcon()} + 20 ${SHARD_GEM} عن كل صديق يسجّل بكودك.</p>
+  <p class="muted">كود الدعوة الخاص بك: <b>${state.inviteCode}</b> <button class="btn small" onclick="window.__copyCreatorCode()">نسخ الكود</button> — صديقك يأخذ 150 ${goldIcon()} + 5 ${SHARD_GEM} عند استخدامه، وأنت تأخذ 100 ${goldIcon()} + 20 ${SHARD_GEM} عن كل صديق يسجّل بكودك.</p>
   <input id="invite-code" placeholder="أدخل كود دعوة صديق"><button class="btn" onclick="window.__redeemInvite()">استخدام كود الدعوة</button>${isOwner()?`<button class="btn" onclick="window.__goScreen('giftcodes')">إدارة أكواد الهدايا</button>`:''}</div>
   <div class="card"><h3>الإشعارات</h3>
     <p>${state.pushEnabled ? 'مفعّلة' : 'غير مفعّلة'}</p>
