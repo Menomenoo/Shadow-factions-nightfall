@@ -1875,7 +1875,7 @@ window.__flash = async ()=>{
   state.companions.push(fc.id); state.companionLevels[fc.id]=1; state.activeCompanion=fc.id; refreshMaxEnergy();
   await saveCloud(); renderTop(); renderCompanions(); toast('تم! «'+fc.name+'» انضم إليك');
 };
-window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
+window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); /* v129.2 — required level in the item modal too (gated gold/shard items only) */ const _gated=(it.kind==='gold'||it.kind==='shard'); const _req=_gated?marketReqLevel(it):0; showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(_gated?'<p class="'+(state.level<_req?'req-lock':'req-level')+'">'+(state.level<_req?'يتطلب مستوى ':'المستوى المطلوب: ')+_req+'</p>':'')+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
 const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن', leaderboard:'الترتيب', quests:'المهام', tower:'برج الظل', dungeon:'الزنزانة اليومية', party:'الغرف الجماعية', giftcodes:'أكواد الهدايا', community:'المجتمع', story:'قصة الموسم' };
@@ -4179,8 +4179,12 @@ async function addClanQuestProgress(qid, n){
 const TIER_CLS = { 'شائع':'t-common', 'ممتاز':'t-good', 'نادر':'t-rare', 'ملحمي':'t-epic', 'أسطوري':'t-legend' };
 function tierBtnCls(it){ return TIER_CLS[itemTier(it)] || 't-common'; }
 /* v128 — market level requirement (Mina 2026-12-07): every buyable store
-   item needs floor(power/5)+1 (weakest L1, top shard weapon L8). */
-function marketReqLevel(it){ if(!it) return 1; return Math.floor(Math.max(0, Math.round(num(it.power, 0)))/5)+1; }
+   item needs a level from its power. v129.2 (Mina: shard items must ask a
+   HIGHER level — a L8 player buying the strongest weapon in the game broke
+   the progression): gold items stay floor(power/5)+1 (weakest L1, top gold
+   weapon L7); shard items need floor(power/3)+1 (top shard weapon L13,
+   weakest shard L3). Owned items stay grandfathered (shopCard/__buy). */
+function marketReqLevel(it){ if(!it) return 1; const p=Math.max(0, Math.round(num(it.power, 0))); return Math.floor(p/(it.kind==='shard'?3:5))+1; }
 function shopCard(it, btnHtml){
   if(!it) return '';
   const isShard = it.kind==='shard';
@@ -4199,9 +4203,18 @@ function shopCard(it, btnHtml){
      top-up / player-market flows never pass through shopCard's buy button,
      so they are untouched (see v128-summary.md for the consequences). */
   const reqLvl = marketReqLevel(it);
-  const locked = !owned && (it.kind==='gold' || it.kind==='shard') && state.level < reqLvl;
+  const gated = it.kind==='gold' || it.kind==='shard';
+  const locked = !owned && gated && state.level < reqLvl;
   const lockedBtn = it.kind==='shard' ? `<button class="btn" disabled>شراء بالشظايا · ${it.price} ${SHARD_GEM}</button>` : `<button class="btn" disabled>شراء · ${it.price} ${goldIcon()}</button>`;
-  const action = owned ? '<p><b>تملكه ✓</b></p>' : (locked ? `<p class="req-lock">يتطلب مستوى ${reqLvl}</p>${lockedBtn}` : (btnHtml||''));
+  /* v129.2 — required level on EVERY gated card (Mina 23:16: the locked-only
+     display hid the gate — «قفازا سيد الدم» L3 and «درع سيد الفراغ» L3
+     showed no level at all, so he thought the gate was missing on gloves
+     and armors). Locked: red «يتطلب مستوى X» + disabled button. Unlocked:
+     plain «مستوى X» line. Owned: badge + «مستوى X». Non-gated kinds
+     (craft/exclusive/nemesis/first-topup) have no level requirement by the
+     documented v128 decision, so they show no line. */
+  const levelLine = gated ? `<p class="${locked?'req-lock':'req-level'}">${locked?'يتطلب مستوى ':'مستوى '}${reqLvl}</p>` : '';
+  const action = owned ? `<p><b>تملكه ✓</b></p>${levelLine}` : (locked ? `${levelLine}${lockedBtn}` : `${levelLine}${btnHtml||''}`);
   return `<div class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap"><span class="shop-img-click" onclick="window.__viewItem('${it.id}')">${imgTag(it.img,'shop-img',it.name)}</span><span class="tier-badge ${TIER_CLS[tier]||'t-common'}">${tier}${typeLabel}</span></div><h4>${it.name}</h4><p class="shop-power">${itemStatLine(it)}</p><p class="item-rank">قوة ${Math.round(num(it.power,0))}</p>${action}</div>`;
 }
 /* v81 — market category icon tabs (Mina approved 2026-12-04): the
@@ -4281,7 +4294,16 @@ function renderMarket(){
      the day number picks the deal, so it changes every day. */
   const dealDef = (D.deals||[])[Math.floor(Date.now()/864e5)%Math.max(1,(D.deals||[]).length)] || null;
   const deal = dealDef ? findItem(dealDef.itemId) : null;
-  const dealHtml = (deal && dealDef) ? `<div class="card deal-card"><div class="deal-img-wrap"><span class="shop-img-click" onclick="window.__viewItem('${deal.id}')">${imgTag(deal.img,'deal-img',deal.name)}</span><span class="deal-off">-40%</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${dealDef.oldPrice} ${goldIcon()}</s></p>${(state.inventory||[]).includes(deal.id)?'<p><b>تملكه ✓</b></p>':`<button class="btn buy-gold" onclick="window.__buy('${deal.id}',${dealDef.price},'gold')">اشترِ الآن · ${dealDef.price} ${goldIcon()}</button>`}</div>` : '';
+  /* v129.2 — deal card shows the required level too (same rule as shopCard);
+     a locked deal shows the red line + a disabled button instead of a live
+     buy button. Today's three deals are all L1, so the line is informational
+     for now and the lock is future-proofing. */
+  const dealGated = !!(deal && (deal.kind==='gold' || deal.kind==='shard'));
+  const dealReq = dealGated ? marketReqLevel(deal) : 1;
+  const dealOwned = !!(deal && (state.inventory||[]).includes(deal.id));
+  const dealLocked = dealGated && !dealOwned && state.level < dealReq;
+  const dealLevelLine = dealGated ? `<p class="${dealLocked?'req-lock':'req-level'}">${dealLocked?'يتطلب مستوى ':'مستوى '}${dealReq}</p>` : '';
+  const dealHtml = (deal && dealDef) ? `<div class="card deal-card"><div class="deal-img-wrap"><span class="shop-img-click" onclick="window.__viewItem('${deal.id}')">${imgTag(deal.img,'deal-img',deal.name)}</span><span class="deal-off">-40%</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${dealDef.oldPrice} ${goldIcon()}</s></p>${dealLevelLine}${dealOwned?'<p><b>تملكه ✓</b></p>':(dealLocked?`<button class="btn" disabled>اشترِ الآن · ${dealDef.price} ${goldIcon()}</button>`:`<button class="btn buy-gold" onclick="window.__buy('${deal.id}',${dealDef.price},'gold')">اشترِ الآن · ${dealDef.price} ${goldIcon()}</button>`)}</div>` : '';
   /* v81 — panes: only the active tab's section(s) render; the deal
      banner + deal card + trader card stay visible above the tabs at
      all times. Every section's HTML is identical to the v80 stack —

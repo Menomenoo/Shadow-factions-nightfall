@@ -1948,6 +1948,10 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .slim-buffs:empty{display:none}
 .slim-buffs .buff-chip{padding:0 4px}
 .req-lock{color:#E5383B;font-weight:700;margin:4px 0}
+/* v129.2 — required level on every gated market card (unlocked/owned): same
+   size/weight as .req-lock but muted, never red, so it reads as info and
+   never breaks the slim card layout. */
+.req-level{color:var(--muted);font-weight:700;margin:4px 0;font-size:.9em}
 
 /* v129.1 — buff-chip fallback sizing: .img-fallback is built for big item
    art (font-size:3em; min-height:120px). When a flask 404s, __imgRetry swaps

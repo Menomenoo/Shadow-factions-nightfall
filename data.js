@@ -113,9 +113,9 @@ window.NIGHTFALL_DATA = {
        tier is derived from power (شائع). `power` = the defense bonus,
        which also feeds the v25 armor formulas (defense full, stamina
        power/2.5 — reproduces the real تحمّل for 2 of the 3 armors). */
-    { id:'a-kevlar', name:'بدلة نسيج الكيفلار', power:3, price:280, img:'a-kevlar-vest', stats:[['defense',3],['stamina',1]] },
-    { id:'a-guard-plates', name:'درع ألواح الحرّاس', power:6, price:760, img:'a-guard-plates', tier:'ممتاز', stats:[['defense',6],['stamina',3]], quote:'فائض حرّاس التقنية، ما زال دافئًا.' },
-    { id:'a-abyss-plate', name:'بدلة درع السبح', power:11, price:2100, img:'a-abyss-plate', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'صُقّحت تحت الكاتدرائية القديمة.' },
+    { id:'a-kevlar', name:'بدلة نسيج الكيفلار', power:3, price:280, kind:'gold', img:'a-kevlar-vest', stats:[['defense',3],['stamina',1]] },
+    { id:'a-guard-plates', name:'درع ألواح الحرّاس', power:6, price:760, kind:'gold', img:'a-guard-plates', tier:'ممتاز', stats:[['defense',6],['stamina',3]], quote:'فائض حرّاس التقنية، ما زال دافئًا.' },
+    { id:'a-abyss-plate', name:'بدلة درع السبح', power:11, price:2100, kind:'gold', img:'a-abyss-plate', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'صُقّحت تحت الكاتدرائية القديمة.' },
     /* v59 — shard armors (Mina asked for every type in gold AND shards).
        Same power band as the gold armors (3–11) extended to 14, priced
        on the shard scale like the shard weapons (300–800 ◆); defense =
