@@ -1648,7 +1648,7 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
    app.js. The energy bolt (ic-energy), gold coin (ic-gold) and health
    heart (ic-health) are drawn SVGs in the same style; energy gets a
    soft glow so it reads as the glowing bolt in the reference image. */
-.ic-gem{width:.8em;height:1.1em;vertical-align:-.18em;display:inline-block;flex:none}
+.ic-gem{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none} /* v123 — tilted crystal is square in its box, not the tall vertical ruby */
 .ic{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
 .ic-energy{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;filter:drop-shadow(0 0 3px rgba(139,125,245,.8))}
 .ic-gold{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
