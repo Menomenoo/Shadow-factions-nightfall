@@ -2534,15 +2534,72 @@ window.__readChapter = async ()=>{
   state.gold+=100; const storyBonus=trackGold(100); const storyTotal=100+storyBonus; const xpGot=gainXp(40); await saveCloud(); renderTop(); renderScreen(currentScreen);
   toast('قرأت فصلاً جديداً: +'+storyTotal+' ذهب، +'+xpGot+' خبرة');
 };
-window.__gift = async ()=>{ const code=($('#gift-code').value||'').trim().toUpperCase(); const r=D.giftCodes[code]; if(!r) return toast('كود غير صحيح'); if(state.giftCodes.includes(code)) return toast('استخدمت هذا الكود من قبل'); state.giftCodes.push(code); state.gold+=r.gold; const codeBonus=trackGold(r.gold); const codeTotal=r.gold+codeBonus; state.shards+=r.shards; await saveCloud(); renderTop(); renderSettings(); toast('تم! +'+codeTotal+' ذهب، +'+r.shards+' شظايا'); };
+/* v127.3 — gift-code redeem: local codes first (NIGHTFALL/MOON, unchanged),
+   then the Supabase redeem_gift_code RPC for owner-created codes. Before
+   v127.3 the box only knew the two local codes, so a real owner code
+   answered «كود غير صحيح»; the RPC helper (__redeemGiftCode) was dead code
+   that read a nonexistent #gift-code-input, so it could never have run. */
+window.__gift = async ()=>{
+  const code=normGiftCode(($('#gift-code').value||''));
+  if(!code) return toast('اكتب الكود أولاً');
+  const r=D.giftCodes[code];
+  if(r){
+    if(state.giftCodes.includes(code)) return toast('استخدمت هذا الكود من قبل');
+    state.giftCodes.push(code);
+    state.gold+=r.gold; const codeBonus=trackGold(r.gold); const codeTotal=r.gold+codeBonus;
+    state.shards+=r.shards;
+    await saveCloud(); renderTop(); renderSettings();
+    return toast('تم! +'+codeTotal+' ذهب، +'+r.shards+' شظايا');
+  }
+  /* Not a local code: ask the server. The RPC validates + records the
+     redemption atomically (one per player per code); the client only
+     credits the exact reward the RPC confirms — never before. */
+  if(!sb) return toast('أكواد الهدايا تحتاج السحابة — تحقق من الاتصال وحاول لاحقاً');
+  let res;
+  try{
+    const { data, error } = await sb.rpc('redeem_gift_code', { p_code:code });
+    if(error) throw error;
+    res=data;
+  }catch(e){
+    const msg=String((e && e.message)||'');
+    if(msg.indexOf('does not exist')>=0 || msg.indexOf('42883')>=0) return toast('أكواد الهدايا غير متاحة حالياً.');
+    return toast('تعذّر التحقق من الكود — حاول لاحقاً');
+  }
+  if(!res || res.ok!==true){ const key=(res && res.error)||'not_found'; return toast(GIFT_ERROR_MSGS[key]||'الكود غير صحيح'); }
+  const amt=Math.max(0, Math.round(num(res.reward_amount, 0)));
+  let rewardText='';
+  if(res.reward_type==='gold'){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' ذهب'); rewardText=amt+' ذهب!'; }
+  else if(res.reward_type==='stones'){ state.scrap=Math.max(0, Math.round(num(state.scrap, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' أحجار ظل'); rewardText=amt+' أحجار ظل!'; }
+  else if(res.reward_type==='shards'){ state.shards=Math.max(0, Math.round(num(state.shards, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' '+SHARD_TXT); rewardText=amt+' '+SHARD_TXT+'!'; }
+  else { return toast('تعذّر التحقق من الكود — حاول لاحقاً'); }
+  const inp=$('#gift-code'); if(inp) inp.value='';
+  await saveCloud(); renderTop(); renderSettings();
+  toast('حصلت على '+rewardText);
+};
+/* v127.3 — invite codes are validated against REAL player invite codes
+   before anything is granted. Before v127.3 the box accepted ANY string
+   (it never checked the code against a player): a gift code typed here
+   was "accepted" once, paid the invite reward, and burned the player's
+   one invite redemption — while the gift-code reward itself never arrived.
+   A rejection grants nothing, records nothing, and leaves inviteRedeemed
+   false so a real invite code can still be redeemed afterwards. */
 window.__redeemInvite = async ()=>{
   const code=($('#invite-code').value||'').trim().toUpperCase();
-  if(!code) return toast('اكتب كود الدعوة'); if(state.inviteRedeemed) return toast('استخدمت كود دعوة من قبل'); if(code===state.inviteCode) return toast('لا يمكنك استخدام كودك أنت');
+  if(!code) return toast('اكتب كود الدعوة');
+  if(state.inviteRedeemed) return toast('استخدمت كود دعوة من قبل');
+  if(code===state.inviteCode) return toast('لا يمكنك استخدام كودك أنت');
+  if(!sb) return toast('كود الدعوة يحتاج السحابة — تحقق من الاتصال وحاول لاحقاً');
+  let inv=null;
+  try{
+    const { data } = await sb.from('profiles').select('id, snapshot').limit(200);
+    inv=(data||[]).find(p=>(p.snapshot||{}).inviteCode===code);
+  }catch(e){ return toast('تعذّر التحقق من الكود — حاول لاحقاً'); }
+  if(!inv) return toast('ده مش كود دعوة');
   state.inviteRedeemed=true; state.gold+=150; const redeemBonus=trackGold(150); const redeemTotal=150+redeemBonus; state.shards+=5;
-  renderTop(); /* v73 (fix 8) — show the new balance immediately: the profiles select below (200 rows) takes seconds, and the header showed the pre-redeem balance until it finished. */
-  // Credit the inviter: find their profile by invite code stored in snapshot.
-  if(sb){ try{ const { data } = await sb.from('profiles').select('id, snapshot').limit(200); const inv=(data||[]).find(p=>(p.snapshot||{}).inviteCode===code); if(inv) await sb.from('invite_credits').insert({ inviter_id:inv.id, redeemer_name:state.name }); }catch(e){} }
-  await saveCloud(); renderTop(); renderSettings(); toast('تم! +'+redeemTotal+' ذهب، +5 شظايا — وصاحب الكود سيأخذ 100 ذهب و20 شظية');
+  renderTop(); /* v73 (fix 8) — show the new balance immediately. */
+  try{ await sb.from('invite_credits').insert({ inviter_id:inv.id, redeemer_name:state.name }); }catch(e){}
+  await saveCloud(); renderTop(); renderSettings();
+  toast('تم! +'+redeemTotal+' ذهب، +5 شظايا — وصاحب الكود سيأخذ 100 ذهب و20 شظية');
 };
 window.__claimLegend = async chainId=>{
   const ch=(D.legendChains||[]).find(x=>x.id===chainId); if(!ch) return;
@@ -6880,41 +6937,6 @@ window.__deleteGiftCode = async (code)=>{
   }catch(e){ return toast('تعذّر حذف الكود — حاول لاحقاً'); }
   await loadGiftCodes(); renderGiftCodes(); toast('تم حذف الكود «'+code+'»');
 };
-window.__redeemGiftCode = async ()=>{
-  if(!sb) return toast('أكواد الهدايا تحتاج السحابة');
-  const raw=(($('#gift-code-input')||{}).value||'');
-  const code=normGiftCode(raw);
-  if(!code) return toast('اكتب الكود أولاً');
-  let res;
-  try{
-    const { data, error } = await sb.rpc('redeem_gift_code', { p_code:code });
-    if(error) throw error;
-    res=data;
-  }catch(e){
-    const msg=String((e && e.message)||'');
-    if(msg.indexOf('does not exist')>=0 || msg.indexOf('42883')>=0) return toast('أكواد الهدايا غير متاحة حالياً.');
-    return toast('تعذّر التحقق من الكود — حاول لاحقاً');
-  }
-  if(!res || res.ok!==true){
-    const key=(res && res.error)||'not_found';
-    return toast(GIFT_ERROR_MSGS[key]||'الكود غير صحيح');
-  }
-  const amt=Math.max(0, Math.round(num(res.reward_amount, 0)));
-  /* v79 — stones grant scrap (أحجار الظل), the same way gold/shards are
-     granted: the RPC already validated + recorded the redemption, the
-     client only credits the reward into the save snapshot, then
-     saveCloud() persists it. An unknown type grants NOTHING (the v79
-     RPC rejects unknown types server-side, so this is defense only). */
-  let rewardText='';
-  if(res.reward_type==='gold'){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' ذهب'); rewardText=amt+' ذهب!'; }
-  else if(res.reward_type==='stones'){ state.scrap=Math.max(0, Math.round(num(state.scrap, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' أحجار ظل'); rewardText=amt+' أحجار ظل!'; }
-  else if(res.reward_type==='shards'){ state.shards=Math.max(0, Math.round(num(state.shards, 0)))+amt; logActivity('استبدلت كود هدية: +'+amt+' '+SHARD_TXT+''); rewardText=amt+' '+SHARD_TXT+'!'; }
-  else { return toast('تعذّر التحقق من الكود — حاول لاحقاً'); }
-  const inp=$('#gift-code-input'); if(inp) inp.value='';
-  await saveCloud(); renderTop(); renderTopup();
-  toast('حصلت على '+rewardText);
-};
-
 /* ---------- Boot ---------- */
 if('serviceWorker' in navigator){
   /* v70 (playtest #3) — the old tab stayed on v68 after a reopen: the
