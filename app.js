@@ -52,6 +52,8 @@ function energyIcon(){ return '<img class=\"ic-energy\" src=\"assets/energy-3d.w
    never deleted. Gold untouched (Mina has not picked it yet). */
 const STONE_GEM = '<img class=\"ic-stone\" src=\"assets/stone-3d.webp\" alt=\"\" decoding=\"async\" onerror=\"window.__imgRetry(this,\'stone-3d\')\">';
 const SWORDS_IMG = '<img class=\"ic-swords\" src=\"assets/swords-3d.webp\" alt=\"\" decoding=\"async\" onerror=\"window.__imgRetry(this,\'swords-3d\')">';
+/* v127 — Transformation Stone «حجر التحول» (Mina 2026-12-07 17:41): dark violet crystal in shadow claws; the faction-change card becomes a mysterious stone item. Same price/rules as the old card (150 shards, once/season, war lock, war-points reset) — re-skin + ritual only. */
+const TRANSFORM_STONE = '<img class="transform-stone-img" src="assets/transform-stone.webp" alt="حجر التحول" decoding="async" onerror="window.__imgRetry(this,\'transform-stone\')">';
 /* v119 — gold is a drawn gold coin like the original's home screen
    (round, gold, inner ring, embossed star in the center), not the 🪙 emoji.
    v120 — restyled to Mina's APPROVED slim-coin reference (2026-12-07 08:34):
@@ -809,7 +811,7 @@ function imgTag(stem, cls, alt){
 }
 window.__imgRetry = (el, stem)=>{
   if(!el.dataset.retried){ el.dataset.retried='1'; setTimeout(()=>{ el.src='assets/'+stem+'.webp?r=1'; }, 600); return; }
-  const em = stem.indexOf('gl')===0?''+ic('gloves')+'':stem.indexOf('bt')===0?''+ic('boots')+'':stem.indexOf('hm')===0?''+ic('helmet')+'':stem.indexOf('ck')===0?''+ic('coat')+'':/^cp/.test(stem)?''+ic('paw')+'':/^w|^p/.test(stem)?''+ic('swords')+'':stem.indexOf('av')===0?''+ic('person')+'':/^a/.test(stem)?''+ic('shield')+'':/^r/.test(stem)?''+ic('crystalball')+'':/^g/.test(stem)?''+ic('wrench')+'':/^c/.test(stem)?''+ic('hammer')+'':stem.indexOf('hideout')===0?''+ic('castle')+'':stem.indexOf('faction')===0?''+ic('swords')+'':stem==='trader'?''+ic('mage')+'':stem==='moon-boss'?''+ic('moonfull')+'':stem==='boss-cardinal'?''+ic('church')+'':stem.indexOf('shard')===0?''+ic('crystalball')+'':stem.indexOf('energy')===0?ENERGY_FALLBACK_SVG:stem.indexOf('stone')===0?''+ICONS.stone+'':stem.indexOf('swords')===0?''+ICONS.swords+'':''+ic('dagger')+''; /* v125-fix — a failed shard-3d image falls back to the violet crystal-ball icon, a failed energy-3d image to the v123 drawn bolt (ENERGY_FALLBACK_SVG), not the dagger */ /* v126 — a failed stone-3d image falls back to the old violet-gem SVG (ICONS.stone), a failed swords-3d image to the old crossed-swords SVG (ICONS.swords) */ /* v120.1 hotfix — '/^cp/' (companions → paw) now checked BEFORE '/^c/' (hammer); the old order shadowed it, so a failed companion image showed a hammer. Same for 'av' (avatars → person) before '/^a/' (shield). */
+  const em = stem.indexOf('gl')===0?''+ic('gloves')+'':stem.indexOf('bt')===0?''+ic('boots')+'':stem.indexOf('hm')===0?''+ic('helmet')+'':stem.indexOf('ck')===0?''+ic('coat')+'':/^cp/.test(stem)?''+ic('paw')+'':/^w|^p/.test(stem)?''+ic('swords')+'':stem.indexOf('av')===0?''+ic('person')+'':/^a/.test(stem)?''+ic('shield')+'':/^r/.test(stem)?''+ic('crystalball')+'':/^g/.test(stem)?''+ic('wrench')+'':/^c/.test(stem)?''+ic('hammer')+'':stem.indexOf('hideout')===0?''+ic('castle')+'':stem.indexOf('faction')===0?''+ic('swords')+'':stem==='trader'?''+ic('mage')+'':stem==='moon-boss'?''+ic('moonfull')+'':stem==='boss-cardinal'?''+ic('church')+'':stem.indexOf('shard')===0?''+ic('crystalball')+'':stem.indexOf('energy')===0?ENERGY_FALLBACK_SVG:stem.indexOf('stone')===0?''+ICONS.stone+'':stem.indexOf('swords')===0?''+ICONS.swords+'':stem.indexOf('transform')===0?''+ic('crystalball')+'':''+ic('dagger')+''; /* v125-fix — a failed shard-3d image falls back to the violet crystal-ball icon, a failed energy-3d image to the v123 drawn bolt (ENERGY_FALLBACK_SVG), not the dagger */ /* v126 — a failed stone-3d image falls back to the old violet-gem SVG (ICONS.stone), a failed swords-3d image to the old crossed-swords SVG (ICONS.swords) */ /* v127 — a failed transform-stone image falls back to the violet crystal-ball icon */ /* v120.1 hotfix — '/^cp/' (companions → paw) now checked BEFORE '/^c/' (hammer); the old order shadowed it, so a failed companion image showed a hammer. Same for 'av' (avatars → person) before '/^a/' (shield). */
   const ph = document.createElement('div');
   ph.className = (el.className||'item-img') + ' img-fallback';
   ph.innerHTML = em;
@@ -2475,7 +2477,7 @@ function renderCharacter(){
   }
   /* default tab: hero — frame + training + equipped gear (+ legacy). */
   $('#screen-character').innerHTML = tabsHtml + `
-  <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name}</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ${ic('fire')} ${power}</div></div>
+  <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name}</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ${ic('swords')} ${power}</div></div>
   ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
   <p class="hero-lore muted">${f.desc}</p><p class="hero-bonus">ميزة فصيلك: ${f.bonus}</p>
   ${voidPathPanelHtml()}
@@ -2956,7 +2958,7 @@ function nemesisCardHtml(){
   const foughtToday = state.nemesisFightDate === todayStr();
   const learned = (state.nemesisMemory && state.nemesisMemory.learned) || '';
   const r = nemesisRival();
-  return `<div class="card nemesis-card"><h3>خصمك الشخصي — ${r.name}</h3><p class="muted">خصم قصصي من اللعبة — ليس لاعباً حقيقياً.</p><div class="legend-top"><div class="legend-avatar">${imgTag(r.img,'avatar-img',r.name)}</div><div><p>${r.icon} ${r.faction} · مستوى ${lvl}</p><p>${ic('fire')} قوة ${nemesisPower()}</p><p>فرصة الفوز: <b>${Math.round(nemesisWinChance()*100)}%</b></p><p>سجلّك ضده: <b>${d} فوز لك</b> / <b>${b} فوز له</b></p></div></div><p>«${nemesisTaunt()}»</p>${learned?`<p class="muted">آخر ما تعلّمه: ${learned}</p>`:''}<p class="muted">الفوز: +${previewGold(Math.round(300*nemesisRewardMult()),'plain')} ${goldIcon()} +${Math.round(10*nemesisRewardMult())} ${SHARD_GEM} +${previewXp(50)} خبرة · مرة واحدة في اليوم · 5 ${energyIcon()}</p>${foughtToday?'<p><b>قاتلت خصمك اليوم — عُد غداً.</b></p>':`<button class="btn primary" onclick="window.__fightNemesis()">${ic('swords')} قاتل خصمك (5 ${energyIcon()})</button>`}</div>`;
+  return `<div class="card nemesis-card"><h3>خصمك الشخصي — ${r.name}</h3><p class="muted">خصم قصصي من اللعبة — ليس لاعباً حقيقياً.</p><div class="legend-top"><div class="legend-avatar">${imgTag(r.img,'avatar-img',r.name)}</div><div><p>${r.icon} ${r.faction} · مستوى ${lvl}</p><p>${ic('swords')} قوة ${nemesisPower()}</p><p>فرصة الفوز: <b>${Math.round(nemesisWinChance()*100)}%</b></p><p>سجلّك ضده: <b>${d} فوز لك</b> / <b>${b} فوز له</b></p></div></div><p>«${nemesisTaunt()}»</p>${learned?`<p class="muted">آخر ما تعلّمه: ${learned}</p>`:''}<p class="muted">الفوز: +${previewGold(Math.round(300*nemesisRewardMult()),'plain')} ${goldIcon()} +${Math.round(10*nemesisRewardMult())} ${SHARD_GEM} +${previewXp(50)} خبرة · مرة واحدة في اليوم · 5 ${energyIcon()}</p>${foughtToday?'<p><b>قاتلت خصمك اليوم — عُد غداً.</b></p>':`<button class="btn primary" onclick="window.__fightNemesis()">${ic('swords')} قاتل خصمك (5 ${energyIcon()})</button>`}</div>`;
 }
 window.__fightNemesis = async ()=>{
   const n = ensureNemesis(); if(!n) return toast('تعذّر تحميل خصمك الشخصي');
@@ -3162,7 +3164,7 @@ function battleSceneHtml(o){
      used to print the swords SVG as raw source text (Mina 2026-12-07).
      Fighter NAMES stay esc()'d (user-controlled). */
   const esc = s=> String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const fighter = (side, name, avHtml, power, hp)=>`<div class="battle-fighter battle-${side}"><div class="battle-avatar">${avHtml}</div><h3>${esc(name)}</h3><p class="muted">${ic('fire')} قوة ${Math.max(0, Math.round(num(power, 0)))}</p><div class="bar-track battle-hp"><i id="battle-hp-${side}" class="bar-fill battle-hp-${side}" style="width:100%"></i></div><p class="battle-hpnum"><b id="battle-hpnum-${side}">${hp}</b> / ${hp}</p></div>`;
+  const fighter = (side, name, avHtml, power, hp)=>`<div class="battle-fighter battle-${side}"><div class="battle-avatar">${avHtml}</div><h3>${esc(name)}</h3><p class="muted">${ic('swords')} قوة ${Math.max(0, Math.round(num(power, 0)))}</p><div class="bar-track battle-hp"><i id="battle-hp-${side}" class="bar-fill battle-hp-${side}" style="width:100%"></i></div><p class="battle-hpnum"><b id="battle-hpnum-${side}">${hp}</b> / ${hp}</p></div>`;
   return `<div class="battle-stage"><div class="battle-head"><h3>${o.title||'قتال'}</h3><button class="btn small ghost" onclick="window.__battleSkip()">تخطَّ</button></div><div class="battle-fighters">${fighter('me', o.meName, o.meAvatar, o.mePower, o.plan.meHp)}<div class="battle-vs">${ic('swords')}</div>${fighter('opp', o.oppName, o.oppAvatar, o.oppPower, o.plan.oppHp)}</div><p class="battle-log" id="battle-log">بدأ القتال!</p><div class="battle-result hidden" id="battle-result"></div></div>`;
 }
 function battleResultHtml(st){
@@ -3254,7 +3256,7 @@ async function loadBoardPlayers(){
       const rec = (state.boardChallenges||{})[p.id] || {};
       const used = (rec.date===today) ? Math.max(0, Math.round(num(rec.count, 0))) : 0;
       const left = Math.max(0, 3-used);
-      return `<div class="card board-player-card"><div class="rival-top"><div class="rival-info"><h3>${cleanStr(p.username,'لاعب')}</h3><p class="rival-faction">${FACTION_ICONS[f.id]||''+ic('swords')+''} ${f.name} · مستوى ${p._level}</p><p>${ic('fire')} قوة ${p._power} · تقييم PvP ${p._elo}</p><p class="muted">${p._wins} فوز / ${p._losses} خسارة · ${online?'متصل الآن':'آخر ظهور'} · تحدياتك اليوم ضده: ${used}/3</p></div></div><button class="btn primary" ${left<=0?'disabled':''} onclick="window.__challengeBoardPlayer('${p.id}')">${ic('swords')} تحدَّ · 4 ${energyIcon()}</button></div>`;
+      return `<div class="card board-player-card"><div class="rival-top"><div class="rival-info"><h3>${cleanStr(p.username,'لاعب')}</h3><p class="rival-faction">${FACTION_ICONS[f.id]||''+ic('swords')+''} ${f.name} · مستوى ${p._level}</p><p>${ic('swords')} قوة ${p._power} · تقييم PvP ${p._elo}</p><p class="muted">${p._wins} فوز / ${p._losses} خسارة · ${online?'متصل الآن':'آخر ظهور'} · تحدياتك اليوم ضده: ${used}/3</p></div></div><button class="btn primary" ${left<=0?'disabled':''} onclick="window.__challengeBoardPlayer('${p.id}')">${ic('swords')} تحدَّ · 4 ${energyIcon()}</button></div>`;
     }).join('');
   }catch(e){ el.innerHTML = '<p class="muted">تعذّر تحميل اللاعبين — حاول لاحقاً.</p>'; }
 }
@@ -4180,7 +4182,7 @@ function renderCompanions(){
       let action='';
       if(owned) action=`<div class="equip-actions"><button class="btn" onclick="window.__activateComp('${c.id}')">${state.activeCompanion===c.id?'نشط':'تفعيل'}</button>${lvl>=10?'<button class="btn small" disabled>الحد الأقصى</button>':`<button class="btn small" onclick="window.__upgradeComp('${c.id}')">ترقية (${lvl*300} ${goldIcon()}) — مستوى ${lvl}</button>`}</div>`;
       else action=`<button class="btn primary buy-btn" onclick="window.__recruit('${c.id}',${c.price},'${c.kind}')">${c.kind==='shard'?'تجنيد · '+c.price+' '+SHARD_GEM+'':'تجنيد · '+c.price+' '+goldIcon()}</button>`;
-      return `<div class="card comp-card${c.kind==='shard'?' legendary':''}"><div class="comp-img-wrap">${imgTag(c.img,'comp-img',c.name)}${badges}<span class="power-chip">${ic('fire')} قوة ${power}</span></div>
+      return `<div class="card comp-card${c.kind==='shard'?' legendary':''}"><div class="comp-img-wrap">${imgTag(c.img,'comp-img',c.name)}${badges}<span class="power-chip">${ic('swords')} قوة ${power}</span></div>
       <h3 class="comp-name">${c.name}</h3><p class="comp-bonus">${compBonusText(c, lvl)}</p>
       ${action}</div>`; }).join('') + `</div>`;
 }
@@ -4849,12 +4851,13 @@ function renderTopup(){
     ? `<div class="card"><div class="card-row"><div class="text"><h3>عرض الشحنة الأولى</h3><p>تم الحصول عليها ✓</p></div></div></div>`
     : `<div class="card"><div class="card-row"><div class="text"><h3>عرض الشحنة الأولى — مرة واحدة</h3><p>عند شراء أول باقة شظايا احصل مجاناً على سلاح قوي + درع قوي — مرة واحدة فقط للحساب.</p></div></div><div class="gear-rows">${[firstTopupW,firstTopupA].map(it=>it?`<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${itemStatLine(it)} · الفئة ${itemTier(it)}</span></div></div>`:'').join('')}</div></div>`;
   $('#screen-topup').innerHTML = `  ${/* v125-fix (Issue 2) — the «كود هدية» card + the owner-only «إدارة أكواد الهدايا» button moved to Settings ONLY. */''}
-  <div class="card topup-faction-card"><div class="topup-head"><h3>بطاقة تغيير الفصيل</h3></div>
+  <div class="card topup-faction-card transform-stone-card"><div class="transform-stone-art">${TRANSFORM_STONE}</div><div class="topup-head"><h3>حجر التحول</h3></div>
+    <p class="transform-lore">حجر من العدم… يهمس باسم فصيلك الجديد</p>
     <p>مرة واحدة في الموسم · يُصفّر نقاط حرب فصيلك القديم.</p>
     <p class="topup-current">فصيلك الحالي: ${FACTION_ICONS[f.id]} ${f.name} · نقاط حربك الآن: ${Math.max(0, Math.round(num(state.warPoints, 0)))}</p>
-    ${shards>=150 ? `<button class="btn topup-faction-btn" onclick="window.__buyCard('faction')">اشترِ البطاقة · 150 ${SHARD_GEM}</button>` : `<button class="btn topup-faction-btn" disabled>تحتاج 150 ${SHARD_GEM} (لديك ${shards})</button>`}
+    ${shards>=150 ? `<button class="btn topup-faction-btn" onclick="window.__buyCard('faction')">اشترِ حجر التحول · 150 ${SHARD_GEM}</button>` : `<button class="btn topup-faction-btn" disabled>تحتاج 150 ${SHARD_GEM} (لديك ${shards})</button>`}
   </div>
-  ${state.factionCard?`<div class="card"><h3>استخدم بطاقة تغيير الفصيل</h3>${D.factions.filter(f=>!f.secret && f.id!==state.faction).map(f=>`<button class="btn small" onclick="window.__useFactionCard('${f.id}')">${f.name}</button>`).join(' ')}</div>`:''}
+  ${state.factionCard?`<div class="card"><h3>استخدم حجر التحول</h3>${D.factions.filter(f=>!f.secret && f.id!==state.faction).map(f=>`<button class="btn small" onclick="window.__useFactionCard('${f.id}')">${f.name}</button>`).join(' ')}</div>`:''}
   <div class="card topup-name-card"><div class="topup-head"><h3>بطاقة تغيير الاسم</h3></div>
     <p>اسمك الحالي: <b>${cleanStr(state.name, 'لاعب')}</b> · التغيير المجاني: ${state.freeNameChangeUsed ? 'مستخدم' : 'متاح'}</p>
     <button class="btn topup-name-btn" onclick="window.__buyCard('name')">اشترِ البطاقة · 80 ${SHARD_GEM}</button>
@@ -4912,12 +4915,46 @@ function grantPassReward(r){ if(r.k==='gold'){ state.gold+=r.amt; return r.amt+t
 function passCurLevel(){ return Math.min(20, Math.floor(Math.max(0, Math.round(num(state.passXp, 0)))/100)+1); }
 window.__claimPassFree = async lvl=>{ const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return toast('لم تصل إلى هذا المستوى بعد'); state.passClaimed=state.passClaimed||[]; if(state.passClaimed.includes(lvl)) return toast('استلمت المكافأة المجانية لهذا المستوى من قبل'); state.passClaimed.push(lvl); const pr=passReward(lvl,false); const got=grantPassReward(pr); await saveCloud(); renderTop(); renderTopup(); toast('استلمت مكافأة المستوى '+lvl+' المجانية: '+got+' '+pr.label); };
 window.__claimPassPaid = async lvl=>{ if(!state.passPremium) return toast('المسار المدفوع مقفل — اشترِ المدفوع أولاً'); const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return toast('لم تصل إلى هذا المستوى بعد'); state.passPaidClaimed=state.passPaidClaimed||[]; if(state.passPaidClaimed.includes(lvl)) return toast('استلمت المكافأة المدفوعة لهذا المستوى من قبل'); state.passPaidClaimed.push(lvl); const pr=passReward(lvl,true); const got=grantPassReward(pr); await saveCloud(); renderTop(); renderTopup(); toast('استلمت مكافأة المستوى '+lvl+' المدفوعة: '+got+' '+pr.label); };
-window.__buyCard = async kind=>{ const price=kind==='faction'?150:80; if(state.shards<price) return toast('شظايا غير كافية'); if(kind==='faction' && (state.factionCard||0)>=1) return toast('لديك بطاقة فصيل بالفعل — استخدمها أولاً'); if(kind==='name' && (state.nameCard||0)>=1) return toast('لديك بطاقة اسم بالفعل'); state.shards-=price; if(kind==='faction') state.factionCard=(state.factionCard||0)+1; else state.nameCard=(state.nameCard||0)+1; await saveCloud(); renderTop(); renderTopup(); toast('تم شراء البطاقة'); };
+window.__buyCard = async kind=>{ const price=kind==='faction'?150:80; if(state.shards<price) return toast('شظايا غير كافية'); if(kind==='faction' && (state.factionCard||0)>=1) return toast('لديك حجر تحول بالفعل — استخدمه أولاً'); if(kind==='name' && (state.nameCard||0)>=1) return toast('لديك بطاقة اسم بالفعل'); state.shards-=price; if(kind==='faction') state.factionCard=(state.factionCard||0)+1; else state.nameCard=(state.nameCard||0)+1; await saveCloud(); renderTop(); renderTopup(); toast(kind==='faction'?'تم شراء حجر التحول':'تم شراء البطاقة'); };
+/* v127 — Transformation ritual: the native confirm() is gone. Choosing a faction opens a full-screen ritual (darken → stone glows → old sigil dissolves → new sigil forms); the change commits ONLY after the player taps «أكّد التحول» inside the ritual. Cancel closes the overlay with nothing changed. Guards (owns the stone, once/season, war lock) are checked both on open and again on confirm, and the change itself is the old body, moved verbatim into applyFactionChange(). */
 window.__useFactionCard = async (fid)=>{
-  if(!state.factionCard) return toast('لا تملك بطاقة تغيير فصيل');
+  if(!state.factionCard) return toast('لا تملك حجر التحول');
   if((state.factionChangesThisSeason||0)>=1) return toast('غيّرت فصيلك هذا الموسم بالفعل');
   if(isWarOngoing()) return toast('لا يمكن تغيير الفصيل أثناء حرب جارية');
-  if(!confirm('تأكيد تغيير الفصيل؟ ستُصفَّر نقاط حرب فصيلك القديم.')) return;
+  const target = D.factions.find(x=>x.id===fid);
+  if(!target || target.secret || target.id===state.faction) return toast('فصيل غير متاح');
+  openTransformRitual(fid);
+};
+function openTransformRitual(fid){
+  const oldF = D.factions.find(x=>x.id===state.faction)||D.factions[0];
+  const newF = D.factions.find(x=>x.id===fid);
+  const old = document.getElementById('transform-ritual'); if(old) old.remove();
+  const ov = document.createElement('div');
+  ov.className = 'ritual-overlay'; ov.id = 'transform-ritual';
+  ov.innerHTML = `<div class="ritual-card"><div class="ritual-stone">${TRANSFORM_STONE}</div><h3 class="ritual-title">حجر التحول</h3><p class="ritual-lore">حجر من العدم… يهمس باسم فصيلك الجديد</p><div class="ritual-sigils"><span class="ritual-sigil ritual-sigil-old">${FACTION_ICONS[oldF.id]||''}<b>${oldF.name}</b></span><span class="ritual-arrow">←</span><span class="ritual-sigil ritual-sigil-new">${FACTION_ICONS[newF.id]||''}<b>${newF.name}</b></span></div><p class="ritual-warn">سيُصفَّر نقاط حرب فصيلك القديم · مرة واحدة في الموسم</p><div class="ritual-btns"><button class="btn primary ritual-confirm-btn" onclick="window.__ritualConfirm('${fid}')">أكّد التحول إلى ${newF.name}</button><button class="btn ghost ritual-cancel-btn" onclick="window.__ritualCancel()">إلغاء</button></div></div>`;
+  document.body.appendChild(ov);
+}
+window.__ritualCancel = ()=>{ const ov=document.getElementById('transform-ritual'); if(ov) ov.remove(); };
+window.__ritualConfirm = async (fid)=>{
+  const ov=document.getElementById('transform-ritual'); if(!ov) return;
+  if(ov.dataset.ritualBusy) return; ov.dataset.ritualBusy='1';
+  if(!state.factionCard || (state.factionChangesThisSeason||0)>=1 || isWarOngoing()){ ov.remove(); return toast('تعذّر التحول — تحقق من الشروط'); }
+  const btn=ov.querySelector('.ritual-confirm-btn'); if(btn) btn.disabled=true;
+  const cancel=ov.querySelector('.ritual-cancel-btn'); if(cancel) cancel.disabled=true;
+  ov.classList.add('ritual-stage-1');
+  await new Promise(r=>setTimeout(r, 900));
+  if(!document.getElementById('transform-ritual')) return;
+  ov.classList.add('ritual-stage-2');
+  await new Promise(r=>setTimeout(r, 900));
+  if(!document.getElementById('transform-ritual')) return;
+  ov.classList.add('ritual-stage-3');
+  await new Promise(r=>setTimeout(r, 900));
+  if(!document.getElementById('transform-ritual')) return;
+  await applyFactionChange(fid);
+  const ov2=document.getElementById('transform-ritual'); if(ov2) ov2.remove();
+};
+/* v127 — the old __useFactionCard body, moved verbatim: consume the stone, once/season, ONLY war points reset, companions transform, old-faction skin unequipped. */
+async function applyFactionChange(fid){
   state.factionCard--; state.factionChangesThisSeason=(state.factionChangesThisSeason||0)+1;
   state.faction=fid; state.warPoints=0; /* v121 (Batch 3, M-13) — same as the void join: ONLY war points reset (the confirm promises exactly that); season + tournament points survive. */
   /* v112 — companions TRANSFORM to the new faction's role-equivalents
@@ -5083,7 +5120,7 @@ function legendCardHtml(l){
      as a current king. */
   const isCurrentKing = l.title==='أسطورة الموسم الحالي' && l.season===currentSeason();
   const achievement = (!isCurrentKing && l.achievement==='ملك المدينة في الموسم الحالي') ? 'ملك المدينة في موسم سابق' : l.achievement;
-  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):''+ic('person')+''}</div><div><h3>${l.name}</h3><p>${l.title} · الموسم ${l.season}</p><p class="muted">${achievement}</p>${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>${ic('fire')} قوة ${Math.round(l.power)}</p>`:''}</div></div>${(l.id==='me'||(l.playerId && user && String(l.playerId)===String(user.id)))?'<p class="muted">هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">${ic('swords')} تحدَّ الأسطورة (5 ${energyIcon()})</button>`)}</div>`;
+  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):''+ic('person')+''}</div><div><h3>${l.name}</h3><p>${l.title} · الموسم ${l.season}</p><p class="muted">${achievement}</p>${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>${ic('swords')} قوة ${Math.round(l.power)}</p>`:''}</div></div>${(l.id==='me'||(l.playerId && user && String(l.playerId)===String(user.id)))?'<p class="muted">هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">${ic('swords')} تحدَّ الأسطورة (5 ${energyIcon()})</button>`)}</div>`;
 }
 function hallHtml(){
   const list = hallCache.legends||[];

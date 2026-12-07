@@ -1908,3 +1908,32 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .nav-hero-circle{width:44px;height:44px;margin-top:-22px;margin-bottom:0}
 .nav-hero-img{width:40px;height:40px}
 #bottomnav button{flex:1 1 0;min-width:0}
+
+/* v127 — Transformation Stone «حجر التحول»: mysterious dark store card + full-screen transformation ritual. */
+.transform-stone-card{background:linear-gradient(180deg,#1E1030,#0B0714);border-color:#7C3AED;box-shadow:0 0 24px rgba(124,58,237,.35);text-align:center}
+.transform-stone-card h3{color:#C084FC}
+.transform-stone-art{margin:6px auto 2px}
+.transform-stone-art .transform-stone-img{width:140px;height:140px;object-fit:contain;filter:drop-shadow(0 0 14px rgba(168,85,247,.55))}
+.transform-lore{color:#C084FC;font-style:italic}
+.ritual-overlay{position:fixed;inset:0;background:rgba(5,2,12,.97);z-index:90;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center}
+.ritual-card{max-width:480px;width:94vw}
+.ritual-stone .transform-stone-img{width:150px;height:150px;object-fit:contain}
+.ritual-title{color:#C084FC;margin:8px 0 2px}
+.ritual-lore{color:#C9BFA6}
+.ritual-sigils{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px 0}
+.ritual-sigil{font-size:40px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.ritual-sigil b{font-size:16px}
+.ritual-sigil .ic{width:1em;height:1em}
+.ritual-arrow{font-size:28px;color:#D4AF37}
+.ritual-warn{color:#F5D76E}
+.ritual-btns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.ritual-confirm-btn{width:100%;padding:12px;font-weight:900}
+.ritual-cancel-btn{width:100%;padding:10px}
+.ritual-stage-1 .ritual-stone .transform-stone-img{animation:ritual-glow 1.8s ease-in-out infinite}
+.ritual-stage-2 .ritual-sigil-old{animation:ritual-dissolve .9s ease both}
+.ritual-stage-2 .ritual-arrow{opacity:.25}
+.ritual-sigil-new{opacity:.25}
+.ritual-stage-3 .ritual-sigil-new{animation:ritual-form .9s ease both}
+@keyframes ritual-glow{0%,100%{filter:drop-shadow(0 0 8px rgba(168,85,247,.4))}50%{filter:drop-shadow(0 0 26px rgba(168,85,247,.95))}}
+@keyframes ritual-dissolve{to{opacity:0;transform:scale(1.5);filter:blur(4px)}}
+@keyframes ritual-form{from{opacity:.25;transform:scale(.7);filter:blur(2px)}to{opacity:1;transform:scale(1);filter:drop-shadow(0 0 18px rgba(168,85,247,.8))}}
