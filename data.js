@@ -267,7 +267,7 @@ window.NIGHTFALL_DATA = {
     { id:'downtown', name:'وسط المدينة', bonus:'+5% ذهب العقود للفصيل المسيطر' },
     { id:'docks', name:'الأرصفة الصناعية', bonus:'+5% ذهب مسروق في الغارات للفصيل المسيطر' },
     { id:'plaza', name:'ساحة التقنية', bonus:'+5% خبرة من العقود للفصيل المسيطر' },
-    { id:'cathedral', name:'الكاتدرائية القديمة', bonus:'+5% ضرر مهارات للفصيل المسيطر' },
+    { id:'cathedral', name:'الكاتدرائية القديمة' }, /* v119 (H-08) — its «+5% ضرر مهارات» bonus is deleted: no skill-damage path exists in combat, so the text was a promise nothing could keep. */
     { id:'subway', name:'مترو الأنفاق', bonus:'+1 طاقة قصوى للفصيل المسيطر' },
   ],
   giftCodes: { NIGHTFALL: { gold:500, shards:20 }, MOON: { gold:300, shards:15 } },

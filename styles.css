@@ -1641,9 +1641,17 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .stat-ic{font-size:.95em;line-height:1;flex:none}
 /* v106 — blood-shard icon is a DRAWN RED GEM (inline SVG, class ic-gem):
    the droplet emoji rendered as a plain red circle on Mina's phone.
-   1em so it scales with its context (top bar ~16px, pack cards 2.4em,
-   wheel hub 26px); the same markup is SHARD_GEM in app.js. */
-.ic-gem{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
+   v119 — the gem is a TALL vertical ruby (pointed top and bottom, like
+   the original game's icon), so it is narrower and taller than 1em:
+   .8em wide × 1.1em tall, so it scales with its context (top bar ~16px,
+   pack cards 2.4em, wheel hub 26px); the same markup is SHARD_GEM in
+   app.js. The energy bolt (ic-energy), gold coin (ic-gold) and health
+   heart (ic-health) are drawn SVGs in the same style; energy gets a
+   soft glow so it reads as the glowing bolt in the reference image. */
+.ic-gem{width:.8em;height:1.1em;vertical-align:-.18em;display:inline-block;flex:none}
+.ic-energy{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none;filter:drop-shadow(0 0 3px rgba(139,125,245,.8))}
+.ic-gold{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
+.ic-health{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
 .stat-num{font-size:.88em;line-height:1.2;white-space:nowrap;min-width:0}
 /* Number colors: darker palette variants so they read on the
    cream #FFFDF6 topbar (the old panel colors were made for navy) */
