@@ -289,6 +289,30 @@ function xpNeedFor(lvl){ return Math.max(100, Math.round(100*Math.pow(Math.max(1
    v67 cp6 bonus, so they can never stack or linger. The cap is no longer
    exactly 20 + 3/level when VIP/altar apply. */
 function calcMaxEnergy(s){ const lvl=Math.max(1, Math.round(num(s.level,1))); const vip=(s && num(s.vipUntil,0)>Date.now())?10:0; const altar=2*Math.max(0, Math.round(num(s && s.hideout && s.hideout.altar, 1))); return 20 + lvl*3 + compEnergyBonusFor(s) + vip + altar + ((s && s.faction && districtControls('subway')===s.faction) ? 1 : 0); /* v119 (H-08) — subway +1 max energy when your faction controls it. */ }
+/* v121 (Batch 3, H-06) — offline energy: the live tick (bottom of the
+   file) only runs while the tab is open, so a phone player who closes
+   the tab regained 0 — 8 hours closed = 0 ⚡ vs 480 (level ≤5) or 240
+   (level 6+) with the tab open. Grant elapsed-time energy from the
+   last save timestamp (energyAt, stamped on every saveCloud; the
+   profile row's updated_at is the fallback for saves made before
+   v121), same rates as the live tick (1/min at level ≤5, 1 per 2 min
+   at 6+), capped at maxEnergy. Elapsed is clamped to 12h and never
+   negative, so moving the clock forward can't farm energy — and the
+   maxEnergy cap bounds any grant to one bar at most. Pure: testable
+   in the harness with a fake state. */
+function offlineEnergyGrant(s, nowMs, fallbackMs){
+  if(!s || typeof s!=='object') return 0;
+  let last = Math.max(0, Math.round(num(s.energyAt, 0)));
+  if(!last){ const fb = Math.max(0, Math.round(num(fallbackMs, 0))); if(fb>0 && Number.isFinite(fb)) last = fb; }
+  if(!last) return 0;
+  const now = Math.max(0, Math.round(num(nowMs, 0)));
+  if(!now || now<=last) return 0;
+  const elapsedMin = Math.min(12*60, (now-last)/60000);
+  if(elapsedMin<=0) return 0;
+  const perMin = (Math.max(1, Math.round(num(s.level,1)))<=5) ? 1 : 0.5;
+  const room = Math.max(0, Math.round(num(calcMaxEnergy(s), 0)) - Math.max(0, Math.round(num(s.energy, 0))));
+  return Math.max(0, Math.min(room, Math.floor(elapsedMin*perMin)));
+}
 function calcMaxHealth(s, oldMax){ const st=Math.max(0, Math.round(num(s.stats && s.stats.stamina, 5))); return Math.max(Math.max(1, Math.round(num(oldMax, 100))), 100 + st*5, Math.max(0, Math.round(num(s.health, 100)))); }
 function sanitizeState(s, row){
   if(!s || typeof s!=='object') s = {};
@@ -463,6 +487,7 @@ function sanitizeState(s, row){
   Object.keys(s.enhance).forEach(k=>{ s.enhance[k]=Math.max(0, Math.min(5, Math.round(num(s.enhance[k], 0)))); });
   s.passClaimed = Array.isArray(s.passClaimed) ? s.passClaimed.filter(x=>Number.isFinite(Number(x)) && Number(x)>=1 && Number(x)<=20).map(x=>Math.round(Number(x))) : [];
   s.skillCooldownAt = Math.max(0, Math.round(num(s.skillCooldownAt, 0)));
+  s.energyAt = Math.max(0, Math.round(num(s.energyAt, 0))); /* v121 (Batch 3, H-06) — last-save timestamp for the offline-energy grant; 0 = unknown (no grant on the first v121 load — the profile updated_at is the fallback there). */
   s.warDeclaredWeek = cleanStr(s.warDeclaredWeek, ''); /* v119 (H-03) — declared-war week gate. */
   s.skillActive = !!s.skillActive;
   const ac0 = s.activeContract;
@@ -556,11 +581,26 @@ function sanitizeState(s, row){
   const wk41 = weekKey();
   s.tower = (s.tower && typeof s.tower==='object') ? s.tower : {};
   s.tower.week = cleanStr(s.tower.week, '');
-  if(s.tower.week!==wk41){ s.tower = { week:wk41, best:Math.max(0, Math.round(num(s.tower.best, 0))), floor:1, bossHp:0, bossMaxHp:1 }; }
+  /* v121 (Batch 3, M-12) — progress persists across weeks now: only the
+     week stamp rolls over. The old reset (floor → 1 every Monday) made
+     floor 100 need ~14,000 ⚡ inside one week — impossible (max weekly
+     regen is 5,040 ⚡ even with the tab open 24/7). Floor rewards are
+     now once-ever per floor, not weekly; `best` still tracks the peak. */
+  if(s.tower.week!==wk41){ s.tower.week = wk41; }
   s.tower.best = Math.max(0, Math.round(num(s.tower.best, 0)));
   s.tower.floor = Math.max(1, Math.min(100, Math.round(num(s.tower.floor, 1))));
   s.tower.bossHp = Math.max(0, Math.round(num(s.tower.bossHp, 0)));
   s.tower.bossMaxHp = Math.max(1, Math.round(num(s.tower.bossMaxHp, 1)));
+  /* v121 (Batch 3, M-12) — HP growth +45 → +25 per floor: rescale the
+     stored current-floor boss HP proportionally so partial damage is
+     kept, never wiped. Guarded by towerV so it runs exactly once. */
+  if(s.towerV!==121){
+    const fl=Math.max(1, Math.min(100, Math.round(num(s.tower.floor, 1))));
+    const tRatio=(150+fl*25)/(150+fl*45);
+    if(num(s.tower.bossHp,0)>0) s.tower.bossHp=Math.max(0, Math.round(num(s.tower.bossHp,0)*tRatio));
+    if(num(s.tower.bossMaxHp,0)>0) s.tower.bossMaxHp=Math.max(1, Math.round(num(s.tower.bossMaxHp,0)*tRatio));
+    s.towerV=121;
+  }
   s.dungeon = (s.dungeon && typeof s.dungeon==='object') ? s.dungeon : {};
   const today41 = todayStr();
   if(s.dungeon.date!==today41){ s.dungeon = { date:today41, rooms:0, entries:0, done:false, roomHp:0, roomMaxHp:0 }; }
@@ -744,7 +784,7 @@ function imgTag(stem, cls, alt){
 }
 window.__imgRetry = (el, stem)=>{
   if(!el.dataset.retried){ el.dataset.retried='1'; setTimeout(()=>{ el.src='assets/'+stem+'.webp?r=1'; }, 600); return; }
-  const em = stem.indexOf('gl')===0?''+ic('gloves')+'':stem.indexOf('bt')===0?''+ic('boots')+'':stem.indexOf('hm')===0?''+ic('helmet')+'':stem.indexOf('ck')===0?''+ic('coat')+'':/^w|^p/.test(stem)?''+ic('swords')+'':/^a/.test(stem)?''+ic('shield')+'':/^r/.test(stem)?''+ic('crystalball')+'':/^g/.test(stem)?''+ic('wrench')+'':/^c/.test(stem)?''+ic('hammer')+'':/^cp/.test(stem)?''+ic('paw')+'':stem.indexOf('hideout')===0?''+ic('castle')+'':stem.indexOf('av')===0?''+ic('person')+'':stem.indexOf('faction')===0?''+ic('swords')+'':stem==='trader'?''+ic('mage')+'':stem==='moon-boss'?''+ic('moonfull')+'':stem==='boss-cardinal'?''+ic('church')+'':''+ic('dagger')+'';
+  const em = stem.indexOf('gl')===0?''+ic('gloves')+'':stem.indexOf('bt')===0?''+ic('boots')+'':stem.indexOf('hm')===0?''+ic('helmet')+'':stem.indexOf('ck')===0?''+ic('coat')+'':/^cp/.test(stem)?''+ic('paw')+'':/^w|^p/.test(stem)?''+ic('swords')+'':stem.indexOf('av')===0?''+ic('person')+'':/^a/.test(stem)?''+ic('shield')+'':/^r/.test(stem)?''+ic('crystalball')+'':/^g/.test(stem)?''+ic('wrench')+'':/^c/.test(stem)?''+ic('hammer')+'':stem.indexOf('hideout')===0?''+ic('castle')+'':stem.indexOf('faction')===0?''+ic('swords')+'':stem==='trader'?''+ic('mage')+'':stem==='moon-boss'?''+ic('moonfull')+'':stem==='boss-cardinal'?''+ic('church')+'':''+ic('dagger')+''; /* v120.1 hotfix — '/^cp/' (companions → paw) now checked BEFORE '/^c/' (hammer); the old order shadowed it, so a failed companion image showed a hammer. Same for 'av' (avatars → person) before '/^a/' (shield). */
   const ph = document.createElement('div');
   ph.className = (el.className||'item-img') + ' img-fallback';
   ph.innerHTML = em;
@@ -1190,6 +1230,7 @@ window.__attackBoss = async ()=>{
 };
 function saveCloud(){
   if(!sb || !user || !state) return Promise.resolve();
+  state.energyAt = Date.now(); /* v121 (Batch 3, H-06) — stamp every save so the offline-energy grant knows when the game was last open. */
   const row = { id:user.id, username:state.name, faction:state.faction, level:state.level, xp:state.xp, gold:state.gold, shards:state.shards, energy:state.energy, health:state.health, stats:state.stats, inventory:state.inventory, snapshot:state, updated_at:new Date().toISOString() };
   return sb.from('profiles').upsert(row).then(({error})=>{
     if(error) return sb.from('profiles').upsert({ id:user.id, username:state.name, snapshot:state, updated_at:row.updated_at });
@@ -1785,7 +1826,7 @@ function go(screen){
   const imm = IMMERSIVE[screen];
   $('#topbar').classList.toggle('hidden', !!imm);
   $('#slimbar').classList.toggle('hidden', !imm);
-  if(imm) $('#slim-title').textContent = TITLES[screen];
+  if(imm) $('#slim-title').innerHTML = TITLES[screen]; /* v120.1 hotfix — TITLES values contain drawn-SVG markup (ic('cart')…); textContent showed the raw "<svg…>" source as visible text in the slim bar. innerHTML renders the icon. */
   if(screen!=='character') stopEmbers(); /* v94 — stop the ember loop off the home screen */
   renderScreen(screen); renderTop(); window.scrollTo(0,0);
 }
@@ -2055,7 +2096,16 @@ async function loadProfile(){
       real username "Meno") — and the saveCloud() below writes the cleaned
       state back, so the bad values are gone from the cloud for good. */
       state = sanitizeState(Object.assign(defaultState(cleanStr(data.username, 'لاعب'), 'shadow'), data.snapshot), data);
-      profile=data; await claimPendingPvpResults(); await claimPendingPvpWins(); await claimInviteCredits(); await claimMarketCredits(); await claimMatchBets(); sanitizeState(state, data); await saveCloud(); fillLoadingScreen(); showGame(); }
+      profile=data; await claimPendingPvpResults(); await claimPendingPvpWins(); await claimInviteCredits(); await claimMarketCredits(); await claimMatchBets(); sanitizeState(state, data);
+      /* v121 (Batch 3, H-06) — offline energy grant, once per load:
+         elapsed time since the last save (energyAt, or the profile
+         updated_at for pre-v121 saves) at the live-tick rate, capped at
+         maxEnergy. The saveCloud() below stamps the new energyAt, so a
+         second load minutes later grants ~0. */
+      const offGrant = offlineEnergyGrant(state, Date.now(), data && data.updated_at ? Date.parse(data.updated_at) : 0);
+      if(offGrant>0) state.energy = Math.min(calcMaxEnergy(state), Math.max(0, Math.round(num(state.energy, 0)))+offGrant);
+      await saveCloud(); fillLoadingScreen(); showGame();
+      if(offGrant>0) toast('استرجعت +'+offGrant+' طاقة أثناء غيابك'); }
     else if(data){ state = sanitizeState(defaultState(cleanStr(data.username, 'لاعب'), 'shadow'), data); fillLoadingScreen(); showGame(); }
     else { hideLoadingScreen(); showScreen('#onboarding-screen'); buildFactions(); }
   }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); hideLoadingScreen(); showScreen('#auth-screen'); }
@@ -2682,7 +2732,7 @@ function renderArena(){
     <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">${ic('hole')}</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم '+ic('check')+'':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
     <div class="card entry-card" onclick="window.__goScreen('party')"><span class="entry-ic">${ic('handshake')}</span><b>الغرف الجماعية</b><span class="muted">${partyOpenText()}</span></div>
   </div>
-  <div class="card board-card"><h3>${ic('swords')} لاعبون حقيقيون</h3><p class="muted">تحدَّ أي لاعب حقيقي في أي وقت — القتال مصنّف: الفوز +160 ${goldIcon()} و+2 ${SHARD_GEM} ونقاط حرب وبطولة، والخصم يستلم نتيجته لما يفتح اللعبة.</p><div id="board-players"><p class="muted">جارٍ تحميل اللاعبين…</p></div></div>
+  <div class="card board-card"><h3>${ic('swords')} لاعبون حقيقيون</h3><p class="muted">تحدَّ أي لاعب حقيقي في أي وقت — القتال مصنّف: الفوز +160 ${goldIcon()} و+2 ${SHARD_GEM} و+30 خبرة ونقاط حرب وبطولة، والخصم يستلم نتيجته لما يفتح اللعبة.</p><div id="board-players"><p class="muted">جارٍ تحميل اللاعبين…</p></div></div>
   ${nemesisCardHtml()}
   <div class="card war-timer-card"><p><span class="war-timer-chip">حرب المدينة تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
   <div class="card skill-card"><h3>${ic('dagger')} مهارة الفصيل: ${sk.name}</h3>
@@ -2767,9 +2817,9 @@ async function finishPvp(opponent){
      The dead server-function call is gone (404 on GitHub Pages);
      pvp_matches + the claim paths replace it. */
   if(sb){ try{ await sb.from('pvp_matches').insert({ winner_id: win?user.id:oppId, loser_id: win?oppId:user.id, winner_name: win?state.name:oppName, loser_name: win?oppName:state.name, winner_elo_after: win?myEloAfter:oppEloAfter, loser_elo_after: win?oppEloAfter:myEloAfter, winner_gold:160, loser_gold:30, winner_claimed:win, loser_claimed:!win }); }catch(e){} }
-  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; const winBonus=trackGold(160); state.shards+=2; state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warDeclaredMult()); state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) */ addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(pvpWpGain); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(210+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، Elo '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(160+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، Elo '+myEloAfter+chanceTxt); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter); checkVoidPath(); }
+  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; const winBonus=trackGold(160); state.shards+=2; /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +30 / loss +10 now, like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(30); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warDeclaredMult()); state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) */ addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(pvpWpGain); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(210+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، Elo '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(160+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، Elo '+myEloAfter+chanceTxt); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
   if(win){ await claimBountyFor(oppName); }
-  else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; const loseBonus=trackGold(30); state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +'+(30+loseBonus)+' ذهب تعزية، Elo '+myEloAfter+chanceTxt); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter); }
+  else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; const loseBonus=trackGold(30); const pvpXpGot=gainXp(10); /* v121 (M-09) — loss +10 XP. */ state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +'+(30+loseBonus)+' ذهب تعزية، +'+pvpXpGot+' خبرة، Elo '+myEloAfter+chanceTxt); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter+'، +'+pvpXpGot+' خبرة'); }
   /* v42 — this is a real match already resolved: if a tournament
      real-round was pending (legacy v85 flag, cleared at boot in v86),
      advance the tournament or knock the player out. */
@@ -2846,7 +2896,19 @@ const NEMESIS_LEARNED_LOSE = [
   'تعلّم {R} إيقاع هجومك — لن تنفع معه نفس الخدعة مرتين.',
 ];
 function nemesisStats(level){ const l=Math.max(1, Math.round(num(level,1))); const v=5+l; return { attack:v, speed:v, defense:v, stamina:v, crit:v }; }
-function nemesisPower(){ const n=(state && state.nemesis && typeof state.nemesis==='object') ? state.nemesis : { level: Math.max(1, Math.round(num(state?state.level:1,1)))+2 }; return calcPowerFromStats(nemesisStats(n.level), n.level); }
+/* v121 (Batch 3, M-10) — the rival tracks the PLAYER now: his stats are
+   the player's own stat totals +2 each, at his escalating level. The old
+   level-only stats (5+level on all five) punished levelling without
+   gearing — fresh L10: 224 vs 484 → 37% (21% at the +12 cap) — while a
+   geared L10 got 66%. Now the fight is ~47% at base escalation (player
+   power +64) and ~41% at the +12 cap, for every build: the rival stays
+   a fair fight instead of a level tax. Gearing no longer changes the
+   Nemesis odds (he matches you) — that is the audit's suggested design
+   ("nemesis power ≈ player power + a small margin"). */
+function nemesisPower(){ const n=(state && state.nemesis && typeof state.nemesis==='object') ? state.nemesis : { level: Math.max(1, Math.round(num(state?state.level:1,1)))+2 }; if(state){ const st=statTotals(state); const ns={ attack:st.attack+2, defense:st.defense+2, speed:st.speed+2, stamina:st.stamina+2, crit:st.crit+2 }; return calcPowerFromStats(ns, n.level); } return calcPowerFromStats(nemesisStats(n.level), n.level); }
+/* v121 (M-10) — the deciding chance, shared by the card and the fight
+   (same shape as the legend challenge: power-based, clamped 0.2–0.8). */
+function nemesisWinChance(){ return Math.max(0.2, Math.min(0.8, 0.5 + (calcPower() - nemesisPower())/2000)); }
 function ensureNemesis(){ if(!state) return null; if(!state.nemesis || typeof state.nemesis!=='object') state.nemesis = { name:nemesisRival().name, level:Math.max(1, Math.round(num(state.level,1))+2), defeats:0, beats:0 }; else state.nemesis.name = nemesisRival().name; return state.nemesis; }
 /* The line the rival says on his card: boast when ahead, grudge when
    behind, a neutral watch-line while tied. */
@@ -2872,7 +2934,7 @@ function nemesisCardHtml(){
   const foughtToday = state.nemesisFightDate === todayStr();
   const learned = (state.nemesisMemory && state.nemesisMemory.learned) || '';
   const r = nemesisRival();
-  return `<div class="card nemesis-card"><h3>${ic('person')} خصمك الشخصي — ${r.name}</h3><p class="muted">خصم قصصي من اللعبة — ليس لاعباً حقيقياً.</p><div class="legend-top"><div class="legend-avatar">${imgTag(r.img,'avatar-img',r.name)}</div><div><p>${r.icon} ${r.faction} · مستوى ${lvl}</p><p>${ic('fire')} قوة ${nemesisPower()}</p><p>سجلّك ضده: <b>${d} فوز لك</b> / <b>${b} فوز له</b></p></div></div><p>${ic('chat')} «${nemesisTaunt()}»</p>${learned?`<p class="muted">${ic('brain')} آخر ما تعلّمه: ${learned}</p>`:''}<p class="muted">الفوز: +${previewGold(300,'plain')} ${goldIcon()} +10 ${SHARD_GEM} +${previewXp(50)} خبرة · مرة واحدة في اليوم · 5 ${energyIcon()}</p>${foughtToday?'<p><b>'+ic('check')+' قاتلت خصمك اليوم — عُد غداً.</b></p>':`<button class="btn primary" onclick="window.__fightNemesis()">${ic('swords')} قاتل خصمك (5 ${energyIcon()})</button>`}</div>`;
+  return `<div class="card nemesis-card"><h3>${ic('person')} خصمك الشخصي — ${r.name}</h3><p class="muted">خصم قصصي من اللعبة — ليس لاعباً حقيقياً.</p><div class="legend-top"><div class="legend-avatar">${imgTag(r.img,'avatar-img',r.name)}</div><div><p>${r.icon} ${r.faction} · مستوى ${lvl}</p><p>${ic('fire')} قوة ${nemesisPower()}</p><p>فرصة الفوز: <b>${Math.round(nemesisWinChance()*100)}%</b></p><p>سجلّك ضده: <b>${d} فوز لك</b> / <b>${b} فوز له</b></p></div></div><p>${ic('chat')} «${nemesisTaunt()}»</p>${learned?`<p class="muted">${ic('brain')} آخر ما تعلّمه: ${learned}</p>`:''}<p class="muted">الفوز: +${previewGold(300,'plain')} ${goldIcon()} +10 ${SHARD_GEM} +${previewXp(50)} خبرة · مرة واحدة في اليوم · 5 ${energyIcon()}</p>${foughtToday?'<p><b>'+ic('check')+' قاتلت خصمك اليوم — عُد غداً.</b></p>':`<button class="btn primary" onclick="window.__fightNemesis()">${ic('swords')} قاتل خصمك (5 ${energyIcon()})</button>`}</div>`;
 }
 window.__fightNemesis = async ()=>{
   const n = ensureNemesis(); if(!n) return toast('تعذّر تحميل خصمك الشخصي');
@@ -2880,10 +2942,11 @@ window.__fightNemesis = async ()=>{
   if(state.energy<5) return toast('طاقة غير كافية (تحتاج 5)');
   state.energy -= 5;
   state.nemesisFightDate = todayStr();
-  /* Same odds as a legend challenge: power-based, clamped 0.2–0.8. */
+  /* v121 (Batch 3, M-10) — one shared chance helper (card + fight). */
   const myPower = calcPower();
   const oppPower = nemesisPower();
-  const chance = Math.max(0.2, Math.min(0.8, 0.5 + (myPower - oppPower)/2000));
+  const chance = nemesisWinChance();
+  const chanceTxt = ' · فرصة الفوز كانت '+Math.round(chance*100)+'%';
   const win = Math.random() < chance;
   const useScene = battleAnimOn();
   if(useScene) battleToastBuffer = [];
@@ -2892,13 +2955,13 @@ window.__fightNemesis = async ()=>{
     state.gold += 300; const winBonus = trackGold(300); const winTotal = 300 + winBonus; state.shards += 10;
     gainXp(50);
     logActivity('هزمت خصمك الشخصي '+n.name+' +'+winTotal+' ذهب، +10 '+SHARD_TXT+'');
-    toast('هزمت خصمك الشخصي '+n.name+'! +'+winTotal+' ذهب، +10 شظايا');
+    toast('هزمت خصمك الشخصي '+n.name+'! +'+winTotal+' ذهب، +10 شظايا'+chanceTxt);
   } else {
     n.beats = Math.max(0, Math.round(num(n.beats, 0))) + 1;
     state.gold += 30; const loseBonus = trackGold(30); const loseTotal = 30 + loseBonus;
     gainXp(10);
     logActivity('خسرت أمام خصمك الشخصي '+n.name+' +'+loseTotal+' ذهب تعزية');
-    toast('خسرت أمام خصمك الشخصي '+n.name+' — +'+loseTotal+' ذهب تعزية، جرّب غداً!');
+    toast('خسرت أمام خصمك الشخصي '+n.name+' — +'+loseTotal+' ذهب تعزية، جرّب غداً!'+chanceTxt);
   }
   /* Escalation: he trains after every fight (win or loss — he learns),
      capped so he never runs away from the player entirely. */
@@ -3000,7 +3063,7 @@ window.__joinVoid = async ()=>{
   /* v58 — unequip a faction skin that belongs to the old faction
      (ownership stays; it can be re-equipped if the player returns). */
   const hadFactionSkin = state.cosmetics && state.cosmetics.skin && state.cosmetics.skin.indexOf('faction-')===0 && state.cosmetics.skin.slice(8).split('-')[0]!=='void';
-  state.faction='void'; state.warPoints=0; state.seasonPoints=0; state.tournamentPoints=0;
+  state.faction='void'; state.warPoints=0; /* v121 (Batch 3, M-13) — ONLY the war points reset: the old code also zeroed seasonPoints (season-long score) and tournamentPoints (weekly-league score) while the confirm promised «نقاط حرب فصيلك القديم فقط» — a weekly-league contender could silently lose a top-3 prize. Season + tournament points are personal scores and survive the join. */
   state.voidJoinedSeason=state.season;
   convertCompanionsToFaction(state, 'void');
   if(hadFactionSkin) state.cosmetics.skin='';
@@ -4762,7 +4825,7 @@ window.__useFactionCard = async (fid)=>{
   if(isWarOngoing()) return toast('لا يمكن تغيير الفصيل أثناء حرب جارية');
   if(!confirm('تأكيد تغيير الفصيل؟ ستُصفَّر نقاط حرب فصيلك القديم.')) return;
   state.factionCard--; state.factionChangesThisSeason=(state.factionChangesThisSeason||0)+1;
-  state.faction=fid; state.warPoints=0; state.seasonPoints=0; state.tournamentPoints=0;
+  state.faction=fid; state.warPoints=0; /* v121 (Batch 3, M-13) — same as the void join: ONLY war points reset (the confirm promises exactly that); season + tournament points survive. */
   /* v112 — companions TRANSFORM to the new faction's role-equivalents
      (same role/level, new art) instead of being left behind. */
   convertCompanionsToFaction(state, fid);
@@ -5135,9 +5198,9 @@ function renderQuests(){
   /* default tab: daily quests. */
   $('#screen-quests').innerHTML = tabsHtml + `<div class="card quest-card"><h3 class="quest-head">${ic('check')} المهام اليومية</h3>${D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')"); }).join('')}</div>`;
 }
-window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<q.target) return toast('لم تكمل هذه المهمة بعد'); state.dailyClaimed=state.dailyClaimed||{}; state.dailyClaimed[id]=true; state.gold+=q.reward.gold; const dqBonus=trackGold(q.reward.gold); const dqTotal=q.reward.gold+dqBonus; state.shards+=q.reward.shards; /* v73 — daily challenges are one of the four Battle Pass XP sources the Top-up card lists, but claiming one awarded 0. */ awardPassXp(10); logActivity('استلمت مكافأة مهمة يومية +'+dqTotal+' ذهب'); await saveCloud(); renderTop(); renderQuests(); toast('استلمت المكافأة!'); };
+window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<q.target) return toast('لم تكمل هذه المهمة بعد'); state.dailyClaimed=state.dailyClaimed||{}; state.dailyClaimed[id]=true; state.gold+=q.reward.gold; const dqBonus=trackGold(q.reward.gold); const dqTotal=q.reward.gold+dqBonus; state.shards+=q.reward.shards; /* v121 (Batch 3, M-09) — daily-quest claims paid 0 XP (only +10 pass XP). Now +10 XP per claim, same scale as the pass XP already granted. */ const dqXpGot=gainXp(10); /* v73 — daily challenges are one of the four Battle Pass XP sources the Top-up card lists, but claiming one awarded 0. */ awardPassXp(10); logActivity('استلمت مكافأة مهمة يومية +'+dqTotal+' ذهب، +'+dqXpGot+' خبرة'); await saveCloud(); renderTop(); renderQuests(); toast('استلمت المكافأة! +'+dqTotal+' ذهب، +'+q.reward.shards+' شظايا، +'+dqXpGot+' خبرة'); };
 window.__claimAchievement = async id=>{ const a=(D.achievements||[]).find(x=>x.id===id); if(!a) return; if((state.achievements||{})[id]) return toast('استلمت هذا الإنجاز من قبل'); if(!achievementMet(id)) return toast('لم تحقق شرط هذا الإنجاز بعد'); state.achievements[id]=true; state.gold+=a.reward.gold; const achBonus=trackGold(a.reward.gold); const achTotal=a.reward.gold+achBonus; state.shards+=a.reward.shards; const tt=(D.titles||[]).find(x=>x.check===id); const gotTitle=tt?grantTitle(tt.name):false; logActivity('إنجاز «'+a.name+'» +'+achTotal+' ذهب'); await saveCloud(); renderTop(); renderQuests(); toast('إنجاز «'+a.name+'»! +'+achTotal+' ذهب'+(a.reward.shards?('، +'+a.reward.shards+' شظايا'):'')+(gotTitle?' — لقب جديد: '+tt.name:'') ); };
-window.__claimWeekly = async id=>{ const q=(D.weeklyQuests||[]).find(x=>x.id===id); if(!q) return; if((state.weeklyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); if(weeklyProgress(id)<q.target) return toast('لم تكمل هذه المهمة بعد'); state.weeklyClaimed[id]=true; state.gold+=q.reward.gold; const wqBonus=trackGold(q.reward.gold); const wqTotal=q.reward.gold+wqBonus; state.shards+=q.reward.shards; await saveCloud(); renderTop(); renderQuests(); toast('استلمت مكافأة المهمة الأسبوعية! +'+wqTotal+' ذهب، +'+q.reward.shards+' شظايا'); };
+window.__claimWeekly = async id=>{ const q=(D.weeklyQuests||[]).find(x=>x.id===id); if(!q) return; if((state.weeklyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); if(weeklyProgress(id)<q.target) return toast('لم تكمل هذه المهمة بعد'); state.weeklyClaimed[id]=true; state.gold+=q.reward.gold; const wqBonus=trackGold(q.reward.gold); const wqTotal=q.reward.gold+wqBonus; state.shards+=q.reward.shards; /* v121 (Batch 3, M-09) — weekly-quest claims paid 0 XP too. Now +10 XP per claim, like the daily claims. */ const wqXpGot=gainXp(10); await saveCloud(); renderTop(); renderQuests(); toast('استلمت مكافأة المهمة الأسبوعية! +'+wqTotal+' ذهب، +'+q.reward.shards+' شظايا، +'+wqXpGot+' خبرة'); };
 /* v62 — wheel rework: 8 segments, weighted (shards are rare — it's
    luck). Shard chance 10% total (was 50%): 5 ◆ at 7.5%, 10 ◆ jackpot
    at 2.5%. Expected shards ~0.6/day (was ~3.75). Prize is still picked
@@ -5691,7 +5754,7 @@ function liveWarMapHtml(){
 /* --- Co-op raids: weekly rotating boss with a shared HP pool. When the
    table is missing the raid runs in clearly-labelled solo TRAINING mode
    with a smaller local HP pool — never fake shared damage. --- */
-let raidCache = { total:0, boss:null, week:'', live:false, loaded:false, updatedAt:0 };
+let raidCache = { total:0, boss:null, week:'', live:false, loaded:false, updatedAt:0, contributors:0 };
 function raidBossOfWeek(){
   const wk = weekKey();
   const bs = D.raidBosses||[];
@@ -5699,10 +5762,22 @@ function raidBossOfWeek(){
   let h=0; for(let i=0;i<wk.length;i++) h=(h*31 + wk.charCodeAt(i))%997;
   return bs[h % bs.length];
 }
+function raidContributors(){ return Math.max(1, Math.round(num(raidCache.contributors, 0))); }
+/* v121 (Batch 3, H-07) — live raid HP scales to the population. The old
+   50k–70k base (×4 = 224k–313k HP at L7) needed ~1,200 solo hits, so
+   the weekly boss was unkillable with 2 real players and every hit was
+   worth zero if it survived the week. Now live HP = training scale ×
+   rotation × (1 + 0.75 × (contributors−1)): ~25–35 hits per contributor
+   per week at any population, converging to the old scale near ~50
+   players. The count is the distinct hitters in raid_contributions
+   this week (server rows); unknown = 1 (solo scale). */
 function raidMaxHp(boss){
   const lvl=Math.max(1, Math.round(num(state.level,1)));
   if(!boss) return 1000;
-  return raidCache.live ? Math.round(boss.baseHp * (1 + (lvl-1)*0.02))*4 : (1500 + lvl*100)*4; /* v119 (H-18) — ×4 with the one-power rescale. */
+  const training=(1500 + lvl*100)*4;
+  if(!raidCache.live) return training;
+  const rot=Math.max(0.5, Math.min(2, num(boss.baseHp, 50000)/50000));
+  return Math.round(training * rot * (1 + 0.75*(raidContributors()-1)));
 }
 async function loadRaidState(){
   const boss = raidBossOfWeek();
@@ -5713,13 +5788,14 @@ async function loadRaidState(){
      render): with no cloud the old code recursed synchronously, with a
      live cloud it re-rendered forever. Re-render only when the raid
      total / live flag actually changed. */
-  const sig = ()=> [raidCache.total, raidCache.live, raidCache.week].join('|');
+  const sig = ()=> [raidCache.total, raidCache.live, raidCache.week, raidCache.contributors].join('|');
   const before = sig();
   const maybeRender = ()=>{ if(currentScreen==='arena' && sig()!==before) renderArena(); };
   if(!sb){ raidCache.live=false; raidCache.loaded=true; raidCache.total=Math.max(0, Math.round(num(state.raidContrib && state.raidContrib.week===wk ? state.raidContrib.dmg : 0, 0))); maybeRender(); return; }
   try{
-    const { data } = await sb.from('raid_contributions').select('damage').eq('week_key', wk);
+    const { data } = await sb.from('raid_contributions').select('damage, player_id').eq('week_key', wk);
     raidCache.total = (data||[]).reduce((a,r)=>a+Math.max(0, Math.round(num(r.damage, 0))), 0);
+    raidCache.contributors = new Set((data||[]).map(r=>String(r.player_id||'')).filter(x=>x)).size; /* v121 (H-07) — distinct hitters this week, for the population-scaled HP. */
     raidCache.live = true; raidCache.loaded=true; raidCache.updatedAt = Date.now();
   }catch(e){ raidCache.live=false; raidCache.loaded=true; raidCache.total=Math.max(0, Math.round(num(state.raidContrib && state.raidContrib.week===wk ? state.raidContrib.dmg : 0, 0))); }
   maybeRender();
@@ -5735,7 +5811,8 @@ function raidCardHtml(){
   const dead = left<=0;
   const claimed = state.raidContrib && state.raidContrib.claimedWeek===weekKey();
   return `<div class="card raid-card"><h3>${ic('dragon')} غارة تعاونية أسبوعية — ${boss.name}</h3>${imgTag(boss.img,'item-img',boss.name)}<p>${boss.desc}</p>
-  <p>${raidCache.live?''+ic('globe')+' صحة مشتركة مع كل اللاعبين':(raidCache.loaded?''+ic('phoneoff')+' وضع تدريب — ضررك أنت فقط':'جارٍ تحميل صحة الزعيم…')}</p>
+  <p>${raidCache.live?''+ic('globe')+' صحة مشتركة مع كل اللاعبين · تتكيف مع عدد المشاركين هذا الأسبوع ('+raidContributors()+')':(raidCache.loaded?''+ic('phoneoff')+' وضع تدريب — ضررك أنت فقط':'جارٍ تحميل صحة الزعيم…')}</p>
+  <p>كل ضربة: <b>+15 ${goldIcon()} +1 ${stoneIcon()} +5 خبرة</b></p>
   <div class="bar-track raid-bar"><i class="bar-fill" style="width:${pct}%"></i></div>
   <p>ضرر اللاعبين: ${total} / ${maxHp}</p>
   <p>ضررك هذا الأسبوع: ${myDmg}</p>
@@ -5746,6 +5823,11 @@ window.__attackRaid = async ()=>{
   if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3)');
   state.energy-=3;
   const dmg = Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
+  /* v121 (Batch 3, H-07) — per-hit rewards (Cardinal parity): a hit is
+     never worth zero even if the boss survives the week. +15 gold and
+     +1 stone per hit, +5 XP — at 5 gold per energy this is a token, not
+     a farm (contracts pay ~20× more gold per energy). */
+  state.gold+=15; const raidHitBonus=trackGold(15); const raidHitTotal=15+raidHitBonus; state.scrap=(state.scrap||0)+1; gainXp(5);
   const wk = weekKey();
   if(!state.raidContrib || state.raidContrib.week!==wk) state.raidContrib={ week:wk, dmg:0, hits:0, claimedWeek:'' };
   state.raidContrib.dmg = Math.max(0, Math.round(num(state.raidContrib.dmg, 0)))+dmg;
@@ -5767,9 +5849,9 @@ window.__attackRaid = async ()=>{
   }
   raidCache.total = Math.max(0, Math.round(num(raidCache.total, 0)))+dmg;
   if(sb){ try{ await sb.from('raid_contributions').insert({ player_id:user.id, player_name:state.name, week_key:wk, damage:dmg }); }catch(e){} }
-  logActivity('ضربت زعيم الغارة الأسبوعي — '+dmg+' ضرر');
+  logActivity('ضربت زعيم الغارة الأسبوعي — '+dmg+' ضرر، +'+raidHitTotal+' ذهب');
   await saveCloud(); renderTop(); renderArena();
-  toast(raidWinEarned ? 'ضربت زعيم الغارة بـ '+dmg+' ضرر! غارة محسوبة ('+state.raidWins+')' : 'ضربت زعيم الغارة بـ '+dmg+' ضرر!');
+  toast(raidWinEarned ? 'ضربت زعيم الغارة بـ '+dmg+' ضرر! +'+raidHitTotal+' ذهب، +1 أحجار · غارة محسوبة ('+state.raidWins+')' : 'ضربت زعيم الغارة بـ '+dmg+' ضرر! +'+raidHitTotal+' ذهب، +1 أحجار');
 };
 window.__claimRaidReward = async ()=>{
   const boss = raidBossOfWeek();
@@ -5795,10 +5877,10 @@ window.__claimRaidReward = async ()=>{
   await saveCloud(); renderTop(); renderArena();
   toast('مكافأة الغارة: +'+raidClaimTotal+' ذهب، +'+shards+' شظايا (مساهمتك '+Math.round(share*100)+'%)');
 };
-/* --- Endless Tower: 100 floors, weekly reset, 3 energy per attempt. --- */
+/* --- Endless Tower: 100 floors, progress persists across weeks (v121), 3 energy per attempt. --- */
 function towerBossHp(floor){
   const lvl=Math.max(1, Math.round(num(state.level,1)));
-  return Math.round((150 + floor*45) * (1 + (lvl-1)*0.05))*4; /* v119 (H-18) — ×4 with the one-power rescale. */
+  return Math.round((150 + floor*25) * (1 + (lvl-1)*0.05))*4; /* v119 (H-18) — ×4 with the one-power rescale. v121 (Batch 3, M-12) — growth +45 → +25 per floor (see the sanitizeState note: floor 100 needed ~14,000 ⚡ in one week). */
 }
 function towerBossName(floor){
   if(floor>=100) return 'سيد البرج الأعظم';
@@ -5819,7 +5901,7 @@ function renderTower(){
   <div class="card tower-card">${imgTag('tower-guardian','item-img','حارس البرج')}<h3>${towerBossName(floor)}</h3>${isBossFloor?'<p>طابق زعيم — المكافأة مضاعفة!</p>':''}
   <p>صحة الحارس: ${tw.bossHp} / ${tw.bossMaxHp}</p>
   <button class="btn primary" onclick="window.__attackTower()">${ic('swords')} اهجم (3 ${energyIcon()})</button></div>
-  <div class="card"><h3>تقدّمك هذا الأسبوع</h3><p>أعلى طابق: <b>${Math.max(Math.max(0, Math.round(num(tw.best, 0))), Math.max(1, Math.round(num(floor, 1))))}/100</b></p></div>`;
+  <div class="card"><h3>تقدّمك</h3><p>أعلى طابق: <b>${Math.max(Math.max(0, Math.round(num(tw.best, 0))), Math.max(1, Math.round(num(floor, 1))))}/100</b></p></div>`;
 }
 window.__attackTower = async ()=>{
   if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3)');
@@ -5928,8 +6010,10 @@ window.__fightDungeonRoom = async (roomIdx)=>{
    shared and every member's damage is recorded server-side whenever they
    are online; the room advances when the shared HP hits 0. Rewards are
    split by damage share, like the raid boss. No fake members ever — only
-   real accounts appear. Rooms belong to today (local date) and close at
-   midnight; unclaimed rewards are lost. Needs the v75 SQL delta. --- */
+   real accounts appear. Rooms live 7 days from creation (v121: was
+   "today only, closes at midnight" — the midnight expiry wiped partial
+   progress); unclaimed rewards are lost when the room ages out. Needs
+   the v75 SQL delta. --- */
 const PARTY_MONSTERS = [
   { name:'ذئب الظلال الأكبر', img:'cp3-shadow-wolf', desc:'ذئب ضخم يحرس مدخل الغرفة — قوّتكم معاً تكسره.' },
   { name:'ساحرة اللهب', img:'av3-blood-witch', desc:'ساحرة نار تحرق من يقترب وحده — اقتربوا كفريق.' },
@@ -5938,11 +6022,18 @@ const PARTY_MONSTERS = [
   { name:'سيد العدم الأعظم', img:'av4-void-lord', desc:'الزعيم الأخير — اجمعوا قوتكم.' },
 ];
 const PARTY_MAX_MEMBERS = 4;
-const PARTY_HIT_ENERGY = 3;
+const PARTY_HIT_ENERGY = 2; /* v121 (Batch 3, H-11) — was 3. */
 const PARTY_FINAL_SHARD_POOL = 30;
 function partyDay(){ return localISODate(new Date()); }
-/* Monster HP = (500 + room×400) × memberCount (room 1..5). */
-function partyRoomMaxHp(roomIdx, memberCount){ return Math.round((500 + Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))))*400) * Math.max(1, Math.round(num(memberCount, 1))))*4; /* v119 (H-18) — ×4 with the one-power rescale. */ }
+/* Monster HP = (500 + room×400) × (1 + 0.5×(members−1)) — v121 (Batch 3,
+   H-11): the old ×members made a full clear cost the same ~128 hits per
+   person whatever the team size, and a mid-power player needed ~8.6 full
+   energy bars. Now a 4-player team pays ~80 hits each (2.5× total HP
+   split 4 ways) instead of ~128, so a small party can clear in a day;
+   solo stays 128 hits. The v118 never-shrink rule still holds: the
+   count comes from partyHpMemberCount (max of live members and distinct
+   hitters), so leaving can never cut the HP. */
+function partyRoomMaxHp(roomIdx, memberCount){ return Math.round((500 + Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))))*400) * (1 + 0.5*(Math.max(1, Math.round(num(memberCount, 1)))-1)))*4; /* v119 (H-18) — ×4 with the one-power rescale. */ }
 /* v118 (Batch 1, H-10) — monster HP must NEVER shrink when members
    leave: leaving deleted only the party_members row while party_hits
    persisted, so 3 leavers cut room-5 HP from 10,000 to 2,500 and the
@@ -5978,8 +6069,14 @@ async function loadPartyRooms(){
   const before = partySig();
   if(!sb){ partyCache.rooms=[]; partyCache.loaded=true; partyCache.tableMissing=false; partyMaybeRerender(before); return; }
   try{
-    const { data } = await sb.from('party_rooms').select('*').eq('day', partyDay()).eq('status','open').order('created_at',{ascending:true}).limit(50);
-    const rooms = data||[];
+    /* v121 (Batch 3, H-11) — rooms live 7 days, not one: the midnight
+       expiry wiped partial progress (a room started late in the day
+       could never be finished, and every hit in it was worth zero).
+       Open rooms from the last 7 days stay listed; abandoned rooms age
+       out by the day filter below. */
+    const weekAgo = localISODate(new Date(Date.now()-7*864e5));
+    const { data } = await sb.from('party_rooms').select('*').eq('status','open').order('created_at',{ascending:true}).limit(50);
+    const rooms = (data||[]).filter(r=>String(r.day||'')>=weekAgo);
     let counts = {};
     if(rooms.length){
       const ids = rooms.map(r=>r.id);
@@ -5988,14 +6085,14 @@ async function loadPartyRooms(){
     }
     rooms.forEach(r=>{ r.memberCount = counts[r.id]||0; });
     partyCache.rooms = rooms; partyCache.loaded=true; partyCache.tableMissing=false;
-    /* My room: fetch by id even if done (rewards stay claimable today);
-       clear only if it is from another day or gone. */
+    /* My room: fetch by id even if done (rewards stay claimable while
+       the room lives); clear only if it is older than 7 days or gone. */
     if(state && state.partyRoomId){
       const open = rooms.find(r=>String(r.id)===String(state.partyRoomId));
       if(open) partyCache.myRoom = open;
       else {
         const { data:mine } = await sb.from('party_rooms').select('*').eq('id', state.partyRoomId).maybeSingle();
-        if(mine && mine.day===partyDay()) partyCache.myRoom = mine;
+        if(mine && String(mine.day||'')>=weekAgo) partyCache.myRoom = mine;
         else { state.partyRoomId=null; partyCache.myRoom=null; saveSoon(); }
       }
     } else partyCache.myRoom = null;
@@ -6096,8 +6193,12 @@ window.__hitPartyMonster = async ()=>{
   const room = partyCache.myRoom;
   if(!room || room.status!=='open') return toast('لا توجد غرفة مفتوحة');
   const idx = Math.max(1, Math.min(5, Math.round(num(room.current_room, 1))));
-  if(state.energy<PARTY_HIT_ENERGY) return toast('طاقة غير كافية (تحتاج 3)');
+  if(state.energy<PARTY_HIT_ENERGY) return toast('طاقة غير كافية (تحتاج '+PARTY_HIT_ENERGY+')');
   state.energy-=PARTY_HIT_ENERGY;
+  /* v121 (Batch 3, H-11) — per-hit XP: hits are never worth zero, even
+     if the room is never cleared. +5 XP per hit (≈2.5 XP/energy, in line
+     with contracts at ~4 XP/energy — not a farm). */
+  gainXp(5);
   /* Same damage formula as the co-op raid boss hit. */
   const dmg = Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
   const myRow = (partyCache.hits||[]).find(h=>h.room_idx===idx && String(h.player_id)===String(user&&user.id));
@@ -6184,8 +6285,8 @@ function partyRoomHtml(room){
   <div class="card"><h3>${ic('demon')} الوحش ${idx}: ${mon.name}</h3>${imgTag(mon.img,'item-img',mon.name)}<p>${mon.desc}</p>
   <div class="bar-track raid-bar"><i class="bar-fill" style="width:${pct}%"></i></div>
   <p>ضرر الفريق: ${total} / ${maxHp} (${pct}%) · ضررك: ${myDmg}</p>
-  ${done?'<p><b>'+ic('check')+' أكملتم الزنزانة الجماعية!</b></p>':`<button class="btn primary" onclick="window.__hitPartyMonster()">${ic('swords')} اضرب (3 ${energyIcon()})</button>`}
-  <p class="muted">المكافأة حسب مساهمتك.</p></div>
+  ${done?'<p><b>'+ic('check')+' أكملتم الزنزانة الجماعية!</b></p>':`<button class="btn primary" onclick="window.__hitPartyMonster()">${ic('swords')} اضرب (${PARTY_HIT_ENERGY} ${energyIcon()})</button>`}
+  <p class="muted">المكافأة حسب مساهمتك · كل ضربة +5 خبرة.</p></div>
   <div class="card"><h3>${ic('people')} أعضاء الفريق</h3>${membersHtml}</div>
   ${rewardsHtml?`<div class="card"><h3>${ic('gift')} مكافآت الغرف المطهّرة</h3>${rewardsHtml}</div>`:''}
   <div class="card"><h3>${ic('chat')} دردشة الفريق</h3><div id="party-chat-box">${chatHtml}</div>
@@ -6200,10 +6301,10 @@ function renderParty(){
   }
   const myRoom = partyCache.myRoom;
   const rooms = partyCache.rooms||[];
-  let html = `<h2>${ic('handshake')} الغرف الجماعية</h2><p class="muted">${ic('warn')} تنتهي بنهاية اليوم.</p>`;
+  let html = `<h2>${ic('handshake')} الغرف الجماعية</h2><p class="muted">${ic('warn')} الغرفة تبقى مفتوحة 7 أيام حتى تُطهَّر.</p>`;
   if(!myRoom){
     html += `<div class="card"><h3>${ic('plus')} أنشئ غرفتك</h3><div class="chat-send"><input id="party-room-name" placeholder="اسم الغرفة" maxlength="24"><button class="btn primary" onclick="window.__createPartyRoom()">إنشاء الغرفة</button></div></div>`;
-    html += `<div class="card"><h3>${ic('door')} غرف مفتوحة اليوم (${rooms.length})</h3>` + (rooms.length ? rooms.map(r=>{
+    html += `<div class="card"><h3>${ic('door')} غرف مفتوحة (${rooms.length})</h3>` + (rooms.length ? rooms.map(r=>{
       const full = Math.max(0, Math.round(num(r.memberCount, 0)))>=PARTY_MAX_MEMBERS;
       return `<div class="party-room-row"><span><b>${String(r.name||'غرفة').replace(/</g,'&lt;')}</b> <span class="muted">· بواسطة ${String(r.creator_name||'لاعب').replace(/</g,'&lt;')} · ${Math.max(0, Math.round(num(r.memberCount, 0)))}/4 · الوحش ${Math.max(1, Math.min(5, Math.round(num(r.current_room, 1))))}/5</span></span>${full?'<span class="badge">مكتملة</span>':`<button class="btn small" onclick="window.__joinPartyRoom('${String(r.id).replace(/'/g,'')}')">انضمام</button>`}</div>`;
     }).join('') : '') + `</div>`;
@@ -6308,7 +6409,13 @@ window.__removeFriend = async code=>{ state.friends=(state.friends||[]).filter(f
 function powerFromSnapshot(s){
   return calcPowerFor((s && typeof s==='object') ? s : {});
 }
-function friendDuelWinChance(myPower, friendPower){ return Math.max(0.1, Math.min(0.9, 0.5 + Math.max(-0.2, Math.min(0.2, (Math.max(0, Math.round(num(myPower, 0)))-Math.max(0, Math.round(num(friendPower, 0))))/2000)))); }
+/* v121 (Batch 3, M-11) — the inner clamp is gone: the old formula capped
+   the power term at ±0.2, so p could never leave [0.30, 0.70] (a player
+   20× stronger still lost 30% of friendly duels) and the outer [0.1, 0.9]
+   clamp was dead code. Now p spans the outer [0.1, 0.9] as the code's
+   shape always implied. The v118 H-14 cap (3 duels/day per friend, wins
+   and losses count, blocked before energy is spent) is untouched. */
+function friendDuelWinChance(myPower, friendPower){ return Math.max(0.1, Math.min(0.9, 0.5 + (Math.max(0, Math.round(num(myPower, 0)))-Math.max(0, Math.round(num(friendPower, 0))))/2000)); }
 window.__challengeFriend = async (code)=>{
   const fr=(state.friends||[]).find(f=>f.code===code); if(!fr) return toast('هذا الصديق غير موجود');
   /* v118 (Batch 1, H-14) — friendly duels were an uncapped gold farm
@@ -6330,10 +6437,12 @@ window.__challengeFriend = async (code)=>{
   /* v97 — animated combat (same toast-buffer pattern as finishPvp). */
   const useScene = battleAnimOn();
   if(useScene) battleToastBuffer = [];
-  const win=Math.random()<friendDuelWinChance(calcPower(), fPower);
+  const duelChance = friendDuelWinChance(calcPower(), fPower);
+  const chanceTxt = ' · فرصة الفوز كانت '+Math.round(duelChance*100)+'%';
+  const win=Math.random()<duelChance;
   state.friendDuelDay[code]={ date:duelToday, count:duelsUsed+1 };
-  if(win){ state.gold+=100; const frBonus=trackGold(100); const xpGot=gainXp(10); logActivity('فزت في مباراة ودية ضد '+fr.name+' +'+(100+frBonus)+' ذهب'); await saveCloud(); renderTop(); renderCommunity(); toast('فزت في مباراة ودية ضد '+fr.name+'! +'+(100+frBonus)+' ذهب، +'+xpGot+' خبرة — مباراة ودية، لا تغيّر تصنيفك'); }
-  else { await saveCloud(); renderTop(); renderCommunity(); toast('خسرت المباراة الودية ضد '+fr.name+' — مباراة ودية، لا تغيّر تصنيفك'); }
+  if(win){ state.gold+=100; const frBonus=trackGold(100); const xpGot=gainXp(10); logActivity('فزت في مباراة ودية ضد '+fr.name+' +'+(100+frBonus)+' ذهب'); await saveCloud(); renderTop(); renderCommunity(); toast('فزت في مباراة ودية ضد '+fr.name+'! +'+(100+frBonus)+' ذهب، +'+xpGot+' خبرة — مباراة ودية، لا تغيّر تصنيفك'+chanceTxt); }
+  else { await saveCloud(); renderTop(); renderCommunity(); toast('خسرت المباراة الودية ضد '+fr.name+' — مباراة ودية، لا تغيّر تصنيفك'+chanceTxt); }
   if(useScene){
     const lines = battleToastBuffer || []; battleToastBuffer = null;
     try{
