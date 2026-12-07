@@ -279,6 +279,14 @@ function sanitizeState(s, row){
   s.weeklyClaimed = (s.weeklyClaimed && typeof s.weeklyClaimed==='object') ? s.weeklyClaimed : {};
   s.legendQuests = (s.legendQuests && typeof s.legendQuests==='object') ? s.legendQuests : {};
   Object.keys(s.legendQuests).forEach(k=>{ s.legendQuests[k]=Math.max(0, Math.min(3, Math.round(num(s.legendQuests[k], 0)))); });
+  /* v118 (Batch 1, H-16) — persistent claim flag: the old guard was
+     inventory-only, so selling w13/w14 (950/1,500 🪙) reopened the free
+     claim forever. The flag is checked in __claimLegend and in the
+     Quests render. Self-heal: swords claimed before v118 (no flag
+     existed) count as claimed, so selling one can never reopen it. */
+  s.legendClaimed = (s.legendClaimed && typeof s.legendClaimed==='object') ? s.legendClaimed : {};
+  Object.keys(s.legendClaimed).forEach(k=>{ if(s.legendClaimed[k]) s.legendClaimed[k]=true; else delete s.legendClaimed[k]; });
+  (D.legendChains||[]).forEach(ch=>{ if((s.inventory||[]).includes(ch.reward)) s.legendClaimed[ch.id]=true; });
   s.enhance = (s.enhance && typeof s.enhance==='object') ? s.enhance : {};
   Object.keys(s.enhance).forEach(k=>{ s.enhance[k]=Math.max(0, Math.min(5, Math.round(num(s.enhance[k], 0)))); });
   s.passClaimed = Array.isArray(s.passClaimed) ? s.passClaimed.filter(x=>Number.isFinite(Number(x)) && Number(x)>=1 && Number(x)<=20).map(x=>Math.round(Number(x))) : [];
@@ -382,10 +390,12 @@ function sanitizeState(s, row){
   s.tower.bossMaxHp = Math.max(1, Math.round(num(s.tower.bossMaxHp, 1)));
   s.dungeon = (s.dungeon && typeof s.dungeon==='object') ? s.dungeon : {};
   const today41 = todayStr();
-  if(s.dungeon.date!==today41){ s.dungeon = { date:today41, rooms:0, entries:0, done:false }; }
+  if(s.dungeon.date!==today41){ s.dungeon = { date:today41, rooms:0, entries:0, done:false, roomHp:0, roomMaxHp:0 }; }
   s.dungeon.rooms = Math.max(0, Math.min(5, Math.round(num(s.dungeon.rooms, 0))));
   s.dungeon.entries = Math.max(0, Math.round(num(s.dungeon.entries, 0)));
   s.dungeon.done = !!s.dungeon.done;
+  s.dungeon.roomHp = Math.max(0, Math.round(num(s.dungeon.roomHp, 0)));
+  s.dungeon.roomMaxHp = Math.max(0, Math.round(num(s.dungeon.roomMaxHp, 0)));
   s.nemesisMemory = (s.nemesisMemory && typeof s.nemesisMemory==='object') ? s.nemesisMemory : {};
   s.nemesisMemory.high = cleanStr(s.nemesisMemory.high, '');
   s.nemesisMemory.low = cleanStr(s.nemesisMemory.low, '');
@@ -395,9 +405,19 @@ function sanitizeState(s, row){
   s.creatorStats.earnedGold = Math.max(0, Math.round(num(s.creatorStats.earnedGold, 0)));
   s.creatorStats.earnedShards = Math.max(0, Math.round(num(s.creatorStats.earnedShards, 0)));
   s.friends = Array.isArray(s.friends) ? s.friends.filter(f=>f && typeof f==='object' && !isBad(f.code)) : [];
+  /* v118 (Batch 1, H-14) — per-friend daily duel counts: keep only
+     today's entries (count is capped at 3 in __challengeFriend). */
+  s.friendDuelDay = (s.friendDuelDay && typeof s.friendDuelDay==='object') ? s.friendDuelDay : {};
+  Object.keys(s.friendDuelDay).forEach(k=>{ const v=s.friendDuelDay[k]; if(!v || typeof v!=='object' || v.date!==todayStr()){ delete s.friendDuelDay[k]; return; } v.count=Math.max(0, Math.min(3, Math.round(num(v.count, 0)))); });
   s.seasonStory = (s.seasonStory && typeof s.seasonStory==='object') ? s.seasonStory : {};
   s.seasonStory.chapter = Math.max(0, Math.min(4, Math.round(num(s.seasonStory.chapter, 0))));
   s.seasonStory.done = Array.isArray(s.seasonStory.done) ? s.seasonStory.done.filter(x=>Number.isFinite(Number(x)) && Number(x)>=0 && Number(x)<4).map(x=>Math.round(Number(x))) : [];
+  /* v118 (Batch 1, C-03) — story-boss HP persists per chapter (same
+     tower pattern as the dungeon below). */
+  s.seasonStory.bossHp = (s.seasonStory.bossHp && typeof s.seasonStory.bossHp==='object') ? s.seasonStory.bossHp : {};
+  s.seasonStory.bossMaxHp = (s.seasonStory.bossMaxHp && typeof s.seasonStory.bossMaxHp==='object') ? s.seasonStory.bossMaxHp : {};
+  Object.keys(s.seasonStory.bossHp).forEach(k=>{ const v=Math.max(0, Math.round(num(s.seasonStory.bossHp[k], 0))); if(v>0) s.seasonStory.bossHp[k]=v; else delete s.seasonStory.bossHp[k]; });
+  Object.keys(s.seasonStory.bossMaxHp).forEach(k=>{ s.seasonStory.bossMaxHp[k]=Math.max(1, Math.round(num(s.seasonStory.bossMaxHp[k], 1))); });
   s.cosmetics = (s.cosmetics && typeof s.cosmetics==='object') ? s.cosmetics : {};
   s.cosmetics.frame = ['','gold','blood','neon'].includes(s.cosmetics.frame) ? s.cosmetics.frame : '';
   /* v109 — 'gold' + 'ninja' skins deleted (Mina: not variants of the
@@ -419,8 +439,9 @@ function sanitizeState(s, row){
   s.pushEnabled = !!s.pushEnabled;
   s.marketCredits = Math.max(0, Math.round(num(s.marketCredits, 0)));
   s.raidContrib = (s.raidContrib && typeof s.raidContrib==='object') ? s.raidContrib : {};
-  if(s.raidContrib.week!==wk41){ s.raidContrib = { week:wk41, dmg:0, claimedWeek:cleanStr(s.raidContrib.claimedWeek, '') }; }
+  if(s.raidContrib.week!==wk41){ s.raidContrib = { week:wk41, dmg:0, hits:0, claimedWeek:cleanStr(s.raidContrib.claimedWeek, '') }; }
   s.raidContrib.dmg = Math.max(0, Math.round(num(s.raidContrib.dmg, 0)));
+  s.raidContrib.hits = Math.max(0, Math.round(num(s.raidContrib.hits, 0)));
   s.raidContrib.claimedWeek = cleanStr(s.raidContrib.claimedWeek, '');
   /* v42 — bounties + district ownership, all safely defaulted for old saves. */
   s.bountiesLocal = Array.isArray(s.bountiesLocal) ? s.bountiesLocal.filter(b=>b && typeof b==='object' && !isBad(b.target)).map(b=>({ id:cleanStr(b.id, 'local-'+Date.now()), target:cleanStr(b.target, ''), amount:Math.max(100, Math.min(10000, Math.round(num(b.amount, 100)))), placer:cleanStr(b.placer, ''), mine:!!b.mine, status:['active','claimed','cancelled'].includes(b.status)?b.status:'active' })).filter(b=>b.status==='active') : [];
@@ -571,18 +592,18 @@ function defaultState(name, faction){
     guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', lbTab:'players', questTab:'daily', charTab:'hero', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:742,
-    nemesis:null, nemesisFightDate:'', voidPath:{level10:false,blade:false,pvp10:false,voidLord:false}, voidJoinedSeason:0, legendQuests:{}, merchantBought:[], traderDay:0, traderBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
+    nemesis:null, nemesisFightDate:'', voidPath:{level10:false,blade:false,pvp10:false,voidLord:false}, voidJoinedSeason:0, legendQuests:{}, legendClaimed:{}, merchantBought:[], traderDay:0, traderBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
     contractsDone:0, raidWins:0, guildDonated:0, guildPoints:0, enhance:{}, activeContract:null, skillCooldownAt:0, skillActive:false, passClaimed:[], weeklyClaimed:{},
     questDate:'', questWeek:'', dailyClaimed:{}, goldToday:{ date:'', amount:0 }, goldWeek:{ week:'', amount:0 }, weeklyBossHits:0, weeklyBoss:{ hp:2600, maxHp:2600, week:'' },
     dailyGiftDate:'', dailyGiftCount:0, loginReward:{ lastDate:'', streak:0, day:0 }, boss:{ date:'', hp:0, maxHp:1, done:false }, activity:[],
     /* v41 — new snapshot fields (all defaulted in sanitizeState too). */
     tower:{ week:'', best:0, floor:1, bossHp:0, bossMaxHp:1 },
-    dungeon:{ date:'', rooms:0, entries:0, done:false },
+    dungeon:{ date:'', rooms:0, entries:0, done:false, roomHp:0, roomMaxHp:0 },
     nemesisMemory:{ high:'', low:'', learned:'' },
     creatorStats:{ signups:0, earnedGold:0, earnedShards:0 },
-    friends:[], seasonStory:{ chapter:0, done:[] },
+    friends:[], friendDuelDay:{}, seasonStory:{ chapter:0, done:[], bossHp:{}, bossMaxHp:{} },
     cosmetics:{ frame:'', skin:'', hideoutTheme:'' }, cosmeticsOwned:[],
-    pushEnabled:false, marketCredits:0, raidContrib:{ week:'', dmg:0, claimedWeek:'' },
+    pushEnabled:false, marketCredits:0, raidContrib:{ week:'', dmg:0, hits:0, claimedWeek:'' },
     /* v42 — bounties + district ownership. */
     bountiesLocal:[], districtOwned:{},
     /* v42 — elections, tournament, spectate/bets (all defaulted in sanitizeState too). */
@@ -2224,9 +2245,14 @@ window.__redeemInvite = async ()=>{
 };
 window.__claimLegend = async chainId=>{
   const ch=(D.legendChains||[]).find(x=>x.id===chainId); if(!ch) return;
+  /* v118 (Batch 1, H-16) — persistent flag first: selling the sword must
+     NOT reopen the claim. The inventory check stays as a second guard
+     (it also covers pre-v118 claims on the first load before sanitize
+     self-heals the flag). */
+  if((state.legendClaimed||{})[chainId]) return toast('استلمت هذا السلاح من قبل');
   if((state.inventory||[]).includes(ch.reward)) return toast('استلمت هذا السلاح من قبل');
   if(legendDoneCount(chainId)<3) return toast('أكمل المراحل الثلاث أولاً');
-  state.inventory.push(ch.reward); state.legendQuests[chainId]=3; checkVoidPath();
+  state.inventory.push(ch.reward); state.legendQuests[chainId]=3; state.legendClaimed=state.legendClaimed||{}; state.legendClaimed[chainId]=true; checkVoidPath();
   await saveCloud(); renderTop(); renderCharacter(); toast('🏆 حصلت على «'+ch.rewardName+'»!');
 };
 window.__legacyReset = async ()=>{
@@ -4846,7 +4872,7 @@ function renderQuests(){
     return;
   }
   if(tab==='legend'){
-    $('#screen-quests').innerHTML = tabsHtml + `<div class="card"><h3>⚔️ مهام الأسلحة الأسطورية</h3>${(D.legendChains||[]).map(ch=>{ const done=legendDoneCount(ch.id); const claimed=(state.inventory||[]).includes(ch.reward); state.legendQuests[ch.id]=done; return `<div style="margin:10px 0"><b>${ch.name}</b> — الجائزة: ${ch.rewardName} ${claimed?'<span class="badge">✅ تم الاستلام</span>':''}<br>${ch.stages.map((st,i)=>`<span>${legendStageDone(ch.id,i)?'✅':'⏳'} ${st.desc}</span>`).join('<br>')}<br>${(!claimed && done>=3)?`<button class="btn primary" onclick="window.__claimLegend('${ch.id}')">استلم ${ch.rewardName}</button>`:''}</div>`; }).join('')}</div>`;
+    $('#screen-quests').innerHTML = tabsHtml + `<div class="card"><h3>⚔️ مهام الأسلحة الأسطورية</h3>${(D.legendChains||[]).map(ch=>{ const done=legendDoneCount(ch.id); const claimed=!!((state.legendClaimed||{})[ch.id]) || (state.inventory||[]).includes(ch.reward); state.legendQuests[ch.id]=done; return `<div style="margin:10px 0"><b>${ch.name}</b> — الجائزة: ${ch.rewardName} ${claimed?'<span class="badge">✅ تم الاستلام</span>':''}<br>${ch.stages.map((st,i)=>`<span>${legendStageDone(ch.id,i)?'✅':'⏳'} ${st.desc}</span>`).join('<br>')}<br>${(!claimed && done>=3)?`<button class="btn primary" onclick="window.__claimLegend('${ch.id}')">استلم ${ch.rewardName}</button>`:''}</div>`; }).join('')}</div>`;
     return;
   }
   if(tab==='rewards'){
@@ -5181,28 +5207,37 @@ window.__cancelBounty = async (id)=>{
   toast('ألغيت المكافأة واسترددت '+refund+' ذهب');
 };
 /* Claim every active bounty on the defeated target (server rows + local).
-   Called only from the real-win path: finishPvp (board challenge). */
+   Called only from the real-win path: finishPvp (board challenge).
+   v118 (Batch 1, C-01) — a bounty YOU placed can never be claimed by
+   you: self-bounties were a risk-free gold printer (place 10,000 🪙 on
+   a weak player, win, collect your own bounty + bonuses; a loss refunded
+   in full). Your own bounties stay active for OTHER players to claim.
+   Bounty claims also no longer pass through trackGold (no companion/VIP
+   bonus, no gold-quest progress) — a bounty is someone else's escrow,
+   not earned gold. Local bounties are always mine (state.bountiesLocal
+   only ever holds placements I made), so they are never claimable here. */
 async function claimBountyFor(targetName){
   targetName = cleanStr(targetName, '');
   if(!targetName) return;
   let claimed = 0;
-  const locals = (state.bountiesLocal||[]).filter(b=>b && b.status==='active' && b.target===targetName);
-  locals.forEach(b=>{ claimed += Math.max(0, Math.round(num(b.amount, 0))); b.status='claimed'; });
-  if(locals.length) state.bountiesLocal = state.bountiesLocal.filter(b=>b.status==='active');
   if(sb && !bountyTableMissing){
     try{
       const { data } = await sb.from('bounties').select('*').eq('target_name', targetName).eq('status','active');
+      const claimedIds = [];
       for(const row of (data||[])){
+        /* v118 — skip bounties I placed myself. */
+        if(row.placer_id && user && String(row.placer_id)===String(user.id)) continue;
         claimed += Math.max(0, Math.round(num(row.amount, 0)));
+        claimedIds.push(row.id);
         try{ await sb.from('bounties').update({ status:'claimed' }).eq('id', row.id); }catch(e){}
       }
-      if(data && data.length) bountyCache = bountyCache.filter(b=>!(b.target_name===targetName && b.status==='active'));
+      if(claimedIds.length) bountyCache = bountyCache.filter(b=>!claimedIds.some(id=>String(b.id)===String(id)));
     }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); bountyTableMissing=true; }
   }
   if(claimed>0){
-    state.gold+=claimed; const btyBonus=trackGold(claimed);
-    logActivity('طالبت بمكافأة على '+targetName+' +'+(claimed+btyBonus)+' 🪙');
-    toast('🎯 طالبت بمكافأة «'+targetName+'»! +'+(claimed+btyBonus)+' ذهب');
+    state.gold+=claimed;
+    logActivity('طالبت بمكافأة على '+targetName+' +'+claimed+' 🪙');
+    toast('🎯 طالبت بمكافأة «'+targetName+'»! +'+claimed+' ذهب');
   }
 }
 
@@ -5415,13 +5450,29 @@ window.__attackRaid = async ()=>{
   state.energy-=3;
   const dmg = Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
   const wk = weekKey();
-  if(!state.raidContrib || state.raidContrib.week!==wk) state.raidContrib={ week:wk, dmg:0, claimedWeek:'' };
+  if(!state.raidContrib || state.raidContrib.week!==wk) state.raidContrib={ week:wk, dmg:0, hits:0, claimedWeek:'' };
   state.raidContrib.dmg = Math.max(0, Math.round(num(state.raidContrib.dmg, 0)))+dmg;
+  state.raidContrib.hits = Math.max(0, Math.round(num(state.raidContrib.hits, 0)))+1;
+  /* v118 (Batch 1, C-02) — the solo raid handler (__raid) has zero call
+     sites, so raidWins could never increase: legendary chain 1, w13,
+     the void-path «النصل» stage, 3 quests and 1 achievement were all
+     stuck at 0 forever. Every 5th hit on the weekly co-op boss now
+     counts as ONE raid win (one shared rule for the daily q2, the
+     weekly wq2 and chain 1). Kill-based alone was rejected: it caps at
+     1 win/week and could never finish the daily «اربح غارة واحدة» quest
+     or the weekly «اربح 5 غارات» quest. 5 hits = 15 ⚡, so a daily raid
+     session earns the daily quest and ~3 wins/week earns the weekly one. */
+  let raidWinEarned = false;
+  if(state.raidContrib.hits % 5 === 0){
+    state.raidWins = Math.max(0, Math.round(num(state.raidWins, 0)))+1;
+    state.quests.q2 = (state.quests.q2||0)+1;
+    raidWinEarned = true;
+  }
   raidCache.total = Math.max(0, Math.round(num(raidCache.total, 0)))+dmg;
   if(sb){ try{ await sb.from('raid_contributions').insert({ player_id:user.id, player_name:state.name, week_key:wk, damage:dmg }); }catch(e){} }
   logActivity('ضربت زعيم الغارة الأسبوعي — '+dmg+' ضرر');
   await saveCloud(); renderTop(); renderArena();
-  toast('ضربت زعيم الغارة بـ '+dmg+' ضرر!');
+  toast(raidWinEarned ? 'ضربت زعيم الغارة بـ '+dmg+' ضرر! 🏆 غارة محسوبة ('+state.raidWins+')' : 'ضربت زعيم الغارة بـ '+dmg+' ضرر!');
 };
 window.__claimRaidReward = async ()=>{
   const boss = raidBossOfWeek();
@@ -5436,7 +5487,7 @@ window.__claimRaidReward = async ()=>{
   const gold = Math.round((100 + share*boss.gold)*bossEventMult()); /* v94 — bosses day ×2 on the raid kill reward */
   const shards = Math.max(1, Math.round(share*boss.shards*bossEventMult()));
   state.gold+=gold; const raidClaimBonus=trackGold(gold); const raidClaimTotal=gold+raidClaimBonus; state.shards+=shards; gainXp(60);
-  if(!state.raidContrib) state.raidContrib={ week:wk, dmg:0, claimedWeek:'' };
+  if(!state.raidContrib) state.raidContrib={ week:wk, dmg:0, hits:0, claimedWeek:'' };
   state.raidContrib.claimedWeek=wk;
   if(!(state.legendMats && state.legendMats.bossBlood)){ state.legendMats=state.legendMats||{ shadowStone:false, moonHeart:false, bossBlood:false }; state.legendMats.bossBlood=true; toast('💎 حصلت على «دم الزعيم» — مادة سلاحك الأسطوري!'); }
   logActivity('مكافأة الغارة التعاونية +'+raidClaimTotal+' 🪙، +'+shards+' '+SHARD_TXT+'');
@@ -5511,13 +5562,27 @@ function dungeonRoomHp(room){
   const lvl=Math.max(1, Math.round(num(state.level,1)));
   return Math.round((100 + room*60) * (1 + (lvl-1)*0.05));
 }
+/* v118 (Batch 1, C-03) — dungeon room HP persists across attempts (same
+   pattern as the tower: bossHp/bossMaxHp on state). Before this, a room
+   cleared only on a one-shot and partial damage was discarded, so rooms
+   2–5 were mathematically unwinnable at every level and the failure
+   toast («ضربت بـ X ضرر من Y — حاول مرة أخرى») implied cumulative
+   damage that did not exist. HP formulas are unchanged; only the damage
+   is now stored. */
+function ensureDungeonRoom(){
+  const dg = state.dungeon;
+  if(!dg || dg.done || dg.rooms>=5) return dg;
+  if(!dg.roomHp || dg.roomHp<=0){ const hp=dungeonRoomHp(Math.max(1, Math.min(5, Math.round(num(dg.rooms, 0)))+1)); dg.roomHp=hp; dg.roomMaxHp=hp; }
+  return dg;
+}
 function renderDungeon(){
   const dg = state.dungeon;
   const entered = dg.entries>0;
+  if(entered && !dg.done) ensureDungeonRoom();
   const roomsHtml = DUNGEON_ROOMS.map((r,i)=>{
     const cleared = i < dg.rooms;
     const current = entered && !dg.done && i===dg.rooms;
-    const hp = dungeonRoomHp(i+1);
+    const hp = current ? dg.roomHp : dungeonRoomHp(i+1);
     return `<div class="card dungeon-room${cleared?' cleared':''}${current?' current':''}">${imgTag(r.img,'item-img',r.name)}<h3>الغرفة ${i+1}: ${r.name}</h3><p>${r.desc}</p><p>صحة العدو: ${hp}</p>${cleared?'<p><b>✅ تم تطهيرها</b></p>':current?`<button class="btn primary" onclick="window.__fightDungeonRoom(${i})">⚔️ قاتل (2 ⚡)</button>`:'<p class="muted">🔒 مقفلة</p>'}</div>`;
   }).join('');
   $('#screen-dungeon').innerHTML = `<h2>🕳️ الزنزانة اليومية</h2>
@@ -5527,8 +5592,8 @@ function renderDungeon(){
 }
 window.__enterDungeon = async (extra)=>{
   const dg = state.dungeon;
-  if(extra){ if(state.shards<20) return toast('شظايا غير كافية (تحتاج 20 '+SHARD_TXT+')'); if(dg.done){ dg.done=false; dg.rooms=0; } state.shards-=20; dg.entries++; }
-  else { if(dg.entries>0) return toast('دخلت الزنزانة اليوم بالفعل — الدخول الإضافي 20 '+SHARD_TXT+''); dg.entries=1; dg.rooms=0; dg.done=false; }
+  if(extra){ if(state.shards<20) return toast('شظايا غير كافية (تحتاج 20 '+SHARD_TXT+')'); if(dg.done){ dg.done=false; dg.rooms=0; dg.roomHp=0; dg.roomMaxHp=0; } state.shards-=20; dg.entries++; }
+  else { if(dg.entries>0) return toast('دخلت الزنزانة اليوم بالفعل — الدخول الإضافي 20 '+SHARD_TXT+''); dg.entries=1; dg.rooms=0; dg.done=false; dg.roomHp=0; dg.roomMaxHp=0; }
   await saveCloud(); renderTop(); renderDungeon(); toast('دخلت الزنزانة — بالتوفيق!');
 };
 window.__fightDungeonRoom = async (roomIdx)=>{
@@ -5537,12 +5602,15 @@ window.__fightDungeonRoom = async (roomIdx)=>{
   if(state.energy<2) return toast('طاقة غير كافية (تحتاج 2 ⚡)');
   state.energy-=2;
   const r = DUNGEON_ROOMS[roomIdx];
-  const hp = dungeonRoomHp(roomIdx+1);
+  ensureDungeonRoom();
+  const hp = Math.max(1, Math.round(num(dg.roomHp, 0)));
   const dmg = Math.max(5, Math.round(totalPower()*0.9 + 10 + Math.random()*30));
-  if(dmg>=hp){
+  dg.roomHp = Math.max(0, hp - dmg);
+  if(dg.roomHp<=0){
     const gold = Math.round((40 + (roomIdx+1)*20) * legacyMult());
     state.gold+=gold; const dgBonus=trackGold(gold); const dgTotal=gold+dgBonus; state.scrap=(state.scrap||0)+1; gainXp(15);
     dg.rooms = roomIdx+1;
+    dg.roomHp=0; dg.roomMaxHp=0;
     let extra='';
     if(roomIdx===4){ dg.done=true; state.shards+=10; extra='، +10 '+SHARD_TXT+''; /* v112 — room 5 is «غرفة العدم»: defeating سيد العدم, the final dungeon boss, completes the 4th void-path stage. */ markVoidLordDone(); if(!(state.legendMats && state.legendMats.moonHeart)){ state.legendMats=state.legendMats||{ shadowStone:false, moonHeart:false, bossBlood:false }; state.legendMats.moonHeart=true; extra+='، 💎 قلب القمر!'; } logActivity('أكملت الزنزانة اليومية +'+dgTotal+' 🪙، +10 '+SHARD_TXT+''); }
     else logActivity('طهّرت الغرفة '+(roomIdx+1)+' من الزنزانة +'+dgTotal+' 🪙');
@@ -5550,7 +5618,7 @@ window.__fightDungeonRoom = async (roomIdx)=>{
     toast('🏆 طهّرت «'+r.name+'»! +'+dgTotal+' ذهب، +1 أحجار'+extra);
   } else {
     await saveCloud(); renderTop(); renderDungeon();
-    toast('ضربت عدو الغرفة بـ '+dmg+' ضرر من '+hp+' — حاول مرة أخرى (2 ⚡)');
+    toast('ضربت عدو الغرفة بـ '+dmg+' ضرر — بقي '+dg.roomHp+' من '+dg.roomMaxHp+' — حاول مرة أخرى (2 ⚡)');
   }
   checkVoidPath();
 };
@@ -5574,6 +5642,19 @@ const PARTY_FINAL_SHARD_POOL = 30;
 function partyDay(){ return localISODate(new Date()); }
 /* Monster HP = (500 + room×400) × memberCount (room 1..5). */
 function partyRoomMaxHp(roomIdx, memberCount){ return Math.round((500 + Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))))*400) * Math.max(1, Math.round(num(memberCount, 1)))); }
+/* v118 (Batch 1, H-10) — monster HP must NEVER shrink when members
+   leave: leaving deleted only the party_members row while party_hits
+   persisted, so 3 leavers cut room-5 HP from 10,000 to 2,500 and the
+   leavers rejoined to claim. The HP scale is now the MAX of the live
+   member count and the number of distinct players who have ever hit
+   this room — damage already banked can never be re-scaled downward.
+   (No SQL: party_hits rows are the server-side record, so the snapshot
+   is derived from them, not from a new column.) */
+function partyHpMemberCount(room, idx){
+  const live = (partyCache.members && partyCache.members.length>0) ? partyCache.members.length : Math.max(1, Math.round(num(room.memberCount, 1)));
+  const hitters = new Set((partyCache.hits||[]).filter(h=>h.room_idx===idx).map(h=>String(h.player_id)));
+  return Math.max(1, live, hitters.size);
+}
 /* Gold pool per cleared room: room 1 = 300 … room 5 = 700. */
 function partyGoldPool(roomIdx){ return 200 + Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))))*100; }
 function partyShare(myDmg, totalDmg){ return totalDmg>0 ? Math.max(0, Math.round(num(myDmg, 0)))/totalDmg : 0; }
@@ -5681,7 +5762,7 @@ async function leavePartyRoom(silent){
   state.partyRoomId=null; partyCache.myRoom=null; partyCache.members=[]; partyCache.hits=[]; partyCache.claims=[]; partyCache.chat=[];
   if(sb && user){ try{ await sb.from('party_members').delete().eq('room_id', id).eq('player_id', user.id); }catch(e){} }
   await saveCloud(); renderTop();
-  if(!silent){ renderParty(); toast('غادرت الغرفة — المكافآت غير المستلمة ضاعت'); }
+  if(!silent){ renderParty(); toast('غادرت الغرفة — ضررك محفوظ ويمكنك العودة اليوم'); }
 }
 window.__leavePartyRoom = ()=>leavePartyRoom(false);
 async function joinPartyRoom(id){
@@ -5721,8 +5802,9 @@ window.__hitPartyMonster = async ()=>{
   const myRow = (partyCache.hits||[]).find(h=>h.room_idx===idx && String(h.player_id)===String(user&&user.id));
   const myTotal = Math.max(0, Math.round(num(myRow&&myRow.damage, 0))) + dmg;
   const totalBefore = (partyCache.hits||[]).filter(h=>h.room_idx===idx).reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
-  const memberCount = (partyCache.members.length>0 ? partyCache.members.length : Math.max(1, Math.round(num(room.memberCount, 1))));
-  const maxHp = partyRoomMaxHp(idx, memberCount);
+  /* v118 (Batch 1, H-10) — HP scale never shrinks on leave: max of live
+     members and distinct hitters of this room (see partyHpMemberCount). */
+  const maxHp = partyRoomMaxHp(idx, partyHpMemberCount(room, idx));
   if(myRow) myRow.damage = myTotal; else partyCache.hits.push({ room_id:room.id, room_idx:idx, player_id:user&&user.id, player_name:state.name, damage:myTotal });
   if(sb){ try{ await sb.from('party_hits').upsert({ room_id:room.id, room_idx:idx, player_id:user.id, player_name:state.name, damage:myTotal }, { onConflict:'room_id,room_idx,player_id' }); }catch(e){} }
   /* Re-read the room's hits so a teammate's simultaneous hit is counted
@@ -5774,10 +5856,11 @@ function partyRoomHtml(room){
   const idx = Math.max(1, Math.min(5, Math.round(num(room.current_room, 1))));
   const done = room.status==='done';
   const mon = PARTY_MONSTERS[idx-1];
-  const memberCount = Math.max(1, (partyCache.members.length>0 ? partyCache.members.length : Math.max(1, Math.round(num(room.memberCount, 1)))));
   const hits = (partyCache.hits||[]).filter(h=>h.room_idx===idx);
   const total = hits.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
-  const maxHp = partyRoomMaxHp(idx, memberCount);
+  /* v118 (Batch 1, H-10) — displayed HP uses the same never-shrinking
+     scale as __hitPartyMonster. */
+  const maxHp = partyRoomMaxHp(idx, partyHpMemberCount(room, idx));
   const left = Math.max(0, maxHp-total);
   const pct = Math.max(0, Math.min(100, Math.round((total/maxHp)*100)));
   const myDmg = Math.max(0, Math.round(num(((hits.find(h=>String(h.player_id)===String(user&&user.id)))||{}).damage, 0)));
@@ -5927,6 +6010,17 @@ function powerFromSnapshot(s){
 function friendDuelWinChance(myPower, friendPower){ return Math.max(0.1, Math.min(0.9, 0.5 + Math.max(-0.2, Math.min(0.2, (Math.max(0, Math.round(num(myPower, 0)))-Math.max(0, Math.round(num(friendPower, 0))))/2000)))); }
 window.__challengeFriend = async (code)=>{
   const fr=(state.friends||[]).find(f=>f.code===code); if(!fr) return toast('هذا الصديق غير موجود');
+  /* v118 (Batch 1, H-14) — friendly duels were an uncapped gold farm
+     (+100 🪙 per win, repeatable forever against the same weak friend,
+     ~750–1,041 🪙/hour). Now 3 duels per friend per day; past the cap
+     the duel is blocked before any energy is spent. Wins and losses
+     both count toward the cap. Elo and realPvpWins are untouched (duels
+     never touched them). */
+  state.friendDuelDay = state.friendDuelDay||{};
+  const duelToday = todayStr();
+  const duelRec = state.friendDuelDay[code];
+  const duelsUsed = (duelRec && duelRec.date===duelToday) ? Math.max(0, Math.round(num(duelRec.count, 0))) : 0;
+  if(duelsUsed>=3) return toast('وصلت للحد اليومي مع هذا الصديق — عُد غداً');
   if(state.energy<2) return toast('طاقة غير كافية (تحتاج 2 ⚡)');
   let fPower=null, fAvatar='av1';
   if(sb){ try{ const { data } = await sb.from('profiles').select('username, snapshot').limit(200); const p=(data||[]).find(x=>(x.snapshot||{}).inviteCode===code); if(p){ fPower=powerFromSnapshot(p.snapshot||{}); fAvatar=cleanStr((p.snapshot||{}).avatar,'av1'); } }catch(e){} }
@@ -5936,6 +6030,7 @@ window.__challengeFriend = async (code)=>{
   const useScene = battleAnimOn();
   if(useScene) battleToastBuffer = [];
   const win=Math.random()<friendDuelWinChance(calcPower(), fPower);
+  state.friendDuelDay[code]={ date:duelToday, count:duelsUsed+1 };
   if(win){ state.gold+=100; const frBonus=trackGold(100); const xpGot=gainXp(10); logActivity('فزت في مباراة ودية ضد '+fr.name+' +'+(100+frBonus)+' 🪙'); await saveCloud(); renderTop(); renderCommunity(); toast('🤝 فزت في مباراة ودية ضد '+fr.name+'! +'+(100+frBonus)+' ذهب، +'+xpGot+' خبرة — مباراة ودية، لا تغيّر تصنيفك'); }
   else { await saveCloud(); renderTop(); renderCommunity(); toast('🤝 خسرت المباراة الودية ضد '+fr.name+' — مباراة ودية، لا تغيّر تصنيفك'); }
   if(useScene){
@@ -5957,6 +6052,15 @@ function storyBossHp(chIdx){
   const lvl=Math.max(1, Math.round(num(state.level,1)));
   return Math.round((250 + chIdx*250) * (1 + (lvl-1)*0.05));
 }
+/* v118 (Batch 1, C-03) — story-boss HP persists per chapter across
+   attempts, like the tower. Before this, a chapter boss cleared only on
+   a one-shot, so all 4 chapters were unwinnable at every level. */
+function ensureStoryBoss(chIdx){
+  const ss = state.seasonStory||{chapter:0, done:[]};
+  ss.bossHp = ss.bossHp||{}; ss.bossMaxHp = ss.bossMaxHp||{};
+  if(!ss.bossHp[chIdx] || ss.bossHp[chIdx]<=0){ const hp=storyBossHp(chIdx); ss.bossHp[chIdx]=hp; ss.bossMaxHp[chIdx]=hp; }
+  return ss;
+}
 function renderStory(){
   const ss = state.seasonStory||{chapter:0, done:[]};
   const done = ss.done||[];
@@ -5967,7 +6071,10 @@ function renderStory(){
     const isDone = done.includes(i);
     const unlocked = i===0 || done.includes(i-1);
     const reqMet = storyReqMet(ch);
-    return `<div class="card story-chapter${isDone?' done':''}"><h3>${ch.title}</h3><p>${ch.text}</p><p class="muted">الشرط: ${ch.reqText} ${reqMet?'✅':'⏳'}</p>${isDone?'<p><b>✅ أكملت هذا الفصل</b></p>':unlocked?(reqMet?`<button class="btn primary" onclick="window.__fightStoryBoss(${i})">⚔️ قاتل زعيم الفصل (3 ⚡)</button>`:''):''}</div>`;
+    const fightable = !isDone && unlocked && reqMet;
+    const bhp = fightable ? ensureStoryBoss(i).bossHp[i] : null;
+    const bmax = fightable ? ensureStoryBoss(i).bossMaxHp[i] : null;
+    return `<div class="card story-chapter${isDone?' done':''}"><h3>${ch.title}</h3><p>${ch.text}</p><p class="muted">الشرط: ${ch.reqText} ${reqMet?'✅':'⏳'}</p>${fightable?'<p>صحة الزعيم: <b>'+bhp+' / '+bmax+'</b></p>':''}${isDone?'<p><b>✅ أكملت هذا الفصل</b></p>':unlocked?(reqMet?`<button class="btn primary" onclick="window.__fightStoryBoss(${i})">⚔️ قاتل زعيم الفصل (3 ⚡)</button>`:''):''}</div>`;
   }).join('')}
   <div class="card"><h3>🏙️ فصول مدينتك — 6 فصول</h3><p><b>${(D.chapters[Math.min(6, Math.floor(state.level/2)+1)-1]||{}).title||''}</b> (فصل ${Math.min(6, Math.floor(state.level/2)+1)} من 6)</p><p>${(D.chapters[Math.min(6, Math.floor(state.level/2)+1)-1]||{}).text||''}</p><p class="muted">أكمل العقود والمعارك لفتح الفصول الجديدة.</p>
   ${((state.readChapters||{})[Math.min(6, Math.floor(state.level/2)+1)] ? '<button class="btn" disabled>قرأت هذا الفصل ✓</button>' : '<button class="btn" onclick="window.__readChapter()">اقرأ هذا الفصل</button>')}</div>`;
@@ -5980,9 +6087,12 @@ window.__fightStoryBoss = async (chIdx)=>{
   if(!storyReqMet(ch)) return toast('أكمل شرط الفصل أولاً: '+ch.reqText);
   if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3 ⚡)');
   state.energy-=3;
-  const hp = storyBossHp(chIdx);
+  ensureStoryBoss(chIdx);
+  const hp = Math.max(1, Math.round(num(ss.bossHp[chIdx], 0)));
   const dmg = Math.max(5, Math.round(totalPower()*0.9 + 10 + Math.random()*30));
-  if(dmg>=hp){
+  ss.bossHp[chIdx] = Math.max(0, hp - dmg);
+  if(ss.bossHp[chIdx]<=0){
+    delete ss.bossHp[chIdx]; delete ss.bossMaxHp[chIdx];
     const gold = Math.round((200 + chIdx*150) * legacyMult());
     state.gold+=gold; const storyBossBonus=trackGold(gold); const storyBossTotal=gold+storyBossBonus; state.shards+=5; gainXp(50);
     ss.done.push(chIdx); ss.chapter=Math.max(ss.chapter, chIdx+1);
@@ -5997,7 +6107,7 @@ window.__fightStoryBoss = async (chIdx)=>{
     toast('🏆 أكملت «'+ch.title+'»! +'+storyBossTotal+' ذهب، +5 شظايا'+extra);
   } else {
     await saveCloud(); renderTop(); renderStory();
-    toast('ضربت زعيم الفصل بـ '+dmg+' ضرر من '+hp+' — حاول مرة أخرى (3 ⚡)');
+    toast('ضربت زعيم الفصل بـ '+dmg+' ضرر — بقي '+ss.bossHp[chIdx]+' من '+ss.bossMaxHp[chIdx]+' — حاول مرة أخرى (3 ⚡)');
   }
 };
 /* --- Paid cosmetics (shards, simulated top-up). --- */
