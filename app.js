@@ -1282,7 +1282,7 @@ function renderTop(){
   const passPaidClaimed = state.passPaidClaimed||[];
   /* Resources row — exact original order: gold, blood shards (red
      drop), scrap (puzzle pieces), war points (trophies), power.
-     The 🔥 chip is the player's total POWER (قوة) — NOT war points:
+     The swords chip is the player's total POWER (قوة) — NOT war points:
      power = 4 x sum of the 5 stat totals + 12 x level. Verified
      against the original's rivals: Dario Volt (stats 19/20/17/19/20,
      lvl 6) = 4x95 + 72 = 452; Mira Castellan (16/13/14/16/17, lvl 4)
@@ -1398,7 +1398,7 @@ function statTotals(s){
     crit: Math.max(0, Math.round(num(st.crit,5))) + critBonus(s),
   };
 }
-/* Total power (قوة) — the big 🔥 number in the top bar and on the
+/* Total power (قوة) — the big swords number in the top bar and on the
    leaderboard card. Formula verified against the original (see
    renderTop comment): 4 x sum of the 5 stat totals + 12 x level. */
 /* v116 — calcPowerFor(s) scores ANY state-like object (live state or a saved
