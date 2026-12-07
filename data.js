@@ -258,8 +258,10 @@ window.NIGHTFALL_DATA = {
   ],
   /* v125 — hideout rooms (8): same mechanics for every faction, but each
      faction sees its own NAME + description (Mina: «عاوز لكل فصيل حاجة
-     مختلفة»). Images are resolved in app.js (hideoutRoomImg) from existing
-     art only — no new images. */
+     مختلفة»). v126 — room images: vault/watch/moon keep the v114/v117
+     per-faction art; den/forge/watch/nemesis/library/sanctum got proper
+     16/9 room art (hideout-<room>-<faction>.webp), resolved in app.js
+     (hideoutRoomImg). The old weapon/companion/portrait fallbacks are gone. */
   hideoutRooms: [
     { id:'vault',
       names:{ shadow:'وكر الكنز', tech:'البنك الآلي', blood:'خزنة الدم', void:'خزنة الفراغ' },
