@@ -1654,12 +1654,14 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .ic-gold{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
 .ic-health{width:1em;height:1em;vertical-align:-.12em;display:inline-block;flex:none}
 .stat-num{font-size:.88em;line-height:1.2;white-space:nowrap;min-width:0}
-/* Number colors: darker palette variants so they read on the
-   cream #FFFDF6 topbar (the old panel colors were made for navy) */
+/* Number colors: bright variants so they read on the DARK navy topbar
+   (#0E1220) — the old "darker palette for a cream topbar" made gold
+   (#B8912A, dark mustard) look red-brown on navy (Mina 2026-12-07).
+   v122: gold is now the coin's bright gold #F5D76E. */
 .stat-health .stat-num{color:#C0392B}
 .stat-energy .stat-num{color:#2E86C1}
 .stat-shards .stat-num{color:#C0392B}
-.stat-gold .stat-num{color:#B8912A}
+.stat-gold .stat-num{color:#F5D76E}
 .stat-state{font-size:.62em;color:#6B7280;white-space:nowrap}
 @media(max-width:480px){.stat-state{display:none}}
 .stat-track{height:3px;background:#D9CFAF;border:none;border-radius:2px;overflow:hidden}
@@ -1829,11 +1831,11 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 #screen-character>*:not(.ember-canvas){position:relative;z-index:1}
 /* Week calendar (home): one row per day, today highlighted gold. */
 .week-cal-rows{display:flex;flex-direction:column;gap:6px}
-.week-cal-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.week-cal-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);flex-wrap:wrap} /* v122 — the "today" badge (اليوم · مفعّل الآن) squeezed the text into a word-by-word column on narrow phones; the badge now wraps to its own line instead. */
 .week-cal-row.today{border-color:var(--gold)}
 .week-cal-day{font-weight:800;min-width:64px}
 .week-cal-ic{font-size:1.15em;line-height:1}
-.week-cal-txt{flex:1;line-height:1.4}
+.week-cal-txt{flex:1 1 140px;min-width:0;line-height:1.4}
 .week-cal-now{font-size:.82em;font-weight:800;color:var(--green);white-space:nowrap}
 /* Activity feed (home): real rows only, newest first. */
 .activity-online{color:var(--green);font-weight:800}
