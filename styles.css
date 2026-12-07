@@ -1672,7 +1672,7 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .stat-gold .stat-num{color:#F5D76E}
 .stat-state{font-size:.62em;color:#6B7280;white-space:nowrap}
 @media(max-width:480px){.stat-state{display:none}}
-.stat-track{height:3px;background:#D9CFAF;border:none;border-radius:2px;overflow:hidden}
+.stat-track{height:3px;background:#D9CFAF;border:none;border-radius:2px;overflow:hidden;margin-top:auto} /* v127.4 — the track is pushed to the bottom of the stretched stat-item, so both bars sit on the same level even if the two stat-lines differ in height (e.g. a stale 1em heart vs the 1.45em bolt). The v127.2 min-height already equalises the lines when the fresh CSS is loaded; margin-top:auto is the belt-and-suspenders so a height difference can never offset the bars again. */
 .stat-track .bar-fill{display:block;height:100%}
 
 /* ---- 3. Compact XP bar + slim resources row ---- */
