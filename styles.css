@@ -691,7 +691,7 @@ input,select{max-width:100%}
 .pack-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
 .pack-card{position:relative;border:1px solid #2a3352;border-radius:14px;background:#141a2e;padding:16px 10px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
 .pack-card.popular{border-color:#e11d48}
-.pack-drop{font-size:2.4em}
+.pack-drop{font-size:3em}
 .pack-num{font-size:1.9em;font-weight:900}
 .pack-unit{color:#9aa3b8}
 .pack-rate{color:#9aa3b8;font-size:.85em}
