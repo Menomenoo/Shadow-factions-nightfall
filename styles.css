@@ -1948,3 +1948,19 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .slim-buffs:empty{display:none}
 .slim-buffs .buff-chip{padding:0 4px}
 .req-lock{color:#E5383B;font-weight:700;margin:4px 0}
+
+/* v129.1 — buff-chip fallback sizing: .img-fallback is built for big item
+   art (font-size:3em; min-height:120px). When a flask 404s, __imgRetry swaps
+   the 14px chip icon for that box and the chip balloons into a ~120px oval
+   (Mina's phone 20:54: «+15% ضد النيمسيس» pill). Small contexts get a 14px
+   fallback — the same size as the icon it replaces. The chip label truncates
+   with an ellipsis instead of overflowing. */
+.buff-chip{max-width:100%}
+.buff-chip b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.buff-chip .img-fallback{min-height:0;width:14px;height:14px;font-size:14px;padding:0;background:transparent;border:0;border-radius:50%;overflow:hidden}
+.buff-chip .img-fallback img,.buff-chip .img-fallback svg{width:14px;height:14px}
+/* Same bug class in the topbar stat icons: a 404 on energy/shard/stone/
+   helmet/swords would blow the topbar the same way — guard them to the
+   1.45em icon size. */
+#topbar .stat-ic .img-fallback,#topbar .slim-resources .img-fallback{min-height:0;width:1.45em;height:1.45em;font-size:1.45em;padding:0;background:transparent;border:0;border-radius:50%;overflow:hidden}
+#topbar .stat-ic .img-fallback img,#topbar .stat-ic .img-fallback svg,#topbar .slim-resources .img-fallback img,#topbar .slim-resources .img-fallback svg{width:1.45em;height:1.45em}

@@ -478,6 +478,9 @@ function sanitizeState(s, row){
   s.dailyClaimed = (s.dailyClaimed && typeof s.dailyClaimed==='object') ? s.dailyClaimed : {};
   s.goldToday = (s.goldToday && typeof s.goldToday==='object' && s.goldToday.date===today) ? s.goldToday : { date:today, amount:0 };
   s.goldToday.amount = Math.max(0, Math.round(num(s.goldToday.amount, 0)));
+  /* v129.1 — daily energy-potion counter resets with the day (same pattern as goldToday). */
+  s.potionEnergyDay = (s.potionEnergyDay && typeof s.potionEnergyDay==='object' && s.potionEnergyDay.date===today) ? s.potionEnergyDay : { date:today, count:0 };
+  s.potionEnergyDay.count = Math.max(0, Math.min(5, Math.round(num(s.potionEnergyDay.count, 0))));
   const wk = weekKey();
   if(s.questWeek!==wk){ s.questWeek=wk; s.weeklyClaimed={}; s.goldWeek={ week:wk, amount:0 }; s.weeklyBossHits=0; s.contractsWeek=0; s.raidWinsWeek=0; } /* v129 (audit N3) — the weekly counters reset with the week, so wq1/wq2 can no longer self-complete from lifetime totals. */
   s.goldWeek = (s.goldWeek && typeof s.goldWeek==='object' && s.goldWeek.week===wk) ? s.goldWeek : { week:wk, amount:0 };
@@ -860,7 +863,7 @@ function defaultState(name, faction){
     inviteRedeemed:false, legacy:0, king:false, season:742,
     nemesis:null, nemesisFightDate:'', voidPath:{level10:false,blade:false,pvp10:false,voidLord:false}, voidJoinedSeason:0, legendQuests:{}, legendClaimed:{}, merchantBought:[], traderDay:0, traderBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
     contractsDone:0, raidWins:0, contractsWeek:0, raidWinsWeek:0, guildDonated:0, guildPoints:0, enhance:{}, activeContract:null, skillCooldownAt:0, skillActive:false, passClaimed:[], weeklyClaimed:{},
-    questDate:'', questWeek:'', dailyClaimed:{}, goldToday:{ date:'', amount:0 }, goldWeek:{ week:'', amount:0 }, weeklyBossHits:0, weeklyBoss:{ hp:8500, maxHp:8500, week:'' },
+    questDate:'', questWeek:'', dailyClaimed:{}, goldToday:{ date:'', amount:0 }, potionEnergyDay:{ date:'', count:0 }, goldWeek:{ week:'', amount:0 }, weeklyBossHits:0, weeklyBoss:{ hp:8500, maxHp:8500, week:'' },
     dailyGiftDate:'', dailyGiftCount:0, loginReward:{ lastDate:'', streak:0, day:0 }, boss:{ date:'', hp:0, maxHp:1, done:false }, activity:[],
     /* v41 — new snapshot fields (all defaulted in sanitizeState too). */
     tower:{ week:'', best:0, floor:1, bossHp:0, bossMaxHp:1 },
@@ -4241,8 +4244,9 @@ function potionTabHtml(){
       let action='';
       if(isActive) action=`<button class="btn" disabled>نشطة ✓ — متبقٍ ${potionRemainText(state.potions[p.cat].until)}</button>`;
       else if(locked) action=`<button class="btn" disabled>يتطلب مستوى ${p.level}</button>`;
+      else if(p.cat==='energy' && potionEnergyLeft()<=0) action=`<button class="btn" disabled>وصلت للحد اليومي — 5/5</button>`; /* v129.1 — daily cap reached */
       else action=`<button class="btn primary buy-btn" onclick="window.__buyPotion('${p.id}')">شراء · ${priceHtml}</button>`;
-      return `<div class="item shop-card potion-card"><div class="shop-img-wrap"><span class="shop-img-click">${imgTag(p.img,'shop-img',p.name)}</span><span class="tier-badge t-common">جرعة</span></div><h4>${p.name}</h4><p class="shop-power">${p.effect}</p><p class="item-rank">${p.cat==='energy'?'فورية':'مدة 4 ساعات'} · مستوى ${p.level}</p>${action}</div>`;
+      return `<div class="item shop-card potion-card"><div class="shop-img-wrap"><span class="shop-img-click">${imgTag(p.img,'shop-img',p.name)}</span><span class="tier-badge t-common">جرعة</span></div><h4>${p.name}</h4><p class="shop-power">${p.effect}</p><p class="item-rank">${p.cat==='energy'?'فورية':'مدة 4 ساعات'} · مستوى ${p.level}</p>${p.cat==='energy'?'<p class="muted">متبقٍ '+potionEnergyLeft()+'/5 اليوم</p>':''}${action}</div>`;
     }).join('')}</div>`;
   }).join('');
 }
@@ -4342,6 +4346,18 @@ window.__buyPotion = async (id)=>{
   const p = potionDef(id);
   if(!p) return toast('جرعة غير موجودة');
   if(state.level < p.level) return toast('تحتاج مستوى '+p.level+' لهذه الجرعة');
+  if(p.cat==='energy'){
+    const maxE = Math.max(1, Math.round(num(state.maxEnergy, 20)));
+    const curE = Math.max(0, Math.round(num(state.energy, 0)));
+    /* v129.1 — full-energy guard BEFORE any charge: buying an energy potion
+       at full energy used to deduct gold/shards and toast success while
+       adding 0 (Mina's phone 20:50: 500 gold gone, energy stayed 71/71). */
+    const gain = p.full ? (maxE - curE) : Math.min(Math.max(0, Math.round(num(p.amount, 0))), maxE - curE);
+    if(gain <= 0) return toast('طاقتك ممتلئة — لا تحتاج جرعة');
+    /* v129.1 — daily cap (Mina's decision 2026-12-07: 5 energy potions/day,
+       all three instant kinds share one counter). Refused buys never count. */
+    if(potionEnergyLeft() <= 0) return toast('وصلت للحد اليومي — 5 جرعات طاقة في اليوم');
+  }
   if(p.kind==='gold' && state.gold<p.price) return toast('ذهب غير كافٍ');
   if(p.kind==='shard' && state.shards<p.price) return toast('شظايا غير كافية — احصل عليها من متجر الشحن (تجريبي)');
   if(p.kind==='gold') state.gold-=p.price; else state.shards-=p.price;
@@ -4349,6 +4365,7 @@ window.__buyPotion = async (id)=>{
     const maxE = Math.max(1, Math.round(num(state.maxEnergy, 20)));
     if(p.full){ state.energy = maxE; }
     else state.energy = Math.max(0, Math.min(maxE, Math.round(num(state.energy, 0)) + Math.max(0, Math.round(num(p.amount, 0)))));
+    potionEnergyDayBump(); /* v129.1 — counts successful purchases only */
     logActivity('شربت «'+p.name+'»');
     await saveCloud(); renderTop(); renderMarket(); toast('شربت «'+p.name+'»! طاقتك الآن '+state.energy+'/'+maxE);
     return;
@@ -4501,6 +4518,23 @@ function potionRemainText(until){
   const mins = Math.ceil(ms/60000);
   if(mins >= 60) return Math.floor(mins/60)+'س '+(mins%60)+'د';
   return mins+'د';
+}
+/* v129.1 — daily energy-potion cap (Mina's decision 2026-12-07: 5/day, all
+   three instant kinds share ONE counter, same {date,count} day-key pattern
+   as goldToday/friendDuelDay). Refused purchases never count — the counter
+   bumps only after a successful grant in __buyPotion. */
+const POTION_ENERGY_DAILY_CAP = 5;
+function potionEnergyDayCount(s){
+  s = (s && typeof s==='object') ? s : state;
+  const d = (s && s.potionEnergyDay && typeof s.potionEnergyDay==='object') ? s.potionEnergyDay : null;
+  if(!d || d.date !== todayStr()) return 0;
+  return Math.max(0, Math.min(POTION_ENERGY_DAILY_CAP, Math.round(num(d.count, 0))));
+}
+function potionEnergyLeft(s){ return Math.max(0, POTION_ENERGY_DAILY_CAP - potionEnergyDayCount(s)); }
+function potionEnergyDayBump(){
+  const t = todayStr();
+  if(!state.potionEnergyDay || typeof state.potionEnergyDay!=='object' || state.potionEnergyDay.date!==t) state.potionEnergyDay = { date:t, count:0 };
+  state.potionEnergyDay.count = Math.max(0, Math.round(num(state.potionEnergyDay.count, 0))) + 1;
 }
 /* Active-buff chips for the top bar: full text in the main bar, icon-only
    (title tooltip) in the 44px slim bar where there is no room for text. */

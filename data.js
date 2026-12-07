@@ -222,14 +222,14 @@ window.NIGHTFALL_DATA = {
      — there is no such field on any potion, and __buyPotion never touches
      state.scrap/state.shards except as payment. */
   potions: [
-    { id:'p-en-small', name:'جرعة البرق الصغير', cat:'energy', effect:'+10 طاقة فوراً', short:'+10 طاقة', price:500, kind:'gold', level:1, img:'potion-energy', amount:10, durH:0 },
-    { id:'p-en-big', name:'جرعة البرق الكبير', cat:'energy', effect:'+25 طاقة فوراً', short:'+25 طاقة', price:1200, kind:'gold', level:3, img:'potion-energy', amount:25, durH:0 },
-    { id:'p-en-full', name:'قلب العاصفة', cat:'energy', effect:'تعبئة كاملة للطاقة فوراً', short:'طاقة كاملة', price:60, kind:'shard', level:5, img:'potion-energy', amount:0, durH:0, full:true },
-    { id:'p-dark-shadow', name:'إكسير الظل الداكن', cat:'combat', effect:'+10% قوة PvP لمدة 4 ساعات', short:'+10% قوة PvP', price:800, kind:'gold', level:2, img:'potion-combat', durH:4 },
-    { id:'p-void-blood', name:'دم سيد العدم', cat:'combat', effect:'+15% قوة ضد النيمسيس لمدة 4 ساعات', short:'+15% ضد النيمسيس', price:1500, kind:'gold', level:5, img:'potion-combat', durH:4 },
-    { id:'p-golden-contracts', name:'نبيذ العقود الذهبي', cat:'wealth', effect:'+15% ذهب العقود لمدة 4 ساعات', short:'+15% ذهب العقود', price:1000, kind:'gold', level:3, img:'potion-wealth', durH:4 },
-    { id:'p-wisdom', name:'إكسير الحكمة', cat:'wealth', effect:'+20% خبرة لمدة 4 ساعات', short:'+20% خبرة', price:900, kind:'gold', level:3, img:'potion-wealth', durH:4 },
-    { id:'p-blood-banner', name:'راية الدم', cat:'war', effect:'+10% نقاط حرب لمدة 4 ساعات', short:'+10% نقاط حرب', price:1200, kind:'gold', level:4, img:'potion-war', durH:4 },
+    { id:'p-en-small', name:'جرعة البرق الصغير', cat:'energy', effect:'+10 طاقة فوراً', short:'+10 طاقة', price:500, kind:'gold', level:1, img:'potion-en-small', amount:10, durH:0 },
+    { id:'p-en-big', name:'جرعة البرق الكبير', cat:'energy', effect:'+25 طاقة فوراً', short:'+25 طاقة', price:1200, kind:'gold', level:3, img:'potion-en-big', amount:25, durH:0 },
+    { id:'p-en-full', name:'قلب العاصفة', cat:'energy', effect:'تعبئة كاملة للطاقة فوراً', short:'طاقة كاملة', price:60, kind:'shard', level:5, img:'potion-en-full', amount:0, durH:0, full:true },
+    { id:'p-dark-shadow', name:'إكسير الظل الداكن', cat:'combat', effect:'+10% قوة PvP لمدة 4 ساعات', short:'+10% قوة PvP', price:800, kind:'gold', level:2, img:'potion-dark-shadow', durH:4 },
+    { id:'p-void-blood', name:'دم سيد العدم', cat:'combat', effect:'+15% قوة ضد النيمسيس لمدة 4 ساعات', short:'+15% ضد النيمسيس', price:1500, kind:'gold', level:5, img:'potion-void-blood', durH:4 },
+    { id:'p-golden-contracts', name:'نبيذ العقود الذهبي', cat:'wealth', effect:'+15% ذهب العقود لمدة 4 ساعات', short:'+15% ذهب العقود', price:1000, kind:'gold', level:3, img:'potion-golden-contracts', durH:4 },
+    { id:'p-wisdom', name:'إكسير الحكمة', cat:'wealth', effect:'+20% خبرة لمدة 4 ساعات', short:'+20% خبرة', price:900, kind:'gold', level:3, img:'potion-wisdom', durH:4 },
+    { id:'p-blood-banner', name:'راية الدم', cat:'war', effect:'+10% نقاط حرب لمدة 4 ساعات', short:'+10% نقاط حرب', price:1200, kind:'gold', level:4, img:'potion-blood-banner', durH:4 },
   ],
   /* v110 — companions are PER-FACTION now (Mina, 2026-12-06 22:12:
      6 per faction, each themed to express its faction). Same 6 roles,
