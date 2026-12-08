@@ -586,6 +586,12 @@ function sanitizeState(s, row){
   s.freeNameChangeUsed = !!s.freeNameChangeUsed; s.passPremium = !!s.passPremium;
   s.starterClaimed = !!s.starterClaimed; s.firstTopupClaimed = !!s.firstTopupClaimed; s.king = !!s.king;
   s.wheelDate = cleanStr(s.wheelDate, '');
+  /* v129.3 — the last wheel prize (text + date) survives the v69
+     renderQuests rebuild: the prize line used to live only in the DOM
+     (#wheel-result textContent) and was wiped when the card re-rendered
+     right after the spin, so the player saw «أدرتها اليوم» with no
+     prize. A prize from another day never shows. */
+  s.wheelLastPrize = (s.wheelLastPrize && typeof s.wheelLastPrize==='object') ? { date:cleanStr(s.wheelLastPrize.date, ''), text:cleanStr(s.wheelLastPrize.text, '') } : { date:'', text:'' };
   /* v71 — founder reward: createdAt is an ISO string stamped ONLY at
      character creation (or a legacy numeric epoch from old saves, which
      we preserve). It must NEVER be defaulted to now here — a default
@@ -861,7 +867,7 @@ function defaultState(name, faction){
     guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', lbTab:'players', questTab:'daily', charTab:'hero', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:742,
-    nemesis:null, nemesisFightDate:'', voidPath:{level10:false,blade:false,pvp10:false,voidLord:false}, voidJoinedSeason:0, legendQuests:{}, legendClaimed:{}, merchantBought:[], traderDay:0, traderBought:[], flashClaimedCycle:-1, wheelDate:'', starterClaimed:false, firstTopupClaimed:false,
+    nemesis:null, nemesisFightDate:'', voidPath:{level10:false,blade:false,pvp10:false,voidLord:false}, voidJoinedSeason:0, legendQuests:{}, legendClaimed:{}, merchantBought:[], traderDay:0, traderBought:[], flashClaimedCycle:-1, wheelDate:'', wheelLastPrize:{date:'',text:''}, starterClaimed:false, firstTopupClaimed:false,
     contractsDone:0, raidWins:0, contractsWeek:0, raidWinsWeek:0, guildDonated:0, guildPoints:0, enhance:{}, activeContract:null, skillCooldownAt:0, skillActive:false, passClaimed:[], weeklyClaimed:{},
     questDate:'', questWeek:'', dailyClaimed:{}, goldToday:{ date:'', amount:0 }, potionEnergyDay:{ date:'', count:0 }, goldWeek:{ week:'', amount:0 }, weeklyBossHits:0, weeklyBoss:{ hp:8500, maxHp:8500, week:'' },
     dailyGiftDate:'', dailyGiftCount:0, loginReward:{ lastDate:'', streak:0, day:0 }, boss:{ date:'', hp:0, maxHp:1, done:false }, activity:[],
@@ -2780,7 +2786,9 @@ window.__merchant = ()=>{
       const it = findItem(x.id); if(!it) return '';
       const d = x.r - 2;
       const isShard = it.cur==='shard';
-      const cur = isShard ? SHARD_GEM : goldIcon();
+      /* v129.3 — the «القادم» rows showed a bare price with an icon
+         only; the currency WORD now rides along so it reads clearly. */
+      const cur = (isShard ? 'شظايا' : 'ذهب') + ' ' + (isShard ? SHARD_GEM : goldIcon());
       const label = owned(it.id) ? 'تملكه ✓' : whenLabel(d);
       return `<div class="card trader-row trader-row-locked">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">قوة ${Math.round(num(it.power,0))} · ${it.price} ${cur}</span></div><span class="trader-when">${label}</span></div>`;
     }).join('');
@@ -3386,9 +3394,17 @@ async function loadBoardPlayers(){
     rows.forEach(p=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{}; p._elo=Math.max(800, Math.round(num(s.elo, 1000))); p._power=powerFromSnapshot(s); p._wins=Math.max(0, Math.round(num(s.realPvpWins, 0))); p._losses=Math.max(0, Math.round(num(s.realPvpLosses, 0))); p._level=Math.max(1, Math.round(num(p.level, num(s.level, 1)))); });
     rows.sort((a,b)=> b._elo - a._elo);
     boardPlayersCache = rows.map(p=>({ id:p.id, username:cleanStr(p.username,'لاعب'), elo:p._elo, power:p._power, faction:p.faction, level:p._level, avatar:cleanStr((p.snapshot&&p.snapshot.avatar)||'av1','av1') }));
-    if(!rows.length){ el.innerHTML = '<p class="muted">لا يوجد لاعبون حقيقيون آخرون بعد — ادعُ أصدقاءك للعبة!</p>'; return; }
+    /* v129.3 — «ترتيبك»: the board excluded the viewer, so a fresh Elo
+       (e.g. 1012 after a win) appeared nowhere. The row uses the LIVE
+       state.elo — the snapshot lags one save — and ranks it against the
+       same pool. The board itself already reloads after every fight
+       (finishPvp → renderArena → loadBoardPlayers). */
+    const myElo = Math.max(800, Math.round(num(state.elo, 1000)));
+    const myRank = rows.filter(p=>p._elo > myElo).length + 1;
+    const myRow = `<div class="card board-player-card lb-me"><div class="rival-top"><div class="rival-info"><h3>${cleanStr(state.name,'لاعب')} (أنت)</h3><p class="rival-faction">ترتيبك #${myRank} · تقييم PvP ${myElo}</p><p class="muted">${Math.max(0, Math.round(num(state.realPvpWins, 0)))} فوز / ${Math.max(0, Math.round(num(state.realPvpLosses, 0)))} خسارة</p></div></div></div>`;
+    if(!rows.length){ el.innerHTML = myRow + '<p class="muted">لا يوجد لاعبون حقيقيون آخرون بعد — ادعُ أصدقاءك للعبة!</p>'; return; }
     const today = todayStr();
-    el.innerHTML = rows.map(p=>{
+    el.innerHTML = myRow + rows.map(p=>{
       const f = D.factions.find(x=>x.id===p.faction) || D.factions[0];
       const online = p.updated_at && (Date.now() - new Date(p.updated_at).getTime() < 15*60*1000);
       const rec = (state.boardChallenges||{})[p.id] || {};
@@ -3935,13 +3951,13 @@ window.__leaderBonus = async ()=>{
    re-render City War ONLY when the displayed clan state actually
    changed (same guard as loadFactionLeaders — renderCityWar calls
    loaders on every render, so an unconditional re-render recurses). */
-let clanCache = { clans:[], members:[], chat:[], treasury:{gold:0,shards:0}, quests:[], wars:[], leaderboard:[], myClan:null, activeWar:null, loaded:false, tableMissing:false };
+let clanCache = { clans:[], members:[], chat:[], treasury:{gold:0,shards:0}, quests:[], wars:[], leaderboard:[], myClan:null, activeWar:null, loaded:false, membersLoaded:false, tableMissing:false };
 function clanSig(){ return [clanCache.clans.length, (clanCache.myClan&&clanCache.myClan.id)||'', (clanCache.myClan&&clanCache.myClan.level)||0, (clanCache.myClan&&clanCache.myClan.points)||0, (clanCache.levelUp&&clanCache.levelUp.level)||0, (clanCache.myClan&&clanCache.myClan.power)||0, (clanCache.myClan&&clanCache.myClan.war_points)||0, clanCache.members.length, clanCache.chat.length, clanCache.treasury.gold, clanCache.treasury.shards, clanCache.quests.map(q=>q.quest_id+':'+q.progress+':'+(q.done?1:0)).join(','), clanCache.wars.map(w=>w.clan_id+':'+w.points+':'+w.status).join(','), (clanCache.activeWar&&clanCache.activeWar.points)||0, (clanCache.activeWar&&clanCache.activeWar.opponent_points)||0, clanCache.leaderboard.length, clanCache.loaded, clanCache.tableMissing, JSON.stringify(clanCache.memberCounts||{})].join('|'); }
 function clanMaybeRerender(before){ if(currentScreen==='citywar' && clanSig()!==before) renderCityWar(); }
 async function loadClans(){
   const before = clanSig();
   if(!sb){ clanCache.clans=[]; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
-  try{ const { data } = await sb.from('clans').select('*').order('war_points',{ascending:false}).limit(50); if(data) clanCache.clans=data; clanCache.loaded=true; clanCache.tableMissing=false; }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); clanCache.tableMissing=true; clanCache.loaded=true; }
+  try{ const { data } = await sb.from('clans').select('*').order('war_points',{ascending:false}).limit(50); if(data) clanCache.clans=data.map(c=>({...c, name:cleanClanName(c.name)})); clanCache.loaded=true; clanCache.tableMissing=false; }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); clanCache.tableMissing=true; clanCache.loaded=true; }
   await loadClanMemberCounts();
   clanMaybeRerender(before);
 }
@@ -3969,7 +3985,7 @@ async function loadMyClan(){
   if(!state||!state.clanId){ clanCache.myClan=null; clanCache.loaded=true; clanMaybeRerender(before); return; }
   try{
     const { data } = await sb.from('clans').select('*').eq('id', state.clanId).maybeSingle();
-    clanCache.myClan=data||null;
+    clanCache.myClan=data?{...data, name:cleanClanName(data.name)}:null;
     /* v50 — self-heal: clans created before this fix never reached the
        server (__createClan sent no created_by, so the RLS insert policy
        rejected the row silently). If the player has a local clanId but no
@@ -3981,7 +3997,7 @@ async function loadMyClan(){
         await sb.from('clans').upsert(row);
         await sb.from('clan_members').upsert({ clan_id:state.clanId, player_id:user.id, player_name:state.name, role:'قائد', level:state.level||1, power:(typeof calcPower==='function'?calcPower():0), last_seen:new Date().toISOString() });
         const { data:d2 } = await sb.from('clans').select('*').eq('id', state.clanId).maybeSingle();
-        clanCache.myClan=d2||row;
+        clanCache.myClan=d2?{...d2, name:cleanClanName(d2.name)}:row;
       }catch(e){}
     }
     clanCache.loaded=true;
@@ -3990,9 +4006,9 @@ async function loadMyClan(){
 }
 async function loadClanMembers(){
   const before = clanSig();
-  if(!sb){ clanCache.members=[]; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
-  if(!state||!state.clanId){ clanCache.members=[]; clanCache.loaded=true; clanMaybeRerender(before); return; }
-  try{ const { data } = await sb.from('clan_members').select('*').eq('clan_id', state.clanId).order('power',{ascending:false}); if(data) clanCache.members=data; clanCache.loaded=true;
+  if(!sb){ clanCache.members=[]; clanCache.loaded=true; clanCache.membersLoaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
+  if(!state||!state.clanId){ clanCache.members=[]; clanCache.loaded=true; clanCache.membersLoaded=true; clanMaybeRerender(before); return; }
+  try{ const { data } = await sb.from('clan_members').select('*').eq('clan_id', state.clanId).order('power',{ascending:false}); if(data) clanCache.members=data; clanCache.loaded=true; clanCache.membersLoaded=true;
     /* v69 (playtest #2) — my own member-row power goes stale (written
        once at join, never updated as I level up). Self-heal it to my
        real calcPower so the clan header and the member list agree, and
@@ -4008,8 +4024,15 @@ async function loadClanMembers(){
        BEFORE the v90 sync runs, so the snapshot becomes leader. Only
        writes when a change is needed; silent on error. clanCache.myClan
        may not be loaded yet (loaders fire concurrently), so fall back
-       to one direct leader_id read when it is missing. */
-    if(user){ const me=(data||[]).find(m=>String(m.player_id)===String(user.id)); if(me && me.role!=='قائد'){ const mc=clanCache.myClan; let isLeader=!!(mc && String(mc.leader_id)===String(user.id)); if(!isLeader && !mc){ try{ const { data:cr } = await sb.from('clans').select('leader_id').eq('id', state.clanId).maybeSingle(); if(cr) isLeader=String(cr.leader_id)===String(user.id); }catch(e){} } if(isLeader){ me.role='قائد'; if(sb){ sb.from('clan_members').update({ role:'قائد' }).eq('clan_id', state.clanId).eq('player_id', user.id).catch(()=>{}); } } } }
+       to one direct leader_id read when it is missing.
+       v129.3 — symmetric demote-heal: a member row that says 'قائد'
+       while the clans row names a DIFFERENT leader is stale (the
+       playtest found موس_تجربة as 'قائد' of «النار» while
+       clans.leader_id is Meno). Heal MY OWN row down to 'عضو' (RLS
+       allows own-row writes) — but ONLY when the leader is positively
+       known to be someone else; an unreadable leader_id must never
+       demote a true leader. */
+    if(user){ const me=(data||[]).find(m=>String(m.player_id)===String(user.id)); if(me){ const mc=clanCache.myClan; let leaderId=(mc && mc.leader_id)?String(mc.leader_id):''; if(!leaderId){ try{ const { data:cr } = await sb.from('clans').select('leader_id').eq('id', state.clanId).maybeSingle(); if(cr && cr.leader_id) leaderId=String(cr.leader_id); }catch(e){} } const isLeader=!!leaderId && leaderId===String(user.id); if(isLeader && me.role!=='قائد'){ me.role='قائد'; if(sb){ sb.from('clan_members').update({ role:'قائد' }).eq('clan_id', state.clanId).eq('player_id', user.id).catch(()=>{}); } } else if(!isLeader && leaderId && me.role==='قائد'){ me.role='عضو'; if(sb){ sb.from('clan_members').update({ role:'عضو' }).eq('clan_id', state.clanId).eq('player_id', user.id).catch(()=>{}); } } } }
     /* v90 — sync my clan role from my server member row. clanRole was
        only ever set at create ('قائد') / join ('عضو') / leave (null),
        so a leadership transfer in clan_members never reached the
@@ -4018,7 +4041,7 @@ async function loadClanMembers(){
        'عضو') — the same values the snapshot uses. Save only on change. */
     if(user){ const me=(data||[]).find(m=>String(m.player_id)===String(user.id)); if(me && typeof me.role==='string' && me.role){ const want=['قائد','نائب','عضو'].includes(me.role)?me.role:'عضو'; if(state.clanRole!==want){ state.clanRole=want; saveCloud().catch(()=>{}); } } }
     syncClanRowStats(state.clanId);
-  }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); clanCache.tableMissing=true; clanCache.loaded=true; }
+  }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); clanCache.tableMissing=true; clanCache.loaded=true; clanCache.membersLoaded=true; }
   clanMaybeRerender(before);
 }
 /* v69 (playtest #2) — the clans table's members/power columns are only
@@ -4072,7 +4095,7 @@ async function loadClanQuests(){
 async function loadClanLeaderboard(){
   const before = clanSig();
   if(!sb){ clanCache.leaderboard=[]; clanCache.loaded=true; clanCache.tableMissing=false; clanMaybeRerender(before); return; }
-  try{ const { data } = await sb.from('clans').select('*').order('points',{ascending:false}).limit(10); if(data) clanCache.leaderboard=data; clanCache.loaded=true; }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); clanCache.tableMissing=true; clanCache.loaded=true; }
+  try{ const { data } = await sb.from('clans').select('*').order('points',{ascending:false}).limit(10); if(data) clanCache.leaderboard=data.map(c=>({...c, name:cleanClanName(c.name)})); clanCache.loaded=true; }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); clanCache.tableMissing=true; clanCache.loaded=true; }
   await loadClanMemberCounts();
   clanMaybeRerender(before);
 }
@@ -4724,7 +4747,7 @@ function minePending(){ const last=Math.max(0, Math.round(num(state.hideout.mine
    throws before Agent 1 lands — the fallbacks are NOT redefinitions,
    they only apply while the shared names are still undefined. ---- */
 let clanBannerSel = 'shadow';
-const clanFallbackCache = { clans:[], members:[], chat:[], treasury:{gold:0,shards:0}, quests:{}, wars:[], leaderboard:[], myClan:null, activeWar:null, loaded:false, tableMissing:false };
+const clanFallbackCache = { clans:[], members:[], chat:[], treasury:{gold:0,shards:0}, quests:{}, wars:[], leaderboard:[], myClan:null, activeWar:null, loaded:false, membersLoaded:false, tableMissing:false };
 function clanCC(){ return (typeof clanCache !== 'undefined' && clanCache) ? clanCache : clanFallbackCache; }
 function clanBanners(){ if(typeof CLAN_BANNERS !== 'undefined' && Array.isArray(CLAN_BANNERS) && CLAN_BANNERS.length) return CLAN_BANNERS; return [{id:'shadow',color:'#E63956',name:'ظل'},{id:'tech',color:'#22D3EE',name:'تقنية'},{id:'blood',color:'#A855F7',name:'دم'},{id:'void',color:'#6b7280',name:'عدم'}]; }
 function clanQuestDefs(){ if(typeof CLAN_QUEST_DEFS !== 'undefined' && Array.isArray(CLAN_QUEST_DEFS) && CLAN_QUEST_DEFS.length) return CLAN_QUEST_DEFS; return [{id:'q1',name:'نقاط حرب العشيرة',desc:'اجمعوا 500 نقطة حرب هذا الأسبوع.',target:500,rewardGold:200,rewardShards:10},{id:'q2',name:'حروب العشائر',desc:'اربحوا 3 حروب عشائر هذا الأسبوع.',target:3,rewardGold:300,rewardShards:15},{id:'q3',name:'خزينة العشيرة',desc:'تبرعوا بـ 1000 ذهب لخزينة العشيرة.',target:1000,rewardGold:150,rewardShards:5}]; }
@@ -4734,6 +4757,13 @@ function clanBoostCosts(){ return [500,1200,2500]; }
 function clanLvl(){ if(typeof clanLevel === 'function'){ try{ return Math.max(1, Math.round(num(clanLevel(), 1))); }catch(e){} } const mc=clanCC().myClan; return Math.max(1, Math.round(num(mc && mc.level, num(state.clanLevel, 1)))); }
 function clanBoostLvl(k){ if(typeof clanBoost === 'function'){ try{ return Math.max(0, Math.min(3, Math.round(num(clanBoost(k), 0)))); }catch(e){} } return Math.max(0, Math.min(3, Math.round(num(state.clanBoosts && state.clanBoosts[k], 0)))); }
 function clanEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+/* v129.3 — defensive: strip a leading faction-id prefix (shadow|tech|
+   blood|void) from a clan name at display time. A clan row was seen
+   rendered as «techالاقوياء»; the name must never render with a faction
+   code even if a stale row carries one. Applied at load (loadClans /
+   loadMyClan / loadClanLeaderboard) AND at every render site that can
+   receive a name from another table (clan_wars opponent names). */
+function cleanClanName(n){ return String(n==null?'':n).replace(/^(shadow|tech|blood|void)[\s\-_]*/i, ''); }
 function clanLoad(fn){ if(typeof fn === 'function'){ try{ fn(); }catch(e){} } }
 function clanQuestProg(qid){ const qs=clanCC().quests||[]; const row=Array.isArray(qs)?qs.find(q=>q&&q.quest_id===qid):qs[qid]; if(row==null) return 0; if(typeof row==='number') return Math.max(0, Math.round(num(row, 0))); return Math.max(0, Math.round(num(row.progress, 0))); }
 function clanFactionName(){ const f=D.factions.find(x=>x.id===state.faction); return f?f.name:state.faction; }
@@ -4741,6 +4771,15 @@ function renderWarClans(){
   const cc=clanCC();
   const myClan = state.clanId ? (cc.myClan || { id:state.clanId, name:state.clanName||'', motto:'', level:clanLvl(), power:0, war_points:0 }) : null;
   let html='';
+  /* v129.3 — cold cache used to paint «0 عضو · قوة 0» for 15+ s while the
+     loaders ran: trigger the loads FIRST, then paint a «جارٍ التحميل…»
+     skeleton until the cache (and, for a member, the member list) is
+     in. clanMaybeRerender re-paints this tab when the cache flips
+     (clanSig carries loaded + members.length). */
+  clanLoad(loadClans); clanLoad(loadMyClan); clanLoad(loadClanMembers); clanLoad(loadClanChat); clanLoad(loadClanTreasury); clanLoad(loadClanQuests); clanLoad(loadClanLeaderboard);
+  if(!cc.loaded || (state.clanId && !cc.membersLoaded)){
+    return `<div class="card"><h3>التحالفات</h3><p class="muted">جارٍ التحميل…</p></div>`;
+  }
   if(!myClan){
     const bannerBtns = clanBanners().map(b=>`<button class="btn small clan-banner-btn${clanBannerSel===b.id?' sel':''}" style="border-color:${b.color}" onclick="window.__setClanBanner('${b.id}')"><span class="clan-banner-dot" style="background:${b.color}"></span>${clanEsc(b.name||b.id)}</button>`).join('');
     html += `<div class="card"><h3>أسّس عشيرتك</h3><p>عشيرة من فصيلك، تنافس في حروب العشائر الأسبوعية.</p><input id="clan-name-input" class="clan-input" placeholder="اسم العشيرة"><input id="clan-motto-input" class="clan-input" placeholder="شعار العشيرة"><div class="clan-banner-row">${bannerBtns}</div><button class="btn primary" onclick="window.__createClan()">إنشاء العشيرة (1000 ${goldIcon()})</button></div>`;
@@ -4750,7 +4789,7 @@ function renderWarClans(){
       const rows = (cc.clans||[]).filter(c=>c.faction===state.faction).sort((a,b)=>num(b.power,0)-num(a.power,0));
       html += `<div class="card"><h3>انضم إلى عشيرة</h3><p>عشائر فصيلك مرتبة من الأقوى.</p>` + (rows.length ? rows.map(c=>{
         const open = c.open!==false;
-        return `<div class="clan-row"><span class="clan-banner-dot" style="background:${(clanBanners().find(b=>b.id===c.banner)||{}).color||'#D4AF37'}"></span><span><b>${clanEsc(c.name)}</b> — ${clanEsc(c.motto||'')}<br><span class="muted">مستوى ${Math.max(1, Math.round(num(c.level, 1)))} · ${fmt(clanMemberCount(c))} عضو · قوة ${fmt(c.power)}</span></span>${open?`<button class="btn small" onclick="window.__joinClan('${String(c.id).replace(/'/g,'')}')">انضمام</button>`:`<span class="muted">مغلقة</span>`}</div>`;
+        return `<div class="clan-row"><span class="clan-banner-dot" style="background:${(clanBanners().find(b=>b.id===c.banner)||{}).color||'#D4AF37'}"></span><span><b>${clanEsc(cleanClanName(c.name))}</b> — ${clanEsc(c.motto||'')}<br><span class="muted">مستوى ${Math.max(1, Math.round(num(c.level, 1)))} · ${fmt(clanMemberCount(c))} عضو · قوة ${fmt(c.power)}</span></span>${open?`<button class="btn small" onclick="window.__joinClan('${String(c.id).replace(/'/g,'')}')">انضمام</button>`:`<span class="muted">مغلقة</span>`}</div>`;
       }).join('') : `<p class="muted">لا توجد عشائر في فصيلك بعد — أسّس أول عشيرة.</p>`) + `</div>`;
     }
   } else {
@@ -4762,7 +4801,7 @@ function renderWarClans(){
        updated it, so the header said "قوة 0" with 2 members standing
        right below it). */
     const power = members.reduce((a,m)=>a+Math.max(0, Math.round(num(m.power,0))),0);
-    html += `<div class="card"><h3><span class="clan-banner-dot" style="background:${bannerColor}"></span> ${clanEsc(myClan.name)}</h3><p>${clanEsc(myClan.motto||'')}</p><p>مستوى ${clanLvl()} · ${clanFactionName()} · ${members.length} عضو · قوة ${fmt(power)} · نقاط حرب ${fmt(myClan.war_points)}</p></div>`;
+    html += `<div class="card"><h3><span class="clan-banner-dot" style="background:${bannerColor}"></span> ${clanEsc(cleanClanName(myClan.name))}</h3><p>${clanEsc(myClan.motto||'')}</p><p>مستوى ${clanLvl()} · ${clanFactionName()} · ${members.length} عضو · قوة ${fmt(power)} · نقاط حرب ${fmt(myClan.war_points)}</p></div>`;
     /* v49 — level-up banner (shown once, until dismissed) + activity
        points with progress to the next level. */
     if(cc.levelUp) html += `<div class="card clan-levelup-card"><h3>مستوى العشيرة ارتفع إلى ${Math.max(1, Math.round(num(cc.levelUp.level, 1)))}!</h3><p>${cc.levelUp.perks ? 'فتحت ميزة: '+clanEsc(cc.levelUp.perks) : 'مستوى جديد للعشيرة!'}</p><button class="btn small" onclick="window.__dismissClanLevelUp()">حسناً</button></div>`;
@@ -4800,11 +4839,10 @@ function renderWarClans(){
     const msgs = (cc.chat||[]).slice(-20);
     html += `<div class="card"><h3>محادثة العشيرة</h3><p>تحدث مع أعضاء عشيرتك.</p><div class="clan-chat-box">` + (msgs.length ? msgs.map(m=>`<p><b>${clanEsc(m.author_name||'لاعب')}:</b> ${clanEsc(m.text||'')}</p>`).join('') : `<p class="muted">لا رسائل بعد — كن أول من يتحدث.</p>`) + `</div><input id="clan-chat-input" class="clan-input" placeholder="اكتب رسالتك"><button class="btn" onclick="window.__postClanChat()">إرسال</button></div>`;
     const lb = cc.leaderboard||[];
-    html += `<div class="card"><h3>ترتيب العشائر</h3><p>العشائر مرتبة بنقاط النشاط.</p>` + (lb.length ? lb.map((c,i)=>`<div class="clan-row"><span>${i+1}. <b>${clanEsc(c.name)}</b></span><span>${fmt(c.points)} نقطة نشاط · ${fmt(c.war_points)} نقطة حرب · ${fmt(clanMemberCount(c))} عضو</span></div>`).join('') : `<p class="muted">لا ترتيب بعد — العشائر لم تسجل نقاطاً.</p>`) + `</div>`;
+    html += `<div class="card"><h3>ترتيب العشائر</h3><p>العشائر مرتبة بنقاط النشاط.</p>` + (lb.length ? lb.map((c,i)=>`<div class="clan-row"><span>${i+1}. <b>${clanEsc(cleanClanName(c.name))}</b></span><span>${fmt(c.points)} نقطة نشاط · ${fmt(c.war_points)} نقطة حرب · ${fmt(clanMemberCount(c))} عضو</span></div>`).join('') : `<p class="muted">لا ترتيب بعد — العشائر لم تسجل نقاطاً.</p>`) + `</div>`;
   }
   const box = $('#clan-tab-box');
   if(box) box.innerHTML = html;
-  clanLoad(loadClans); clanLoad(loadMyClan); clanLoad(loadClanMembers); clanLoad(loadClanChat); clanLoad(loadClanTreasury); clanLoad(loadClanQuests); clanLoad(loadClanLeaderboard);
   return html;
 }
 window.__setClanBanner = async (b)=>{ clanBannerSel=b; renderCityWar(); };
@@ -5056,7 +5094,7 @@ function renderWarClanWars(){
   const active = cc ? cc.activeWar : null;
   const tableMissing = !sb || (cc && cc.tableMissing);
   const myPts = Math.max(0, Math.round(num(state.clanWarPts, 0)));
-  const clanName = cleanStr(state.clanName, '');
+  const clanName = cleanClanName(cleanStr(state.clanName, ''));
   const isLeader = state.clanRole==='leader' || state.clanRole==='قائد';
   if(!state.clanId){
     return `<div class="card"><h3>حروب العشائر</h3><p>انضم إلى عشيرة أولاً للمشاركة في حروب العشائر.</p><button class="btn primary" onclick="window.__setWarTab('clans')">عرض التحالفات</button></div>`
@@ -5066,7 +5104,7 @@ function renderWarClanWars(){
   if(active){
     const oppId = active.opponent_id || active.opponentId || '';
     const oppClan = clans.find(c=>c.id===oppId);
-    const oppName = cleanStr(active.opponent_name || active.opponentName || (oppClan && (oppClan.name || oppClan.clan_name)) || '', 'عشيرة منافسة');
+    const oppName = cleanClanName(cleanStr(active.opponent_name || active.opponentName || (oppClan && (oppClan.name || oppClan.clan_name)) || '', 'عشيرة منافسة'));
     const oppBanner = cleanStr(active.opponent_banner || active.opponentBanner || (oppClan && oppClan.banner) || '', '');
     const oppPts = Math.max(0, Math.round(num(active.opponent_points ?? active.oppPoints ?? active.opponentPoints, 0)));
     const mine = Math.max(myPts, Math.max(0, Math.round(num(active.points ?? active.my_points ?? active.myPoints, 0))));
@@ -5084,7 +5122,7 @@ function renderWarClanWars(){
        resolve either way. */
     const rivals = clans.filter(c=>c.id!==state.clanId);
     if(rivals.length){
-      const rows = rivals.map(c=>{ const nm=cleanStr(c.name||c.clan_name, 'عشيرة'); return `<div class="election-row"><span>${cleanStr(c.banner, '')}<b>${nm}</b> — ${fmt(clanMemberCount(c))} عضو</span>${isLeader?`<button class="btn small" onclick="window.__challengeClan('${String(c.id).replace(/'/g,'')}')">تحدَّ</button>`:`<span class="muted">القائد فقط يعلن الحرب</span>`}</div>`; }).join('');
+      const rows = rivals.map(c=>{ const nm=cleanClanName(cleanStr(c.name||c.clan_name, 'عشيرة')); return `<div class="election-row"><span>${cleanStr(c.banner, '')}<b>${nm}</b> — ${fmt(clanMemberCount(c))} عضو</span>${isLeader?`<button class="btn small" onclick="window.__challengeClan('${String(c.id).replace(/'/g,'')}')">تحدَّ</button>`:`<span class="muted">القائد فقط يعلن الحرب</span>`}</div>`; }).join('');
       html += `<div class="card"><h3>تحدَّ عشيرة منافسة</h3><p class="muted">حرب أسبوعية واحدة في كل مرة — الفائز يأخذ 10% من ذهب خزينة الخاسر (بحد أقصى 500).${isLeader?'':' أخبر قائد عشيرتك ليعلن الحرب.'}</p>${rows}</div>`;
     } else if(!(cc && cc.loaded)) {
       html += `<div class="card"><h3>تحدَّ عشيرة منافسة</h3><p class="muted">جارٍ تحميل قائمة العشائر…</p></div>`;
@@ -5108,7 +5146,7 @@ function renderWarClanWars(){
     const rows = past.map(w=>{
       const oid = w.opponent_id || w.opponentId || '';
       const oc = clans.find(c=>c.id===oid);
-      const onm = cleanStr(w.opponent_name || w.opponentName || (oc && (oc.name || oc.clan_name)) || '', 'عشيرة منافسة');
+      const onm = cleanClanName(cleanStr(w.opponent_name || w.opponentName || (oc && (oc.name || oc.clan_name)) || '', 'عشيرة منافسة'));
       const pts = Math.max(0, Math.round(num(w.points, 0)));
       return `<p>${w.status==='won'?'فوز':'خسارة'} ضد ${onm} — ${fmt(pts)} نقطة.</p>`;
     }).join('');
@@ -5128,7 +5166,7 @@ window.__challengeClan = async (opponentId)=>{
   if(!oppId || oppId===state.clanId) return toast('اختر عشيرة منافسة');
   const clans = (cc && Array.isArray(cc.clans)) ? cc.clans : [];
   const opp = clans.find(c=>c.id===oppId);
-  const oppName = cleanStr((opp && (opp.name || opp.clan_name)) || '', 'العشيرة المنافسة');
+  const oppName = cleanClanName(cleanStr((opp && (opp.name || opp.clan_name)) || '', 'العشيرة المنافسة'));
   try{
     const { data: existing } = await sb.from('clan_wars').select('*').eq('week_key', wk).eq('clan_id', state.clanId).eq('status', 'active').maybeSingle();
     if(existing) return toast('لديك حرب جارية هذا الأسبوع بالفعل');
@@ -5167,7 +5205,7 @@ window.__resolveClanWar = async ()=>{
     const loserId = iWon ? oppId : state.clanId;
     const clans = (cc && Array.isArray(cc.clans)) ? cc.clans : [];
     const opp = clans.find(c=>c.id===oppId);
-    const oppName = cleanStr(active.opponent_name || active.opponentName || (opp && (opp.name || opp.clan_name)) || '', 'العشيرة المنافسة');
+    const oppName = cleanClanName(cleanStr(active.opponent_name || active.opponentName || (opp && (opp.name || opp.clan_name)) || '', 'العشيرة المنافسة'));
     const myName = cleanStr(state.clanName, 'عشيرتك');
     let take = 0;
     try{
@@ -5444,7 +5482,7 @@ window.__setLbTab = t => { state.lbTab = (t==='points'||t==='hall') ? t : 'playe
    by activity points. */
 async function loadClanLeaderboardInto(sel){
   const el=$(sel); if(!el) return;
-  const render=()=>{ const lb=(typeof clanCache!=='undefined'&&clanCache&&clanCache.leaderboard)||[]; el.innerHTML = lb.length ? lb.map((c,i)=>`<div class="clan-row"><span>${i+1}. <b>${clanEsc(c.name)}</b></span><span>${fmt(c.points)} نقطة نشاط · ${fmt(c.war_points)} نقطة حرب · ${fmt(clanMemberCount(c))} عضو</span></div>`).join('') : '<p class="muted">لا ترتيب بعد.</p>'; };
+  const render=()=>{ const lb=(typeof clanCache!=='undefined'&&clanCache&&clanCache.leaderboard)||[]; el.innerHTML = lb.length ? lb.map((c,i)=>`<div class="clan-row"><span>${i+1}. <b>${clanEsc(cleanClanName(c.name))}</b></span><span>${fmt(c.points)} نقطة نشاط · ${fmt(c.war_points)} نقطة حرب · ${fmt(clanMemberCount(c))} عضو</span></div>`).join('') : '<p class="muted">لا ترتيب بعد.</p>'; };
   render();
   if(typeof loadClanLeaderboard==='function'){ try{ await loadClanLeaderboard(); render(); }catch(e){} }
 }
@@ -5506,12 +5544,30 @@ function legendCardHtml(l){
      as a current king. */
   const isCurrentKing = l.title==='أسطورة الموسم الحالي' && l.season===currentSeason();
   const achievement = (!isCurrentKing && l.achievement==='ملك المدينة في الموسم الحالي') ? 'ملك المدينة في موسم سابق' : l.achievement;
-  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):''+ic('person')+''}</div><div><h3>${l.name}</h3><p>${l.title} · الموسم ${l.season}</p><p class="muted">${achievement}</p>${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>${ic('swords')} قوة ${Math.round(l.power)}</p>`:''}</div></div>${(l.id==='me'||(l.playerId && user && String(l.playerId)===String(user.id)))?'<p class="muted">هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">${ic('swords')} تحدَّ الأسطورة (5 ${energyIcon()})</button>`)}</div>`;
+  /* v129.3 — a demoted row must never still print the current season
+     number: the playtest saw «الموسم 742» beside «ملك المدينة في موسم
+     سابق» while 742 IS the current season, which read as two kings. */
+  const seasonLine = (l.title==='أسطورة سابقة' && l.season===currentSeason()) ? 'موسم سابق' : 'الموسم '+l.season;
+  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):''+ic('person')+''}</div><div><h3>${l.name}</h3><p>${l.title} · ${seasonLine}</p><p class="muted">${achievement}</p>${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>${ic('swords')} قوة ${Math.round(l.power)}</p>`:''}</div></div>${(l.id==='me'||(l.playerId && user && String(l.playerId)===String(user.id)))?'<p class="muted">هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">${ic('swords')} تحدَّ الأسطورة (5 ${energyIcon()})</button>`)}</div>`;
 }
 function hallHtml(){
-  const list = hallCache.legends||[];
+  const list = dedupeHallLegends(hallCache.legends||[]);
   const note = hallCache.tableMissing ? '<p class="muted">تعذّر تحميل قاعة السيرفر — تُعرض الأساطير المحفوظة.</p>' : '';
   return note + (list.length ? list.map(legendCardHtml).join('') : '<p class="muted">لا أساطير بعد.</p>');
+}
+/* v129.3 — exactly ONE current-season king, enforced on EVERY Hall
+   render (not just the load path): if several entries still claim the
+   title, keep the succession winner first, then the viewer's own king
+   row, then the first row — and demote the rest (display-only; the DB
+   rows are untouched). Idempotent: a list that is already clean comes
+   back unchanged. */
+function dedupeHallLegends(list){
+  const curSeason = currentSeason();
+  const currentOnes = (list||[]).filter(l=>l.title==='أسطورة الموسم الحالي' && l.season===curSeason);
+  if(currentOnes.length<=1) return list;
+  const rank = l => ((l.achievement||'').indexOf('هزم الأسطورة')===0 ? 0 : (l.id==='me' && state.king ? 1 : 2));
+  const keep = currentOnes.slice().sort((a,b)=>rank(a)-rank(b))[0];
+  return list.map(l=>(l!==keep && l.title==='أسطورة الموسم الحالي' && l.season===curSeason) ? demoteLegend(l) : l);
 }
 async function loadHallOfLegends(){
   const box = $('#hall-of-legends'); if(!box) return;
@@ -5596,18 +5652,9 @@ async function loadHallOfLegends(){
       }
     }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); hallCache.tableMissing = true; }
   }
-  /* v92 — exactly ONE legend of the current season: if several entries still
-     claim the title (a stale row, a re-enshrined king, the viewer's own 'me'
-     entry beside the succession winner), keep the succession winner first,
-     then the viewer's own entry if they are king, then the first row —
-     and demote the rest to past legends (display-only). */
-  const curSeason = currentSeason();
-  const currentOnes = legends.filter(l=>l.title==='أسطورة الموسم الحالي' && l.season===curSeason);
-  if(currentOnes.length>1){
-    const rank = l => ((l.achievement||'').indexOf('هزم الأسطورة')===0 ? 0 : (l.id==='me' && state.king ? 1 : 2));
-    const keep = currentOnes.slice().sort((a,b)=>rank(a)-rank(b))[0];
-    legends = legends.map(l=>(l!==keep && l.title==='أسطورة الموسم الحالي' && l.season===curSeason) ? demoteLegend(l) : l);
-  }
+  /* v92 — exactly ONE legend of the current season (see
+     dedupeHallLegends above). */
+  legends = dedupeHallLegends(legends);
   hallCache.legends = legends;
   if(currentScreen==='leaderboard') box.innerHTML = hallHtml();
 }
@@ -5773,11 +5820,15 @@ function wheelSvgInner(){
 function wheelCardHtml(){
   wheelRot = 0; /* fresh render = wheel at rest; every spin is 5 turns + delta */
   const spun = state.wheelDate===new Date().toDateString();
+  /* v129.3 — show the persisted prize after the rebuild (see #1): the
+     v69 refresh wiped the DOM-only prize line. A prize from another day
+     never shows. */
+  const lastPrize = (state.wheelLastPrize && state.wheelLastPrize.date===new Date().toDateString()) ? cleanStr(state.wheelLastPrize.text, '') : '';
   return `<div class="card wheel-card"><h3>عجلة الحظ اليومية</h3>
   <div class="wheel-wrap"><div class="wheel-pointer">▼</div>
   <svg class="wheel-svg" id="wheel-svg" viewBox="0 0 200 200" role="img" aria-label="عجلة الحظ">${wheelSvgInner()}</svg>
   <div class="wheel-hub">${SHARD_GEM}</div></div>
-  <p id="wheel-result" class="wheel-result">${spun?'أدرتها اليوم':''}</p>
+  <p id="wheel-result" class="wheel-result">${spun ? (lastPrize ? 'ربحت '+lastPrize+'!' : 'أدرتها اليوم') : ''}</p>
   <button class="btn" id="wheel-btn" ${(spun||wheelSpinning)?'disabled':''} onclick="window.__wheel()">أدر العجلة</button></div>`;
 }
 window.__wheel = async ()=>{
@@ -5814,6 +5865,10 @@ window.__wheel = async ()=>{
        post-multiplier (gainXp's return), energy is the actual gain
        (partial when near-full). Gold already did this since v96. */
     const txt = p.kind==='gold' ? '+'+wheelGoldTotal+' ذهب' : p.kind==='energy' ? '+'+wheelEnergyGot+' طاقة' : p.kind==='xp' ? '+'+wheelXpGot+' خبرة' : wheelPrizeText(p);
+    /* v129.3 — persist the prize so the v69 renderQuests rebuild below
+       cannot wipe it (wheelCardHtml re-reads it). Saved BEFORE the
+       rebuild, like wheelDate. */
+    state.wheelLastPrize = { date:new Date().toDateString(), text:txt };
     const res = document.getElementById('wheel-result');
     if(res) res.textContent = 'ربحت '+txt+'!';
     await saveCloud(); renderTop();
