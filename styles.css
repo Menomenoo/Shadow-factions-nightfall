@@ -166,8 +166,10 @@ body{background:radial-gradient(1200px 620px at 50% -12%,#1b1440 0%,#0b0d13 58%)
 .quest-row span{min-width:0;line-height:1.6}
 .quest-row .btn{flex-shrink:0;white-space:nowrap}
 /* Slim bar: title ellipsizes instead of pushing gold off-screen */
-#slimbar{gap:8px}
-#slim-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+/* v129.4 — shortened TITLES (الرفاق/الشحن/الزنزانة/البرج) + tighter gap and
+   smaller title: even 8-char titles clipped at 390px with a buff chip on. */
+#slimbar{gap:6px}
+#slim-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:.95em}
 /* Settings avatars: readable names, roomy grid */
 .avatar-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
 .avatar-opt{padding:12px 6px}
@@ -477,7 +479,7 @@ input,select{max-width:100%}
 .slim-title{font-weight:900;font-size:1.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .slim-res{display:flex;gap:12px;font-weight:900;white-space:nowrap}
 .slim-res .res-gold b{color:var(--gold)} .slim-res .res-shards b{color:#F87171}
-#btn-back{background:var(--red);border-color:var(--red);color:#fff}
+#btn-back{background:var(--red);border-color:var(--red);color:#fff;padding:6px 8px} /* v129.4 — slimmer back button frees title room in the 390px slim bar */
 
 /* ---- Screen titles: plain white bold, like the original ---- */
 .game-screen>h2,.screen-title{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;-webkit-text-fill-color:var(--text)!important;color:var(--text);font-size:1.35em;font-weight:900;text-align:start;margin:.5em 0 .6em}
@@ -794,7 +796,7 @@ input,select{max-width:100%}
    ============================================================ */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #topbar,#slimbar{background:#0E1220}
-.avatar-opt div{font-size:12px!important;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.avatar-opt div{font-size:12px!important;line-height:1.35;white-space:normal;overflow:visible;text-overflow:clip;max-width:100%} /* v129.4 — «حارسة التقنية» wraps to two lines instead of truncating mid-word */
 @media(max-width:640px){
   .game-screen>h2,.screen-title{font-size:1.25em}
   .card h3{font-size:1.05em}
@@ -1127,6 +1129,8 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 .hideout-theme-shadow .building-card{background:linear-gradient(160deg,#150829,#141824);border-color:#6d28d9}
 /* Player market rows. */
 .market-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.market-row span{min-width:0}
+.market-row .btn{flex-shrink:0;white-space:nowrap} /* v129.4 — «إلغاء العرض» stayed one line; the row text wraps, the button never does */
 
 /* v42 — bounties + district ownership. */
 .bounty-card .bounty-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
@@ -1968,3 +1972,17 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
    1.45em icon size. */
 #topbar .stat-ic .img-fallback,#topbar .slim-resources .img-fallback{min-height:0;width:1.45em;height:1.45em;font-size:1.45em;padding:0;background:transparent;border:0;border-radius:50%;overflow:hidden}
 #topbar .stat-ic .img-fallback img,#topbar .stat-ic .img-fallback svg,#topbar .slim-resources .img-fallback img,#topbar .slim-resources .img-fallback svg{width:1.45em;height:1.45em}
+/* v129.4 — .img-fallback ballooning guard: the base box is built for big
+   item art (font-size:3em; min-height:120px). A 404 icon inside a button or
+   a list row swaps that box in and explodes the layout — the gear-tab sell
+   button (SHARD_GEM is an <img class="ic-gem"> inside the button) blew up
+   into a giant white box in the audit. Cap the fallback to the replaced
+   icon's size in every small context; big item art keeps the 120px box. */
+.img-fallback{max-width:100%}
+.btn .img-fallback,.market-row .img-fallback,.quest-row .img-fallback,.lb-row .img-fallback,.clan-row .img-fallback,.friend-row .img-fallback,.rival-card .img-fallback,.slim-buffs .img-fallback,.stat-cell .img-fallback{min-height:0;width:1.2em;height:1.2em;font-size:1.2em;padding:0;background:transparent;border:0;border-radius:50%;overflow:hidden}
+.btn .img-fallback img,.btn .img-fallback svg,.market-row .img-fallback img,.market-row .img-fallback svg,.quest-row .img-fallback img,.quest-row .img-fallback svg,.lb-row .img-fallback img,.lb-row .img-fallback svg,.clan-row .img-fallback img,.clan-row .img-fallback svg,.friend-row .img-fallback img,.friend-row .img-fallback svg,.rival-card .img-fallback img,.rival-card .img-fallback svg,.slim-buffs .img-fallback img,.slim-buffs .img-fallback svg,.stat-cell .img-fallback img,.stat-cell .img-fallback svg{width:1.2em;height:1.2em}
+.avatar-img.img-fallback{width:44px;height:44px;min-height:0;font-size:1.4em}
+.trader-thumb.img-fallback{width:44px;height:44px;min-height:0;font-size:1.6em}
+.flash-thumb.img-fallback,.cosmetic-thumb.img-fallback{width:56px;height:56px;min-height:0;font-size:1.8em}
+.war-faction-img.img-fallback{width:64px;height:64px;min-height:0;font-size:2em}
+.pack-drop .img-fallback{width:64px;height:64px;min-height:0;font-size:2em}
