@@ -1188,13 +1188,13 @@ function xpGainFor(n){
   /* v112 — same rounding fix as gold (Math.round at the last step only,
      never after a ×0.5 halving of the base), so the +XP number is
      stable and never 0 below 3 XP — a gainXp(1) is worth 1. */
-  const base=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*xpEventMult()*potionXpMult())); /* v128 — wisdom potion +20% XP (inside xpGainFor, so previewXp shows the same number gainXp grants) */
+  const base=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*xpEventMult()*potionXpMult()*(typeof factionBuffMult==='function'?factionBuffMult('xp'):1)*(typeof myCouncilRole==='function'&&myCouncilRole()==='مستشار'?1.05:1))); /* v128 — wisdom potion +20% XP (inside xpGainFor, so previewXp shows the same number gainXp grants) · v129.7 — council buff +10% XP + advisor role +5% XP (same helper, so previewXp == gainXp) */
   return base+Math.round(base*compBonusRate('xp'));
 }
 /* The pre-multiplier chains each source carries (before companion/VIP):
    contract gold: legacy × hideout × clan × gold-event × downtown control;
    daily-boss gold: legacy × gold-event × boss-event; moon gold: legacy. */
-function contractGoldBase(acReward){ return Math.round(Math.max(0, Math.round(num(acReward, 0)))*legacyMult()*(1+0.10*hideoutBoost('gold'))*(1+0.02*hideoutRoomLvl('library'))*clanGoldMult()*goldEventMult()*districtControlMult('contractGold')*potionContractGoldMult()); } /* v125 — library: +2% contract gold per level, cap +20% · v128 — golden-contracts wine +15% (inside contractGoldBase, so the card preview shows the same number __claimContract grants) */
+function contractGoldBase(acReward){ return Math.round(Math.max(0, Math.round(num(acReward, 0)))*legacyMult()*(1+0.10*hideoutBoost('gold'))*(1+0.02*hideoutRoomLvl('library'))*clanGoldMult()*goldEventMult()*districtControlMult('contractGold')*potionContractGoldMult()*(typeof factionBuffMult==='function'?factionBuffMult('gold'):1)); } /* v129.7 — council buff: leader's blessing +10% contract gold (inside the shared helper, so the card preview shows the same number __claimContract grants) · v125 — library: +2% contract gold per level, cap +20% · v128 — golden-contracts wine +15% (inside contractGoldBase, so the card preview shows the same number __claimContract grants) */
 function bossGoldBase(bossGold){ return Math.round(Math.max(0, Math.round(num(bossGold, 0)))*legacyMult()*goldEventMult()*bossEventMult()); }
 function moonGoldBase(bossGold){ return Math.round(Math.max(0, Math.round(num(bossGold, 0)))*legacyMult()); }
 /* previewGold/base kind: 'contract' | 'boss' | 'moon' | 'plain' (flat
@@ -1693,7 +1693,12 @@ function flashCountdown(){
 function playerProfileCardHtml(showEdit){
   const f = D.factions.find(x=>x.id===state.faction)||D.factions[0];
   const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
-  return `<div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>${av?av.name:''} · ${FACTION_ICONS[f.id]} ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p></div><div class="king-avatar${frameClass()}">${avatarImg(av)}</div></div>${showEdit===false?'':'<button class="btn edit-profile-btn" onclick="window.__goScreen(\'settings\')">تعديل الاسم والصورة</button>'}</div>`;
+  /* v129.7 — council badge on my own profile: the leader's crown, or this
+     week's council role (the war commander shows his title «قائد حرب
+     الفصيل»). The leader title is not duplicated: the crown IS his badge. */
+  const myRole = (typeof myCouncilRole==='function'?myCouncilRole():'');
+  const roleBadge = ((typeof isPlayerLeader==='function' && isPlayerLeader()) ? '<span class="title-badge">👑 زعيم الفصيل</span>' : (myRole ? councilRoleBadge(myRole) : ''));
+  return `<div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>${av?av.name:''} · ${FACTION_ICONS[f.id]} ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p>${roleBadge}</div><div class="king-avatar${frameClass()}">${avatarImg(av)}</div></div>${showEdit===false?'':'<button class="btn edit-profile-btn" onclick="window.__goScreen(\'settings\')">تعديل الاسم والصورة</button>'}</div>`;
 }
 
 function eventCardsHtml(){
@@ -2162,7 +2167,7 @@ async function claimPendingPvpWins(){
   try{
     const { data } = await sb.from('pvp_matches').select('*').eq('winner_id', user.id).eq('winner_claimed', false);
     for(const m of (data||[])){
-      const g = Math.max(0, Math.round(num(m.winner_gold, 160)));
+      const g = Math.max(0, Math.round(num(m.winner_gold, 160)*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1))); /* v129.7 — council PvP buff applies to the boot-claimed win gold too (this match was never paid live, so there is no double grant: finishPvp marks its side claimed when it pays) */
       let gTotal = g;
       if(state){
         state.wins = Math.max(0, Math.round(num(state.wins, 0)))+1;
@@ -2178,7 +2183,7 @@ async function claimPendingPvpWins(){
         state.tournamentPoints = Math.max(0, Math.round(num(state.tournamentPoints, 0))) + 10;
         trackWarToday(claimWpGain);
         addClanQuestProgress('q2', 1);
-        addDistrictPoints('downtown', state.faction, 15);
+        addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); /* v129.7 — war commander target district */
         if(state.clanId){
           try{
             const wk = weekKey();
@@ -3109,7 +3114,7 @@ async function finishPvp(opponent){
   let rewardsApplied=false;
   const applyOutcome = async ()=>{
     if(rewardsApplied) return; rewardsApplied=true;
-  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; state.gold+=160; const winBonus=trackGold(160); state.shards+=2; /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +30 / loss +10 now, like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(30); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warDeclaredMult()*sanctumWarMult()*potionWarMult()); /* v128 — blood-banner potion +10% war points */ state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) · v125 — sanctum +2%/level, cap +20% */ addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(pvpWpGain); addDistrictPoints('downtown', state.faction, 15); state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(210+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، Elo '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(160+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، Elo '+myEloAfter+chanceTxt); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
+  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; const pvpGold=Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)); state.gold+=pvpGold; const winBonus=trackGold(pvpGold); state.shards+=2; /* v129.7 — council buff: leader's blessing +5% PvP win gold (on the 160 base only, not the faction-skill +50; the toast prints pvpGold so displayed == granted) */ /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +30 / loss +10 now, like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(30); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warDeclaredMult()*sanctumWarMult()*potionWarMult()); /* v128 — blood-banner potion +10% war points */ state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) · v125 — sanctum +2%/level, cap +20% */ addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(pvpWpGain); addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); /* v129.7 — war commander target district, default downtown */ state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(pvpGold+50+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، Elo '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(pvpGold+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، Elo '+myEloAfter+chanceTxt); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — Elo '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
   if(win){ await claimBountyFor(oppName); }
   else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; const loseBonus=trackGold(30); const pvpXpGot=gainXp(10); /* v121 (M-09) — loss +10 XP. */ state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +'+(30+loseBonus)+' ذهب تعزية، +'+pvpXpGot+' خبرة، Elo '+myEloAfter+chanceTxt); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter+'، +'+pvpXpGot+' خبرة'); }
   /* v42 — this is a real match already resolved: if a tournament
@@ -3876,12 +3881,14 @@ function renderWarCity(){
   loadDistrictControl();
   loadDistrictOwners();
   loadFactionLeaders();
+  loadCouncil(); /* v129.7 — faction council */
   loadElectionReal(); /* v89 — real faction-mates as election candidates */
   return `
   <div class="card standings-card"><p class="standings-title">السيطرة على المدينة — ${leader.name} في المقدمة</p>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
   return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</div>
   ${electionCardHtml()}
+  ${councilCardHtml()}
   ${liveWarMapHtml()}
   ${districtsHtml}
   <div class="card war-declare-card"><p>حرب فصائل · ساعتان +50% نقاط حربك${warDeclaredActive()?' — معلنة الآن! تنتهي بعد '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''} — ${state.king?'أنت ملك المدينة!':'يعلنها ملك المدينة فقط'}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
@@ -3995,7 +4002,7 @@ function electionCardHtml(){
   const cands = electionCandidates();
   const leader = electionLeader();
   const voted = (state.electionVote && state.electionVote.week===wk) ? state.electionVote.candidate : '';
-  const amLeader = isPlayerLeader();
+  const amLeader = (typeof isActingLeader==='function'?isActingLeader():isPlayerLeader());
   const bonusDone = state.leaderBonusWeek===wk;
   const rows = cands.map(c=>{
     const isLeader = leader.name===c.name;
@@ -4012,7 +4019,7 @@ function electionCardHtml(){
   ${rows}
   ${(!electionRealLoaded && sb && user)?'<p class="muted">جارٍ تحميل المرشحين الحقيقيين…</p>':''}
   ${leaderCache.tableMissing?'<p class="muted">الانتخابات المشتركة غير متاحة حالياً.</p>':''}
-  ${(amLeader && !electionRpcMissing)?`<div class="equip-actions"><button class="btn primary" onclick="window.__leaderDeclareWar()">${ic('swords')} أعلن حرب الفصائل</button><button class="btn primary" onclick="window.__leaderBonus()"${bonusDone?' disabled':''}>وزّع مكافآت الأسبوع${bonusDone?' (تم التوزيع)':''}</button></div><p class="muted">مكافأة الزعيم الأسبوعية: +300 ${goldIcon()} و+10 ${SHARD_GEM} لك.</p><p class="muted">إعلان الحرب: نقاط حربك +50% لساعتين — مرة في الأسبوع.</p>`:''}</div>`;
+  ${(amLeader && !electionRpcMissing)?`${(!isPlayerLeader())?'<p class="muted">النائب يتصرّف الآن — الزعيم غائب 3 أيام أو أكثر.</p>':''}<div class="equip-actions"><button class="btn primary" onclick="window.__leaderDeclareWar()">${ic('swords')} أعلن حرب الفصائل</button><button class="btn primary" onclick="window.__leaderBonus()"${bonusDone?' disabled':''}>وزّع مكافآت الأسبوع${bonusDone?' (تم التوزيع)':''}</button></div><p class="muted">مكافأة الزعيم الأسبوعية: +300 ${goldIcon()} و+10 ${SHARD_GEM} لك.</p><p class="muted">إعلان الحرب: نقاط حربك +50% لساعتين — مرة في الأسبوع.</p>`:''}</div>`;
 }
 async function loadFactionLeaders(){
   const wk = weekKey();
@@ -4031,6 +4038,18 @@ async function loadFactionLeaders(){
       const { data } = await sb.from('faction_leaders').select('*').eq('week_key', wk).eq('faction_id', state.faction).maybeSingle();
       if(data){ leaderCache.leaderName=cleanStr(data.leader_name, ''); leaderCache.leaderId=data.leader_id||null; leaderCache.votes=Math.max(0, Math.round(num(data.votes, 0))); leaderCache.live=true; }
       else { leaderCache.leaderName=''; leaderCache.leaderId=null; leaderCache.votes=0; leaderCache.live=false; }
+      /* v129.7 — council deputy takeover needs the leader's last activity:
+         profiles.updated_at is written on every saveCloud (line 1321).
+         Refreshed at most once per 10 min per leader (loadFactionLeaders
+         runs on every City War render); the server RPC faction_can_act
+         re-checks live, so a stale read can only show a button the server
+         then refuses — never a wrongful grant. */
+      if(leaderCache.live && leaderCache.leaderId){
+        const luKey = String(leaderCache.leaderId);
+        if(leaderCache.leaderUpdatedAtFor!==luKey || Date.now()-(leaderCache.leaderUpdatedAtAt||0) > 10*60*1000){
+          try{ const { data:lp } = await sb.from('profiles').select('updated_at').eq('id', leaderCache.leaderId).maybeSingle(); if(lp && lp.updated_at){ leaderCache.leaderUpdatedAt = lp.updated_at; leaderCache.leaderUpdatedAtFor = luKey; leaderCache.leaderUpdatedAtAt = Date.now(); } }catch(e2){}
+        }
+      } else { leaderCache.leaderUpdatedAt = null; }
       leaderCache.loaded=true;
     }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); leaderCache.live=false; leaderCache.loaded=true; leaderCache.tableMissing=true; }
     /* v129 (audit C-04) — probe the election RPCs: if the v129 SQL file
@@ -4086,19 +4105,363 @@ window.__voteLeader = async (name)=>{
 };
 window.__leaderDeclareWar = async ()=>{
   if(electionRpcMissing) return toast('إعلان الحرب متوقف مؤقتاً — نظام التصويت الجديد يُفعَّل قريباً');
-  if(!isPlayerLeader()) return toast('زعيم الفصيل المنتخب فقط يعلن الحرب');
+  if(!isActingLeader()) return toast('زعيم الفصيل المنتخب (أو النائب المتصرّف) فقط يعلن الحرب');
   await declareWarCommon();
 };
 window.__leaderBonus = async ()=>{
   const wk = weekKey();
   if(electionRpcMissing) return toast('مكافأة الزعيم متوقفة مؤقتاً — نظام التصويت الجديد يُفعَّل قريباً');
-  if(!isPlayerLeader()) return toast('زعيم الفصيل المنتخب فقط يوزّع المكافآت');
+  if(!isActingLeader()) return toast('زعيم الفصيل المنتخب (أو النائب المتصرّف) فقط يوزّع المكافآت');
   if(state.leaderBonusWeek===wk) return toast('وزّعت مكافآت الأسبوع بالفعل');
   state.leaderBonusWeek = wk;
   state.gold+=300; const leaderBonusAmt=trackGold(300); const leaderTotal=300+leaderBonusAmt; state.shards+=10;
   logActivity('وزّع زعيم الفصيل مكافآت الأسبوع +'+leaderTotal+' ذهب، +10 '+SHARD_TXT+'');
   await saveCloud(); renderTop(); renderCityWar();
   toast('وزّعت مكافآت الأسبوع: +'+leaderTotal+' ذهب و+10 شظايا (مكافأة الزعيم)');
+};
+/* ================= v129.7 — Faction Council (مجلس الفصيل) =================
+   Mina APPROVED 2026-12-06 (faction-council-brief.md). The leader gains
+   three powers (weekly blessing for the WHOLE faction, a public faction
+   treasury, one call per day) and appoints a 4-role council that resets
+   every week with the election. NO fake members: seats may stay empty,
+   appointees come only from real faction-mates (electionRealCache — the
+   same source as election candidates, no test accounts, no seeds).
+   All writes go through SECURITY DEFINER RPCs (hidden_files/v129.7-sql/);
+   without those 4 SQL files the card degrades honestly (same pattern as
+   electionRpcMissing). The King of the City war button (__declareWar)
+   is separate and untouched. */
+const COUNCIL_BUFF_DEFS = {
+  gold: { name:'ذهب العقود +10%', desc:'+10% ذهب كل عقد لكل أعضاء الفصيل هذا الأسبوع' },
+  xp: { name:'خبرة +10%', desc:'+10% خبرة لكل أعضاء الفصيل هذا الأسبوع' },
+  train: { name:'تدريب −10%', desc:'−10% تكلفة التدريب لكل أعضاء الفصيل هذا الأسبوع' },
+  pvp: { name:'ذهب الساحة +5%', desc:'+5% ذهب فوز الساحة لكل أعضاء الفصيل هذا الأسبوع' }
+};
+const COUNCIL_ROLE_SEATS = [ { role:'نائب', max:1 }, { role:'مستشار', max:2 }, { role:'قائد حرب', max:1 }, { role:'أمين الخزنة', max:1 } ];
+let councilCache = { week:'', faction:'', roles:[], buff:null, buffProposals:[], treasury:{ balance:0 }, log:[], grantProposals:[], myGrants:[], notices:[], warTarget:'', rolesAll:[], rolesAllWeek:'', loaded:false, tableMissing:false };
+let councilRpcMissing = false;
+let councilRpcProbed = false;
+let councilLoading = false;
+function councilMissingErr(e){ const m=String((e && e.message)||e||''); return rpcMissingErr(e) || m.indexOf('PGRST205')>=0 || m.indexOf('42P01')>=0; }
+function councilSig(){ const c=councilCache; return [c.week, c.faction, JSON.stringify(c.roles), c.buff||'', JSON.stringify(c.buffProposals), (c.treasury&&c.treasury.balance)||0, c.log.length, c.grantProposals.length, c.myGrants.length, c.notices.length, c.warTarget||'', c.loaded, c.tableMissing, councilRpcMissing].join('|'); }
+async function loadCouncil(){
+  if(councilLoading) return;
+  const wk = weekKey();
+  if(!sb || !user){ councilCache.week=wk; councilCache.faction=state?state.faction:''; councilCache.loaded=true; return; }
+  councilLoading = true;
+  const before = councilSig();
+  try{
+    const f = state.faction;
+    const rolesRes = await sb.from('faction_roles').select('*').eq('week_key', wk).eq('faction_id', f);
+    if(rolesRes.error) throw rolesRes.error;
+    const buffRes = await sb.from('faction_buffs').select('*').eq('week_key', wk).eq('faction_id', f).maybeSingle();
+    if(buffRes.error) throw buffRes.error;
+    const bpRes = await sb.from('faction_buff_proposals').select('*').eq('week_key', wk).eq('faction_id', f);
+    if(bpRes.error) throw bpRes.error;
+    const trRes = await sb.from('faction_treasury').select('*').eq('faction_id', f).maybeSingle();
+    if(trRes.error) throw trRes.error;
+    const logRes = await sb.from('faction_treasury_log').select('*').eq('faction_id', f).order('created_at', {ascending:false}).limit(10);
+    if(logRes.error) throw logRes.error;
+    const gpRes = await sb.from('faction_grant_proposals').select('*').eq('week_key', wk).eq('faction_id', f).eq('status', 'pending');
+    if(gpRes.error) throw gpRes.error;
+    const myRes = await sb.from('faction_grants').select('*').eq('recipient_id', user.id).eq('claimed', false);
+    if(myRes.error) throw myRes.error;
+    const ntRes = await sb.from('faction_notices').select('*').eq('faction_id', f).order('created_at', {ascending:false}).limit(5);
+    if(ntRes.error) throw ntRes.error;
+    const wtRes = await sb.from('faction_war_target').select('*').eq('week_key', wk).eq('faction_id', f).maybeSingle();
+    if(wtRes.error) throw wtRes.error;
+    councilCache.week = wk; councilCache.faction = f;
+    councilCache.roles = rolesRes.data || [];
+    councilCache.buff = (buffRes.data && buffRes.data.buff_key) || null;
+    councilCache.buffProposals = bpRes.data || [];
+    councilCache.treasury = { balance: Math.max(0, Math.round(num(trRes.data && trRes.data.balance, 0))) };
+    councilCache.log = logRes.data || [];
+    councilCache.grantProposals = gpRes.data || [];
+    councilCache.myGrants = myRes.data || [];
+    councilCache.notices = ntRes.data || [];
+    councilCache.warTarget = (wtRes.data && wtRes.data.district_id) || '';
+    councilCache.loaded = true; councilCache.tableMissing = false;
+  }catch(e){
+    if(councilMissingErr(e)){ councilCache.tableMissing = true; }
+    councilCache.loaded = true;
+  }
+  councilLoading = false;
+  /* v129 pattern — probe the council RPCs: if the v129.7 SQL files were
+     not run yet, the card shows an honest note instead of pretending the
+     council works. Probed once per session when live; re-probed while
+     missing so the UI re-enables itself once Mina runs the SQL. */
+  if(!councilRpcProbed || councilRpcMissing){
+    try{ const { error:rpcErr } = await sb.rpc('week_key_cairo'); if(rpcErr && rpcMissingErr(rpcErr)){ councilRpcMissing = true; } else { councilRpcMissing = false; councilRpcProbed = true; } }
+    catch(e){ if(rpcMissingErr(e)) councilRpcMissing = true; }
+  }
+  if(currentScreen==='citywar' && councilSig()!==before) renderCityWar();
+}
+/* v129.7 — this week's roles across ALL factions, for the council badges
+   in the leaderboard rows (one small query per week, cached). */
+let councilRolesAllLoading = false;
+async function loadCouncilRolesAll(){
+  if(councilRolesAllLoading) return;
+  const wk = weekKey();
+  if(!sb || councilCache.rolesAllWeek===wk) return;
+  if(councilCache.tableMissing || councilRpcMissing) return;
+  councilRolesAllLoading = true;
+  try{
+    const { data, error } = await sb.from('faction_roles').select('player_id, role, faction_id').eq('week_key', wk);
+    if(!error && Array.isArray(data)){ councilCache.rolesAll = data; councilCache.rolesAllWeek = wk; }
+  }catch(e){}
+  councilRolesAllLoading = false;
+}
+/* v129.7 — the blessing multiplier: one helper, read by the four grant
+   chains (contractGoldBase / xpGainFor / trainCost / finishPvp win gold),
+   so the card preview and the grant can never disagree. No buff = 1. */
+function factionBuffMult(kind){
+  try{
+    if(typeof councilCache==='undefined' || !councilCache || !councilCache.buff) return 1;
+    const b = councilCache.buff;
+    if(kind==='gold' && b==='gold') return 1.10;
+    if(kind==='xp' && b==='xp') return 1.10;
+    if(kind==='train' && b==='train') return 0.90;
+    if(kind==='pvp' && b==='pvp') return 1.05;
+    return 1;
+  }catch(e){ return 1; }
+}
+function myCouncilRole(){
+  try{
+    if(typeof user==='undefined' || !user) return '';
+    if(typeof councilCache==='undefined' || !councilCache || !Array.isArray(councilCache.roles)) return '';
+    const r = councilCache.roles.find(x=> String(x.player_id)===String(user.id));
+    return r ? String(r.role||'') : '';
+  }catch(e){ return ''; }
+}
+function councilRoleOf(pid){
+  try{
+    if(!pid || typeof councilCache==='undefined' || !councilCache || !Array.isArray(councilCache.rolesAll)) return '';
+    const r = councilCache.rolesAll.find(x=> String(x.player_id)===String(pid));
+    return r ? String(r.role||'') : '';
+  }catch(e){ return ''; }
+}
+function councilRoleBadge(role){
+  if(!role) return '';
+  return '<span class="title-badge">'+(role==='قائد حرب'?'قائد حرب الفصيل':role)+'</span>';
+}
+/* v129.7 — the leader is inactive after 3 FULL days without a cloud save
+   (profiles.updated_at, written on every saveCloud). NULL / no leader /
+   unparseable timestamp = NOT proven inactive (safe: no takeover). The
+   takeover grants powers only — it never changes faction_leaders or the
+   crown; the server RPC faction_can_act re-checks live. */
+function leaderInactive(){
+  try{
+    if(typeof leaderCache==='undefined' || !leaderCache || !leaderCache.live || !leaderCache.leaderUpdatedAt) return false;
+    const t = new Date(leaderCache.leaderUpdatedAt).getTime();
+    if(!t || isNaN(t)) return false;
+    return Date.now() - t >= 3*864e5;
+  }catch(e){ return false; }
+}
+function isActingLeader(){
+  try{
+    if(typeof isPlayerLeader==='function' && isPlayerLeader()) return true;
+    return myCouncilRole()==='نائب' && leaderInactive();
+  }catch(e){ return false; }
+}
+/* v129.7 — where a PvP win's 15 district points go: the war commander's
+   weekly target, or downtown when none was chosen. Contracts (plaza)
+   and raids (docks) keep their own districts by design. */
+function pvpWinDistrict(){
+  try{
+    if(typeof councilCache!=='undefined' && councilCache && councilCache.warTarget) return councilCache.warTarget;
+    return 'downtown';
+  }catch(e){ return 'downtown'; }
+}
+function warCommanderPowerMult(){
+  try{ return myCouncilRole()==='قائد حرب' ? 1.10 : 1; }catch(e){ return 1; }
+}
+function councilCardHtml(){
+  const wk = weekKey();
+  const leader = electionLeader();
+  const acting = (typeof isActingLeader==='function'?isActingLeader():false);
+  const canAct = acting && !councilRpcMissing && !councilCache.tableMissing;
+  const myRole = myCouncilRole();
+  if(councilCache.tableMissing || councilRpcMissing){
+    return '<div class="card council-card"><h3>مجلس الفصيل</h3><p class="muted">المجلس غير متاح حالياً — نظام المجلس يُفعَّل قريباً.</p></div>';
+  }
+  if(!councilCache.loaded || !leaderCache.loaded){
+    return '<div class="card council-card"><h3>مجلس الفصيل</h3><p class="muted">جارٍ تحميل المجلس…</p></div>';
+  }
+  if(!leaderCache.live || !leader.name){
+    return '<div class="card council-card"><h3>مجلس الفصيل</h3><p class="muted">لم يُنتخب زعيم هذا الأسبوع بعد — صوّت أولاً.</p></div>';
+  }
+  /* --- blessing --- */
+  const buff = councilCache.buff;
+  const buffDef = buff ? COUNCIL_BUFF_DEFS[buff] : null;
+  const buffHtml = buffDef ? `<p><b>البركة النشطة:</b> ${buffDef.name} — ${buffDef.desc}</p>` : '<p class="muted">لم يختر الزعيم بركة بعد هذا الأسبوع.</p>';
+  const buffBtns = canAct ? `<div class="equip-actions">${Object.keys(COUNCIL_BUFF_DEFS).map(k=>`<button class="btn small${buff===k?' primary':''}" onclick="window.__councilChooseBuff('${k}')">${COUNCIL_BUFF_DEFS[k].name}</button>`).join('')}</div>` : '';
+  const proposalsHtml = (councilCache.buffProposals||[]).length ? `<p class="muted">اقتراحات المستشارين:</p>` + (councilCache.buffProposals||[]).map(p=>`<p>• ${cleanStr(p.proposer_name,'مستشار')} يقترح: ${COUNCIL_BUFF_DEFS[p.buff_key]?COUNCIL_BUFF_DEFS[p.buff_key].name:p.buff_key}</p>`).join('') : '';
+  const proposeHtml = (myRole==='مستشار' && !councilRpcMissing) ? `<div class="equip-actions">${Object.keys(COUNCIL_BUFF_DEFS).map(k=>`<button class="btn small" onclick="window.__councilProposeBuff('${k}')">اقترح: ${COUNCIL_BUFF_DEFS[k].name}</button>`).join('')}</div>` : '';
+  /* --- seats: real faction-mates only (me + electionRealCache), never
+     seeds, never test accounts; the leader can never hold a role. --- */
+  const members = [{ name:cleanStr(state.name,'لاعب'), id:(user&&user.id)||null, me:true }].concat((electionRealCache||[]).map(p=>({ name:p.name, id:p.id, me:false })));
+  const seenIds = new Set();
+  const memberList = members.filter(m=> m.id && !seenIds.has(String(m.id)) && seenIds.add(String(m.id)));
+  const seatsHtml = COUNCIL_ROLE_SEATS.map(seat=>{
+    const holders = (councilCache.roles||[]).filter(r=> r.role===seat.role);
+    let out = `<p><b>${seat.role}${seat.max>1?' ('+holders.length+'/'+seat.max+')':''}</b></p>`;
+    for(let i=0;i<seat.max;i++){
+      const h = holders[i];
+      if(h){
+        out += `<div class="election-row"><span><b>${cleanStr(h.player_name,'لاعب')}</b> ${councilRoleBadge(h.role)}${String(h.player_id)===String(user&&user.id)?' (أنت)':''}</span>${canAct?`<button class="btn small" onclick="window.__councilRemoveRole('${h.player_id}')">أزِل</button>`:''}</div>`;
+      } else {
+        const opts = memberList.filter(m=> String(m.id)!==String(leaderCache.leaderId||'') && !((councilCache.roles||[]).some(r=> String(r.player_id)===String(m.id)))).map(m=>`<option value="${m.id}">${m.name}${m.me?' (أنت)':''}</option>`).join('');
+        out += `<div class="election-row"><span class="muted">${seat.role} — مقعد فارغ</span>${canAct && opts ? `<span><select id="council-pick-${seat.role}">${opts}</select> <button class="btn small" onclick="window.__councilAppoint('${seat.role}')">عيّن</button></span>` : ''}</div>`;
+      }
+    }
+    return out;
+  }).join('');
+  /* --- treasury --- */
+  const bal = (councilCache.treasury && councilCache.treasury.balance) || 0;
+  const logHtml = (councilCache.log||[]).map(l=>`<p>• ${cleanStr(l.actor_name,'لاعب')} ${l.kind==='donate'?'تبرع بـ':'منح'} ${Math.max(0, Math.round(num(l.amount,0)))} ${goldIcon()}${l.note?' — '+cleanStr(l.note,''):''}</p>`).join('') || '<p class="muted">لا حركات بعد.</p>';
+  const grantOpts = memberList.map(m=>`<option value="${m.id}">${m.name}${m.me?' (أنت)':''}</option>`).join('');
+  const grantForm = (myRole==='أمين الخزنة' && !councilRpcMissing) ? `<div class="equip-actions"><select id="council-grant-recipient">${grantOpts}</select><input id="council-grant-amount" type="number" min="1" max="500" placeholder="المبلغ (حتى 500)" style="width:110px"><input id="council-grant-note" placeholder="ملاحظة (اختياري)" style="flex:1;min-width:120px"><button class="btn small primary" onclick="window.__councilProposeGrant()">اقترح منحة</button></div><p class="muted">سقف المنح: 500 ذهب لكل عضو في الأسبوع — الزعيم يوافق أو يرفض.</p>` : '';
+  const pendingHtml = canAct ? (councilCache.grantProposals||[]).map(p=>`<div class="election-row"><span>${cleanStr(p.proposer_name,'أمين الخزنة')} يقترح منحة <b>${Math.max(0, Math.round(num(p.amount,0)))} ${goldIcon()}</b> إلى <b>${cleanStr(p.recipient_name,'لاعب')}</b>${p.note?' — '+cleanStr(p.note,''):''}</span><span><button class="btn small primary" onclick="window.__councilDecideGrant('${p.id}',true)">موافقة</button> <button class="btn small" onclick="window.__councilDecideGrant('${p.id}',false)">رفض</button></span></div>`).join('') : '';
+  const myGrantsHtml = (councilCache.myGrants||[]).map(g=>`<div class="election-row"><span>منحة فصيل: <b>+${Math.max(0, Math.round(num(g.amount,0)))} ${goldIcon()}</b>${g.note?' — '+cleanStr(g.note,''):''}</span><button class="btn small primary" onclick="window.__councilClaimGrant('${g.id}')">استلم</button></div>`).join('');
+  const deputyHtml = (myRole==='نائب') ? `<button class="btn primary" onclick="window.__councilClaimDeputy()"${state.deputyRewardWeek===wk?' disabled':''}>استلم مكافأة النائب الأسبوعية (+150 ${goldIcon()} و+5 ${SHARD_GEM})${state.deputyRewardWeek===wk?' (تم الاستلام)':''}</button>` : '';
+  /* --- war target --- */
+  const targetName = councilCache.warTarget ? districtNameById(councilCache.warTarget) : 'وسط المدينة (الافتراضي)';
+  const targetHtml = `<p><b>الحي المستهدف:</b> ${targetName}</p>` + ((myRole==='قائد حرب' && !councilRpcMissing) ? `<div class="equip-actions"><select id="council-target-district">${D.districts.map(d=>`<option value="${d.id}"${councilCache.warTarget===d.id?' selected':''}>${d.name}</option>`).join('')}</select> <button class="btn small" onclick="window.__councilSetTarget()">حدّد الهدف</button></div><p class="muted">نقاط فوز PvP (15 نقطة) تذهب للحي المستهدف بدل وسط المدينة.</p>` : '');
+  /* --- notices --- */
+  const noticesHtml = (councilCache.notices||[]).map(n=>`<p>• <b>${n.kind==='war'?'نداء حرب':'نداء الزعيم'}</b> — ${cleanStr(n.author_name,'لاعب')}: ${cleanStr(n.text,'')}</p>`).join('') || '<p class="muted">لا إعلانات بعد.</p>';
+  const canPostLeader = canAct || myRole==='مستشار';
+  const canPostWar = canAct || myRole==='قائد حرب';
+  const postHtml = (!councilRpcMissing && (canPostLeader || canPostWar)) ? `<div class="equip-actions"><input id="council-notice-text" placeholder="اكتب إعلان الفصيل…" maxlength="280" style="flex:1;min-width:140px">${canPostLeader?`<button class="btn small" onclick="window.__councilPostNotice('leader')">نداء الزعيم</button>`:''}${canPostWar?`<button class="btn small" onclick="window.__councilPostNotice('war')">نداء حرب</button>`:''}</div><p class="muted">إعلان واحد في اليوم لكل كاتب.</p>` : '';
+  return `<div class="card council-card"><h3>مجلس الفصيل</h3>
+  <p>الزعيم: <b>${cleanStr(leader.name,'—')}</b> 👑${leaderCache.live?' · '+Math.max(0, Math.round(num(leaderCache.votes,0)))+' صوت':''}${acting && !isPlayerLeader() ? ' · <span class="muted">النائب يتصرّف بغياب الزعيم</span>' : ''}</p>
+  <h4>بركة الزعيم</h4>${buffHtml}${buffBtns}${proposalsHtml}${proposeHtml}
+  <h4>المقاعد</h4>${seatsHtml}
+  <h4>صندوق الفصيل — الرصيد: ${fmt(bal)} ${goldIcon()}</h4>
+  <div class="equip-actions"><button class="btn small" onclick="window.__councilDonate(100)">تبرع 100 ${goldIcon()}</button><button class="btn small" onclick="window.__councilDonate(500)">تبرع 500 ${goldIcon()}</button></div>
+  ${logHtml}${grantForm}${pendingHtml}${myGrantsHtml}${deputyHtml}
+  <h4>الحي المستهدف</h4>${targetHtml}
+  <h4>إعلانات الفصيل</h4>${noticesHtml}${postHtml}
+  </div>`;
+}
+async function councilRpc(name, args){
+  if(!sb) return { ok:false, error:'no_cloud' };
+  try{
+    const { data, error } = await sb.rpc(name, args||{});
+    if(error) throw error;
+    return data || { ok:false, error:'empty' };
+  }catch(e){
+    if(rpcMissingErr(e)){ councilRpcMissing = true; renderCityWar(); return { ok:false, error:'rpc_missing' }; }
+    return { ok:false, error:String((e&&e.message)||e||'rpc_error') };
+  }
+}
+window.__councilChooseBuff = async (key)=>{
+  if(!isActingLeader()) return toast('زعيم الفصيل (أو النائب المتصرّف) فقط يختار البركة');
+  if(!COUNCIL_BUFF_DEFS[key]) return;
+  const res = await councilRpc('council_choose_buff', { p_week:weekKey(), p_faction:state.faction, p_buff_key:key });
+  if(!res || res.ok!==true) return toast(res && res.error==='rpc_missing' ? 'المجلس غير متاح حالياً — نظام المجلس يُفعَّل قريباً' : 'تعذّر اختيار البركة — حاول لاحقاً');
+  await loadCouncil(); renderTop(); renderCityWar();
+  toast('اختار الزعيم بركة: '+COUNCIL_BUFF_DEFS[key].name);
+};
+window.__councilProposeBuff = async (key)=>{
+  if(myCouncilRole()!=='مستشار') return toast('المستشار فقط يقترح البركة');
+  if(!COUNCIL_BUFF_DEFS[key]) return;
+  const res = await councilRpc('council_propose_buff', { p_week:weekKey(), p_faction:state.faction, p_buff_key:key });
+  if(!res || res.ok!==true) return toast('تعذّر إرسال الاقتراح — حاول لاحقاً');
+  await loadCouncil(); renderCityWar(); toast('أرسلت اقتراحك للزعيم: '+COUNCIL_BUFF_DEFS[key].name);
+};
+window.__councilAppoint = async (role)=>{
+  if(!isActingLeader()) return toast('زعيم الفصيل (أو النائب المتصرّف) فقط يعيّن المجلس');
+  const sel = document.getElementById('council-pick-'+role);
+  const pid = sel && sel.value;
+  if(!pid) return toast('اختر لاعباً أولاً');
+  const res = await councilRpc('council_appoint_role', { p_week:weekKey(), p_faction:state.faction, p_player_id:pid, p_role:role });
+  if(!res || res.ok!==true){
+    const errs = { already_has_role:'هذا اللاعب يشغل دوراً بالفعل', seat_full:'المقعد ممتلئ', is_leader:'الزعيم لا يحمل دوراً في المجلس', self_deputy:'لا يمكنك تعيين نفسك نائباً', wrong_faction:'هذا اللاعب ليس من فصيلك', not_member:'لاعب غير موجود', not_leader:'زعيم الفصيل فقط يعيّن المجلس' };
+    return toast(errs[res && res.error] || 'تعذّر التعيين — حاول لاحقاً');
+  }
+  await loadCouncil(); renderCityWar(); toast('عيّنت '+cleanStr(res.player_name,'لاعباً')+' — '+role);
+};
+window.__councilRemoveRole = async (pid)=>{
+  if(!isActingLeader()) return toast('زعيم الفصيل (أو النائب المتصرّف) فقط يزيل التعيين');
+  const res = await councilRpc('council_remove_role', { p_week:weekKey(), p_faction:state.faction, p_player_id:pid });
+  if(!res || res.ok!==true) return toast('تعذّر الإزالة — حاول لاحقاً');
+  await loadCouncil(); renderCityWar(); toast('أزيل الدور');
+};
+window.__councilDonate = async (amount)=>{
+  amount = Math.max(0, Math.round(num(amount, 0))); if(!amount) return;
+  if(state.gold < amount) return toast('ذهب غير كافٍ');
+  const res = await councilRpc('council_donate', { p_faction:state.faction, p_amount:amount });
+  if(!res || res.ok!==true) return toast(res && res.error==='rpc_missing' ? 'المجلس غير متاح حالياً — نظام المجلس يُفعَّل قريباً' : 'تعذّر التبرع — حاول لاحقاً');
+  /* v129.7 — the gold leaves MY balance only after the server confirms
+     the donation (same discipline as the vote: no local success before
+     the server says ok). */
+  state.gold = Math.max(0, Math.round(num(state.gold, 0))) - amount;
+  logActivity('تبرعت لصندوق الفصيل '+amount+' ذهب');
+  await saveCloud(); renderTop(); await loadCouncil(); renderCityWar();
+  toast('شكراً لتبرعك للفصيل! الرصيد الآن ' + fmt(res.balance) + ' ذهب');
+};
+window.__councilProposeGrant = async ()=>{
+  if(myCouncilRole()!=='أمين الخزنة') return toast('أمين الخزنة فقط يقترح المنح');
+  const recSel = document.getElementById('council-grant-recipient');
+  const amtEl = document.getElementById('council-grant-amount');
+  const noteEl = document.getElementById('council-grant-note');
+  const rid = recSel && recSel.value; const amount = Math.max(0, Math.round(num(amtEl && amtEl.value, 0)));
+  if(!rid) return toast('اختر المستلم');
+  if(!amount || amount>500) return toast('المبلغ من 1 إلى 500 ذهب');
+  const res = await councilRpc('council_propose_grant', { p_week:weekKey(), p_faction:state.faction, p_recipient_id:rid, p_amount:amount, p_note:(noteEl&&noteEl.value)||'' });
+  if(!res || res.ok!==true) return toast('تعذّر إرسال الاقتراح — حاول لاحقاً');
+  await loadCouncil(); renderCityWar(); toast('أرسلت اقتراح المنحة للزعيم');
+};
+window.__councilDecideGrant = async (id, approve)=>{
+  if(!isActingLeader()) return toast('زعيم الفصيل (أو النائب المتصرّف) فقط يقرر المنح');
+  const res = await councilRpc('council_decide_grant', { p_proposal_id:id, p_approve:!!approve });
+  if(!res || res.ok!==true){
+    const errs = { insufficient_funds:'رصيد الصندوق لا يكفي', cap_exceeded:'تجاوزت سقف 500 ذهب لهذا العضو هذا الأسبوع', already_decided:'تم البت في هذا المقترح بالفعل' };
+    return toast(errs[res && res.error] || 'تعذّر البت في المقترح — حاول لاحقاً');
+  }
+  await loadCouncil(); renderCityWar(); toast(approve?'وافقت على المنحة — أصبحت قابلة للاستلام':'رفضت المقترح');
+};
+window.__councilClaimGrant = async (id)=>{
+  const res = await councilRpc('council_claim_grant', { p_grant_id:id });
+  if(!res || res.ok!==true){
+    const errs = { already_claimed:'استلمت هذه المنحة بالفعل', not_recipient:'هذه المنحة ليست لك' };
+    return toast(errs[res && res.error] || 'تعذّر الاستلام — حاول لاحقاً');
+  }
+  const amount = Math.max(0, Math.round(num(res.amount, 0)));
+  state.gold = Math.max(0, Math.round(num(state.gold, 0))) + amount; trackGold(amount);
+  logActivity('استلمت منحة فصيل +'+amount+' ذهب');
+  await saveCloud(); renderTop(); await loadCouncil(); renderCityWar();
+  toast('استلمت منحة الفصيل: +'+amount+' ذهب');
+};
+window.__councilClaimDeputy = async ()=>{
+  const wk = weekKey();
+  if(myCouncilRole()!=='نائب') return toast('النائب فقط يستلم هذه المكافأة');
+  if(state.deputyRewardWeek===wk) return toast('استلمت مكافأة النائب هذا الأسبوع بالفعل');
+  state.deputyRewardWeek = wk;
+  state.gold = Math.max(0, Math.round(num(state.gold, 0))) + 150; trackGold(150);
+  state.shards = Math.max(0, Math.round(num(state.shards, 0))) + 5;
+  logActivity('استلمت مكافأة النائب الأسبوعية +150 ذهب، +5 شظايا');
+  await saveCloud(); renderTop(); renderCityWar();
+  toast('مكافأة النائب: +150 ذهب و+5 شظايا');
+};
+window.__councilPostNotice = async (kind)=>{
+  const el = document.getElementById('council-notice-text');
+  const text = el && el.value ? String(el.value).trim() : '';
+  if(!text) return toast('اكتب نص الإعلان أولاً');
+  const res = await councilRpc('council_post_notice', { p_faction:state.faction, p_kind:kind, p_text:text });
+  if(!res || res.ok!==true){
+    const errs = { rate_limited:'نشرت إعلاناً خلال آخر 24 ساعة — انتظر', not_allowed:'لا يحق لك نشر هذا النوع من الإعلانات', empty_text:'اكتب نص الإعلان أولاً' };
+    return toast(errs[res && res.error] || 'تعذّر نشر الإعلان — حاول لاحقاً');
+  }
+  await loadCouncil(); renderCityWar(); toast('نُشر إعلان الفصيل');
+};
+window.__councilSetTarget = async ()=>{
+  if(myCouncilRole()!=='قائد حرب') return toast('قائد الحرب فقط يختار الحي المستهدف');
+  const sel = document.getElementById('council-target-district');
+  const d = sel && sel.value; if(!d) return;
+  const res = await councilRpc('council_set_target_district', { p_week:weekKey(), p_faction:state.faction, p_district_id:d });
+  if(!res || res.ok!==true) return toast('تعذّر تحديد الحي — حاول لاحقاً');
+  councilCache.warTarget = d; await loadCouncil(); renderCityWar();
+  toast('الحي المستهدف الآن: '+districtNameById(d));
 };
 /* v63 — guild system retired in favor of clans (levels/quests/wars).
    The guild UI and all guild handlers (__openGuilds, __joinGuild,
@@ -4937,7 +5300,7 @@ window.__claimClanChampionSword = async ()=>{
   toast('حصلت على «سيف بطل العشيرة» ولقب «بطل العشيرة»!');
 };
 function boostCost(lvl){ return [800, 2000, 4500][Math.max(0, Math.min(2, Math.round(num(lvl, 0))))]; }
-function trainCost(base){ return Math.max(1, Math.floor(8*Math.pow(1.38, Math.max(0, Math.round(num(base, 0))))*(1-0.10*hideoutBoost('train'))*clanTrainMult())); }
+function trainCost(base){ return Math.max(1, Math.floor(8*Math.pow(1.38, Math.max(0, Math.round(num(base, 0))))*(1-0.10*hideoutBoost('train'))*clanTrainMult()*(typeof factionBuffMult==='function'?factionBuffMult('train'):1))); } /* v129.7 — council buff: leader's blessing −10% training cost */
 /* v62 — per-level training cap: each level grants 5 training points
    (shared pool across the 5 stats). Computed from current base stats,
    never stored: trained = sum(base − 5), allowed = level × 5. Players
@@ -5757,8 +6120,11 @@ async function loadLadderInto(sel){
     if(summary) rows.forEach(r=>{ const s=summary.get(r.id); if(s){ r.wins=Math.max(r.wins, s.wins); r.losses=Math.max(r.losses, s.losses); r.elo=Math.max(1000, s.elo); } });
     rows.sort((a,b)=>b.elo-a.elo);
     const kingId = await currentKingId();
+    /* v129.7 — council role badges on the players board (one small query
+       per week, cached; a missing council table simply shows no badges). */
+    if(typeof loadCouncilRolesAll==='function'){ try{ await loadCouncilRolesAll(); }catch(e){} }
     const meId = (user && user.id) ? String(user.id) : '';
-    el.innerHTML = rows.map((r,i)=>{ const isKing = kingId && r.id===kingId; return `<div class="lb-rank-row${i<3?' top3':''}${(meId && r.id===meId)?' lb-me':''}"><span class="lb-medal">${i+1}</span>${r.av?avatarImg(r.av):''}<span class="lb-name">${r.name}${r.title?' '+r.title:''}${isKing?' ملك المدينة':''}<small class="muted">مستوى ${r.level} • ${r.wins} فوز / ${r.losses} خسارة</small></span><b class="lb-pts">${r.elo} تقييم</b></div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
+    el.innerHTML = rows.map((r,i)=>{ const isKing = kingId && r.id===kingId; const role = (typeof councilRoleOf==='function'?councilRoleOf(r.id):''); return `<div class="lb-rank-row${i<3?' top3':''}${(meId && r.id===meId)?' lb-me':''}"><span class="lb-medal">${i+1}</span>${r.av?avatarImg(r.av):''}<span class="lb-name">${r.name}${r.title?' '+r.title:''}${isKing?' ملك المدينة':''}${role?(' '+councilRoleBadge(role)):''}<small class="muted">مستوى ${r.level} • ${r.wins} فوز / ${r.losses} خسارة</small></span><b class="lb-pts">${r.elo} تقييم</b></div>`; }).join('')||'<p class="muted">لا يوجد لاعبون بعد.</p>';
   }catch(e){ el.innerHTML='<p class="muted">تعذّر تحميل الترتيب.</p>'; }
 }
 
@@ -6535,7 +6901,7 @@ window.__challengeDistrict = async (districtId, idx)=>{
      challenge a near-certain win). If the snapshot can't load, the
      challenge is blocked instead of guessing — the old `|| 400`
      fallback invented a power out of nothing. */
-  const myPower = calcPower();
+  const myPower = Math.round(calcPower()*(typeof warCommanderPowerMult==='function'?warCommanderPowerMult():1)); /* v129.7 — war commander +10% power in district challenges (the confirm dialog prints myPower, the same number the roll uses) */
   let ownerPower = 0;
   if(o.owner_id && sb){
     try{
