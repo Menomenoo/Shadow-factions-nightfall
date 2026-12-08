@@ -8,7 +8,31 @@
 <meta name="theme-color" content="#F7F1E3">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.4">
+<link rel="stylesheet" href="styles.css?v129.5">
+<style>
+/* v129.5 — splash critical CSS: paints before styles.css loads, so the
+   loading screen is the first thing the player sees. The full rules live
+   in styles.css too (same values); keep both copies in sync. */
+#splash-screen{position:fixed;inset:0;z-index:10000;background:#0B1120;display:flex;align-items:stretch;justify-content:center;overflow:hidden;opacity:1;transition:opacity .5s ease}
+#splash-screen.fading{opacity:0}
+#splash-screen.hidden{display:none}
+.splash-bg{position:absolute;inset:0;background-size:cover;background-position:center 25%;background-repeat:no-repeat}
+.splash-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,18,.28) 0%,rgba(5,8,18,0) 34%,rgba(5,8,18,.55) 62%,rgba(5,8,18,.93) 100%)}
+.splash-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;max-width:480px;padding:calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));text-align:center}
+.splash-title{font-size:52px;line-height:1.05;font-weight:900;margin:4px 0 0;text-shadow:0 2px 14px rgba(0,0,0,.85)}
+.splash-title .splash-red{color:#E5383B}
+.splash-title .splash-white{color:#fff}
+.splash-nightfall{font-size:28px;font-weight:900;color:#D4AF37;letter-spacing:3px;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+.splash-tag{color:#EDE6D6;font-size:15px;line-height:1.5;margin:0;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.splash-stage{color:#D4AF37;font-weight:700;font-size:16px;min-height:22px;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.splash-bar{width:min(260px,78vw);height:12px;border:2px solid #D4AF37;border-radius:7px;overflow:hidden;background:rgba(11,17,32,.7)}
+.splash-bar i{display:block;height:100%;width:8%;background:linear-gradient(90deg,#C0392B,#D4AF37);transition:width .6s ease}
+.splash-pct{color:#B9C0CC;font-size:13px;margin-top:5px}
+.splash-start{width:min(260px,78vw);min-height:52px;font-size:20px;font-weight:900;margin-top:12px;padding:12px;border:none;border-radius:10px;cursor:pointer;background:linear-gradient(135deg,#e63956,#8b1e3f);color:#fff;font-family:inherit}
+.splash-start:disabled{opacity:.55;cursor:not-allowed}
+.splash-version{color:#8A94A6;font-size:12px;margin-top:12px}
+@media (max-height:620px){.splash-title{font-size:40px}.splash-nightfall{font-size:22px}.splash-tag{font-size:13px}}
+</style>
 <!-- Supabase JS bundled locally (supabase-js.js) so the game loads on
      slow/blocked mobile networks with no external CDN dependency.
      Google Fonts loads non-blocking; system fonts are the fallback. -->
@@ -18,6 +42,29 @@
 </head>
 <body>
 <div id="app">
+  <!-- ===== Splash screen (v129.5) — Mina's gothic warrior art: the first
+       thing the player sees. Full-screen image, title, a progress bar
+       tied to REAL boot stages (app.js: splashBoot), then an «ابدأ اللعبة»
+       button that reveals the screen boot already reached (auth /
+       onboarding / game). It only gates the VIEW — boot runs underneath. -->
+  <div id="splash-screen">
+    <div class="splash-bg" style="background-image:url(assets/splash-warrior.webp)"></div>
+    <div class="splash-shade"></div>
+    <div class="splash-content">
+      <div>
+        <h1 class="splash-title"><span class="splash-red">فصائل</span> <span class="splash-white">الظل</span></h1>
+        <div class="splash-nightfall">نايتفل</div>
+      </div>
+      <p class="splash-tag">حرب فصائل ليلية في مدينة مظلمة — اختر فصيلك، واحكم المدينة.</p>
+      <div>
+        <div id="splash-stage" class="splash-stage">جارٍ تجهيز اللعبة…</div>
+        <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
+        <div id="splash-pct" class="splash-pct">8%</div>
+        <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
+        <div class="splash-version">الإصدار 129.5</div>
+      </div>
+    </div>
+  </div>
   <!-- ===== Auth gate — matches the original login screen exactly:
        city icon, huge two-tone title فصائل (red) الظل (white),
        نايتفل in cyan, description, then the auth card. ===== -->

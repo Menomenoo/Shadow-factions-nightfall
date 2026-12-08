@@ -1741,6 +1741,29 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .loading-bar i{display:block;height:100%;width:0;background:#D4AF37;transition:width 1s ease}
 .loading-sub{color:#9AA5B1;font-size:14px}
 .loading-tip{color:#8A94A6;font-size:14px;margin-top:18px}
+/* v129.5 — splash screen (same values as the critical CSS in index.html;
+   keep both copies in sync). Full-screen warrior art, title, real-progress
+   bar, start button. z-index 10000 so it sits above the old loading
+   screen (9999) at boot; the old screen keeps its sign-in job. */
+#splash-screen{position:fixed;inset:0;z-index:10000;background:#0B1120;display:flex;align-items:stretch;justify-content:center;overflow:hidden;opacity:1;transition:opacity .5s ease}
+#splash-screen.fading{opacity:0}
+#splash-screen.hidden{display:none}
+.splash-bg{position:absolute;inset:0;background-size:cover;background-position:center 25%;background-repeat:no-repeat}
+.splash-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,18,.28) 0%,rgba(5,8,18,0) 34%,rgba(5,8,18,.55) 62%,rgba(5,8,18,.93) 100%)}
+.splash-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;max-width:480px;padding:calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));text-align:center}
+.splash-title{font-size:52px;line-height:1.05;font-weight:900;margin:4px 0 0;text-shadow:0 2px 14px rgba(0,0,0,.85)}
+.splash-title .splash-red{color:#E5383B}
+.splash-title .splash-white{color:#fff}
+.splash-nightfall{font-size:28px;font-weight:900;color:#D4AF37;letter-spacing:3px;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+.splash-tag{color:#EDE6D6;font-size:15px;line-height:1.5;margin:0;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.splash-stage{color:#D4AF37;font-weight:700;font-size:16px;min-height:22px;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.splash-bar{width:min(260px,78vw);height:12px;border:2px solid #D4AF37;border-radius:7px;overflow:hidden;background:rgba(11,17,32,.7)}
+.splash-bar i{display:block;height:100%;width:8%;background:linear-gradient(90deg,#C0392B,#D4AF37);transition:width .6s ease}
+.splash-pct{color:#B9C0CC;font-size:13px;margin-top:5px}
+.splash-start{width:min(260px,78vw);min-height:52px;font-size:20px;font-weight:900;margin-top:12px}
+.splash-start:disabled{opacity:.55}
+.splash-version{color:#8A94A6;font-size:12px;margin-top:12px}
+@media (max-height:620px){.splash-title{font-size:40px}.splash-nightfall{font-size:22px}.splash-tag{font-size:13px}}
 /* v63 — the player's own row in the weekly tournament ranking. */
 .lb-rank-row.lb-me{background:rgba(212,175,55,.15)}
 

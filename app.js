@@ -2031,12 +2031,77 @@ function hideLoadingScreen(force){
   loadingHideTimer = setTimeout(()=>{ el.classList.add('fading'); setTimeout(()=>el.classList.add('hidden'), 500); }, wait);
 }
 
+/* ---------- v129.5 — Splash screen (boot gate) ---------- */
+/* The splash is the FIRST thing the player sees: Mina's gothic warrior
+   art, the title, a progress bar tied to REAL boot stages, then an
+   «ابدأ اللعبة» button. It only gates the VIEW — boot runs underneath
+   it and the button appears only when boot is done, so the screen it
+   reveals (auth / onboarding / game) is already the right one. The old
+   #loading-screen keeps its job for the sign-in flow. */
+let splashDone = false, splashReadyFlag = false, splashWatchdog = null;
+function splashSetProgress(pct, label){
+  pct = Math.max(0, Math.min(100, Math.round(num(pct, 0))));
+  const f = $('#splash-bar-fill'); if(f) f.style.width = pct + '%';
+  const p = $('#splash-pct'); if(p) p.textContent = pct + '%';
+  if(label){ const l = $('#splash-stage'); if(l) l.textContent = label; }
+}
+function splashReady(){
+  if(splashReadyFlag) return; splashReadyFlag = true;
+  if(splashWatchdog){ clearTimeout(splashWatchdog); splashWatchdog = null; }
+  splashSetProgress(100, 'جاهز!');
+  const b = $('#btn-splash-start');
+  if(b){ b.disabled = false; b.textContent = 'ابدأ اللعبة'; }
+}
+function splashSlow(){
+  /* Boot is taking too long (slow network): let the player in anyway
+     instead of trapping them on the splash. The bar keeps its TRUE
+     value — only the button is released, with an honest label. */
+  if(splashReadyFlag) return; splashReadyFlag = true;
+  const l = $('#splash-stage'); if(l) l.textContent = 'الاتصال بطيء — اضغط للدخول';
+  const b = $('#btn-splash-start');
+  if(b){ b.disabled = false; b.textContent = 'ابدأ اللعبة'; }
+}
+function splashPreloadImage(){
+  /* Preload the exact URL the splash background uses (read back from
+     computed style, so test pages with rewritten paths just work). */
+  return new Promise((res)=>{
+    let done = false;
+    const finish = ()=>{ if(!done){ done = true; res(); } };
+    setTimeout(finish, 4000);
+    try{
+      const bgEl = document.querySelector('.splash-bg');
+      const bg = (bgEl && window.getComputedStyle) ? getComputedStyle(bgEl).backgroundImage : '';
+      const m = /url\(["']?([^"')]+)["']?\)/.exec(bg || '');
+      if(!m) return finish();
+      const img = new Image();
+      img.onload = finish; img.onerror = finish;
+      img.src = m[1];
+    }catch(e){ finish(); }
+  });
+}
+function hideSplash(){
+  if(splashDone) return; splashDone = true;
+  const el = $('#splash-screen'); if(!el) return;
+  el.classList.add('fading');
+  setTimeout(()=>el.classList.add('hidden'), 500);
+}
+async function splashBoot(){
+  splashSetProgress(12, 'جارٍ تجهيز اللعبة…');
+  splashWatchdog = setTimeout(splashSlow, 12000);
+  await splashPreloadImage();
+  if(!hasSupabase){ showScreen('#auth-screen'); }
+  else { splashSetProgress(45, 'جارٍ فحص الجلسة…'); await checkSession(); }
+  splashReady();
+}
+$('#btn-splash-start').onclick = ()=>{ if(!splashReadyFlag) return; hideSplash(); };
+
 /* ---------- Auth ---------- */
 async function checkSession(){
   if(!hasSupabase){ return; }
   try{
+    splashSetProgress(60, 'جارٍ فحص الجلسة…');
     const { data } = await sb.auth.getSession();
-    if(data.session){ user=data.session.user; showLoadingScreen(); await loadProfile(); } else showScreen('#auth-screen');
+    if(data.session){ user=data.session.user; splashSetProgress(80, 'جارٍ تحميل حسابك…'); showLoadingScreen(); await loadProfile(); } else showScreen('#auth-screen');
   }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); }
 }
 async function claimPendingPvpResults(){
@@ -7397,6 +7462,7 @@ setInterval(()=>{
   if(left<=0){ el.textContent='انتهى الوقت!'; if(currentScreen==='contracts' && !document.querySelector('button[onclick="window.__claimContract()"]')) renderContracts(); }
   else el.textContent=Math.ceil(left/1000)+' ثانية';
 }, 1000);
-if(!hasSupabase){ showScreen('#auth-screen'); }
-else checkSession();
+/* v129.5 — boot runs behind the splash; the start button appears when
+   boot is done and reveals the screen boot already reached. */
+splashBoot();
 })();
