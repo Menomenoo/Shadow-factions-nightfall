@@ -665,12 +665,14 @@ function sanitizeState(s, row){
   }
   s.dungeon = (s.dungeon && typeof s.dungeon==='object') ? s.dungeon : {};
   const today41 = todayStr();
-  if(s.dungeon.date!==today41){ s.dungeon = { date:today41, rooms:0, entries:0, done:false, roomHp:0, roomMaxHp:0 }; }
+  if(s.dungeon.date!==today41){ s.dungeon = { date:today41, rooms:0, entries:0, done:false, roomHp:0, roomMaxHp:0, trapRoom:null }; }
   s.dungeon.rooms = Math.max(0, Math.min(5, Math.round(num(s.dungeon.rooms, 0))));
   s.dungeon.entries = Math.max(0, Math.round(num(s.dungeon.entries, 0)));
   s.dungeon.done = !!s.dungeon.done;
   s.dungeon.roomHp = Math.max(0, Math.round(num(s.dungeon.roomHp, 0)));
   s.dungeon.roomMaxHp = Math.max(0, Math.round(num(s.dungeon.roomMaxHp, 0)));
+  /* v129.8 — trap room number (1–5) or null; the daily reset above clears it. */
+  s.dungeon.trapRoom = num(s.dungeon.trapRoom, 0) >= 1 ? Math.max(1, Math.min(5, Math.round(num(s.dungeon.trapRoom, 0)))) : null;
   s.nemesisMemory = (s.nemesisMemory && typeof s.nemesisMemory==='object') ? s.nemesisMemory : {};
   s.nemesisMemory.high = cleanStr(s.nemesisMemory.high, '');
   s.nemesisMemory.low = cleanStr(s.nemesisMemory.low, '');
@@ -7168,6 +7170,29 @@ window.__attackTower = async ()=>{
     toast('ضربت الحارس بـ '+dmg+' ضرر! بقي '+tw.bossHp+' من صحته');
   }
 };
+/* v129.8 — one shared combat-choice unit for the daily dungeon and the
+   party rooms: every choice multiplies the SAME base damage formula, so
+   the choice changes pace and energy, never the reward. No new rewards,
+   no economy change. Trap: once per room per day (dungeon: trapRoom on
+   the day's save; party: partyTrap on the player's save). */
+const COMBAT_CHOICES = [
+  { kind:'balanced', name:'ضربة متوازنة', mult:1.00, energy:2, xp:5, hint:'ضرر عادي' },
+  { kind:'power', name:'ضربة قوية', mult:1.35, energy:3, xp:7, hint:'×1.35 ضرر · تباين أعلى' },
+  { kind:'quick', name:'ضربة سريعة', mult:0.50, energy:1, xp:2, hint:'×0.5 ضرر · أوفر طاقة' },
+  { kind:'trap', name:'فخ الظل', mult:1.80, energy:3, xp:7, hint:'×1.8 ضرر · مرة واحدة في الغرفة' },
+];
+function combatChoice(kind){ return COMBAT_CHOICES.find(c=>c.kind===kind) || COMBAT_CHOICES[0]; }
+function combatChoiceDmg(kind, baseDmg){ const c=combatChoice(kind); return { dmg:Math.max(1, Math.round(baseDmg*c.mult)), energy:c.energy, xp:c.xp, kind:c.kind }; }
+function choiceEnergy(kind){ return combatChoice(kind).energy; }
+function choiceXp(kind){ return combatChoice(kind).xp; }
+function dungeonTrapUsed(roomIdx){ const dg = state && state.dungeon; return !!(dg && Math.round(num(dg.trapRoom, 0)) === Math.round(num(roomIdx, 0))+1); }
+function partyTrapUsed(room){ if(!room || !state || !state.partyTrap) return false; const t=state.partyTrap; return String(t.roomId)===String(room.id) && Math.round(num(t.roomIdx, 0))===Math.max(1, Math.min(5, Math.round(num(room.current_room, 1)))) && t.date===partyDay(); }
+function combatChoicesHtml(trapUsed, callPrefix){
+  return `<div class="combat-choices">` + COMBAT_CHOICES.map(c=>{
+    if(c.kind==='trap' && trapUsed) return `<button class="btn" disabled><b>فخ الظل</b><br><small>استُخدم اليوم</small></button>`;
+    return `<button class="btn primary" onclick="${callPrefix}'${c.kind}')"><b>${c.name} (${c.energy} ${energyIcon()})</b><br><small>${c.hint}</small></button>`;
+  }).join('') + `</div>`;
+}
 /* --- Daily dungeon: date-seeded, 5 rooms, 1 free entry/day. --- */
 const DUNGEON_ROOMS = [
   { name:'غرفة الظلال', img:'cp3-shadow-wolf', desc:'ذئاب الظل تحرس المدخل.' },
@@ -7201,7 +7226,7 @@ function renderDungeon(){
     const cleared = i < dg.rooms;
     const current = entered && !dg.done && i===dg.rooms;
     const hp = current ? dg.roomHp : dungeonRoomHp(i+1);
-    return `<div class="card dungeon-room${cleared?' cleared':''}${current?' current':''}">${imgTag(r.img,'item-img',r.name)}<h3>الغرفة ${i+1}: ${r.name}</h3><p>${r.desc}</p><p>صحة العدو: ${hp}</p>${cleared?'<p><b>تم تطهيرها</b></p>':current?`<button class="btn primary" onclick="window.__fightDungeonRoom(${i})">${ic('swords')} قاتل (2 ${energyIcon()})</button>`:'<p class="muted">مقفلة</p>'}</div>`;
+    return `<div class="card dungeon-room${cleared?' cleared':''}${current?' current':''}">${imgTag(r.img,'item-img',r.name)}<h3>الغرفة ${i+1}: ${r.name}</h3><p>${r.desc}</p><p>صحة العدو: ${hp}</p>${cleared?'<p><b>تم تطهيرها</b></p>':current?combatChoicesHtml(dungeonTrapUsed(i), `window.__fightDungeonRoom(${i},`):'<p class="muted">مقفلة</p>'}</div>`;
   }).join('');
   $('#screen-dungeon').innerHTML = `<h2>الزنزانة اليومية</h2>
   <div class="card dungeon-head">${imgTag('dungeon-entrance','item-img','مدخل الزنزانة')}<p>دخولك اليوم: ${dg.entries} · الغرف المطهّرة: ${dg.rooms}/5 ${dg.done?'أكملتها اليوم!':''}</p>
@@ -7210,19 +7235,23 @@ function renderDungeon(){
 }
 window.__enterDungeon = async (extra)=>{
   const dg = state.dungeon;
-  if(extra){ if(state.shards<20) return toast('شظايا غير كافية (تحتاج 20)'); if(dg.done){ dg.done=false; dg.rooms=0; dg.roomHp=0; dg.roomMaxHp=0; } state.shards-=20; dg.entries++; }
-  else { if(dg.entries>0) return toast('دخلت الزنزانة اليوم بالفعل — الدخول الإضافي 20 '+SHARD_TXT+''); dg.entries=1; dg.rooms=0; dg.done=false; dg.roomHp=0; dg.roomMaxHp=0; }
+  if(extra){ if(state.shards<20) return toast('شظايا غير كافية (تحتاج 20)'); if(dg.done){ dg.done=false; dg.rooms=0; dg.roomHp=0; dg.roomMaxHp=0; dg.trapRoom=null; } state.shards-=20; dg.entries++; }
+  else { if(dg.entries>0) return toast('دخلت الزنزانة اليوم بالفعل — الدخول الإضافي 20 '+SHARD_TXT+''); dg.entries=1; dg.rooms=0; dg.done=false; dg.roomHp=0; dg.roomMaxHp=0; dg.trapRoom=null; }
   await saveCloud(); renderTop(); renderDungeon(); toast('دخلت الزنزانة — بالتوفيق!');
 };
-window.__fightDungeonRoom = async (roomIdx)=>{
+window.__fightDungeonRoom = async (roomIdx, kind)=>{
   const dg = state.dungeon;
   if(dg.rooms!==roomIdx) return toast('أكمل الغرف بالترتيب');
-  if(state.energy<2) return toast('طاقة غير كافية (تحتاج 2)');
-  state.energy-=2;
+  const c = combatChoice(kind); /* v129.8 — combat choices: one shared unit, same base formula. */
+  if(c.kind==='trap' && dungeonTrapUsed(roomIdx)) return toast('استخدمت فخ الظل في هذه الغرفة اليوم');
+  if(state.energy<c.energy) return toast('طاقة غير كافية (تحتاج '+c.energy+')');
+  state.energy-=c.energy;
   const r = DUNGEON_ROOMS[roomIdx];
   ensureDungeonRoom();
   const hp = Math.max(1, Math.round(num(dg.roomHp, 0)));
-  const dmg = Math.max(5, Math.round(totalPower()*0.9 + 10 + Math.random()*30));
+  const baseDmg = Math.max(5, Math.round(totalPower()*0.9 + 10 + Math.random()*30));
+  const dmg = combatChoiceDmg(c.kind, baseDmg).dmg;
+  if(c.kind==='trap') dg.trapRoom = roomIdx+1;
   dg.roomHp = Math.max(0, hp - dmg);
   if(dg.roomHp<=0){
     const gold = Math.round((40 + (roomIdx+1)*20) * legacyMult());
@@ -7236,7 +7265,7 @@ window.__fightDungeonRoom = async (roomIdx)=>{
     toast('طهّرت «'+r.name+'»! +'+dgTotal+' ذهب، +1 أحجار'+extra);
   } else {
     await saveCloud(); renderTop(); renderDungeon();
-    toast('ضربت عدو الغرفة بـ '+dmg+' ضرر — بقي '+dg.roomHp+' من '+dg.roomMaxHp+' — حاول مرة أخرى (2 طاقة)');
+    toast('ضربت عدو الغرفة بـ '+dmg+' ضرر — بقي '+dg.roomHp+' من '+dg.roomMaxHp+' — حاول مرة أخرى ('+c.energy+' طاقة)');
   }
   checkVoidPath();
 };
@@ -7257,8 +7286,7 @@ const PARTY_MONSTERS = [
   { name:'سيد العدم الأعظم', img:'av4-void-lord', desc:'الزعيم الأخير — اجمعوا قوتكم.' },
 ];
 const PARTY_MAX_MEMBERS = 4;
-const PARTY_HIT_ENERGY = 2; /* v121 (Batch 3, H-11) — was 3. */
-const PARTY_FINAL_SHARD_POOL = 30;
+const PARTY_FINAL_SHARD_POOL = 30; /* v129.8 — per-hit energy now comes from the combat choice (was a fixed 2-energy const). */
 function partyDay(){ return localISODate(new Date()); }
 /* Monster HP = (500 + room×400) × (1 + 0.5×(members−1)) — v121 (Batch 3,
    H-11): the old ×members made a full clear cost the same ~128 hits per
@@ -7424,18 +7452,23 @@ async function joinPartyRoom(id){
   await saveCloud(); renderTop(); renderParty(); toast('انضممت إلى «'+room.name+'»');
 }
 window.__joinPartyRoom = joinPartyRoom;
-window.__hitPartyMonster = async ()=>{
+window.__hitPartyMonster = async (kind)=>{
   const room = partyCache.myRoom;
   if(!room || room.status!=='open') return toast('لا توجد غرفة مفتوحة');
   const idx = Math.max(1, Math.min(5, Math.round(num(room.current_room, 1))));
-  if(state.energy<PARTY_HIT_ENERGY) return toast('طاقة غير كافية (تحتاج '+PARTY_HIT_ENERGY+')');
-  state.energy-=PARTY_HIT_ENERGY;
+  const c = combatChoice(kind); /* v129.8 — same combat-choice unit as the daily dungeon. */
+  if(c.kind==='trap' && partyTrapUsed(room)) return toast('استخدمت فخ الظل في هذه الغرفة اليوم');
+  if(state.energy<c.energy) return toast('طاقة غير كافية (تحتاج '+c.energy+')');
+  state.energy-=c.energy;
   /* v121 (Batch 3, H-11) — per-hit XP: hits are never worth zero, even
-     if the room is never cleared. +5 XP per hit (≈2.5 XP/energy, in line
-     with contracts at ~4 XP/energy — not a farm). */
-  gainXp(5);
+     if the room is never cleared. XP scales with the choice's energy
+     (v129.8: quick 2 / balanced 5 / power 7 / trap 7 ≈ 2.5 XP/energy,
+     in line with contracts at ~4 XP/energy — not a farm). */
+  gainXp(c.xp);
   /* Same damage formula as the co-op raid boss hit. */
-  const dmg = Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
+  const baseDmg = Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
+  const dmg = combatChoiceDmg(c.kind, baseDmg).dmg;
+  if(c.kind==='trap'){ state.partyTrap = { roomId:room.id, roomIdx:idx, date:partyDay() }; }
   const myRow = (partyCache.hits||[]).find(h=>h.room_idx===idx && String(h.player_id)===String(user&&user.id));
   const myTotal = Math.max(0, Math.round(num(myRow&&myRow.damage, 0))) + dmg;
   const totalBefore = (partyCache.hits||[]).filter(h=>h.room_idx===idx).reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
@@ -7520,8 +7553,8 @@ function partyRoomHtml(room){
   <div class="card"><h3>الوحش ${idx}: ${mon.name}</h3>${imgTag(mon.img,'item-img',mon.name)}<p>${mon.desc}</p>
   <div class="bar-track raid-bar"><i class="bar-fill" style="width:${pct}%"></i></div>
   <p>ضرر الفريق: ${total}/${maxHp} (${pct}%) · ضررك: ${myDmg}</p>
-  ${done?'<p><b>أكملتم الزنزانة الجماعية!</b></p>':`<button class="btn primary" onclick="window.__hitPartyMonster()">${ic('swords')} اضرب (${PARTY_HIT_ENERGY} ${energyIcon()})</button>`}
-  <p class="muted">المكافأة حسب مساهمتك · كل ضربة +5 خبرة.</p></div>
+  ${done?'<p><b>أكملتم الزنزانة الجماعية!</b></p>':combatChoicesHtml(partyTrapUsed(room), 'window.__hitPartyMonster(')}
+  <p class="muted">المكافأة حسب مساهمتك · الخبرة: سريعة 2 · متوازنة 5 · قوية 7 · فخ 7.</p></div>
   <div class="card"><h3>أعضاء الفريق</h3>${membersHtml}</div>
   ${rewardsHtml?`<div class="card"><h3>مكافآت الغرف المطهّرة</h3>${rewardsHtml}</div>`:''}
   <div class="card"><h3>دردشة الفريق</h3><div id="party-chat-box">${chatHtml}</div>
