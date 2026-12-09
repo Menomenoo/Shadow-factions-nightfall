@@ -2017,3 +2017,21 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .combat-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
 .combat-choices .btn{min-width:0;margin:0;padding:10px 6px;line-height:1.5;white-space:normal}
 .combat-choices .btn small{font-size:12px;font-weight:600;opacity:.85}
+
+/* v129.9 — login screen on the hooded-warrior image (same asset as the
+   splash, assets/splash-warrior.webp — zero extra download, already
+   cached from the splash). Fixed layers so short phones can still scroll
+   the content; NEVER put overflow:hidden on #auth-screen. The navy auth
+   card stays SOLID #141824 on purpose: the sword's red glow sits right
+   behind the card, and a glass card would bleed it through the white
+   inputs. Title/desc use the splash colours. */
+.auth-bg{position:fixed;inset:0;z-index:0;background-image:url(assets/splash-warrior.webp);background-size:cover;background-position:center 25%;background-repeat:no-repeat}
+.auth-shade{position:fixed;inset:0;z-index:1;background:linear-gradient(180deg,rgba(5,8,18,.30) 0%,rgba(5,8,18,0) 30%,rgba(5,8,18,.45) 60%,rgba(5,8,18,.88) 100%)}
+#auth-screen{background:#0B0D13}
+#auth-screen .auth-wrap{position:relative;z-index:2}
+#auth-screen .auth-title{font-size:52px;text-shadow:0 2px 14px rgba(0,0,0,.85)}
+#auth-screen .auth-title .red{color:#E5383B}
+#auth-screen .auth-title .white{color:#FFFFFF}
+#auth-screen .auth-nightfall{color:#D4AF37;background:none;background-clip:initial;-webkit-background-clip:initial;-webkit-text-fill-color:#D4AF37;letter-spacing:3px;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+#auth-screen .auth-desc{color:#EDE6D6;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.auth-version{color:#8A94A6;font-size:12px;margin-top:12px;text-align:center;text-shadow:0 1px 8px rgba(0,0,0,.9)}

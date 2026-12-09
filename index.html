@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F7F1E3">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.8">
+<link rel="stylesheet" href="styles.css?v129.9">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -61,16 +61,17 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.8</div>
+        <div class="splash-version">الإصدار 129.9</div>
       </div>
     </div>
   </div>
-  <!-- ===== Auth gate — matches the original login screen exactly:
-       city icon, huge two-tone title فصائل (red) الظل (white),
-       نايتفل in cyan, description, then the auth card. ===== -->
+  <!-- ===== Auth gate (v129.9) — the hooded-warrior image (same asset as
+       the splash) is the full-page background behind the navy auth card;
+       title/description use the splash colours. Auth logic untouched. ===== -->
   <div id="auth-screen" class="screen active">
+    <div class="auth-bg"></div>
+    <div class="auth-shade"></div>
     <div class="auth-wrap">
-      <div class="auth-city"><svg class="ic ic-nightcity" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21v-8h4v8zM8 21V9h5v12zM14 21v-6h4v6z" fill="#16233F"/><circle cx="18" cy="6" r="2.5" fill="#C0392B"/><path d="M18 3.5a2.5 2.5 0 1 0 0 5 1.9 1.9 0 0 1 0-5Z" fill="#F5D76E"/><path d="M5 15h1M10 12h1M10 16h1M16 17h1" stroke="#F5D76E"/></svg></div>
       <h1 class="auth-title"><span class="red">فصائل</span> <span class="white">الظل</span></h1>
       <div class="auth-nightfall">نايتفل</div>
       <p class="auth-desc">سجّل دخولك ببريدك الإلكتروني لتدخل المدينة وتبدأ اللعب — حرب فصائل ليلية، أسلحة أسطورية، عشائر وبطولات أسبوعية بانتظارك.</p>
@@ -86,6 +87,7 @@
         <input id="auth-password" class="auth-input" type="password" dir="ltr" placeholder="••••••••" autocomplete="current-password">
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
       </div>
+      <div class="auth-version">الإصدار 129.9</div>
     </div>
   </div>
 
