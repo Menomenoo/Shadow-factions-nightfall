@@ -131,6 +131,8 @@ const ICONS = {
   milmedal: '<svg class="ic ic-milmedal" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#16233F"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#16233F"/><path d="M9 3.5l.8 4M15 3.5l-.8 4" stroke="#F7F1E3" stroke-width="1.2"/><circle cx="12" cy="15" r="5.5" fill="#D4AF37"/><path d="M12 12.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3.9-1.8z" fill="#C0392B"/></svg>',
   moneybag: '<svg class="ic ic-moneybag" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10c0-2 2-3 5-3s5 1 5 3c0 2-1 3-1 5 1 3 0 6-4 6s-5-3-4-6c0-2-1-3-1-5z" fill="#D4AF37"/><path d="M10 7h4" stroke="#16233F" stroke-width="2"/><path d="M13.5 11.5a3 3 0 1 0 1.5 4 2.3 2.3 0 0 1-1.5-4Z" fill="#C0392B"/><circle cx="18" cy="6" r="2" fill="#F5D76E"/></svg>',
   moonfull: '<svg class="ic ic-moonfull" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" fill="#C0392B"/><circle cx="12" cy="12" r="8" fill="none" stroke="#D4AF37"/><path d="M9 9h1M14 8h1M10 14h1M15 14h1" stroke="#F5D76E" stroke-width="2"/><circle cx="10" cy="10" r="1.6" fill="#E5383B"/><circle cx="14.5" cy="14.5" r="1.2" fill="#E5383B"/></svg>',
+  /* v129.10 — snowflake for the Frost King image fallback (ice-blue on navy). */
+  snowflake: '<svg class="ic ic-snowflake" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#7FB3D5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.8" fill="#7FB3D5"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg>',
   moonnew: '<svg class="ic ic-moonnew" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#16233F"/><path d="M16 4a9 9 0 1 0 0 16 7 7 0 0 1 0-16Z" fill="#D4AF37"/><path d="M16 4a9 9 0 1 0 0 16" stroke="#C0392B" stroke-width="1"/></svg>',
   muscle: '<svg class="ic ic-muscle" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-5 3-9 7-9 2 0 3 1 3 3v1h5a2 2 0 0 1 0 4h-6v1H4z" fill="#16233F"/><path d="M4 16h4v4H4v-4z" fill="#C0392B"/><circle cx="17" cy="12" r="2.5" fill="#D4AF37"/><path d="M17 10.5v3" stroke="#C0392B" stroke-width="1.4"/></svg>',
   next: '<svg class="ic ic-next" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l6 7-6 7M12 5l6 7-6 7" stroke="#D4AF37" stroke-width="2.2"/></svg>',
@@ -519,6 +521,32 @@ function sanitizeState(s, row){
   s.weeklyBoss.maxHp = Math.max(1, Math.round(num(s.weeklyBoss.maxHp, 8500)));
   s.weeklyBoss.week = cleanStr(s.weeklyBoss.week, wk);
   if(s.weeklyBoss.week!==wk){ s.weeklyBoss={ hp:8500, maxHp:8500, week:wk }; }
+  /* v129.10 — Frost Week event state (season 742). A stored key different
+     from EVENT_FROST.key resets EVERYTHING (so a later season's rerun with
+     a new key starts fresh, exactly like the weekly-boss week rollover
+     above). HP is set once at first sanitize during the event and then
+     persists like moonBossHp — a reload never refills the boss, and a
+     killed boss (bossHp 0, bossMaxHp > 0) is never re-initialized. */
+  if(!s.eventFrost || typeof s.eventFrost!=='object' || s.eventFrost.key!==EVENT_FROST.key){
+    const fhp0=frostBossHp();
+    s.eventFrost = { key:EVENT_FROST.key, hits:0, novaCount:0, bossHp:fhp0, bossMaxHp:fhp0, killed:false, contracts:0, pvpWins:0, bossHits:0, claimed:{} };
+  } else {
+    const ef = s.eventFrost;
+    ef.hits = Math.max(0, Math.round(num(ef.hits, 0)));
+    ef.novaCount = Math.max(0, Math.min(2, Math.round(num(ef.novaCount, 0))));
+    ef.bossHp = Math.max(0, Math.round(num(ef.bossHp, 0)));
+    ef.bossMaxHp = Math.max(0, Math.round(num(ef.bossMaxHp, 0)));
+    ef.killed = !!ef.killed;
+    ef.contracts = Math.max(0, Math.round(num(ef.contracts, 0)));
+    ef.pvpWins = Math.max(0, Math.round(num(ef.pvpWins, 0)));
+    ef.bossHits = Math.max(0, Math.round(num(ef.bossHits, 0)));
+    ef.claimed = (ef.claimed && typeof ef.claimed==='object') ? ef.claimed : {};
+    const cl = {};
+    ['q1','q2','q3','q4','q5'].forEach(q=>{ if(ef.claimed[q]) cl[q]=true; });
+    ef.claimed = cl; /* rebuild: unknown keys (e.g. a stale q9) are dropped, not kept */
+    if(ef.bossMaxHp<=0 && !ef.killed){ const fhp=frostBossHp(); ef.bossHp=fhp; ef.bossMaxHp=fhp; }
+    if(ef.bossHp>ef.bossMaxHp) ef.bossHp=ef.bossMaxHp;
+  }
   s.achievements = (s.achievements && typeof s.achievements==='object') ? s.achievements : {};
   s.weeklyClaimed = (s.weeklyClaimed && typeof s.weeklyClaimed==='object') ? s.weeklyClaimed : {};
   s.legendQuests = (s.legendQuests && typeof s.legendQuests==='object') ? s.legendQuests : {};
@@ -878,7 +906,7 @@ function imgTag(stem, cls, alt){
 }
 window.__imgRetry = (el, stem)=>{
   if(!el.dataset.retried){ el.dataset.retried='1'; setTimeout(()=>{ el.src='assets/'+stem+'.webp?r=1'; }, 600); return; }
-  const em = stem.indexOf('gl')===0?''+ic('gloves')+'':stem.indexOf('bt')===0?''+ic('boots')+'':stem.indexOf('hm')===0?''+ic('helmet')+'':stem.indexOf('ck')===0?''+ic('coat')+'':/^cp/.test(stem)?''+ic('paw')+'':stem==='war-helmet'?''+ICONS.medal+'':/^w|^p/.test(stem)?''+ic('swords')+'':stem.indexOf('av')===0?''+ic('person')+'':/^a/.test(stem)?''+ic('shield')+'':/^r/.test(stem)?''+ic('crystalball')+'':/^g/.test(stem)?''+ic('wrench')+'':/^c/.test(stem)?''+ic('hammer')+'':stem.indexOf('hideout')===0?''+ic('castle')+'':stem.indexOf('faction')===0?''+ic('swords')+'':stem==='trader'?''+ic('mage')+'':stem==='moon-boss'?''+ic('moonfull')+'':stem==='boss-cardinal'?''+ic('church')+'':stem.indexOf('shard')===0?''+ic('crystalball')+'':stem.indexOf('energy')===0?ENERGY_FALLBACK_SVG:stem.indexOf('stone')===0?''+ICONS.stone+'':stem.indexOf('swords')===0?''+ICONS.swords+'':stem.indexOf('transform')===0?''+ic('crystalball')+'':''+ic('dagger')+''; /* v125-fix — a failed shard-3d image falls back to the violet crystal-ball icon, a failed energy-3d image to the v123 drawn bolt (ENERGY_FALLBACK_SVG), not the dagger */ /* v126 — a failed stone-3d image falls back to the old violet-gem SVG (ICONS.stone), a failed swords-3d image to the old crossed-swords SVG (ICONS.swords) */ /* v127 — a failed transform-stone image falls back to the violet crystal-ball icon */ /* v120.1 hotfix — '/^cp/' (companions → paw) now checked BEFORE '/^c/' (hammer); the old order shadowed it, so a failed companion image showed a hammer. Same for 'av' (avatars → person) before '/^a/' (shield). */
+  const em = stem.indexOf('gl')===0?''+ic('gloves')+'':stem.indexOf('bt')===0?''+ic('boots')+'':stem.indexOf('hm')===0?''+ic('helmet')+'':stem.indexOf('ck')===0?''+ic('coat')+'':/^cp/.test(stem)?''+ic('paw')+'':stem==='war-helmet'?''+ICONS.medal+'':/^w|^p/.test(stem)?''+ic('swords')+'':stem.indexOf('av')===0?''+ic('person')+'':/^a/.test(stem)?''+ic('shield')+'':/^r/.test(stem)?''+ic('crystalball')+'':/^g/.test(stem)?''+ic('wrench')+'':/^c/.test(stem)?''+ic('hammer')+'':stem.indexOf('hideout')===0?''+ic('castle')+'':stem.indexOf('faction')===0?''+ic('swords')+'':stem==='trader'?''+ic('mage')+'':stem==='moon-boss'?''+ic('moonfull')+'':stem==='boss-cardinal'?''+ic('church')+'':stem==='event-frost-king'?''+ic('snowflake')+'':stem.indexOf('shard')===0?''+ic('crystalball')+'':stem.indexOf('energy')===0?ENERGY_FALLBACK_SVG:stem.indexOf('stone')===0?''+ICONS.stone+'':stem.indexOf('swords')===0?''+ICONS.swords+'':stem.indexOf('transform')===0?''+ic('crystalball')+'':''+ic('dagger')+''; /* v129.10 — a failed Frost King image falls back to the ice-blue snowflake icon */
   const ph = document.createElement('div');
   ph.className = (el.className||'item-img') + ' img-fallback';
   ph.innerHTML = em;
@@ -902,6 +930,8 @@ function defaultState(name, faction){
     nemesis:null, nemesisFightDate:'', voidPath:{level10:false,blade:false,pvp10:false,voidLord:false}, voidJoinedSeason:0, legendQuests:{}, legendClaimed:{}, merchantBought:[], traderDay:0, traderBought:[], flashClaimedCycle:-1, wheelDate:'', wheelLastPrize:{date:'',text:''}, starterClaimed:false, firstTopupClaimed:false,
     contractsDone:0, raidWins:0, contractsWeek:0, raidWinsWeek:0, guildDonated:0, guildPoints:0, enhance:{}, activeContract:null, skillCooldownAt:0, skillActive:false, passClaimed:[], weeklyClaimed:{},
     questDate:'', questWeek:'', dailyClaimed:{}, goldToday:{ date:'', amount:0 }, potionEnergyDay:{ date:'', count:0 }, goldWeek:{ week:'', amount:0 }, weeklyBossHits:0, weeklyBoss:{ hp:8500, maxHp:8500, week:'' },
+    /* v129.10 — Frost Week event state (season 742; key mismatch resets it — see sanitizeState). */
+    eventFrost:{ key:'frost-742', hits:0, novaCount:0, bossHp:0, bossMaxHp:0, killed:false, contracts:0, pvpWins:0, bossHits:0, claimed:{} },
     dailyGiftDate:'', dailyGiftCount:0, loginReward:{ lastDate:'', streak:0, day:0 }, boss:{ date:'', hp:0, maxHp:1, done:false }, activity:[],
     /* v41 — new snapshot fields (all defaulted in sanitizeState too). */
     tower:{ week:'', best:0, floor:1, bossHp:0, bossMaxHp:1, cleared100Week:'' },
@@ -1307,6 +1337,7 @@ window.__attackBoss = async ()=>{
   if(b.done) return toast('✓ هزمت زعيم اليوم بالفعل');
   if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3)');
   state.energy-=3;
+  frostCount('bossHits'); /* v129.10 — event quest q5 counts every boss hit while the event is live */
   const boss=bossOfToday();
   const dmg=Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
   b.hp=Math.max(0, b.hp-dmg);
@@ -1733,7 +1764,7 @@ function eventCardsHtml(){
      and the real countdown / reward line. Tap behavior unchanged. */
   /* v53 — the flash-sale card moved to the Companions screen (it sells a
      companion); only the genuine daily event banner stays here. */
-  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p>${ml?`<p class="event-mult">${ml}</p>`:''}</div></div></div>`;
+  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p>${ml?`<p class="event-mult">${ml}</p>`:''}</div></div></div>` + frostEventCardHtml(); /* v129.10 — Frost Week banner + quests, only while the event is live */
 }
 /* v94 — «أحداث الأسبوع»: one honest calendar card for all 7 days.
    After v94 every day is WIRED (Sun XP, Mon gold, Tue war, Wed
@@ -3018,6 +3049,7 @@ window.__moonBoss = async ()=>{
   const maxHp=4*(boss.baseHp + Math.max(1, Math.round(num(state.level,1)))*20); /* v119 (H-18) — ×4 with the one-power rescale. */
   if(state.moonBossDate!==t){ state.moonBossDate=t; state.moonBossHp=maxHp; state.moonBossDone=false; }
   state.energy-=3;
+  frostCount('bossHits'); /* v129.10 — event quest q5 (no-op on Friday: the event is hidden then) */
   const dmg=Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
   state.moonBossHp=Math.max(0, state.moonBossHp-dmg);
   if(state.moonBossHp<=0){
@@ -3032,7 +3064,7 @@ window.__moonBoss = async ()=>{
   }
 };
 window.__mission = async (id,reward,energy,durMs,xp,drop)=>{ if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<energy) return toast('طاقة غير كافية'); state.energy-=energy; state.activeContract={ id, reward, endsAt:Date.now()+(durMs||30000), xp:Math.max(0, Math.round(num(xp, 30))), drop:Math.max(0, Math.min(100, Math.round(num(drop, 15)))) }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد! عُد عند انتهاء المؤقت لاستلام المكافأة'); };
-window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); /* v87 — gold day ×2 on the claim (Full Moon ×2 is applied at ACCEPT time, and gold day is Monday while Full Moon is Friday evening, so they never stack). v119 (M-07) — contractGoldBase, shared with the card preview; plaza +5% XP when your faction controls the plaza (H-08). */ const reward=contractGoldBase(ac.reward); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)*huntEventMult()))); /* v94 — hunting day ×2 on the contract drop chance */ state.activeContract=null; state.gold+=reward; const contractBonus=trackGold(reward); const rewardTotal=reward+contractBonus; const xpGot=gainXp(Math.round(xp*districtControlMult('contractXp'))); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; state.contractsWeek=Math.max(0, Math.round(num(state.contractsWeek, 0)))+1; /* v129 — weekly counter for wq1. */ addClanWarPoints(5*warEventMult(),'contract'); addClanQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; if(Math.random()*100<drop){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } logActivity('أكملت عقداً +'+rewardTotal+' ذهب'); /* v129.6 (#2) — the UI updates FIRST (topbar + contracts + toasts) and the cloud save runs in the background: on a slow connection the awaited saveCloud() delayed renderTop(), so the loot toast said «+1 أحجار الظل» while the stone count in the header still showed the old number — the grant had already landed in state, but the player never saw it move. The grant itself is unchanged and still saved (saveCloud retries internally). */ renderTop(); renderContracts(); toast('أكملت العقد! +'+rewardTotal+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); saveCloud(); };
+window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); /* v87 — gold day ×2 on the claim (Full Moon ×2 is applied at ACCEPT time, and gold day is Monday while Full Moon is Friday evening, so they never stack). v119 (M-07) — contractGoldBase, shared with the card preview; plaza +5% XP when your faction controls the plaza (H-08). */ const reward=contractGoldBase(ac.reward); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)*huntEventMult()))); /* v94 — hunting day ×2 on the contract drop chance */ state.activeContract=null; state.gold+=reward; const contractBonus=trackGold(reward); const rewardTotal=reward+contractBonus; const xpGot=gainXp(Math.round(xp*districtControlMult('contractXp'))); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; state.contractsWeek=Math.max(0, Math.round(num(state.contractsWeek, 0)))+1; /* v129 — weekly counter for wq1. */ addClanWarPoints(5*warEventMult(),'contract'); addClanQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; frostCount('contracts'); /* v129.10 — event quest q2 counts contracts completed during the event only */ if(Math.random()*100<drop){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } logActivity('أكملت عقداً +'+rewardTotal+' ذهب'); /* v129.6 (#2) — the UI updates FIRST (topbar + contracts + toasts) and the cloud save runs in the background: on a slow connection the awaited saveCloud() delayed renderTop(), so the loot toast said «+1 أحجار الظل» while the stone count in the header still showed the old number — the grant had already landed in state, but the player never saw it move. The grant itself is unchanged and still saved (saveCloud retries internally). */ renderTop(); renderContracts(); toast('أكملت العقد! +'+rewardTotal+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); saveCloud(); };
 window.__finishContractNow = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); const cost=vipFinishCost(); if(state.shards<cost) return toast('شظايا غير كافية (تحتاج '+cost+')'); state.shards-=cost; ac.endsAt=Date.now(); await window.__claimContract(); };
 /* ---------- Raids (were called but never defined — fixed) ---------- */
 /* Raid a named arena rival (original: 5 energy, steals their gold). */
@@ -3087,6 +3119,7 @@ function renderArena(){
   <button class="btn skill-toggle-btn" onclick="window.__toggleSkill()">استخدمها في القتال القادم ${state.skillActive?''+ic('check')+'':''+ic('checkbox')+''}</button>
   <div class="bar-track skill-charge-track"><i class="bar-fill skill-charge-fill" style="width:${charge}%"></i></div>${charge>=100?'':'<p class="skill-charge-num">فترة الانتظار: بقي '+cdLeft+' ثانية</p>'}</div>
   <div class="card boss-weekly-card"><p class="boss-weekly-tag">الزعيم الأسبوعي · ضررك +25% دائماً</p><h3>الكاردينال الأحمر</h3>${imgTag('boss-cardinal','item-img','الكاردينال الأحمر')}<p>كل ضربة: <b>+${previewGold(15*bossEventMult(),'plain')} ${goldIcon()} +${1*bossEventMult()} ${stoneIcon()}</b> · القتل: <b>+${previewGold(300*bossEventMult(),'plain')} ${goldIcon()} +${15*bossEventMult()} ${SHARD_GEM} +${10*bossEventMult()} ${stoneIcon()} +100 خبرة</b></p>${wb.dead?'<p><b>هزمت الكاردينال الأحمر هذا الأسبوع!</b></p>':`<button class="btn boss-attack-btn" onclick="window.__attackWeeklyBoss()">${ic('swords')} هاجم · 5 طاقة</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${wbPct}%"></i></div><p class="boss-hp-num">الصحة: ${wb.hp}/${wb.maxHp}</p></div>
+  ${frostBossCardHtml()}
   ${raidCardHtml()}
   ${(()=>{ const boss=bossOfToday(); const b=ensureBossToday(); const pct=Math.max(0, Math.round((b.hp/b.maxHp)*100)); const dmgMin=Math.round(totalPower()*0.8+10), dmgMax=dmgMin+25; return `<div class="card boss-card"><h3>تحدي الزعيم اليومي — ${boss.name}</h3>${imgTag(boss.img,'item-img',boss.name)}<p>${boss.desc}</p><p>صحة الزعيم: <b>${b.hp}/${b.maxHp}</b> (تزداد مع مستواك)</p><p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${dmgMin}-${dmgMax}</span></b></p><div class="stat-bar boss-hp"><i style="width:${pct}%"></i></div><p>المكافأة: ${previewGold(boss.gold,'boss')} ${goldIcon()} + ${Math.round(boss.shards*bossEventMult())} ${SHARD_GEM} + ${previewXp(40)} خبرة · الضربة 3 ${energyIcon()}</p>${b.done?'<p><b>هزمت زعيم اليوم!</b></p>':`<button class="btn primary" onclick="window.__attackBoss()">${ic('swords')} اهجم على الزعيم (3 ${energyIcon()})</button>`}</div>`; })()}
   ${bountyBoardHtml()}
@@ -3103,6 +3136,7 @@ window.__attackWeeklyBoss = async ()=>{
   if(wb.dead) return toast('هزمت الكاردينال الأحمر هذا الأسبوع بالفعل');
   if(state.energy<5) return toast('طاقة غير كافية (تحتاج 5)');
   state.energy-=5;
+  frostCount('bossHits'); /* v129.10 — event quest q5 counts every boss hit while the event is live */
   const dmg=Math.max(5, Math.round((totalPower()*0.8 + 10 + Math.random()*25)*1.25));
   wb.hp=Math.max(0, wb.hp-dmg);
   const hitGold=15*bossEventMult(), hitScrap=1*bossEventMult(); /* v94 — bosses day ×2 on boss loot */
@@ -3122,6 +3156,146 @@ window.__attackWeeklyBoss = async ()=>{
     toast('ضربت الزعيم بـ '+dmg+' ضرر! +'+hitTotal+' ذهب، +'+hitScrap+' أحجار الظل — بقي '+wb.hp+' من صحته');
     await saveCloud();
   }
+};
+/* ================= v129.10 — «أسبوع الصقيع» + «ملك الصقيع» ================
+   Seasonal event, season 742, window Sat 2026-12-12 00:00 → Sat
+   2026-12-19 00:00 Cairo (EVENT_FROST in data.js). Friday 2026-12-18
+   is inside the window calendrically but the event UI is HIDDEN that
+   day on purpose: Friday belongs to Full Moon + City War alone.
+   Solo boss (no server tables — everything in the cloud snapshot),
+   HP 4×(900 + level×40), 3 energy/hit, every 3rd hit is a ×2 frost
+   nova with a visible n/3 counter, per-hit +15 gold only, kill once:
+   +700 gold +20 shards +5 stones +40 XP +20 pass +10 war +5 season
+   + title «قاهر الصقيع». 5 event quests with event-only counters. */
+function isFridayCairo(d){
+  const x = d || new Date();
+  /* Friday 00:00–23:59 Cairo = Thu 22:00 UTC → Fri 22:00 UTC — the
+     same boundary isFullMoonNow() uses. */
+  return (x.getUTCDay()===4 && x.getUTCHours()>=22) || (x.getUTCDay()===5 && x.getUTCHours()<22);
+}
+function isFrostEventNow(d){
+  const x = d || new Date();
+  const t = x.getTime();
+  if(!(t >= Date.parse(EVENT_FROST.start) && t < Date.parse(EVENT_FROST.end))) return false;
+  return !isFridayCairo(x); /* Friday: Full Moon + City War only — no event UI, no counters. */
+}
+function frostBossHp(){ const lvl=Math.max(1, Math.round(num(state.level,1))); return 4*(EVENT_FROST.boss.baseHp + lvl*40); /* L1: 3760 · L4: 4240 · L7: 4720 */ }
+function ensureFrostBoss(){
+  const ef = state.eventFrost;
+  if(!ef || ef.key!==EVENT_FROST.key) return null; /* sanitizeState should have fixed this */
+  if(ef.bossMaxHp<=0 && !ef.killed){ const hp=frostBossHp(); ef.bossHp=hp; ef.bossMaxHp=hp; }
+  return ef;
+}
+function frostCountdown(){
+  const now=new Date(); const end=new Date(EVENT_FROST.end);
+  let s=Math.max(0, Math.floor((end-now)/1000));
+  const d=Math.floor(s/86400), h=Math.floor((s%86400)/3600), m=Math.floor((s%3600)/60);
+  if(d>0) return 'بعد '+d+' يوم و '+h+' ساعة';
+  if(h>0) return 'بعد '+h+' ساعة و '+m+' دقيقة';
+  return 'بعد '+m+' دقيقة';
+}
+/* Event-only counters: +1 ONLY while the event is live, so nothing
+   earned before the window (or on Friday) can complete a quest
+   retroactively. Call sites: __claimContract (fq2), PvP win (fq3),
+   every boss hit (fq5); fq1/fq4 read the boss record itself. */
+function frostCount(key){
+  if(!isFrostEventNow() || !state || !state.eventFrost) return;
+  const ef = state.eventFrost;
+  if(ef.key!==EVENT_FROST.key) return;
+  ef[key] = Math.max(0, Math.round(num(ef[key], 0)))+1;
+}
+function frostQuestProgress(id){
+  const ef = state.eventFrost||{};
+  switch(id){
+    case 'q1': return Math.max(0, Math.round(num(ef.hits, 0)));
+    case 'q2': return Math.max(0, Math.round(num(ef.contracts, 0)));
+    case 'q3': return Math.max(0, Math.round(num(ef.pvpWins, 0)));
+    case 'q4': return ef.killed?1:0;
+    case 'q5': return Math.max(0, Math.round(num(ef.bossHits, 0)));
+    default: return 0;
+  }
+}
+function frostEventCardHtml(){
+  if(!isFrostEventNow()) return '';
+  const ef = state.eventFrost||{};
+  const claimed = (ef.claimed||{});
+  const rows = (EVENT_FROST.quests||[]).map(q=>{
+    const prog = frostQuestProgress(q.id);
+    const isClaimed = !!claimed[q.id];
+    const done = prog>=q.target;
+    const rewardTxt = (q.reward.gold? q.reward.gold+' '+goldIcon():'') + ((q.reward.gold&&q.reward.shards)?' · ':'') + (q.reward.shards? q.reward.shards+' '+SHARD_GEM:'') + (q.reward.scrap?((q.reward.gold||q.reward.shards)?' · ':'')+q.reward.scrap+' '+stoneIcon():'') + (q.id==='q4'?' · لقب «قاهر الصقيع»':'');
+    const chip = isClaimed ? '<span class="quest-chip claimed">استُلمت</span>'
+      : done ? '<button class="btn small quest-claim-btn" onclick="window.__claimFrostQuest(\''+q.id+'\')">استلم</button>'
+      : '<span class="quest-chip ongoing">جارية...</span>';
+    const pct = Math.max(0, Math.min(100, Math.round((prog/q.target)*100)));
+    return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">المكافأة: ${rewardTxt} · ${Math.min(prog,q.target)}/${q.target}</p></div>`;
+  }).join('');
+  return `<div class="card event-card event-frost-card"><div class="event-strip"><div class="event-txt"><h3>أسبوع الصقيع — ملك الصقيع يجمّد المدينة</h3><p>تاج من الجليد، وقلب من الشتاء. اكسر تاجه قبل أن تنتهي أيام الأسبوع السبعة.</p><p class="event-mult">ينتهي ${frostCountdown()}</p><button class="btn primary" onclick="window.__goScreen('arena')">إلى الحدث — اهزم ملك الصقيع</button></div></div><div class="frost-quests"><h3>مهام أسبوع الصقيع</h3>${rows}</div></div>`;
+}
+function frostBossCardHtml(){
+  if(!isFrostEventNow()) return '';
+  const ef = ensureFrostBoss();
+  if(!ef) return '';
+  const pct = ef.bossMaxHp>0 ? Math.max(0, Math.min(100, Math.round((ef.bossHp/ef.bossMaxHp)*100))) : 0;
+  const dmgMin=Math.round(totalPower()*0.8+10), dmgMax=dmgMin+25;
+  const novaN = Math.max(0, Math.round(num(ef.novaCount, 0)));
+  return `<div class="card boss-card frost-boss-card"><p class="boss-weekly-tag frost-boss-tag">حدث موسمي · أسبوع الصقيع</p><h3>ملك الصقيع</h3>${imgTag('event-frost-king','item-img','ملك الصقيع')}<p>${EVENT_FROST.boss.desc}</p>${ef.killed?'':`<p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${dmgMin}-${dmgMax}</span></b> · الضربة الثالثة: انفجار صقيع ×2 ضرر</p><p>الضربات حتى انفجار الصقيع: <b>${novaN}/3</b></p>`}<p>كل ضربة: <b>+${previewGold(15,'plain')} ${goldIcon()}</b> · القتل: <b>+${previewGold(700,'plain')} ${goldIcon()} +20 ${SHARD_GEM} +5 ${stoneIcon()} +${previewXp(40)} خبرة +20 نقاط تذكرة +10 نقاط حرب (قبل المضاعفات) +5 نقاط موسم + لقب «قاهر الصقيع»</b></p>${ef.killed?'<p><b>هزمت ملك الصقيع!</b></p>':`<button class="btn primary" onclick="window.__attackFrostBoss()">${ic('swords')} اهجم على ملك الصقيع (3 ${energyIcon()})</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${pct}%"></i></div><p class="boss-hp-num">الصحة: ${ef.bossHp}/${ef.bossMaxHp}</p></div>`;
+}
+window.__attackFrostBoss = async ()=>{
+  if(!isFrostEventNow()) return toast('انتهى أسبوع الصقيع — عُد في الموسم القادم');
+  const ef = ensureFrostBoss();
+  if(!ef) return toast('تعذّر تحميل الحدث');
+  if(ef.killed) return toast('هزمت ملك الصقيع بالفعل');
+  if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3)');
+  state.energy-=3;
+  let dmg=Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
+  ef.hits = Math.max(0, Math.round(num(ef.hits, 0)))+1;
+  ef.bossHits = Math.max(0, Math.round(num(ef.bossHits, 0)))+1;
+  ef.novaCount = Math.max(0, Math.round(num(ef.novaCount, 0)))+1;
+  let nova=false;
+  if(ef.novaCount>=3){ dmg=dmg*2; ef.novaCount=0; nova=true; }
+  ef.bossHp=Math.max(0, ef.bossHp-dmg);
+  state.gold+=15; const hitBonus=trackGold(15); const hitTotal=15+hitBonus;
+  if(ef.bossHp<=0){
+    ef.killed=true;
+    state.gold+=700; const killBonus=trackGold(700); const killTotal=700+killBonus;
+    state.shards+=20; state.scrap=(state.scrap||0)+5;
+    const xpGot=gainXp(40); awardPassXp(20);
+    /* Raid-kill pattern exactly: +10 war through the same declared /
+       sanctum / potion multipliers, +5 season, no league points. */
+    const wpGain=Math.round(10*warDeclaredMult()*sanctumWarMult()*potionWarMult());
+    state.warPoints=Math.max(0, Math.round(num(state.warPoints, 0)))+wpGain; trackWarToday(wpGain);
+    state.seasonPoints=Math.max(0, Math.round(num(state.seasonPoints, 0)))+5;
+    const got=grantTitle('قاهر الصقيع');
+    logActivity('هزمت ملك الصقيع +'+killTotal+' ذهب، +20 شظايا');
+    renderTop(); renderArena();
+    toast('هزمت «ملك الصقيع»! +'+killTotal+' ذهب، +20 شظية، +5 أحجار، +'+xpGot+' خبرة'+(got?' — لقب جديد: قاهر الصقيع':''));
+    await saveCloud();
+  } else {
+    logActivity('ضربت ملك الصقيع — '+dmg+' ضرر'+(nova?' (انفجار صقيع!)':''));
+    renderTop(); renderArena();
+    toast('ضربت ملك الصقيع بـ '+dmg+' ضرر!'+(nova?' انفجار صقيع!':'')+' +'+hitTotal+' ذهب — بقي '+ef.bossHp+' من صحته');
+    await saveCloud();
+  }
+};
+window.__claimFrostQuest = async (id)=>{
+  const q=(EVENT_FROST.quests||[]).find(x=>x.id===id);
+  if(!q) return toast('مهمة غير موجودة');
+  if(!isFrostEventNow()) return toast('انتهى أسبوع الصقيع');
+  const ef = state.eventFrost;
+  if(!ef || ef.key!==EVENT_FROST.key) return toast('تعذّر تحميل الحدث');
+  if((ef.claimed||{})[id]) return toast('استلمت هذه المهمة من قبل');
+  if(frostQuestProgress(id)<q.target) return toast('لم تكمل هذه المهمة بعد');
+  ef.claimed=ef.claimed||{}; ef.claimed[id]=true;
+  state.gold+=q.reward.gold; const fqBonus=trackGold(q.reward.gold); const fqTotal=q.reward.gold+fqBonus;
+  state.shards+=q.reward.shards||0;
+  if(q.reward.scrap) state.scrap=(state.scrap||0)+q.reward.scrap;
+  let titleTxt='';
+  if(id==='q4' && grantTitle('قاهر الصقيع')) titleTxt=' — لقب جديد: قاهر الصقيع';
+  logActivity('استلمت مكافأة مهمة حدث الصقيع «'+q.name+'» +'+fqTotal+' ذهب');
+  renderTop(); renderCharacter();
+  toast('استلمت المكافأة! +'+fqTotal+' ذهب'+(q.reward.shards?('، +'+q.reward.shards+' شظايا'):'')+(q.reward.scrap?('، +'+q.reward.scrap+' أحجار ظل'):'')+titleTxt);
+  saveCloud();
 };
 window.__toggleSkill = async ()=>{
   if(state.skillActive){ state.skillActive=false; await saveCloud(); renderArena(); return toast('ألغيت مهارة الفصيل'); }
@@ -3193,7 +3367,7 @@ async function finishPvp(opponent){
   let rewardsApplied=false;
   const applyOutcome = async ()=>{
     if(rewardsApplied) return; rewardsApplied=true;
-  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; const pvpGold=Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)); state.gold+=pvpGold; const winBonus=trackGold(pvpGold); state.shards+=2; /* v129.7 — council buff: leader's blessing +5% PvP win gold (on the 160 base only, not the faction-skill +50; the toast prints pvpGold so displayed == granted) */ /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +30 / loss +10 now, like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(30); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warDeclaredMult()*sanctumWarMult()*potionWarMult()); /* v128 — blood-banner potion +10% war points */ state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) · v125 — sanctum +2%/level, cap +20% */ addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(pvpWpGain); addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); /* v129.7 — war commander target district, default downtown */ state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(pvpGold+50+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(pvpGold+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — التصنيف '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
+  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; frostCount('pvpWins'); /* v129.10 — event quest q3 counts real PvP wins during the event only */ const pvpGold=Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)); state.gold+=pvpGold; const winBonus=trackGold(pvpGold); state.shards+=2; /* v129.7 — council buff: leader's blessing +5% PvP win gold (on the 160 base only, not the faction-skill +50; the toast prints pvpGold so displayed == granted) */ /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +30 / loss +10 now, like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(30); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warDeclaredMult()*sanctumWarMult()*potionWarMult()); /* v128 — blood-banner potion +10% war points */ state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) · v125 — sanctum +2%/level, cap +20% */ addClanWarPoints(15*warEventMult(),'pvp'); /* v87 — war day ×2 on PvP war points */ addClanQuestProgress('q2', 1); if(typeof clanCache!=='undefined' && clanCache && clanCache.activeWar && typeof addClanPoints==='function'){ try{ addClanPoints(2,'war-pvp'); }catch(e){} } trackWarToday(pvpWpGain); addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); /* v129.7 — war commander target district, default downtown */ state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(pvpGold+50+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(pvpGold+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('فزت في PvP حقيقي ضد '+(oppName||'لاعب')+' — التصنيف '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
   if(win){ await claimBountyFor(oppName); }
   else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; const loseBonus=trackGold(30); const pvpXpGot=gainXp(10); /* v121 (M-09) — loss +10 XP. */ state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +'+(30+loseBonus)+' ذهب تعزية، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('خسرت في PvP حقيقي — Elo '+myEloAfter+'، +'+pvpXpGot+' خبرة'); }
   /* v42 — this is a real match already resolved: if a tournament
@@ -7437,6 +7611,7 @@ function raidCardHtml(){
 window.__attackRaid = async ()=>{
   if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3)');
   state.energy-=3;
+  frostCount('bossHits'); /* v129.10 — event quest q5 counts every boss hit while the event is live */
   const dmgCap = Math.max(5, Math.round(totalPower()*0.8 + 35));
   const dmg = Math.min(Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25)), dmgCap);
   /* v121 (Batch 3, H-07) — per-hit rewards (Cardinal parity): a hit is

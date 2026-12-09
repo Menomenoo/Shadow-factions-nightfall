@@ -510,6 +510,8 @@ window.NIGHTFALL_DATA = {
     { name:'بطل البطولة', desc:'اربح بطولة الأسبوع', check:'tournament-champ' },
     /* v112 — granted only by joining the secret faction via طريق العدم. */
     { name:'سيد العدم', desc:'انضم إلى أسياد العدم عبر طريق العدم', check:'void-path' },
+    /* v129.10 — «قاهر الصقيع»: اهزم ملك الصقيع في أسبوع الصقيع. */
+    { name:'قاهر الصقيع', desc:'اهزم ملك الصقيع في أسبوع الصقيع', check:'frost-king' },
   ],
   allItems: function(){
     return [].concat(this.weapons, this.armors, this.relics, this.gloves, this.boots, this.helmets, this.cloaks, this.gadgets, this.crafted);
@@ -517,6 +519,27 @@ window.NIGHTFALL_DATA = {
   findItem: function(id){
     return this.allItems().find(function(x){ return x.id===id; }) || null;
   },
+};
+
+/* v129.10 — «أسبوع الصقيع» (موسم 742): نافذة 7 أيام، السبت 2026-12-12
+   00:00 ← السبت 2026-12-19 00:00 بتوقيت القاهرة. الجمعة 2026-12-18
+   داخل النافذة تقويمياً لكن واجهة الحدث تُخفى فيها عمداً (البدر وحرب
+   المدينة وحدهما) — انظر isFrostEventNow في app.js. المفتاح مربوط
+   برقم الموسم: في موسم لاحق يُعاد الحدث بنافذة جديدة ومفتاح جديد
+   فيصفّر التقدم تلقائياً. المكافآت ثابتة (بلا مضاعفات يومية). */
+const EVENT_FROST = {
+  key:'frost-742', name:'أسبوع الصقيع',
+  start:'2026-12-12T00:00:00+02:00', end:'2026-12-19T00:00:00+02:00',
+  boss:{ name:'ملك الصقيع', img:'event-frost-king',
+    desc:'تاج من الجليد، وقلب من الشتاء. خرج ملك الصقيع من العاصفة الشمالية ووقف على القناة المتجمدة — كل خطوة له تُسكت جرساً، وكل نفس له يجمّد شارعاً. اكسر تاجه قبل أن تنتهي أيام الأسبوع السبعة.',
+    baseHp:900 },
+  quests:[
+    { id:'q1', name:'برد قارس: اضرب ملك الصقيع 3 مرات', target:3, reward:{ gold:100, shards:2 } },
+    { id:'q2', name:'المدينة لا تنام: أكمل 3 عقود أثناء الحدث', target:3, reward:{ gold:150, shards:2 } },
+    { id:'q3', name:'دفء المعركة: اربح مبارزتين PvP حقيقيتين أثناء الحدث', target:2, reward:{ gold:200, shards:3 } },
+    { id:'q4', name:'قاهر الصقيع: اهزم ملك الصقيع', target:1, reward:{ gold:0, shards:20 } },
+    { id:'q5', name:'صياد الزعماء: اضرب أي زعيم 10 مرات أثناء الحدث', target:10, reward:{ gold:100, shards:3, scrap:2 } },
+  ],
 };
 
 /* v47 — Clans: banners (one per faction color), weekly clan quests,

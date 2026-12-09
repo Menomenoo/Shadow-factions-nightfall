@@ -2035,3 +2035,18 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 #auth-screen .auth-nightfall{color:#D4AF37;background:none;background-clip:initial;-webkit-background-clip:initial;-webkit-text-fill-color:#D4AF37;letter-spacing:3px;text-shadow:0 2px 12px rgba(0,0,0,.85)}
 #auth-screen .auth-desc{color:#EDE6D6;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 .auth-version{color:#8A94A6;font-size:12px;margin-top:12px;text-align:center;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+
+/* ============================================================
+   v129.10 — «أسبوع الصقيع» (Frost Week): ice-blue touch #7FB3D5 /
+   #2E86C1 on the same navy gradient (#1E2C4A → #16233F) — no new
+   colors outside the game palette. Placed LAST so it survives the
+   .event-card !important theme override above.
+   ============================================================ */
+.event-card.event-frost-card{background:linear-gradient(180deg,#1E2C4A,#16233F)!important;border:1px solid #7FB3D5!important;box-shadow:0 0 0 1px #000,0 4px 18px #0009,0 0 22px #2E86C155!important}
+.event-frost-card h3{color:#D6EAF8}
+.event-frost-card .event-mult{color:#7FB3D5;font-weight:700}
+.event-frost-card .btn.primary{margin-top:8px}
+.frost-quests{margin-top:12px;border-top:1px solid #7FB3D555;padding-top:10px}
+.frost-quests h3{margin:0 0 8px;font-size:1em;color:#D6EAF8}
+.frost-boss-card{border-color:#7FB3D5!important;box-shadow:0 8px 32px #0009,0 0 28px #2E86C144!important}
+.frost-boss-tag{color:#7FB3D5!important}
