@@ -538,7 +538,7 @@ function sanitizeState(s, row){
      persists like moonBossHp — a reload never refills the boss, and a
      killed boss (bossHp 0, bossMaxHp > 0) is never re-initialized. */
   if(!s.eventFrost || typeof s.eventFrost!=='object' || s.eventFrost.key!==EVENT_FROST.key){
-    const fhp0=frostBossHp();
+    const fhp0=frostBossHp(s.level); /* v129.13.1 hotfix — مرّر مستوى اللاعب الذي يُنظَّف، لا state العام (null أثناء الدخول) */
     s.eventFrost = { key:EVENT_FROST.key, hits:0, novaCount:0, bossHp:fhp0, bossMaxHp:fhp0, killed:false, contracts:0, pvpWins:0, bossHits:0, claimed:{} };
   } else {
     const ef = s.eventFrost;
@@ -554,7 +554,7 @@ function sanitizeState(s, row){
     const cl = {};
     ['q1','q2','q3','q4','q5'].forEach(q=>{ if(ef.claimed[q]) cl[q]=true; });
     ef.claimed = cl; /* rebuild: unknown keys (e.g. a stale q9) are dropped, not kept */
-    if(ef.bossMaxHp<=0 && !ef.killed){ const fhp=frostBossHp(); ef.bossHp=fhp; ef.bossMaxHp=fhp; }
+    if(ef.bossMaxHp<=0 && !ef.killed){ const fhp=frostBossHp(s.level); ef.bossHp=fhp; ef.bossMaxHp=fhp; } /* v129.13.1 hotfix — s.level لا state العام */
     if(ef.bossHp>ef.bossMaxHp) ef.bossHp=ef.bossMaxHp;
   }
   s.achievements = (s.achievements && typeof s.achievements==='object') ? s.achievements : {};
@@ -3181,7 +3181,7 @@ function isFrostEventNow(d){
   if(!(t >= Date.parse(EVENT_FROST.start) && t < Date.parse(EVENT_FROST.end))) return false;
   return !isFridayCairo(x); /* Friday: Full Moon + City War only — no event UI, no counters. */
 }
-function frostBossHp(){ const lvl=Math.max(1, Math.round(num(state.level,1))); return 4*(EVENT_FROST.boss.baseHp + lvl*40); /* L1: 3760 · L4: 4240 · L7: 4720 */ }
+function frostBossHp(lvl){ const L=Math.max(1, Math.round(num(lvl!=null?lvl:(state?state.level:1),1))); return 4*(EVENT_FROST.boss.baseHp + L*40); /* L1: 3760 · L4: 4240 · L7: 4720 · L8: 4880 — v129.13.1 hotfix: المستوى وسيط اختياري، فأول sanitizeState أثناء الدخول (state العام null) لا يرمي */ }
 function ensureFrostBoss(){
   const ef = state.eventFrost;
   if(!ef || ef.key!==EVENT_FROST.key) return null; /* sanitizeState should have fixed this */
