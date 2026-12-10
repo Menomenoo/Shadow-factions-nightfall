@@ -405,6 +405,16 @@ function sanitizeState(s, row){
      the reference is gone from the save — this only repairs what is
      still equipped. */
   ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(k=>{ const id=s.equipped[k]; if(id && !(s.inventory||[]).includes(id)) s.inventory.push(id); });
+  /* v129.13 — السلاح الأسطوري باسمك (w19-named) أُلغي بقرار مينا
+     (2026-12-10): أي نسخة مملوكة — مخزون أو مجهّزة (المجهّز أُعيد
+     للمخزون في كتلة v62 أعلاه) — تتحول مرة واحدة إلى قيمتها 1,900
+     ذهب وتُحذف. لا دفع مزدوج: الذهب يُضاف فقط حين يكون السلاح
+     موجوداً، وبعد التحويل لا يعود موجوداً في أي تحميل لاحق. */
+  if((s.inventory||[]).includes('w19-named')){
+    s.inventory = s.inventory.filter(x=>x!=='w19-named');
+    s.gold = Math.max(0, Math.round(num(s.gold, 0))) + 1900;
+  }
+  if(s.equipped && s.equipped.weapon==='w19-named') s.equipped.weapon = null;
   s.companions = Array.isArray(s.companions) ? s.companions.filter(x=>typeof x==='string' && !isBad(x)) : [];
   /* v110 — companions are per-faction now (6 per faction, same 6 roles).
      Migrate old shared ids cp1–cp6 to the SAME ROLE in the player's
@@ -874,14 +884,6 @@ function sanitizeState(s, row){
   s.pqDay = (s.pqDay && typeof s.pqDay==='object' && s.pqDay.date===today42) ? s.pqDay : { date:today42, ids:[] };
   s.pqDay.date = cleanStr(s.pqDay.date, today42);
   s.pqDay.ids = Array.isArray(s.pqDay.ids) ? s.pqDay.ids.filter(id=>typeof id==='string') : [];
-  /* v42 — named legendary weapon: materials + forged weapon record. */
-  s.legendMats = (s.legendMats && typeof s.legendMats==='object') ? s.legendMats : {};
-  s.legendMats.shadowStone = !!s.legendMats.shadowStone;
-  s.legendMats.moonHeart = !!s.legendMats.moonHeart;
-  s.legendMats.bossBlood = !!s.legendMats.bossBlood;
-  s.namedWeapon = (s.namedWeapon && typeof s.namedWeapon==='object') ? s.namedWeapon : {};
-  s.namedWeapon.forged = !!s.namedWeapon.forged;
-  s.namedWeapon.name = cleanStr(s.namedWeapon.name, '');
   /* v112 — catch-up: a stage whose trigger is already met (level, blade,
      PvP wins) completes on load, with its cryptic hint (once ever).
      v113 hotfix — the catch-up must NEVER block login: if anything in the
@@ -970,8 +972,6 @@ function defaultState(name, faction){
     /* v87 — new-player journey (3 steps) + market weapon purchase flag. */
     newPlayerJourney:{ step:0, done:false }, boughtWeapon:false,
     pqWarToday:{ date:'', amount:0 },
-    legendMats:{ shadowStone:false, moonHeart:false, bossBlood:false },
-    namedWeapon:{ forged:false, name:'' },
     /* v97 — animated combat scenes (toggle in Settings; default on). */
     battleAnim:true,
     /* v128 — potions: one timed buff per category { id, until }. */
@@ -1169,48 +1169,13 @@ window.__claimPersonalQuest = async id=>{
   await saveCloud(); renderTop(); renderQuests();
   toast('استلمت مكافأة مهمتك! +'+pqTotal+' ذهب'+(q.reward.shards?('، +'+q.reward.shards+' شظايا'):''));
 };
-/* ---------- v42 — named legendary weapon ---------- */
-function namedWeaponName(){
-  return (state.namedWeapon && state.namedWeapon.forged) ? cleanStr(state.namedWeapon.name, 'سلاح أسطوري باسمك') : 'سلاح أسطوري باسمك';
-}
+/* v129.13 — السلاح الأسطوري باسمك (w19-named) أُلغي بقرار مينا
+   (2026-12-10 «قم بالغاء سلاح باسمى»): التعريف ومسارات الحصول
+   (الصياغة + موادها الثلاث) أُزيلت؛ النسخ المملوكة تتحول في
+   sanitizeState إلى 1,900 ذهب. */
 function namedItemName(it){
-  return (it && it.id==='w19-named') ? namedWeaponName() : (it?it.name:'');
+  return (it?it.name:'');
 }
-function legendMatsCount(){
-  const m=state.legendMats||{};
-  return (m.shadowStone?1:0)+(m.moonHeart?1:0)+(m.bossBlood?1:0);
-}
-function legendMatsReady(){
-  const m=state.legendMats||{};
-  return !!(m.shadowStone && m.moonHeart && m.bossBlood);
-}
-function namedForgeCardHtml(){
-  const m=state.legendMats||{};
-  const forged=!!(state.namedWeapon && state.namedWeapon.forged);
-  const n=legendMatsCount();
-  const mat=(ok,label)=>`<span class="forge-mat${ok?' done':''}">${ok?'تم ':''}${label}</span>`;
-  const btn=forged
-    ? `<p><b>صُنع: «${namedWeaponName()}»</b> — في مخزونك الآن.</p>`
-    : (legendMatsReady()
-      ? `<button class="btn primary" onclick="window.__forgeNamedWeapon()">اصهر السلاح</button>`
-      : `<button class="btn primary" disabled>اصهر السلاح — اجمع المواد الثلاث أولاً (${n}/3)</button>`);
-  return `<div class="card named-forge-card"><h3>صياغة سلاحك الأسطوري</h3><div class="forge-preview">${imgTag('w19-named','shop-img',namedWeaponName())}<div>${forged?`<b>${namedWeaponName()}</b>`:''}<p class="shop-power">38 قوة+ · سلاح واحد في اللعبة كلها</p></div></div><div class="forge-mats">${mat(!!m.shadowStone,'حجر الظل النادر')}${mat(!!m.moonHeart,'قلب القمر')}${mat(!!m.bossBlood,'دم الزعيم')}</div>${btn}</div>`;
-}
-window.__forgeNamedWeapon = async ()=>{
-  if(state.namedWeapon && state.namedWeapon.forged) return toast('صنعت سلاحك الأسطوري بالفعل');
-  if(!legendMatsReady()) return toast('اجمع المواد الثلاث أولاً');
-  const wname='سيف '+cleanStr(state.name, 'لاعب')+' الأسطوري';
-  state.legendMats={ shadowStone:false, moonHeart:false, bossBlood:false };
-  state.namedWeapon={ forged:true, name:wname };
-  if(!(state.inventory||[]).includes('w19-named')) state.inventory.push('w19-named');
-  logActivity('صاغ سلاحه الأسطوري «'+wname+'»');
-  /* Hall of Legends record (feature 6's table — same name/columns).
-     If the table is missing (schema.sql not run yet) the forge still
-     succeeds; the failure is swallowed silently on purpose. */
-  if(sb && user){ try{ await sb.from('hall_of_legends').insert({ season:currentSeason(), player_id:user.id, player_name:state.name, title:'صانع السلاح الأسطوري', achievement:'صاغ «'+wname+'»', avatar:state.avatar }); }catch(e){} }
-  await saveCloud(); renderTop(); renderMarket(); if(currentScreen==='character') renderCharacter();
-  toast('صُنع سلاحك الأسطوري «'+wname+'»! قوة 38 — مرتبط بك للأبد');
-};
 /* v73 — local YYYY-MM-DD (never toISOString, which is UTC: in Cairo
    UTC+2 a local date renders as the previous day in UTC, so the clan-wars
    week ended "Sunday 5 Dec" when 5 Dec is a Saturday — the real Sunday
@@ -1232,11 +1197,16 @@ function goldBonusFor(n){
   const v = (state && state.vipUntil && state.vipUntil>Date.now()) ? Math.round(n*0.25) : 0;
   return Math.max(0, Math.round(num(c, 0))) + Math.max(0, Math.round(num(v, 0)));
 }
+/* v129.13 — بداية سريعة: خبرة ×2 للمستويات 1–10. عامل ضرب عام في
+   xpGainFor، فيظهر في المعاينة (previewXp) كما يُمنح تماماً، ويتضاعف
+   مع الجرعة والمجلس والمرافق؛ لا يمس التذكرة/الحرب/الذهب/الشظايا —
+   فتلك لا تمر عبر gainXp أصلاً. */
+function newPlayerXpMult(){ return (state && state.level<=10)?2:1; }
 function xpGainFor(n){
   /* v112 — same rounding fix as gold (Math.round at the last step only,
      never after a ×0.5 halving of the base), so the +XP number is
      stable and never 0 below 3 XP — a gainXp(1) is worth 1. */
-  const base=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*xpEventMult()*potionXpMult()*(typeof factionBuffMult==='function'?factionBuffMult('xp'):1)*(typeof myCouncilRole==='function'&&myCouncilRole()==='مستشار'?1.05:1))); /* v128 — wisdom potion +20% XP (inside xpGainFor, so previewXp shows the same number gainXp grants) · v129.7 — council buff +10% XP + advisor role +5% XP (same helper, so previewXp == gainXp) */
+  const base=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*xpEventMult()*potionXpMult()*newPlayerXpMult()*(typeof factionBuffMult==='function'?factionBuffMult('xp'):1)*(typeof myCouncilRole==='function'&&myCouncilRole()==='مستشار'?1.05:1))); /* v128 — wisdom potion +20% XP (inside xpGainFor, so previewXp shows the same number gainXp grants) · v129.7 — council buff +10% XP + advisor role +5% XP (same helper, so previewXp == gainXp) */
   return base+Math.round(base*compBonusRate('xp'));
 }
 /* The pre-multiplier chains each source carries (before companion/VIP):
@@ -2200,11 +2170,15 @@ $('#btn-splash-start').onclick = ()=>{ if(!splashReadyFlag) return; hideSplash()
 /* ---------- Auth ---------- */
 async function checkSession(){
   if(!hasSupabase){ return; }
+  /* v129.13 — مكتبة الاتصال لم تتحمل (sb null): رسالة صريحة + زر
+     إصلاح، لا رسالة السيرفر العامة — الفشل هنا حتمي (TypeError عند
+     sb.auth) وإعادة المحاولة وحدها لن تصلحه أبداً. */
+  if(!sb){ err('تعذّر تحميل مكتبة الاتصال — جرّب زر الإصلاح'); $('#btn-retry-auth').classList.add('hidden'); $('#btn-repair-auth').classList.remove('hidden'); return; }
   try{
     splashSetProgress(60, 'جارٍ فحص الجلسة…');
-    const { data } = await sb.auth.getSession();
+    const { data } = await withTimeout(sb.auth.getSession(), NET_TIMEOUT_MS, 'getSession');
     if(data.session){ user=data.session.user; splashSetProgress(80, 'جارٍ تحميل حسابك…'); showLoadingScreen(); await loadProfile(); } else showScreen('#auth-screen');
-  }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); }
+  }catch(e){ console.error('[auth] checkSession failed:', e && e.message ? e.message : e); err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); }
 }
 async function claimPendingPvpResults(){
   // Loser side of real matches: recorded in pvp_matches, claimed here.
@@ -2392,7 +2366,7 @@ async function claimPendingCreditsThrottled(){
 }
 async function loadProfile(){
   try{
-    const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    const { data, error } = await timedQuery(sb.from('profiles').select('*').eq('id', user.id).maybeSingle(), NET_TIMEOUT_MS, 'loadProfile'); /* v129.13 — مهلة 8 ثوانٍ: طلب معلّق لا يعلّق التشغيل للأبد */
     if(error) throw error;
     if(data && data.snapshot){ /* Sanitize (not just spread over defaults): old
       snapshots can hold explicit nulls and the literal strings "null" /
@@ -2413,7 +2387,7 @@ async function loadProfile(){
       if(offGrant>0) toast('استرجعت +'+offGrant+' طاقة أثناء غيابك'); }
     else if(data){ state = sanitizeState(defaultState(cleanStr(data.username, 'لاعب'), 'shadow'), data); fillLoadingScreen(); showGame(); }
     else { hideLoadingScreen(); showScreen('#onboarding-screen'); buildFactions(); }
-  }catch(e){ err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); hideLoadingScreen(); showScreen('#auth-screen'); }
+  }catch(e){ console.error('[auth] loadProfile failed:', e && e.message ? e.message : e); err('السيرفر غير متاح حالياً، حاول لاحقاً'); $('#btn-retry-auth').classList.remove('hidden'); hideLoadingScreen(); showScreen('#auth-screen'); }
 }
 function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-screen'); updateBanners(); loadKing(); settleWeeklyTournament(); checkFounder(); touchClanPresence();
   /* v86 — the matchmaking queue is gone (Mina: «وحشة»): a stale
@@ -2437,52 +2411,79 @@ function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-
     saveCloud();
   }
   hideLoadingScreen(); go('character'); }
-$('#btn-retry-auth').onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); checkSession(); };
+$('#btn-retry-auth').onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#btn-repair-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); checkSession(); };
+/* v129.13 — زر الإصلاح: يلغي تسجيل الـ Service Worker ويمسح كل الـ
+   caches ثم يعيد التحميل مع ?cb=<timestamp> — يعالج حالة كاش تالف
+   (مكتبة Supabase لم تتحمل) حتمياً. لا يمس localStorage أبداً: اللاعب
+   يبقى مسجلاً دخوله. */
+$('#btn-repair-auth').onclick = async ()=>{
+  try{ if('serviceWorker' in navigator){ const regs = await navigator.serviceWorker.getRegistrations(); for(const r of regs){ try{ await r.unregister(); }catch(e){} } } }catch(e){}
+  try{ if(window.caches){ const keys = await caches.keys(); for(const k of keys){ try{ await caches.delete(k); }catch(e){} } } }catch(e){}
+  location.href = location.pathname + '?cb=' + Date.now();
+};
 $('#btn-signin').onclick = async ()=>{
+  if(!sb){ err('تعذّر تحميل مكتبة الاتصال — جرّب زر الإصلاح'); $('#btn-repair-auth').classList.remove('hidden'); return; }
   const email=$('#auth-email').value.trim(), pw=$('#auth-password').value;
   $('#auth-error').classList.add('hidden');
   if(!email||!pw) return err('اكتب الإيميل وكلمة المرور.');
-  const { data, error } = await sb.auth.signInWithPassword({ email, password:pw });
-  if(error){
-    /* v51: show the REAL reason instead of blaming the connection for every
-       auth failure — Mina was locked out by "Email not confirmed" while the
-       screen said "لا يوجد اتصال". Only a genuine fetch/network failure
-       keeps the no-connection message. */
-    const m=(error.message||'').toLowerCase();
-    if(m.includes('email not confirmed')){ return err('حسابك لسه متأكدش — افتح إيميل التأكيد اللي اتبعت لك واضغط الرابط.'); }
-    if(m.includes('rate limit')) return err('حاولت تسجيل الدخول كذا مرة ورا بعض — استنى دقايق وحاول تاني.');
-    if(m.includes('invalid login credentials')) return err('الإيميل أو كلمة المرور غلط — اتأكد منهم وحاول تاني.');
-    if(m.includes('failed to fetch')||m.includes('network')||m.includes('load failed')) return err('لا يوجد اتصال — تحقق من الإنترنت وحاول مجدداً.');
-    return err('تعذّر تسجيل الدخول: '+error.message);
+  /* v129.13 (audit HIGH-2b) — مهلة 8 ثوانٍ + catch يسجّل الخطأ الحقيقي:
+     قبلها كان رفض الشبكة رفضاً غير معالَج بلا أي رسالة للمستخدم. */
+  try{
+    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email, password:pw }), NET_TIMEOUT_MS, 'signin');
+    if(error){
+      /* v51: show the REAL reason instead of blaming the connection for every
+         auth failure — Mina was locked out by "Email not confirmed" while the
+         screen said "لا يوجد اتصال". Only a genuine fetch/network failure
+         keeps the no-connection message. */
+      const m=(error.message||'').toLowerCase();
+      if(m.includes('email not confirmed')){ return err('حسابك لسه متأكدش — افتح إيميل التأكيد اللي اتبعت لك واضغط الرابط.'); }
+      if(m.includes('rate limit')) return err('حاولت تسجيل الدخول كذا مرة ورا بعض — استنى دقايق وحاول تاني.');
+      if(m.includes('invalid login credentials')) return err('الإيميل أو كلمة المرور غلط — اتأكد منهم وحاول تاني.');
+      if(m.includes('failed to fetch')||m.includes('network')||m.includes('load failed')) return err('لا يوجد اتصال — تحقق من الإنترنت وحاول مجدداً.');
+      return err('تعذّر تسجيل الدخول: '+error.message);
+    }
+    user=data.user; showLoadingScreen(); await loadProfile();
+  }catch(e){
+    console.error('[auth] sign-in failed:', e && e.message ? e.message : e);
+    err('تعذّر الاتصال بالسيرفر — تحقق من الإنترنت وحاول مجدداً.');
   }
-  user=data.user; showLoadingScreen(); await loadProfile();
 };
 $('#btn-signup').onclick = async ()=>{
+  if(!sb){ err('تعذّر تحميل مكتبة الاتصال — جرّب زر الإصلاح'); $('#btn-repair-auth').classList.remove('hidden'); return; }
   const email=$('#auth-email').value.trim(), pw=$('#auth-password').value;
   $('#auth-error').classList.add('hidden');
   if(!email||!pw) return err('اكتب الإيميل وكلمة المرور.');
   if(pw.length<6) return err('كلمة المرور 6 أحرف على الأقل.');
-  const { data, error } = await sb.auth.signUp({ email, password:pw });
-  if(error){
-    /* v51: same honest errors as sign-in — a rate limit is not a generic
-       failure, and an already-registered email is not a new account. */
-    const m=(error.message||'').toLowerCase();
-    if(m.includes('rate limit')) return err('اتبعتت رسائل تأكيد كتير في وقت قصير — استنى ساعة وحاول تاني.');
-    if(m.includes('already registered')||m.includes('user already exists')) return err('الإيميل ده مسجّل بالفعل — سجّل الدخول بيه بدل ما تعمل حساب جديد.');
-    return err('تعذّر إنشاء حساب: '+error.message);
+  /* v129.13 (audit HIGH-2a) — نفس تحصين تسجيل الدخول: حارس !sb أعلاه +
+     مهلة 8 ثوانٍ + try/catch يسجّل الخطأ الحقيقي ويعرض رسالة واضحة.
+     قبلها كان المعالج بلا حارس وبلا try/catch وبلا مهلة — رفض غير
+     معالَج بلا أي رسالة للمستخدم إطلاقاً. */
+  try{
+    const { data, error } = await withTimeout(sb.auth.signUp({ email, password:pw }), NET_TIMEOUT_MS, 'signup');
+    if(error){
+      /* v51: same honest errors as sign-in — a rate limit is not a generic
+         failure, and an already-registered email is not a new account. */
+      const m=(error.message||'').toLowerCase();
+      if(m.includes('rate limit')) return err('اتبعتت رسائل تأكيد كتير في وقت قصير — استنى ساعة وحاول تاني.');
+      if(m.includes('already registered')||m.includes('user already exists')) return err('الإيميل ده مسجّل بالفعل — سجّل الدخول بيه بدل ما تعمل حساب جديد.');
+      return err('تعذّر إنشاء حساب: '+error.message);
+    }
+    if(!data || !data.session){
+      /* v51: no session yet, so do NOT enter onboarding: a character made
+         now would never save to the cloud. v129 (audit #12) — the old
+         message assumed email confirmation is ON; it has been OFF since
+         2026-12-03, so the "open your email" branch was misleading and is
+         gone. If confirmation is ever switched ON in the Supabase
+         dashboard, this branch must say so again — Mina to confirm the
+         dashboard setting. */
+      return err('تم إنشاء الحساب — سجّل الدخول الآن.');
+    }
+    if(!data.user) return err('تم إنشاء الحساب — سجّل الدخول الآن.');
+    user=data.user; showScreen('#onboarding-screen'); buildFactions();
+  }catch(e){
+    console.error('[auth] sign-up failed:', e && e.message ? e.message : e);
+    err('تعذّر الاتصال بالسيرفر — تحقق من الإنترنت وحاول مجدداً.');
   }
-  if(!data.session){
-    /* v51: no session yet, so do NOT enter onboarding: a character made
-       now would never save to the cloud. v129 (audit #12) — the old
-       message assumed email confirmation is ON; it has been OFF since
-       2026-12-03, so the "open your email" branch was misleading and is
-       gone. If confirmation is ever switched ON in the Supabase
-       dashboard, this branch must say so again — Mina to confirm the
-       dashboard setting. */
-    return err('تم إنشاء الحساب — سجّل الدخول الآن.');
-  }
-  if(!data.user) return err('تم إنشاء الحساب — سجّل الدخول الآن.');
-  user=data.user; showScreen('#onboarding-screen'); buildFactions();
 };
 /* v70 (playtest #3) — #auth-error was never cleared: once shown, it
    stayed visible through later attempts, so a signup that succeeded
@@ -2802,11 +2803,12 @@ window.__enhance = async id=>{ const it=findItem(id); if(!it) return toast('غي
    - gold items (kind 'gold', trader cur 'gold'): floor(price/2) 🪙
    - shard items (kind 'shard', trader cur 'shard'): floor(price/2) ◆
    - price:0 items (exclusive / crafted / first-top-up / nemesis):
-     floor(power × 50) 🪙 (power-25 first-top-up sword → 1,250;
-     power-38 named legendary → 1,900 — in line with market gold
-     weapons, e.g. power-30 doom launcher at 4,500 sells for 2,250).
-   The named legendary (w19-named) is sellable too — its old block is
-   removed on purpose. The player-market LISTING rules are unchanged:
+     floor(power × 50) 🪙 (power-25 first-top-up sword → 1,250 — in
+     line with market gold weapons, e.g. power-30 doom launcher at
+     4,500 sells for 2,250). v129.13 — the named legendary (w19-named,
+     power 38 → 1,900) was cancelled by Mina's decision and no longer
+     exists as an item; owned copies convert to 1,900 gold in
+     sanitizeState. The player-market LISTING rules are unchanged:
    shard/exclusive items still cannot be listed (__listItem blocks
    them); this is only the direct «بيع» button. */
 function sellInfo(it){ if(!it) return null; const isShard = it.kind==='shard' || (it.kind==='trader' && it.cur==='shard'); const p=Math.round(num(it.price,0)); if(p>0) return { amount: Math.max(1, Math.floor(p/2)), cur: isShard?'shard':'gold' }; /* v112 — price:0 ALWAYS pays gold (market audit #7): the old branch paid shards for a price:0 shard item (none exists today, but the rule is gold-only). */ return { amount: Math.floor(num(it.power,0)*50), cur: 'gold' }; }
@@ -5158,7 +5160,7 @@ async function addClanQuestProgress(qid, n){
 /* v45 — tier badge + button colors, as in the original (buy buttons are
    tier-colored: شائع grey, ممتاز green, نادر blue, ملحمي purple,
    أسطوري gold). */
-const TIER_CLS = { 'شائع':'t-common', 'ممتاز':'t-good', 'نادر':'t-rare', 'ملحمي':'t-epic', 'أسطوري':'t-legend' };
+const TIER_CLS = { 'شائع':'t-common', 'ممتاز':'t-good', 'نادر':'t-rare', 'ملحمي':'t-epic', 'أسطوري':'t-legend', 'خرافي':'t-mythic', 'إلهي':'t-divine' }; /* v129.13 — ندرتان جديدتان للسلم */
 function tierBtnCls(it){ return TIER_CLS[itemTier(it)] || 't-common'; }
 /* v128 — market level requirement (Mina 2026-12-07): every buyable store
    item needs a level from its power. v129.2 (Mina: shard items must ask a
@@ -5166,7 +5168,7 @@ function tierBtnCls(it){ return TIER_CLS[itemTier(it)] || 't-common'; }
    the progression): gold items stay floor(power/5)+1 (weakest L1, top gold
    weapon L7); shard items need floor(power/3)+1 (top shard weapon L13,
    weakest shard L3). Owned items stay grandfathered (shopCard/__buy). */
-function marketReqLevel(it){ if(!it) return 1; const p=Math.max(0, Math.round(num(it.power, 0))); return Math.floor(p/(it.kind==='shard'?3:5))+1; }
+function marketReqLevel(it){ if(!it) return 1; const p=Math.max(0, Math.round(num(it.power, 0))); return Math.max(Math.floor(p/(it.kind==='shard'?3:5))+1, Math.max(1, Math.round(num(it.minLevel, 1)))); } /* v129.13 — مستوى أدنى صريح minLevel: القوة تنمو ببطء (42→76) والمستوى هو البوابة (20→100) */
 function shopCard(it, btnHtml){
   if(!it) return '';
   const isShard = it.kind==='shard';
@@ -5303,8 +5305,7 @@ function renderMarket(){
     cloaks:`<div class="grid shop-grid">${catCards(D.cloaks)}</div>`,
     gadgets:`<div class="grid shop-grid">${catCards(D.gadgets)}</div>`,
     potions: potionTabHtml(),
-    craft:`${namedForgeCardHtml()}
-  <h3 class="shop-section">صناعة — أحجار الظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">(${a.scrap} ${stoneIcon()} + ${forgeGoldCost(a.gold)} ${goldIcon()})</button>`)).join('')}</div>
+    craft:`  <h3 class="shop-section">صناعة — أحجار الظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">(${a.scrap} ${stoneIcon()} + ${forgeGoldCost(a.gold)} ${goldIcon()})</button>`)).join('')}</div>
   <div class="card"><h3>صرف أحجار الظل</h3><p class="muted">لديك ${Math.round(num(state.scrap,0))} ${stoneIcon()}</p><button class="btn" onclick="window.__exchangeStones()">استبدل 10 ${stoneIcon()} بـ 500 ${goldIcon()}</button></div>`,
     players:`<div class="card"><h3>سوق اللاعبين</h3><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`,
   };
@@ -5392,7 +5393,7 @@ window.__exchangeStones = async ()=>{ const N=10, GOLD=500; if((state.scrap||0)<
    channel). The cap is computed once, shown in the modal, and enforced
    again at confirm time (a tampered price is clamped, not rejected). */
 function storeGoldValue(it){ if(!it) return 0; if(it.kind==='shard') return 0; /* v112 — trader weapons are NEVER listable in the player market (Mina 2026-12-06 «امنع بيع أسلحة التاجر في السوق»): rotation exclusivity (v55 «EXCLUSIVE … never sold in the Market»). Gold AND shard. NPC selling (sellInfo) is untouched — this block is listing only. */ if(it.kind==='trader') return 0; if(it.kind==='gold') return num(it.price, 0); /* v112 — crafted value counts the stones too (market audit #5): c4 is 2000 gold + 12🪨 (600) = 2600 goldEq, not 2000 — the listing cap is 2× the true cost, like every gold item. */ if(it.kind==='craft') return num(it.gold, 0) + num(it.scrap, 0)*50; return 0; }
-window.__listItem = async (id)=>{ if(id==='w19-named') return toast('سلاحك الأسطوري مرتبط بك ولا يُباع'); const it=findItem(id); if(!it) return toast('عنصر غير موجود'); const cap=storeGoldValue(it)*2; if(cap<=0) return toast('قطع الشظايا والقطع الحصرية لا تُعرض في سوق اللاعبين'); window.__pendingListId=id; window.__pendingListCap=cap; showModal('<h3>اعرض «'+it.name+'» للبيع</h3><p class="muted">الحد الأقصى للسعر: '+cap+' '+goldIcon()+' (ضعف سعر المتجر)</p><p class="muted">السلعة تُحذف من مخزونك حتى تُباع أو تُلغى.</p><label>سعر البيع بالذهب<input id="list-price" type="number" min="1" max="'+cap+'" value="'+Math.min(500, cap)+'"></label><button class="btn primary" onclick="window.__confirmListItem()">تأكيد العرض</button>'); };
+window.__listItem = async (id)=>{ const it=findItem(id); if(!it) return toast('عنصر غير موجود'); const cap=storeGoldValue(it)*2; if(cap<=0) return toast('قطع الشظايا والقطع الحصرية لا تُعرض في سوق اللاعبين'); window.__pendingListId=id; window.__pendingListCap=cap; showModal('<h3>اعرض «'+it.name+'» للبيع</h3><p class="muted">الحد الأقصى للسعر: '+cap+' '+goldIcon()+' (ضعف سعر المتجر)</p><p class="muted">السلعة تُحذف من مخزونك حتى تُباع أو تُلغى.</p><label>سعر البيع بالذهب<input id="list-price" type="number" min="1" max="'+cap+'" value="'+Math.min(500, cap)+'"></label><button class="btn primary" onclick="window.__confirmListItem()">تأكيد العرض</button>'); };
 window.__confirmListItem = async ()=>{ const id=window.__pendingListId; if(!id) return; const it=findItem(id); if(!it) return toast('عنصر غير موجود'); const cap=window.__pendingListCap||(storeGoldValue(it)*2); let price=Math.max(1, parseInt(($('#list-price')||{}).value,10)||500); if(cap>0 && price>cap){ price=cap; toast('السعر تجاوز الحد الأقصى — تم ضبطه على '+cap+' ذهب'); } if(cap<=0) return toast('هذا العنصر لا يُعرض في سوق اللاعبين'); if(!sb) return toast('سوق اللاعبين يحتاج اتصالاً بالسحابة — لم يتم العرض'); $('#modal').classList.add('hidden');
   /* v69 (playtest #2) — duplication guard: the item leaves the seller's
      inventory FIRST (slot cleared + cloud save), and only then is the
@@ -7500,11 +7501,21 @@ async function addDistrictPoints(districtId, factionId, pts){
      بعد نجاح الخادم، لا قبله. */
   let ok = false;
   try{
-    const { data, error } = await sb.rpc('district_add_points', { p_district_id:districtId, p_faction_id:factionId, p_points:Math.max(0, Math.round(num(pts, 0))) });
+    /* v129.13 (audit HIGH-1) — المعامل الثالث اسمه p_pts في توقيع الدالة
+       الحية district_add_points(p_district_id, p_faction_id, p_pts int):
+       p_points كان يرجع 404 PGRST202 فتُفقد كل نقاط الأحياء بصمت منذ
+       v129.11 — صفر نقطة سيطرة وصلت الخادم (فحص حي: p_points ← 404،
+       p_pts ← 200 not_signed_in). */
+    const { data, error } = await sb.rpc('district_add_points', { p_district_id:districtId, p_faction_id:factionId, p_pts:Math.max(0, Math.round(num(pts, 0))) });
     if(error) throw error;
     ok = !!(data && data.ok===true);
   }catch(e){
-    if(rpcMissingErr(e)){ /* RPC لم يُشغَّل بعد: لا كتابة مباشرة احتياطية — النقاط تُفقد بصمت بدل أن تُكتب بقيمة متسابقة. */ return; }
+    /* v129.13 (audit HIGH-1) — سجّل الخطأ الحقيقي بدل ابتلاعه: النسخة
+       الحية لم تكن تسجّل شيئاً، فبدا كأن النقاط «تُفقد بصمت». وإن كانت
+       الدالة غير مشغَّلة فعلاً (PGRST202) يبقى الرجوع الهادئ بلا كتابة
+       مباشرة احتياطية — لكن مسجَّلاً الآن. */
+    console.error('[district] addDistrictPoints failed:', e && e.message ? e.message : e);
+    if(rpcMissingErr(e)){ return; }
     return;
   }
   if(!ok) return;
@@ -7674,7 +7685,6 @@ window.__claimRaidReward = async ()=>{
   state.tournamentPoints = Math.max(0, Math.round(num(state.tournamentPoints, 0))) + 3;
   if(!state.raidContrib) state.raidContrib={ week:wk, dmg:0, hits:0, claimedWeek:'' };
   state.raidContrib.claimedWeek=wk;
-  if(!(state.legendMats && state.legendMats.bossBlood)){ state.legendMats=state.legendMats||{ shadowStone:false, moonHeart:false, bossBlood:false }; state.legendMats.bossBlood=true; toast('حصلت على «دم الزعيم» — مادة سلاحك الأسطوري!'); }
   logActivity('مكافأة الغارة التعاونية +'+raidClaimTotal+' ذهب، +'+shards+' '+SHARD_TXT+'');
   await saveCloud(); renderTop(); renderArena();
   toast('مكافأة الغارة: +'+raidClaimTotal+' ذهب، +'+shards+' شظايا (مساهمتك '+Math.round(share*100)+'%)، +'+raidWpGain+' نقاط حرب، +3 نقاط دوري');
@@ -7727,7 +7737,6 @@ window.__attackTower = async ()=>{
     if(isBossFloor) state.shards+=5;
     gainXp(20);
     tw.best = Math.max(Math.max(0, Math.round(num(tw.best, 0))), floor);
-    if(floor>=10 && !(state.legendMats && state.legendMats.shadowStone)){ state.legendMats=state.legendMats||{ shadowStone:false, moonHeart:false, bossBlood:false }; state.legendMats.shadowStone=true; toast('حصلت على «حجر الظل النادر» — مادة سلاحك الأسطوري!'); }
     let extra='';
     if(floor===25 && grantTitle('فاتح البرج')) extra=' — لقب جديد: فاتح البرج'; /* v123 — ic('medal') removed: extra feeds a toast() textContent sink, so the icon showed as raw SVG. */
     if(floor>=100){ tw.cleared100Week=weekKey(); logActivity('أكملت برج الظل — الطابق 100!'); await saveCloud(); renderTop(); renderTower(); toast('أكملت البرج كله! +'+towerTotal+' ذهب'+extra); return; }
@@ -7837,7 +7846,7 @@ window.__fightDungeonRoom = async (roomIdx, kind)=>{
     dg.rooms = roomIdx+1;
     dg.roomHp=0; dg.roomMaxHp=0;
     let extra='';
-    if(roomIdx===4){ dg.done=true; if(!dg.extra){ state.shards+=10; extra='، +10 '+SHARD_TXT+''; } /* v112 — room 5 is «غرفة العدم»: defeating سيد العدم, the final dungeon boss, completes the 4th void-path stage. */ markVoidLordDone(); if(!(state.legendMats && state.legendMats.moonHeart)){ state.legendMats=state.legendMats||{ shadowStone:false, moonHeart:false, bossBlood:false }; state.legendMats.moonHeart=true; extra+='، قلب القمر!'; } logActivity('أكملت الزنزانة اليومية +'+dgTotal+' ذهب'+(dg.extra?'':'، +10 '+SHARD_TXT+'')); }
+    if(roomIdx===4){ dg.done=true; if(!dg.extra){ state.shards+=10; extra='، +10 '+SHARD_TXT+''; } /* v112 — room 5 is «غرفة العدم»: defeating سيد العدم, the final dungeon boss, completes the 4th void-path stage. */ markVoidLordDone(); logActivity('أكملت الزنزانة اليومية +'+dgTotal+' ذهب'+(dg.extra?'':'، +10 '+SHARD_TXT+'')); }
     else logActivity('طهّرت الغرفة '+(roomIdx+1)+' من الزنزانة +'+dgTotal+' ذهب');
     await saveCloud(); renderTop(); renderDungeon();
     toast('طهّرت «'+r.name+'»! +'+dgTotal+' ذهب، +1 أحجار'+extra);
@@ -8663,5 +8672,11 @@ setInterval(()=>{
 }, 1000);
 /* v129.5 — boot runs behind the splash; the start button appears when
    boot is done and reveals the screen boot already reached. */
+/* v129.13 (audit HIGH-2c) — إشارة إقلاع لمراقب index.html: تُضبط هنا في
+   نهاية التنفيذ المتزامن الأولي للملف، قبل استدعاء splashBoot() مباشرة
+   (حتى يبقى splashBoot() آخر سطر في الـ IIFE كما يفحص الهاشنز) — فإن
+   فشل تحليل/تحميل app.js لا تُضبط أبداً فيظهر حارس الإقلاع رسالة إعادة
+   التحميل. */
+window.__nightfallBooted = true;
 splashBoot();
 })();

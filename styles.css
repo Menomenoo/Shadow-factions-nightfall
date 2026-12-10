@@ -1160,11 +1160,6 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 .mega-row b{white-space:nowrap;font-size:.85em}
 
 /* ================= v42 — personalized quests + named weapon ================= */
-.named-forge-card .forge-preview{display:flex;align-items:center;gap:12px;margin:8px 0}
-.named-forge-card .forge-preview .shop-img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex-shrink:0}
-.forge-mats{display:flex;flex-direction:column;gap:4px;margin:10px 0}
-.forge-mat{opacity:.65}
-.forge-mat.done{opacity:1;font-weight:700}
 
 /* ============================================================
    v43 FIX (2026-12-02) — from Mina's 23:00–23:05 phone screenshots:
@@ -1276,7 +1271,7 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
    tier-colored buy buttons (the original colors its buy buttons by
    tier: شائع grey, ممتاز green, نادر blue, ملحمي purple, أسطوري gold). */
 .tier-badge{position:absolute;top:10px;right:10px;border-radius:8px;padding:3px 10px;font-size:.78em;font-weight:900;color:#fff}
-.tier-badge.t-common{background:#64748b}.tier-badge.t-good{background:#22c55e}.tier-badge.t-rare{background:#3b82f6}.tier-badge.t-epic{background:#a855f7}.tier-badge.t-legend{background:#f59e0b;color:#1a1200}
+.tier-badge.t-common{background:#64748b}.tier-badge.t-good{background:#22c55e}.tier-badge.t-rare{background:#3b82f6}.tier-badge.t-epic{background:#a855f7}.tier-badge.t-legend{background:#f59e0b;color:#1a1200}.tier-badge.t-mythic{background:#dc2626}.tier-badge.t-divine{background:#fde047;color:#1a1200}
 .item-quote{color:var(--muted);font-style:italic;margin:4px 0;font-size:.92em}
 .item-rank{color:var(--muted);font-weight:700;margin:4px 0;font-size:.9em}
 .equipped-now{color:var(--gold);font-weight:800;margin:4px 0;font-size:.9em}
@@ -1285,6 +1280,8 @@ body{background-image:linear-gradient(rgba(10,5,7,.80),rgba(10,5,7,.92)),url('as
 .btn.t-rare{background:#3b82f6;border-color:#3b82f6;color:#fff}
 .btn.t-epic{background:#a855f7;border-color:#a855f7;color:#fff}
 .btn.t-legend{background:#f59e0b;border-color:#f59e0b;color:#1a1200}
+.btn.t-mythic{background:#dc2626;border-color:#dc2626;color:#fff}
+.btn.t-divine{background:#fde047;border-color:#fde047;color:#1a1200}
 /* v45 — contracts screen, matched to the original's screenshot
    (9b45834b): board label as plain bold text, dark pill refresh
    button, drop chance in plain white text. */

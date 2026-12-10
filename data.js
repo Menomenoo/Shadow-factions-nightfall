@@ -52,12 +52,27 @@ window.NIGHTFALL_DATA = {
        not in the screenshots; kind 'exclusive' so it shows with the
        prizes, never for sale. */
     { id:'w14', name:'سيف الشفق', power:30, price:0, kind:'exclusive', img:'w14-twilight-sword' },
-    { id:'w19-named', name:'سلاح أسطوري باسمك', power:38, price:0, kind:'exclusive', img:'w19-named' },
     { id:'w20-tournament', name:'سيف بطل البطولة', power:37, price:0, kind:'exclusive', img:'p4-king-sword' },
     { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:300, kind:'shard', img:'p1-dawn-blade' },
     { id:'p2', name:'قوس القمر الدامي', power:35, price:345, kind:'shard', img:'p2-blood-moon-bow' },
     { id:'p3', name:'مطرقة الفراغ', power:36, price:360, kind:'shard', img:'p3-void-hammer' },
     { id:'p4', name:'سيف ملك المدينة', power:38, price:390, kind:'shard', img:'p4-king-sword' },
+    /* v129.13 — Wave 1 weapon ladder (v2 §1): 5 tiers L20/30/50/75/100
+       (1 gold + 1 shard each) + 2 gap weapons L9/L11. Every new weapon
+       carries an explicit minLevel (marketReqLevel takes the max of the
+       power formula and minLevel). Sell = half price in buying currency. */
+    { id:'w-dusk-fire-sword', name:'سيف غروب النار', power:33, price:10000, kind:'gold', img:'w61-dusk-fire-sword', tier:'أسطوري', stats:[['attack',26],['speed',4],['crit',3]], quote:'يغرب معه كل أملٍ في النجاة.', minLevel:9 },
+    { id:'w-night-meteor-launcher', name:'قاذفة نيزك الليل', power:36, price:20000, kind:'gold', img:'w62-night-meteor-launcher', tier:'أسطوري', stats:[['attack',28],['speed',5],['crit',3]], quote:'يسقط من السماء قبل أن تسمع صوته.', minLevel:11 },
+    { id:'w-night-hurricane-axe', name:'فأس إعصار الليل', power:42, price:100000, kind:'gold', img:'w51-night-hurricane-axe', tier:'أسطوري', stats:[['attack',34],['speed',5],['crit',3]], quote:'يعصف بكل من يقف في طريقه.', minLevel:20 },
+    { id:'w-dawn-falcon-bow', name:'قوس صقر الفجر', power:45, price:600, kind:'shard', img:'w52-dawn-falcon-bow', tier:'أسطوري', stats:[['attack',36],['speed',6],['crit',3]], quote:'سهمه يسبق الفجر نفسه.', minLevel:20 },
+    { id:'w-storm-king-sword', name:'سيف ملك العواصف', power:48, price:250000, kind:'gold', img:'w53-storm-king-sword', tier:'أسطوري', stats:[['attack',38],['speed',6],['crit',4]], quote:'من يحمله يحكم العاصفة.', minLevel:30 },
+    { id:'w-dragon-heart-hammer', name:'مطرقة قلب التنين', power:52, price:1500, kind:'shard', img:'w54-dragon-heart-hammer', tier:'أسطوري', stats:[['attack',42],['stamina',6],['crit',4]], quote:'في قلبها نار تنينٍ حي.', minLevel:30 },
+    { id:'w-eternity-guard-spear', name:'رمح حارس الأبدية', power:56, price:600000, kind:'gold', img:'w55-eternity-guard-spear', tier:'خرافي', stats:[['attack',44],['speed',7],['crit',5]], quote:'حارسٌ لم يغادر بوابته منذ ألف عام.', minLevel:50 },
+    { id:'w-king-wraith-blade', name:'نصل شبح الملك', power:60, price:3000, kind:'shard', img:'w56-king-wraith-blade', tier:'خرافي', stats:[['attack',48],['speed',7],['crit',5]], quote:'يقطع ما لا يُرى.', minLevel:50 },
+    { id:'w-soul-reaper-scythe', name:'منجل حصاد الأرواح', power:64, price:1500000, kind:'gold', img:'w57-soul-reaper-scythe', tier:'خرافي', stats:[['attack',51],['speed',8],['crit',5]], quote:'يحصد الأرواح قبل الأجساد.', minLevel:75 },
+    { id:'w-void-throne-staff', name:'عصا عرش الفراغ', power:68, price:6000, kind:'shard', img:'w58-void-throne-staff', tier:'خرافي', stats:[['attack',54],['crit',8],['speed',6]], quote:'من الفراغ جاءت العروش.', minLevel:75 },
+    { id:'w-night-emperor-sword', name:'سيف إمبراطور الليل', power:72, price:3000000, kind:'gold', img:'w59-night-emperor-sword', tier:'إلهي', stats:[['attack',57],['speed',9],['crit',6]], quote:'سيفٌ لا يُرفع إلا مرة واحدة في العمر.', minLevel:100 },
+    { id:'w-doom-star-launcher', name:'قاذفة نجم الفناء', power:76, price:12000, kind:'shard', img:'w60-doom-star-launcher', tier:'إلهي', stats:[['attack',60],['speed',9],['crit',7]], quote:'نجمٌ سقط ليُنهي كل الحروب.', minLevel:100 },
     /* v62 — first top-up bonus weapon (never sold, never in the trader):
        strong but not top-tier (power 25 < p1's 34 and the tournament
        sword's 37). power = sum of stats, like all weapons. */

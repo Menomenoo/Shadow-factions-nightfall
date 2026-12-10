@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F7F1E3">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.12">
+<link rel="stylesheet" href="styles.css?v129.13">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -61,7 +61,7 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.12</div>
+        <div class="splash-version">الإصدار 129.13</div>
       </div>
     </div>
   </div>
@@ -86,8 +86,9 @@
         <label class="auth-label" for="auth-password">كلمة المرور</label>
         <input id="auth-password" class="auth-input" type="password" dir="ltr" placeholder="••••••••" autocomplete="current-password">
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
+        <button id="btn-repair-auth" class="btn ghost hidden">إصلاح وإعادة التحميل</button>
       </div>
-      <div class="auth-version">الإصدار 129.12</div>
+      <div class="auth-version">الإصدار 129.13</div>
     </div>
   </div>
 
@@ -211,8 +212,29 @@
        the ✕ button, a row tap, the slim-bar back button, or any go()
        navigation closes it. -->
   <div id="more-sheet-overlay" class="more-sheet-overlay hidden"><div class="more-sheet" role="dialog" aria-label="المزيد"><div class="more-sheet-grip"></div><div id="more-sheet-rows"></div><button id="more-sheet-close" class="btn ghost more-sheet-close">✕ إغلاق</button></div></div>
+  <!-- v129.13 (audit HIGH-2c) — boot-fail guard OUTSIDE app.js: if app.js
+       fails to parse/load, window.__nightfallBooted is never set and the
+       watchdog below shows this instead of a dead splash. Inline styles
+       so it works even if styles.css also failed. -->
+  <div id="boot-fail" style="display:none;position:fixed;inset:0;z-index:10001;background:#0B1120;color:#EDE6D6;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:inherit">
+    <div style="font-size:20px;font-weight:900">تعذّر تحميل اللعبة</div>
+    <div style="font-size:15px;line-height:1.6">ملفات اللعبة لم تكتمل — اضغط لإعادة التحميل.</div>
+    <button onclick="location.href=location.pathname+'?cb='+Date.now()" style="min-height:52px;font-size:18px;font-weight:900;padding:12px 28px;border:none;border-radius:10px;cursor:pointer;background:#E63956;color:#fff;font-family:inherit">إعادة التحميل</button>
+  </div>
 </div>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script>
+/* v129.13 (audit HIGH-2c) — boot watchdog: runs even if app.js is dead
+   (parse error / failed download). If the app never signalled boot
+   within 15s, show #boot-fail. When app.js loads fine the flag is set
+   during its first synchronous run, so this never fires. */
+setTimeout(function(){
+  if(window.__nightfallBooted) return;
+  var el = document.getElementById('boot-fail');
+  if(el) el.style.display = 'flex';
+  try{ console.error('[boot] app.js did not signal boot within 15s'); }catch(e){}
+}, 15000);
+</script>
 </body>
 </html>
