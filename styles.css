@@ -430,6 +430,7 @@ input,select{max-width:100%}
 .auth-input{height:56px;border-radius:12px;background:#0F1320}
 .auth-submit{height:56px;font-size:1.05em;border-radius:12px;margin-top:18px}
 .auth-error{margin-top:12px}
+.auth-diag{margin-top:8px;font-size:.82em;color:var(--muted);direction:rtl;text-align:start;word-break:break-word} /* v129.14 — سطر تشخيص الدخول */
 .auth-foot{margin-top:16px;color:var(--muted);font-size:.85em;text-align:center}
 .auth-toggle{color:var(--cyan);cursor:pointer;font-weight:800}
 .auth-mode-btn{margin-top:10px}

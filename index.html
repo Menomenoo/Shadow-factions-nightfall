@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F7F1E3">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.13.1">
+<link rel="stylesheet" href="styles.css?v129.14">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -61,7 +61,7 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.13.1</div>
+        <div class="splash-version">الإصدار 129.14</div>
       </div>
     </div>
   </div>
@@ -77,6 +77,7 @@
       <p class="auth-desc">سجّل دخولك ببريدك الإلكتروني لتدخل المدينة وتبدأ اللعب — حرب فصائل ليلية، أسلحة أسطورية، عشائر وبطولات أسبوعية بانتظارك.</p>
       <div class="auth-card">
         <div id="auth-error" class="error hidden"></div>
+        <div id="auth-diag" class="auth-diag hidden"></div> <!-- v129.14 — سطر تشخيص تحت أخطاء الدخول: الخطوة الفاشلة + الرسالة الحقيقية (بلا بيانات حساسة) -->
         <div class="auth-tabs">
           <button id="btn-signin" class="auth-tab active">تسجيل الدخول</button>
           <button id="btn-signup" class="auth-tab">إنشاء حساب</button>
@@ -88,7 +89,7 @@
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
         <button id="btn-repair-auth" class="btn ghost hidden">إصلاح وإعادة التحميل</button>
       </div>
-      <div class="auth-version">الإصدار 129.13.1</div>
+      <div class="auth-version">الإصدار 129.14</div>
     </div>
   </div>
 

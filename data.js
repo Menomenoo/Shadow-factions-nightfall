@@ -43,10 +43,10 @@ window.NIGHTFALL_DATA = {
     { id:'w-lunar-plasma', name:'قاذف البلازما القمري', rank:12, power:15, price:2400, kind:'gold', img:'w-lunar-plasma', tier:'نادر', stats:[['attack',12],['crit',3]], quote:'يحرق الهواء قبل أن يحرق الهدف.' },
     { id:'w13', name:'نصل بُعد الفراغ', rank:13, power:19, price:0, kind:'nemesis', img:'w13-dimensional-blade', tier:'ملحمي', stats:[['attack',15],['crit',4]], quote:'حدّه موجود في مكانين في وقت واحد.' },
     { id:'w-starwar-hammer', name:'مطرقة حرب النجوم', rank:14, power:19, price:3950, kind:'gold', img:'w-starwar-hammer', tier:'ملحمي', stats:[['attack',17],['stamina',2]], quote:'وزنها كنجم صغير منطفئ.' },
-    { id:'w-doom-launcher', name:'قاذفة ليل القيامة', rank:15, power:30, price:4500, kind:'gold', img:'w-doom-launcher', tier:'أسطوري', stats:[['attack',18],['speed',6],['crit',6]], quote:'تظهر في سوق الليل 48 ساعة فقط كل دورة — قوة تنافس أسلحة الشحن، وثمنها لعبٌ لا مال.' },
+    { id:'w-doom-launcher', name:'قاذفة ليل القيامة', rank:15, power:30, price:6200, kind:'gold', img:'w-doom-launcher', tier:'أسطوري', stats:[['attack',18],['speed',6],['crit',6]], quote:'تظهر في سوق الليل 48 ساعة فقط كل دورة — قوة تنافس أسلحة الشحن، وثمنها لعبٌ لا مال.' },
     { id:'w-worldsend-bow', name:'قوس نهاية العالم', rank:16, power:33, price:0, kind:'exclusive', img:'w-worldsend-bow', tier:'أسطوري', stats:[['attack',18],['speed',10],['crit',5]], quote:'قوسٌ صُنع لسهم واحد أخير. يُفتح عبر سلسلة مهام "السهم…' },
     { id:'w-first-king-blade', name:'نصل أول ملك', rank:17, power:32, price:0, kind:'exclusive', img:'w-first-king-blade', tier:'أسطوري', stats:[['attack',21],['speed',5],['crit',6]], quote:'سيف أول ملوك نايتفال. لا يُشترى — يُستحق عبر سلسلة مهام "إرث الملك".' },
-    { id:'w-black-fate-spear', name:'رمح القدر الأسود', rank:18, power:26, price:4200, kind:'gold', img:'w-black-fate-spear', tier:'أسطوري', stats:[['attack',20],['crit',6]], quote:'السلاح الأسطوري الذي أنهى حرب الفصائل الأولى. يُقال إنه يختار حامله.' },
+    { id:'w-black-fate-spear', name:'رمح القدر الأسود', rank:18, power:26, price:5400, kind:'gold', img:'w-black-fate-spear', tier:'أسطوري', stats:[['attack',20],['crit',6]], quote:'السلاح الأسطوري الذي أنهى حرب الفصائل الأولى. يُقال إنه يختار حامله.' },
     { id:'w17', name:'سيف بطل العشيرة', rank:19, power:33, price:0, kind:'exclusive', img:'w17-guild-champion-sword', tier:'أسطوري', stats:[['attack',20],['speed',7],['crit',6]], quote:'سلاح حصري لا يُشترى — يُمنح فقط لأفضل مساهم في عشيرته كل أسبوع.' },
     /* Chain reward (not in the market): سيف الشفق — its price/tier are
        not in the screenshots; kind 'exclusive' so it shows with the
@@ -65,12 +65,16 @@ window.NIGHTFALL_DATA = {
     { id:'w-night-meteor-launcher', name:'قاذفة نيزك الليل', power:36, price:20000, kind:'gold', img:'w62-night-meteor-launcher', tier:'أسطوري', stats:[['attack',28],['speed',5],['crit',3]], quote:'يسقط من السماء قبل أن تسمع صوته.', minLevel:11 },
     { id:'w-night-hurricane-axe', name:'فأس إعصار الليل', power:42, price:100000, kind:'gold', img:'w51-night-hurricane-axe', tier:'أسطوري', stats:[['attack',34],['speed',5],['crit',3]], quote:'يعصف بكل من يقف في طريقه.', minLevel:20 },
     { id:'w-dawn-falcon-bow', name:'قوس صقر الفجر', power:45, price:600, kind:'shard', img:'w52-dawn-falcon-bow', tier:'أسطوري', stats:[['attack',36],['speed',6],['crit',3]], quote:'سهمه يسبق الفجر نفسه.', minLevel:20 },
+    { id:'w-full-moon-staff', name:'عصا نور البدر', power:47, price:800, kind:'shard', img:'w148-full-moon-staff', tier:'أسطوري', stats:[['attack',37],['speed',6],['crit',4]], quote:'ضوء البدر يهدي ضرباتها.', minLevel:25 },
     { id:'w-storm-king-sword', name:'سيف ملك العواصف', power:48, price:250000, kind:'gold', img:'w53-storm-king-sword', tier:'أسطوري', stats:[['attack',38],['speed',6],['crit',4]], quote:'من يحمله يحكم العاصفة.', minLevel:30 },
-    { id:'w-dragon-heart-hammer', name:'مطرقة قلب التنين', power:52, price:1500, kind:'shard', img:'w54-dragon-heart-hammer', tier:'أسطوري', stats:[['attack',42],['stamina',6],['crit',4]], quote:'في قلبها نار تنينٍ حي.', minLevel:30 },
+    { id:'w-dragon-heart-hammer', name:'مطرقة قلب التنين', power:52, price:1000, kind:'shard', img:'w54-dragon-heart-hammer', tier:'أسطوري', stats:[['attack',42],['stamina',6],['crit',4]], quote:'في قلبها نار تنينٍ حي.', minLevel:30 }, /* v129.14 — خفض 1500→1000: كانت أغلى من w149 (قوة 55 بـ1200◆) رغم قوتها الأقل؛ لا مالك لها (فحص كل الملفات 2026-12-10). */
+    { id:'w-night-whisper-blade', name:'نصل همس الليل', power:55, price:1200, kind:'shard', img:'w149-night-whisper-blade', tier:'أسطوري', stats:[['attack',44],['speed',6],['crit',5]], quote:'تسمعه بعد أن يقطع.', minLevel:40 },
     { id:'w-eternity-guard-spear', name:'رمح حارس الأبدية', power:56, price:600000, kind:'gold', img:'w55-eternity-guard-spear', tier:'خرافي', stats:[['attack',44],['speed',7],['crit',5]], quote:'حارسٌ لم يغادر بوابته منذ ألف عام.', minLevel:50 },
-    { id:'w-king-wraith-blade', name:'نصل شبح الملك', power:60, price:3000, kind:'shard', img:'w56-king-wraith-blade', tier:'خرافي', stats:[['attack',48],['speed',7],['crit',5]], quote:'يقطع ما لا يُرى.', minLevel:50 },
+    { id:'w-king-wraith-blade', name:'نصل شبح الملك', power:60, price:1500, kind:'shard', img:'w56-king-wraith-blade', tier:'خرافي', stats:[['attack',48],['speed',7],['crit',5]], quote:'يقطع ما لا يُرى.', minLevel:50 }, /* v129.14 — خفض 3000→1500: كانت أغلى من w150 (قوة 63 بـ1800◆) رغم قوتها الأقل؛ لا مالك لها. */
+    { id:'w-sky-wrath-axe', name:'فأس غضب السماء', power:63, price:1800, kind:'shard', img:'w150-sky-wrath-axe', tier:'خرافي', stats:[['attack',51],['stamina',7],['crit',5]], quote:'غضبها يهز السماء.', minLevel:60 },
     { id:'w-soul-reaper-scythe', name:'منجل حصاد الأرواح', power:64, price:1500000, kind:'gold', img:'w57-soul-reaper-scythe', tier:'خرافي', stats:[['attack',51],['speed',8],['crit',5]], quote:'يحصد الأرواح قبل الأجساد.', minLevel:75 },
-    { id:'w-void-throne-staff', name:'عصا عرش الفراغ', power:68, price:6000, kind:'shard', img:'w58-void-throne-staff', tier:'خرافي', stats:[['attack',54],['crit',8],['speed',6]], quote:'من الفراغ جاءت العروش.', minLevel:75 },
+    { id:'w-void-throne-staff', name:'عصا عرش الفراغ', power:68, price:2100, kind:'shard', img:'w58-void-throne-staff', tier:'خرافي', stats:[['attack',54],['crit',8],['speed',6]], quote:'من الفراغ جاءت العروش.', minLevel:75 }, /* v129.14 — خفض 6000→2100: كانت أغلى من w151 (قوة 71 بـ2500◆) رغم قوتها الأقل؛ لا مالك لها. */
+    { id:'w-darkness-heir-sword', name:'سيف وريث الظلام', power:71, price:2500, kind:'shard', img:'w151-darkness-heir-sword', tier:'خرافي', stats:[['attack',57],['speed',8],['crit',6]], quote:'ورث ظلاماً لا ينتهي.', minLevel:85 },
     { id:'w-night-emperor-sword', name:'سيف إمبراطور الليل', power:72, price:3000000, kind:'gold', img:'w59-night-emperor-sword', tier:'إلهي', stats:[['attack',57],['speed',9],['crit',6]], quote:'سيفٌ لا يُرفع إلا مرة واحدة في العمر.', minLevel:100 },
     { id:'w-doom-star-launcher', name:'قاذفة نجم الفناء', power:76, price:12000, kind:'shard', img:'w60-doom-star-launcher', tier:'إلهي', stats:[['attack',60],['speed',9],['crit',7]], quote:'نجمٌ سقط ليُنهي كل الحروب.', minLevel:100 },
     /* v62 — first top-up bonus weapon (never sold, never in the trader):
@@ -133,11 +137,11 @@ window.NIGHTFALL_DATA = {
     { id:'a-abyss-plate', name:'بدلة درع السبح', power:11, price:2100, kind:'gold', img:'a-abyss-plate', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'صُقّحت تحت الكاتدرائية القديمة.' },
     /* v59 — shard armors (Mina asked for every type in gold AND shards).
        Same power band as the gold armors (3–11) extended to 14, priced
-       on the shard scale like the shard weapons (300–800 ◆); defense =
+       on the shard scale like the shard weapons (300–800 ◆); v129.14 (L-7) — shard gear is deliberately cheaper per power than gold gear (31–46%): a top-up incentive, not a pricing error; defense =
        power and stamina ≈ power/2.5, like the gold armors. */
     { id:'a-dragon-scales', name:'درع حراشف التنين', power:8, price:110, kind:'shard', img:'a-shard-1-dragon-scales', tier:'ممتاز', stats:[['defense',8],['stamina',3]], quote:'حراشف تنينٍ لم يهزم قط.' },
-    { id:'a-storm-heart', name:'درع قلب العاصفة', power:11, price:151, kind:'shard', img:'a-shard-2-storm-heart', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'في قلبه عاصفة محبوسة.' },
-    { id:'a-void-lord', name:'درع سيد الفراغ', power:14, price:192, kind:'shard', img:'a-shard-3-void-lord', tier:'ملحمي', stats:[['defense',14],['stamina',5]], quote:'فراغٌ مصقول على هيئة درع.' },
+    { id:'a-storm-heart', name:'درع قلب العاصفة', power:11, price:210, kind:'shard', img:'a-shard-2-storm-heart', tier:'نادر', stats:[['defense',11],['stamina',4]], quote:'في قلبه عاصفة محبوسة.' },
+    { id:'a-void-lord', name:'درع سيد الفراغ', power:14, price:230, kind:'shard', img:'a-shard-3-void-lord', tier:'ملحمي', stats:[['defense',14],['stamina',5]], quote:'فراغٌ مصقول على هيئة درع.' }, /* v129.14 — رفع 192→230: كان أرخص من a-storm-heart (قوة 11 بـ210◆) رغم قوته الأعلى؛ السلم الآن رتيب. */
     /* v62 — first top-up bonus armor (never sold, never in the trader):
        defense 10 sits in the strong band, below the top gold armor
        (a-abyss-plate, 11); stamina = power/2.5 like the gold armors. */
@@ -239,10 +243,10 @@ window.NIGHTFALL_DATA = {
   potions: [
     { id:'p-en-small', name:'جرعة البرق الصغير', cat:'energy', effect:'+10 طاقة فوراً', short:'+10 طاقة', price:500, kind:'gold', level:1, img:'potion-en-small', amount:10, durH:0 },
     { id:'p-en-big', name:'جرعة البرق الكبير', cat:'energy', effect:'+25 طاقة فوراً', short:'+25 طاقة', price:1200, kind:'gold', level:3, img:'potion-en-big', amount:25, durH:0 },
-    { id:'p-en-full', name:'قلب العاصفة', cat:'energy', effect:'تعبئة كاملة للطاقة فوراً', short:'طاقة كاملة', price:60, kind:'shard', level:5, img:'potion-en-full', amount:0, durH:0, full:true },
-    { id:'p-dark-shadow', name:'إكسير الظل الداكن', cat:'combat', effect:'+10% قوة PvP لمدة 4 ساعات', short:'+10% قوة PvP', price:800, kind:'gold', level:2, img:'potion-dark-shadow', durH:4 },
-    { id:'p-void-blood', name:'دم سيد العدم', cat:'combat', effect:'+15% قوة ضد النيمسيس لمدة 4 ساعات', short:'+15% ضد النيمسيس', price:1500, kind:'gold', level:5, img:'potion-void-blood', durH:4 },
-    { id:'p-golden-contracts', name:'نبيذ العقود الذهبي', cat:'wealth', effect:'+15% ذهب العقود لمدة 4 ساعات', short:'+15% ذهب العقود', price:1000, kind:'gold', level:3, img:'potion-golden-contracts', durH:4 },
+    { id:'p-en-full', name:'قلب العاصفة', cat:'energy', effect:'تعبئة كاملة للطاقة فوراً', short:'طاقة كاملة', price:25, kind:'shard', level:5, img:'potion-en-full', amount:0, durH:0, refill:true },
+    { id:'p-dark-shadow', name:'إكسير الظل الداكن', cat:'combat', effect:'+10% قوة المبارزة لمدة 4 ساعات', short:'+10% قوة المبارزة', price:300, kind:'gold', level:2, img:'potion-dark-shadow', durH:4 },
+    { id:'p-void-blood', name:'دم سيد العدم', cat:'combat', effect:'+15% قوة ضد النيمسيس لمدة 4 ساعات', short:'+15% ضد النيمسيس', price:500, kind:'gold', level:5, img:'potion-void-blood', durH:4 },
+    { id:'p-golden-contracts', name:'نبيذ العقود الذهبي', cat:'wealth', effect:'+15% ذهب العقود لمدة 4 ساعات', short:'+15% ذهب العقود', price:400, kind:'gold', level:3, img:'potion-golden-contracts', durH:4 },
     { id:'p-wisdom', name:'إكسير الحكمة', cat:'wealth', effect:'+20% خبرة لمدة 4 ساعات', short:'+20% خبرة', price:900, kind:'gold', level:3, img:'potion-wisdom', durH:4 },
     { id:'p-blood-banner', name:'راية الدم', cat:'war', effect:'+10% نقاط حرب لمدة 4 ساعات', short:'+10% نقاط حرب', price:1200, kind:'gold', level:4, img:'potion-blood-banner', durH:4 },
   ],
@@ -354,15 +358,15 @@ window.NIGHTFALL_DATA = {
     { id:'downtown', name:'وسط المدينة', bonus:'+5% ذهب العقود للفصيل المسيطر' },
     { id:'docks', name:'الأرصفة الصناعية', bonus:'+5% ذهب مسروق في الغارات للفصيل المسيطر' },
     { id:'plaza', name:'ساحة التقنية', bonus:'+5% خبرة من العقود للفصيل المسيطر' },
-    { id:'cathedral', name:'الكاتدرائية القديمة' }, /* v119 (H-08) — its «+5% ضرر مهارات» bonus is deleted: no skill-damage path exists in combat, so the text was a promise nothing could keep. */
+    { id:'cathedral', name:'الكاتدرائية القديمة', bonus:'+5% خبرة من العقود للفصيل المسيطر' }, /* v119 (H-08) — its «+5% ضرر مهارات» bonus was deleted (no skill-damage path exists in combat); v129.14 (M-13) — now +5% contract XP for the controlling faction, like the plaza. */
     { id:'subway', name:'مترو الأنفاق', bonus:'+1 طاقة قصوى للفصيل المسيطر' },
   ],
   giftCodes: { NIGHTFALL: { gold:500, shards:20 }, MOON: { gold:300, shards:15 } },
   factionSkills: {
-    shadow: { name:'ضربة الاغتيال', desc:'فعّلها قبل قتالك القادم: إن فزت في PvP حقيقي تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
-    tech: { name:'تفجير النيون', desc:'فعّلها قبل قتالك القادم: إن فزت في PvP حقيقي تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
-    blood: { name:'نزيف الدم القرمزي', desc:'فعّلها قبل قتالك القادم: إن فزت في PvP حقيقي تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
-    void: { name:'قبضة العدم', desc:'فعّلها قبل قتالك القادم: إن فزت في PvP حقيقي تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
+    shadow: { name:'ضربة الاغتيال', desc:'فعّلها قبل قتالك القادم: إن فزت في مبارزة حقيقية تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
+    tech: { name:'تفجير النيون', desc:'فعّلها قبل قتالك القادم: إن فزت في مبارزة حقيقية تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
+    blood: { name:'نزيف الدم القرمزي', desc:'فعّلها قبل قتالك القادم: إن فزت في مبارزة حقيقية تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
+    void: { name:'قبضة العدم', desc:'فعّلها قبل قتالك القادم: إن فزت في مبارزة حقيقية تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
   },
   legendChains: [
     { id:'void-blade', name:'سلسلة نصل بُعد الفراغ', reward:'w13', rewardName:'نصل بُعد الفراغ',
@@ -374,7 +378,7 @@ window.NIGHTFALL_DATA = {
     { id:'twilight', name:'سلسلة سيف الشفق', reward:'w14', rewardName:'سيف الشفق',
       stages:[
         { key:'contracts10', desc:'أكمل 10 عقود' },
-        { key:'pvp5', desc:'اربح 5 مباريات PvP حقيقية ضد لاعبين متصلين (التدريب والتحديات لا تُحسب)' },
+        { key:'pvp5', desc:'اربح 5 مبارزات حقيقية ضد لاعبين متصلين (التدريب والتحديات لا تُحسب)' },
         { key:'level10', desc:'وصول إلى المستوى 10' },
       ] },
   ],
@@ -392,7 +396,7 @@ window.NIGHTFALL_DATA = {
     { id:'level-10', name:'بطل المستوى 10', desc:'وصول إلى المستوى 10', reward:{ gold:300, shards:10 } },
     { id:'contracts-10', name:'صياد العقود', desc:'أكمل 10 عقود', reward:{ gold:250, shards:0 } },
     { id:'first-raid', name:'أول غارة', desc:'اربح أول غارة', reward:{ gold:150, shards:0 } },
-    { id:'first-pvp', name:'أول فوز حقيقي', desc:'اربح أول مباراة PvP حقيقية', reward:{ gold:200, shards:5 } },
+    { id:'first-pvp', name:'أول فوز حقيقي', desc:'اربح أول مبارزة حقيقية', reward:{ gold:200, shards:5 } },
     /* v69 — «منقذ المدينة»: اهزم زعيم القمر في ليلة البدر (يمنح لقب «المنقذ»). */
     { id:'moon-savior', name:'منقذ المدينة', desc:'اهزم زعيم القمر في ليلة البدر', reward:{ gold:300, shards:10 } },
     { id:'first-clan', name:'أول عشيرة', desc:'انضم إلى عشيرة لأول مرة', reward:{ gold:150, shards:0 } },
@@ -403,14 +407,14 @@ window.NIGHTFALL_DATA = {
   weeklyQuests: [
     { id:'wq1', name:'أسبوع العقود: أكمل 10 عقود', target:10, reward:{ gold:600, shards:0 } },
     { id:'wq2', name:'رعب الفصائل: اربح 5 غارات', target:5, reward:{ gold:500, shards:5 } },
-    { id:'wq3', name:'خزينة ممتلئة: اكسب 30000 ذهب', target:30000, reward:{ gold:0, shards:8 } },
+    { id:'wq3', name:'خزينة ممتلئة: اكسب 25000 ذهب', target:25000, reward:{ gold:0, shards:8 } },
     { id:'wq4', name:'مطارد الزعيم: اضرب الزعيم الأسبوعي 5 مرات', target:5, reward:{ gold:400, shards:0 } },
   ],
   dailyQuests: [
     { id:'q1', name:'منفّذ اليوم: أكمل عقدين', target:2, reward:{ gold:120, shards:0 } },
     { id:'q2', name:'دم في الشوارع: اربح غارة واحدة', target:1, reward:{ gold:150, shards:0 } },
     { id:'q3', name:'عرق التدريب: درّب 3 مرات', target:3, reward:{ gold:100, shards:0 } },
-    { id:'q4', name:'حصاد الليل: اكسب 3000 ذهب', target:3000, reward:{ gold:0, shards:2 } },
+    { id:'q4', name:'حصاد الليل: اكسب 5000 ذهب', target:5000, reward:{ gold:0, shards:2 } },
   ],
   /* Daily Boss Challenge — one boss per weekday (0 = Sunday). HP scales
      with player level in app.js; rewards are gold + shards + XP. */
@@ -511,7 +515,7 @@ window.NIGHTFALL_DATA = {
     { name:'بطل المستوى 10', desc:'وصول إلى المستوى 10', check:'level-10' },
     { name:'صياد العقود', desc:'أكمل 10 عقود', check:'contracts-10' },
     { name:'أول غارة', desc:'اربح أول غارة', check:'first-raid' },
-    { name:'أول فوز حقيقي', desc:'اربح أول مباراة PvP حقيقية', check:'first-pvp' },
+    { name:'أول فوز حقيقي', desc:'اربح أول مبارزة حقيقية', check:'first-pvp' },
     { name:'أول عشيرة', desc:'انضم إلى عشيرة لأول مرة', check:'first-clan' },
     { name:'محارب الفصيل', desc:'اجمع 1000 نقطة حرب', check:'war-1000' },
     { name:'صديق وفي', desc:'امتلك مرافقاً', check:'companion' },
@@ -541,19 +545,19 @@ window.NIGHTFALL_DATA = {
    داخل النافذة تقويمياً لكن واجهة الحدث تُخفى فيها عمداً (البدر وحرب
    المدينة وحدهما) — انظر isFrostEventNow في app.js. المفتاح مربوط
    برقم الموسم: في موسم لاحق يُعاد الحدث بنافذة جديدة ومفتاح جديد
-   فيصفّر التقدم تلقائياً. المكافآت ثابتة (بلا مضاعفات يومية). */
+   فيصفّر التقدم تلقائياً. المكافآت ثابتة (بلا مضاعفات يومية). v129.14 (M-9) — فترة استلام 48 ساعة بعد الإغلاق (حتى 21 ديسمبر 00:00): العدادات مجمدة، بطاقة الزعيم مخفية، وبطاقة المهام تظهر للاستلام فقط. */
 const EVENT_FROST = {
   key:'frost-742', name:'أسبوع الصقيع',
-  start:'2026-12-12T00:00:00+02:00', end:'2026-12-19T00:00:00+02:00',
+  start:'2026-12-12T00:00:00+02:00', end:'2026-12-19T00:00:00+02:00', claimEnd:'2026-12-21T00:00:00+02:00',
   boss:{ name:'ملك الصقيع', img:'event-frost-king',
     desc:'تاج من الجليد، وقلب من الشتاء. خرج ملك الصقيع من العاصفة الشمالية ووقف على القناة المتجمدة — كل خطوة له تُسكت جرساً، وكل نفس له يجمّد شارعاً. اكسر تاجه قبل أن تنتهي أيام الأسبوع السبعة.',
     baseHp:900 },
   quests:[
-    { id:'q1', name:'برد قارس: اضرب ملك الصقيع 3 مرات', target:3, reward:{ gold:100, shards:2 } },
-    { id:'q2', name:'المدينة لا تنام: أكمل 3 عقود أثناء الحدث', target:3, reward:{ gold:150, shards:2 } },
-    { id:'q3', name:'دفء المعركة: اربح مبارزتين PvP حقيقيتين أثناء الحدث', target:2, reward:{ gold:200, shards:3 } },
-    { id:'q4', name:'قاهر الصقيع: اهزم ملك الصقيع', target:1, reward:{ gold:0, shards:20 } },
-    { id:'q5', name:'صياد الزعماء: اضرب أي زعيم 10 مرات أثناء الحدث', target:10, reward:{ gold:100, shards:3, scrap:2 } },
+    { id:'q1', name:'برد قارس: اضرب ملك الصقيع 3 مرات', target:3, reward:{ gold:100, shards:5 } },
+    { id:'q2', name:'المدينة لا تنام: أكمل 3 عقود أثناء الحدث', target:3, reward:{ gold:150, shards:5 } },
+    { id:'q3', name:'دفء المعركة: اربح مبارزتين حقيقيتين أثناء الحدث', target:2, reward:{ gold:200, shards:5 } },
+    { id:'q4', name:'قاهر الصقيع: اهزم ملك الصقيع', target:1, reward:{ gold:0, shards:10 } },
+    { id:'q5', name:'صياد الزعماء: اضرب أي زعيم 10 مرات أثناء الحدث', target:10, reward:{ gold:100, shards:5, scrap:2 } },
   ],
 };
 
@@ -563,7 +567,7 @@ const CLAN_BANNERS = [{id:'shadow',name:'صيادو الظل',color:'#E63956'},{
 /* v69 — clan quest rewards are FIXED per member (100 🪙 + 2 ◆ for every
    quest). They used to be split by member count, which punished big
    clans — a 10-member clan paid each member 1/10 of a solo clan's share. */
-const CLAN_QUEST_DEFS = [{id:'q1',name:'عقود العشيرة',desc:'اجمعوا 2000 ذهب من العقود معاً',target:2000,rewardGold:100,rewardShards:2},{id:'q2',name:'انتصارات العشيرة',desc:'اربحوا 10 مباريات PvP حقيقية معاً',target:10,rewardGold:100,rewardShards:2},{id:'q3',name:'تبرعات العشيرة',desc:'تبرعوا بـ 1000 ذهب لخزينة العشيرة',target:1000,rewardGold:100,rewardShards:2}];
+const CLAN_QUEST_DEFS = [{id:'q1',name:'عقود العشيرة',desc:'اجمعوا 2000 ذهب من العقود معاً',target:2000,rewardGold:100,rewardShards:2},{id:'q2',name:'انتصارات العشيرة',desc:'اربحوا 10 مبارزات حقيقية معاً',target:10,rewardGold:100,rewardShards:2},{id:'q3',name:'تبرعات العشيرة',desc:'تبرعوا بـ 1000 ذهب لخزينة العشيرة',target:1000,rewardGold:100,rewardShards:2}];
 const CLAN_PERKS = [{level:2,name:'عقود ذهبية',desc:'+5% ذهب من العقود لكل الأعضاء',kind:'gold'},{level:4,name:'خبرة مضاعفة',desc:'+5% خبرة لكل الأعضاء',kind:'xp'},{level:6,name:'تدريب أرخص',desc:'−5% تكلفة التدريب لكل الأعضاء',kind:'train'}];
 const CLAN_BOOST_DEFS = [{k:'gold',name:'عقود ذهبية',desc:'+5% ذهب من العقود لكل مستوى',cost:[500,1200,2500]},{k:'xp',name:'خبرة مضاعفة',desc:'+5% خبرة لكل مستوى',cost:[500,1200,2500]},{k:'train',name:'تدريب أرخص',desc:'−5% تكلفة التدريب لكل مستوى',cost:[500,1200,2500]}];
 /* v49 — clan level-up from activity (Mina approved 2026-12-03, activity
