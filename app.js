@@ -315,7 +315,15 @@ function cleanStr(v, fb){ return (typeof v==='string' && !isBad(v)) ? v.trim() :
      current health — old saves hold 170 from the original's gear
      stamina bonuses, which the standalone catalog does not model
      per-stat, so the stored value must not be lowered. */
-function xpNeedFor(lvl){ return Math.max(100, Math.round(100*Math.pow(Math.max(1, Math.round(num(lvl,1))), 1.4))); }
+/* v129.16 — منحنى خبرة جديد (بداية سريعة جداً على نمط BiteFight، مينا 2026-12-10 20:02):
+   القديم 100×level^1.4 جعل المستوى 50 يأخذ 48 يوماً للاعب العادي (والوصول لمستوى 10
+   9 أيام) — لاعب يقعد أسابيع في مستوى بلا جديد فيزهق. الجديد: احتياجات صغيرة جداً
+   للمستويات 1–10 (مجموعها 1,180 خبرة — مستوى 10 في ~يوم عادي و~ثلث يوم نشيط)،
+   ثم منحدر 0.35→1.0 للمستويات 11–19، ثم 750×(1+0.02×level) بعدها — فزمن المستوى
+   يثبت ~1.5 يوم عادي في كل المراحل (مع مضاعف الدخل xpLevelMult أدناه).
+   مستوى 1 يحتاج 100: عقد m1 واحد (73×2×1.02=149 خبرة) أو عقدا m2 (65+65) يرفعان
+   اللاعب — مستوى 1→2 في ~دقيقتين كما في BiteFight. */
+function xpNeedFor(lvl){ const l=Math.max(1, Math.round(num(lvl,1))); if(l===1) return 100; if(l<=10) return 80+10*l; const ramp=Math.min(1, 0.35+0.075*(l-10)); return Math.round(750*(1+0.02*l)*ramp); }
 /* v27 correction (superseded by v68): the original showed Meno at 32/32 WITH VIP active
    (30 days) and altar level 1 — so neither the VIP "+10 طاقة قصوى"
    nor the altar "+2 طاقة قصوى" perk was added to the displayed cap.
@@ -374,6 +382,11 @@ function sanitizeState(s, row){
      per-player value: old saves that stored 1 migrate to 742 here. */
   s.season = currentSeason();
   s.level=Math.max(1, Math.round(s.level)); s.xp=Math.max(0, Math.round(s.xp));
+  /* v129.16 — level-up reward marker: the highest level whose reward was already granted.
+     Inits to the CURRENT level (not 0) so existing players get nothing retroactive —
+     they start earning from their next level-up; new players start at level 1. */
+  if(typeof s.lvlRewardUpTo!=='number' || isNaN(s.lvlRewardUpTo)) s.lvlRewardUpTo=Math.max(1, Math.round(s.level));
+  s.lvlRewardUpTo=Math.max(0, Math.min(Math.round(s.lvlRewardUpTo), Math.round(s.level)));
   s.energy=Math.max(0, Math.round(s.energy)); s.maxEnergy=Math.max(1, Math.round(s.maxEnergy));
   if(s.energy>s.maxEnergy) s.energy=s.maxEnergy;
   s.health=Math.max(0, Math.round(s.health)); s.maxHealth=Math.max(1, Math.round(s.maxHealth));
@@ -1018,7 +1031,7 @@ function effPower(it, s){ if(!it) return 0; return Math.max(0, Math.round(num(it
    formula are rescaled ×4 with it (see the rescale table in
    v119-summary.md); hits-to-kill stay within ±1–2 for the solo content. */
 function totalPower(){ return calcPowerFor(state); }
-function gainXp(n){ /* v119 (M-07) — the computation is xpGainFor, shared with previewXp, so displayed XP == granted XP. */ const applied=xpGainFor(n); state.xp += applied; let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); toast('مستوى جديد! أنت الآن مستوى '+state.level); } /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(leveled){ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); } checkVoidPath(); return applied; }
+function gainXp(n){ /* v119 (M-07) — the computation is xpGainFor, shared with previewXp, so displayed XP == granted XP. */ const applied=xpGainFor(n); state.xp += applied; const beforeLvl=Math.max(1, Math.round(num(state.level, 1))); let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); } if(leveled){ /* v129.16 — level-up reward at EVERY level (Mina 2026-12-10 19:58): 100×level gold + 2 shards per level gained, auto-granted once per level (lvlRewardUpTo marker — sanitizeState inits it to the current level, so existing players get nothing retroactive). Total L1→L100: 504,900 gold + 198 shards — modest vs contract income (~11–25 days of active gold income spread over the whole journey). The grant rides the level transition itself, so it can never double-claim: the level only ever moves forward and the marker only moves forward with it. */ const upTo=Math.max(0, Math.round(num(state.lvlRewardUpTo, 0))); const start=Math.max(beforeLvl, upTo); let rg=0, rs=0; for(let L=start+1; L<=state.level; L++){ rg+=100*L; rs+=2; } if(rg>0||rs>0){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+rg; state.shards=Math.max(0, Math.round(num(state.shards, 0)))+rs; state.lvlRewardUpTo=state.level; if(typeof logActivity==='function') logActivity('مكافأة المستوى '+state.level+' +'+rg+' ذهب، +'+rs+' شظايا'); } toast('مستوى جديد! أنت الآن مستوى '+state.level+(rg>0?' — مكافأة المستوى: +'+rg+' ذهب، +'+rs+' شظايا':'')); /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); } checkVoidPath(); return applied; }
 /* v73 — one place that awards Battle Pass XP. The Top-up card promises
    XP from contracts, raids, challenges and the boss, but only contracts
    and boss kills ever awarded it — raids and daily-quest claims gave 0,
@@ -1235,11 +1248,12 @@ function goldBonusFor(n){
    مع الجرعة والمجلس والمرافق؛ لا يمس التذكرة/الحرب/الذهب/الشظايا —
    فتلك لا تمر عبر gainXp أصلاً. */
 function newPlayerXpMult(){ return (state && state.level<=10)?2:1; }
+function xpLevelMult(){ /* v129.16 — مرآة contractLevelGoldMult للخبرة: دخل الخبرة يكبر مع المستوى ×(1 + level×0.02)، سقف ×3 عند مستوى 100. مع منحنى xpNeedFor الجديد يثبت زمن المستوى ~1.5 يوم عادي في كل المراحل بدل أن ينمو مع الأس 1.4. داخل xpGainFor فالمعاينة = المنح. */ return Math.min(3, 1 + 0.02*Math.max(1, Math.round(num(state?state.level:1, 1)))); }
 function xpGainFor(n){
   /* v112 — same rounding fix as gold (Math.round at the last step only,
      never after a ×0.5 halving of the base), so the +XP number is
      stable and never 0 below 3 XP — a gainXp(1) is worth 1. */
-  const base=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*xpEventMult()*potionXpMult()*newPlayerXpMult()*(typeof factionBuffMult==='function'?factionBuffMult('xp'):1)*(typeof myCouncilRole==='function'&&myCouncilRole()==='مستشار'?1.05:1))); /* v128 — wisdom potion +20% XP (inside xpGainFor, so previewXp shows the same number gainXp grants) · v129.7 — council buff +10% XP + advisor role +5% XP (same helper, so previewXp == gainXp) */
+  const base=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*clanXpMult()*xpEventMult()*potionXpMult()*newPlayerXpMult()*xpLevelMult()*(typeof factionBuffMult==='function'?factionBuffMult('xp'):1)*(typeof myCouncilRole==='function'&&myCouncilRole()==='مستشار'?1.05:1))); /* v128 — wisdom potion +20% XP (inside xpGainFor, so previewXp shows the same number gainXp grants) · v129.7 — council buff +10% XP + advisor role +5% XP (same helper, so previewXp == gainXp) · v129.16 — xpLevelMult (level XP income scaling) */
   return base+Math.round(base*compBonusRate('xp'));
 }
 /* The pre-multiplier chains each source carries (before companion/VIP):
@@ -3377,6 +3391,13 @@ window.__attackFrostBoss = async ()=>{
         dmg=Math.max(1, Math.round(num(data.damage, baseDmg))); nova=!!data.nova;
         ef.bossHp=Math.max(0, Math.round(num(data.hp, 0))); ef.bossMaxHp=Math.max(1, Math.round(num(data.max_hp, ef.bossMaxHp)));
         ef.hits=Math.max(0, Math.round(num(data.hits, 0))); ef.bossHits=Math.max(0, Math.round(num(data.boss_hits, 0)));
+        /* v129.16 (F-4) — the nova counter froze at 0/3 on the server path: frost_hit never
+           returned a nova count and only the local-fallback branch incremented ef.novaCount.
+           The server still owns the nova (it returns data.nova and resets its own counter);
+           the client now mirrors it from the same response — nova fired → 0, else +1 (cap 2,
+           sanitizeState clamps 0–2). One server hit = one client increment, so the two
+           counters cannot drift; a reload re-reads the server snapshot via saveCloud. */
+        ef.novaCount = data.nova ? 0 : Math.max(0, Math.min(2, Math.round(num(ef.novaCount, 0))+1));
         if(data.killed) ef.killed=true;
         serverConfirmed=true;
       } else if(data && data.error==='already_killed'){ ef.killed=true; await saveCloud(); renderArena(); return toast('هزمت ملك الصقيع بالفعل'); }
