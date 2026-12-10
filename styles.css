@@ -2048,3 +2048,26 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .frost-quests h3{margin:0 0 8px;font-size:1em;color:#D6EAF8}
 .frost-boss-card{border-color:#7FB3D5!important;box-shadow:0 8px 32px #0009,0 0 28px #2E86C144!important}
 .frost-boss-tag{color:#7FB3D5!important}
+
+/* ================= v129.15 — weapon image backgrounds (Mina 2026-12-10 19:38) ================= */
+/* Weapon .webp images ship with pure-black baked-in backgrounds (78–91% black
+   pixels, corners pure black). The old .shop-img-wrap/.deal-img-wrap used
+   background:#000, so cards showed black rectangles against the light
+   royal-gold direction. The wrappers now carry a navy-to-gold radial gradient
+   and the img blends with screen, so the black recedes into the gradient and
+   the weapon art stays bright. Blend test on real images (screen vs lighten,
+   w-back-alley-knife / w-crimson-executioner / w148): screen keeps dark metal
+   and silhouettes; lighten eats the dark edges. Companions / hideout / bosses /
+   dungeon art are NOT touched — only weapon/item card images. */
+.shop-img-wrap,.deal-img-wrap{background:radial-gradient(circle at 50% 100%,rgba(212,175,55,.30),rgba(212,175,55,0) 55%),radial-gradient(circle at 50% 38%,#2A3A5E 0%,#1E2C4A 48%,#16233F 78%)}
+.shop-img,.deal-img{mix-blend-mode:screen}
+/* Trader today-items + item modal: the img has no wrapper, so the wrap is added
+   in the markup (.wimg-wrap) with the same gradient. background:transparent is
+   required here: .item-img carries its own dark gradient (styles.css:1402)
+   which would otherwise paint over the wrap gradient and kill the blend. */
+.wimg-wrap{display:block;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;margin-bottom:8px;background:radial-gradient(circle at 50% 100%,rgba(212,175,55,.30),rgba(212,175,55,0) 55%),radial-gradient(circle at 50% 38%,#2A3A5E 0%,#1E2C4A 48%,#16233F 78%)}
+.wimg-wrap .item-img{width:100%;height:100%;margin:0;background:transparent;mix-blend-mode:screen}
+.trader-item .wimg-wrap{max-width:220px;margin:0 auto 8px}
+/* 44px weapon thumbs (gear rows, trader locked rows, top-up rows): no room for
+   a gradient — screen blend alone drops the black into the row navy. */
+.trader-thumb{mix-blend-mode:screen}

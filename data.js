@@ -563,7 +563,7 @@ const EVENT_FROST = {
 
 /* v47 — Clans: banners (one per faction color), weekly clan quests,
    clan-level perks and treasury-bought boosts (max level 3 each). */
-const CLAN_BANNERS = [{id:'shadow',name:'صيادو الظل',color:'#E63956'},{id:'tech',name:'حرّاس التقنية',color:'#22D3EE'},{id:'blood',name:'سحرة الدم',color:'#A855F7'},{id:'void',name:'أسياد العدم',color:'#6b7280'}];
+const CLAN_BANNERS = [{id:'shadow',name:'صيادو الظل',color:'#8B5CF6'},{id:'tech',name:'حرّاس التقنية',color:'#22D3EE'},{id:'blood',name:'سحرة الدم',color:'#E63956'},{id:'void',name:'أسياد العدم',color:'#7C6FF0'}]; /* v129.15 — faction colors remapped (Mina 2026-12-10 19:38): blood was purple, shadow was red-pink, void was flat gray; tech stays cyan. */
 /* v69 — clan quest rewards are FIXED per member (100 🪙 + 2 ◆ for every
    quest). They used to be split by member count, which punished big
    clans — a 10-member clan paid each member 1/10 of a solo clan's share. */

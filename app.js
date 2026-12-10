@@ -1993,7 +1993,7 @@ window.__flash = async ()=>{
   state.companions.push(fc.id); state.companionLevels[fc.id]=1; state.activeCompanion=fc.id; refreshMaxEnergy();
   await saveCloud(); renderTop(); renderCompanions(); toast('تم! «'+fc.name+'» انضم إليك');
 };
-window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); /* v129.2 — required level in the item modal too (gated gold/shard items only) */ const _gated=(it.kind==='gold'||it.kind==='shard'); const _req=_gated?marketReqLevel(it):0; showModal('<h3>'+dn+'</h3>'+imgTag(it.img,'item-img',dn)+'<p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(_gated?'<p class="'+(state.level<_req?'req-lock':'req-level')+'">'+(state.level<_req?'يتطلب مستوى ':'المستوى المطلوب: ')+_req+'</p>':'')+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
+window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); /* v129.2 — required level in the item modal too (gated gold/shard items only) */ const _gated=(it.kind==='gold'||it.kind==='shard'); const _req=_gated?marketReqLevel(it):0; /* v129.15 — item modal image in the gradient wimg-wrap */ showModal('<h3>'+dn+'</h3><span class="wimg-wrap">'+imgTag(it.img,'item-img',dn)+'</span><p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(_gated?'<p class="'+(state.level<_req?'req-lock':'req-level')+'">'+(state.level<_req?'يتطلب مستوى ':'المستوى المطلوب: ')+_req+'</p>':'')+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
 const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن', leaderboard:'الترتيب', quests:'المهام', tower:'برج الظل', dungeon:'الزنزانة اليومية', party:'الغرف الجماعية', giftcodes:'أكواد الهدايا', community:'المجتمع', story:'قصة الموسم' };
@@ -3101,7 +3101,8 @@ window.__merchant = ()=>{
     const req = marketReqLevel(it); /* v129.14 (HIGH-4) — التاجر مقفول بالمستوى مثل المتجر */
     const locked = !done && state.level < req;
     const priceLine = isShard ? `<p class="shard-price">السعر: ${it.price} ${SHARD_GEM}</p>` : `<p class="gold">السعر: ${it.price} ${goldIcon()}</p>`;
-    return `<div class="card trader-item"><h3>${it.name}</h3>${imgTag(it.img,'item-img',it.name)}<p>${itemStatLine(it)}</p><p class="muted">قوة ${Math.round(num(it.power,0))} · ${it.tier||''} · يتطلب مستوى ${req}</p>${it.quote?`<p class="item-quote">«${it.quote}»</p>`:''}${priceLine}${done?'<p><b>تملكه ✓</b></p>':(locked?`<button class="btn" disabled>يتطلب مستوى ${req}</button>`:`<button class="btn primary" onclick="window.__buyTrader('${it.id}',${it.price},'${it.cur}')">اشترِ · ${it.price} ${cur}</button>`)}</div>`;
+    /* v129.15 — trader item image in the gradient wimg-wrap (black baked-in bg recedes) */
+    return `<div class="card trader-item"><h3>${it.name}</h3><span class="wimg-wrap">${imgTag(it.img,'item-img',it.name)}</span><p>${itemStatLine(it)}</p><p class="muted">قوة ${Math.round(num(it.power,0))} · ${it.tier||''} · يتطلب مستوى ${req}</p>${it.quote?`<p class="item-quote">«${it.quote}»</p>`:''}${priceLine}${done?'<p><b>تملكه ✓</b></p>':(locked?`<button class="btn" disabled>يتطلب مستوى ${req}</button>`:`<button class="btn primary" onclick="window.__buyTrader('${it.id}',${it.price},'${it.cur}')">اشترِ · ${it.price} ${cur}</button>`)}</div>`;
   };
   const whenLabel = d => d===1 ? 'يظهر غداً' : d===2 ? 'يظهر بعد يومين' : 'يظهر بعد '+d+' أيام';
   const restRows = pool.map((id,idx)=>({ id, r: rOf(idx) }))
@@ -4219,11 +4220,14 @@ async function refreshDistrictOwnerPower(districtId){
     if(s && s.stats){ const p = calcPowerFor(s); if(p>0) districtOwnersCache[districtId].owner_power = p; }
   }catch(e){}
 }
+/* v129.15 — void glow: the void faction renders with a violet glow on text
+   and badges so the secret faction reads as luminous, not flat gray. */
+function fGlow(fid, prop){ return fid==='void' ? prop+':0 0 10px #7C6FF0,0 0 26px #7C6FF088;' : ''; }
 function renderWarCity(){
   const pts = factionPoints();
   const total = Math.max(1, Object.values(pts).reduce((a,b)=>a+b,0));
   const leader = D.factions.reduce((a,b)=> pts[b.id]>pts[a.id]?b:a, D.factions[0]);
-  const fColor = { shadow:'#E63956', tech:'#22D3EE', blood:'#A855F7', void:'#6b7280' };
+  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' }; /* v129.15 — faction colors remapped (Mina 2026-12-10 19:38): blood was purple #A855F7, shadow was red-pink #E63956, void was flat gray #6b7280; tech stays cyan. Shadow uses the brighter #8B5CF6 (not #7C3AED) so bold faction names stay legible on navy. */
   const fIcon = { shadow:ic('swords'), tech:ic('shield'), blood:'🩸', void:ic('blackdot') };
   /* v92 — floor every faction, then hand the rounding residual (0–3) to
      the LARGEST faction so the four always sum to exactly 100: v73 floored
@@ -4239,7 +4243,7 @@ function renderWarCity(){
       big.pct += resid;
     }
   }
-  const standings = rawPcts.map(({f, p, pct})=>{ return `<div class="faction-row"><div class="faction-row-top"><span style="color:${fColor[f.id]};font-weight:900">${fIcon[f.id]} ${f.name}${f.id===state.faction?' (أنت)':''}</span><span>${fmt(p)} نقطة · ${pct}%</span></div><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div></div>`; }).join('');
+  const standings = rawPcts.map(({f, p, pct})=>{ return `<div class="faction-row"><div class="faction-row-top"><span style="color:${fColor[f.id]};font-weight:900;${fGlow(f.id,'text-shadow')}">${fIcon[f.id]} ${f.name}${f.id===state.faction?' (أنت)':''}</span><span>${fmt(p)} نقطة · ${pct}%</span></div><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div></div>`; }).join('');
   /* v32 — district bars exactly like the original (seen in Mina's
      2026-12-01 screenshot): one row per faction — name right, bar middle,
      number left — in the order shadow/blood/void/tech, scaled to 600.
@@ -4269,7 +4273,7 @@ function renderWarCity(){
     const mine = ctrl.id===state.faction;
     const total = Math.max(1, Object.values(dp).reduce((a,b)=>a+b,0));
     const open = warDistrictOpen===d.id;
-    const bars = DISTRICT_BAR_ORDER.map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
+    const bars = DISTRICT_BAR_ORDER.map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]};${fGlow(f.id,'text-shadow')}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
     /* v119 (Batch 2, H-17) — the status pill is computed from real points
        now: contested only when the top two factions are within 50
        points, otherwise controlled/safe. Before this it was a literal
@@ -4287,7 +4291,7 @@ function renderWarCity(){
        below its text width (min-width:0 + nowrap + visible overflow), so on
        a 360px phone its text painted over the pill ("ساحة التقنية" jumble).
        Split lines make a name/pill collision structurally impossible. */
-    return `<div class="card district-card${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><div class="district-row-top"><span class="district-row-name">${d.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div><div class="district-row-bottom"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]}">المسيطر: ${mine?'فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div></div></div>${details}</div>`;
+    return `<div class="card district-card${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><div class="district-row-top"><span class="district-row-name">${d.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div><div class="district-row-bottom"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div></div></div>${details}</div>`;
   }).join('') : '<div class="card"><h3>الأحياء</h3><p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p><button class="btn small" onclick="renderCityWar()">حاول مجدداً</button></div>';
   /* v54 — war loaders were dead code after the return below (never ran,
      so the live map / leaders / owners stayed in local mode even
@@ -5940,7 +5944,7 @@ function minePending(){ const last=Math.max(0, Math.round(num(state.hideout.mine
 let clanBannerSel = 'shadow';
 const clanFallbackCache = { clans:[], members:[], chat:[], treasury:{gold:0,shards:0}, quests:{}, wars:[], leaderboard:[], myClan:null, activeWar:null, loaded:false, membersLoaded:false, tableMissing:false };
 function clanCC(){ return (typeof clanCache !== 'undefined' && clanCache) ? clanCache : clanFallbackCache; }
-function clanBanners(){ if(typeof CLAN_BANNERS !== 'undefined' && Array.isArray(CLAN_BANNERS) && CLAN_BANNERS.length) return CLAN_BANNERS; return [{id:'shadow',color:'#E63956',name:'ظل'},{id:'tech',color:'#22D3EE',name:'تقنية'},{id:'blood',color:'#A855F7',name:'دم'},{id:'void',color:'#6b7280',name:'عدم'}]; }
+function clanBanners(){ if(typeof CLAN_BANNERS !== 'undefined' && Array.isArray(CLAN_BANNERS) && CLAN_BANNERS.length) return CLAN_BANNERS; return [{id:'shadow',color:'#8B5CF6',name:'ظل'},{id:'tech',color:'#22D3EE',name:'تقنية'},{id:'blood',color:'#E63956',name:'دم'},{id:'void',color:'#7C6FF0',name:'عدم'}]; } /* v129.15 — fallback uses the same remapped faction colors */
 function clanQuestDefs(){ if(typeof CLAN_QUEST_DEFS !== 'undefined' && Array.isArray(CLAN_QUEST_DEFS) && CLAN_QUEST_DEFS.length) return CLAN_QUEST_DEFS; return [{id:'q1',name:'نقاط حرب العشيرة',desc:'اجمعوا 500 نقطة حرب هذا الأسبوع.',target:500,rewardGold:200,rewardShards:10},{id:'q2',name:'حروب العشائر',desc:'اربحوا 3 حروب عشائر هذا الأسبوع.',target:3,rewardGold:300,rewardShards:15},{id:'q3',name:'خزينة العشيرة',desc:'تبرعوا بـ 1000 ذهب لخزينة العشيرة.',target:1000,rewardGold:150,rewardShards:5}]; }
 function clanPerks(){ if(typeof CLAN_PERKS !== 'undefined' && Array.isArray(CLAN_PERKS) && CLAN_PERKS.length) return CLAN_PERKS.map(p=>({level:p.level, text:((p.name?p.name+' — ':'')+(p.desc||''))})); return [{level:2,text:'ذهب العقود +5%'},{level:4,text:'خبرة +5%'},{level:6,text:'تكلفة التدريب −5%'}]; }
 function clanBoostDefs(){ if(typeof CLAN_BOOST_DEFS !== 'undefined' && Array.isArray(CLAN_BOOST_DEFS) && CLAN_BOOST_DEFS.length) return CLAN_BOOST_DEFS; return [{k:'gold',name:'تعزيز الذهب',desc:'+5% ذهب العقود لكل مستوى.'},{k:'xp',name:'تعزيز الخبرة',desc:'+5% خبرة لكل مستوى.'},{k:'train',name:'تعزيز التدريب',desc:'−5% تكلفة التدريب لكل مستوى.'}]; }
@@ -7770,7 +7774,7 @@ async function addDistrictPoints(districtId, factionId, pts){
 function liveWarMapHtml(){
   const live = districtCacheLive;
   const updated = districtCacheUpdatedAt ? new Date(districtCacheUpdatedAt).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}) : '';
-  const fColor = { shadow:'#E63956', tech:'#22D3EE', blood:'#A855F7', void:'#6b7280' };
+  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' }; /* v129.15 — same remap as renderWarCity (blood red, shadow deep purple, void glowing violet, tech cyan) */
   /* v70 — same loading gate as the district cards: never show seed
      numbers before the first server load resolves. */
   const rows = (!sb || districtCacheReady) ? D.districts.map(d=>{
