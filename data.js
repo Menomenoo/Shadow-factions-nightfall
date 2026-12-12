@@ -55,8 +55,8 @@ window.NIGHTFALL_DATA = {
     { id:'w20-tournament', name:'سيف بطل البطولة', power:37, price:0, kind:'exclusive', img:'p4-king-sword', quote:'سيفٌ لا يُمنح إلا لمن وقف آخراً في الساحة.', obtain:'بطولة خروج المغلوب' }, /* v129.17 (market audit نصوص-م1) — كان بلا اقتباس أصلاً؛ أُضيف اقتباس + سطر «يُحصَل عليه من» */
     { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:240, kind:'shard', img:'p1-dawn-blade' }, /* v129.16 (E-1) — 300→240◆: the old top shard weapons undercut the new L20 tier (w52 p45/300◆) — same inversion class as E-1 */
     { id:'p2', name:'قوس القمر الدامي', power:35, price:255, kind:'shard', img:'p2-blood-moon-bow' }, /* v129.16 (E-1) — 345→255◆ */
-    { id:'p3', name:'مطرقة الفراغ', power:36, price:270, kind:'shard', img:'p3-void-hammer' }, /* v129.16 (E-1) — 360→270◆ */
-    { id:'p4', name:'سيف ملك المدينة', power:38, price:285, kind:'shard', img:'p4-king-sword' }, /* v129.16 (E-1) — 390→285◆: ~10.6 days of L13 shard income, under the L20 tier's 11.1 days for less power */
+    { id:'p3', name:'مطرقة الفراغ', power:36, price:285, kind:'shard', img:'p3-void-hammer' }, /* v129.17.1 — 270→285◆: فوق w62 (قوة 36 ذهب) في أيام الشظايا، وتحت w52 */
+    { id:'p4', name:'سيف ملك المدينة', power:38, price:300, kind:'shard', img:'p4-king-sword' }, /* v129.17.1 — 285→300◆: أقوى من w62 وأعلى منه في أيام الشظايا، وفجوة 30◆ تحت w52 (330◆) */
     /* v129.13 — Wave 1 weapon ladder (v2 §1): 5 tiers L20/30/50/75/100
        (1 gold + 1 shard each) + 2 gap weapons L9/L11. Every new weapon
        carries an explicit minLevel (marketReqLevel takes the max of the
@@ -195,11 +195,11 @@ window.NIGHTFALL_DATA = {
     { id:'wt12', name:'خنجر ظلال الليل', power:13, price:1400, kind:'trader', cur:'gold', img:'w-t12-night-dagger', tier:'نادر', stats:[['attack',11],['speed',2]], quote:'يضرب من حيث لا تنظر.' },
     { id:'wt13', name:'رمح برق الصحراء', power:14, price:1700, kind:'trader', cur:'gold', img:'w-t13-desert-spear', tier:'نادر', stats:[['attack',12],['speed',2]], quote:'برقٌ محبوس في رمح.' },
     { id:'wt14', name:'فأس جليد الشمال', power:15, price:2000, kind:'trader', cur:'gold', img:'w-t14-ice-axe', tier:'نادر', stats:[['attack',13],['stamina',2]], quote:'باردٌ كليالي الشمال الطويلة.' },
-    { id:'wt15', name:'مطرقة زلزال الأرض', power:15, price:2000, kind:'trader', cur:'gold', img:'w-t15-quake-hammer', tier:'نادر', stats:[['attack',13],['stamina',2]], quote:'كل ضربةٍ تهزّ الأرض تحتك.' },
+    { id:'wt15', name:'مطرقة زلزال الأرض', power:15, price:2100, kind:'trader', cur:'gold', img:'w-t15-quake-hammer', tier:'نادر', stats:[['attack',13],['stamina',2]], quote:'كل ضربةٍ تهزّ الأرض تحتك.' },
     { id:'wt16', name:'قوس صياد النجوم', power:16, price:2400, kind:'trader', cur:'gold', img:'w-t16-star-bow', tier:'ملحمي', stats:[['attack',14],['speed',2]], quote:'سهامه تتبع النجوم.' },
     { id:'wt17', name:'سيف الملوك', power:17, price:2600, kind:'trader', cur:'gold', img:'w-t17-kings-blade', tier:'ملحمي', stats:[['attack',15],['crit',2]], quote:'صُنع لتاجٍ واحد فقط.' },
     { id:'wt18', name:'صولجان العاصفة الذهبية', power:18, price:2800, kind:'trader', cur:'gold', img:'w-t18-storm-scepter', tier:'ملحمي', stats:[['attack',16],['crit',2]], quote:'العاصفة تطيعه.' },
-    { id:'wt19', name:'سيف دماء الفجر', power:18, price:2800, kind:'trader', cur:'gold', img:'w-t19-dawn-blade', tier:'ملحمي', stats:[['attack',16],['crit',2]], quote:'يشرب أول ضوءٍ كل فجر.' },
+    { id:'wt19', name:'سيف دماء الفجر', power:18, price:2900, kind:'trader', cur:'gold', img:'w-t19-dawn-blade', tier:'ملحمي', stats:[['attack',16],['crit',2]], quote:'يشرب أول ضوءٍ كل فجر.' },
     { id:'wt20', name:'رمح حارس البوابة', power:19, price:3000, kind:'trader', cur:'gold', img:'w-t20-gate-spear', tier:'ملحمي', stats:[['attack',17],['stamina',2]], quote:'لم يعبر أحدٌ من بوابته حيّاً.' },
     { id:'wt21', name:'قوس أرواح المقبرة', power:20, price:120, kind:'trader', cur:'shard', img:'w-t21-ghost-bow', tier:'ملحمي', stats:[['attack',17],['speed',3]], quote:'سهامه تمرّ عبر الجدران.' },
     { id:'wt22', name:'خنجر عين الشيطان', power:21, price:135, kind:'trader', cur:'shard', img:'w-t22-demon-dagger', tier:'ملحمي', stats:[['attack',18],['crit',3]], quote:'يرى ضعفك قبل أن تراه.' },
