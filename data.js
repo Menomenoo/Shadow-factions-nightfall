@@ -423,7 +423,7 @@ window.NIGHTFALL_DATA = {
     /* v69 — crafting costs now scale with the piece's power (they were
        flat 12 🪨 + 1500 🪙 for all four): weaker pieces are cheaper to
        craft, the strongest costs the most. */
-    { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:2000, slot:'armor', tier:'ملحمي', stats:[['speed',15],['defense',5]], quote:'ترتديه فتصبح المدينة أبطأ منك.' },
+    { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:8000, /* v129.26.1 economy audit: 2000->8000 (power 24 vs market armor 33,620; still ~50% craft discount after stones) */ slot:'armor', tier:'ملحمي', stats:[['speed',15],['defense',5]], quote:'ترتديه فتصبح المدينة أبطأ منك.' },
     { id:'c1', name:'نصل ملك الليل', power:16, price:0, kind:'craft', img:'c1-night-king-blade', scrap:8, gold:1000, slot:'weapon', tier:'ملحمي', stats:[['attack',16],['crit',5]], quote:'صانعه حدّاد لم يرَ الشمس منذ عقد. أُصنع فقط — من صنع يديك.' },
     { id:'c2', name:'درع قلب المدينة', power:16, price:0, kind:'craft', img:'c2-city-heart-armor', scrap:8, gold:1000, slot:'armor', tier:'ملحمي', stats:[['defense',16],['stamina',6]], quote:'ألواح مصهورة من خزائن الفصائل الثلاث معًا.' },
   ],
@@ -442,12 +442,12 @@ window.NIGHTFALL_DATA = {
      — there is no such field on any potion, and __buyPotion never touches
      state.scrap/state.shards except as payment. */
   potions: [
-    { id:'p-en-small', name:'جرعة البرق الصغير', cat:'energy', effect:'+10 طاقة فوراً', short:'+10 طاقة', price:500, kind:'gold', level:1, img:'potion-en-small', amount:10, durH:0 },
-    { id:'p-en-big', name:'جرعة البرق الكبير', cat:'energy', effect:'+25 طاقة فوراً', short:'+25 طاقة', price:1200, kind:'gold', level:3, img:'potion-en-big', amount:25, durH:0 },
+    { id:'p-en-small', name:'جرعة البرق الصغير', cat:'energy', effect:'+10 طاقة فوراً', short:'+10 طاقة', price:480, scaleBase:380, /* v129.26.1: round10(380 x contract factor); price field = L13 preview */ kind:'gold', level:1, img:'potion-en-small', amount:10, durH:0 },
+    { id:'p-en-big', name:'جرعة البرق الكبير', cat:'energy', effect:'+25 طاقة فوراً', short:'+25 طاقة', price:1200, scaleBase:950, /* v129.26.1: round10(950 x contract factor) = 1200 at L13 */ kind:'gold', level:3, img:'potion-en-big', amount:25, durH:0 },
     { id:'p-en-full', name:'قلب العاصفة', cat:'energy', effect:'تعبئة كاملة للطاقة فوراً', short:'طاقة كاملة', price:25, kind:'shard', level:5, img:'potion-en-full', amount:0, durH:0, refill:true },
     { id:'p-dark-shadow', name:'إكسير الظل الداكن', cat:'combat', effect:'+10% قوة المبارزة لمدة 4 ساعات', short:'+10% قوة المبارزة', price:300, kind:'gold', level:2, img:'potion-dark-shadow', durH:4 },
     { id:'p-void-blood', name:'دم سيد العدم', cat:'combat', effect:'+15% قوة ضد خصمك الشخصي لمدة 4 ساعات', short:'+15% ضد خصمك الشخصي', price:100 /* v129.17 (E-5) — 500→100: EV ~50 gold, was ~10x overpriced */ /* v129.17 (market audit نصوص-م6) — الاسم الأجنبي للخصم لا يظهر في أي مكان آخر؛ الاسم الموحّد «خصمك الشخصي» */, kind:'gold', level:5, img:'potion-void-blood', durH:4 },
-    { id:'p-golden-contracts', name:'نبيذ العقود الذهبي', cat:'wealth', effect:'+15% ذهب العقود لمدة 4 ساعات', short:'+15% ذهب العقود', price:400, kind:'gold', level:3, img:'potion-golden-contracts', durH:4 },
+    { id:'p-golden-contracts', name:'نبيذ العقود الذهبي', cat:'wealth', effect:'+15% ذهب العقود لمدة 4 ساعات', short:'+15% ذهب العقود', price:400, scaleBase:320, /* v129.26.1: round10(320 x contract factor) = 400 at L13 */ kind:'gold', level:3, img:'potion-golden-contracts', durH:4 },
     { id:'p-wisdom', name:'إكسير الحكمة', cat:'wealth', effect:'+20% خبرة لمدة 4 ساعات', short:'+20% خبرة', price:900, kind:'gold', level:3, img:'potion-wisdom', durH:4 },
     { id:'p-blood-banner', name:'راية الدم', cat:'war', effect:'+10% نقاط حرب لمدة 4 ساعات', short:'+10% نقاط حرب', price:1200, kind:'gold', level:4, img:'potion-blood-banner', durH:4 },
   ],

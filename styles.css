@@ -2156,13 +2156,20 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .district-item{padding:12px 0;border-top:1px solid var(--line)}
 .district-item:first-of-type{border-top:none;padding-top:2px}
 .district-item.controlled{border-radius:10px;box-shadow:inset 0 0 0 1px #d4af3755;padding-left:10px;padding-right:10px}
-/* worst-case narrow widths: long district/faction names must shrink,
-   never crush the bar column or paint over the points. */
-.live-district-row{flex-wrap:wrap}
-.live-district-row>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.live-district-row .bar-track{flex:1 1 70px;min-width:0}
-.live-district-row b{flex-shrink:0}
-.faction-row-top>span{min-width:0;overflow-wrap:anywhere}
+/* v129.26.1 — war map rows: ONE aligned line per district (Mina
+   2026-12-12 screenshot: rows staggered/wrapped, faction name+points
+   dropped under the bar). Fixed grid columns RTL: district name |
+   bar | faction icon+name · points. No wrap ever; the district name
+   ellipsizes, the bar shrinks to a floor, points stay beside the bar. */
+.live-district-row{display:grid;grid-template-columns:minmax(104px,122px) minmax(36px,1fr) auto;align-items:center;gap:8px;flex-wrap:nowrap}
+.live-district-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.live-district-row .bar-track{min-width:0}
+.live-district-row b{white-space:nowrap;text-align:left}
+/* city-control standings: same one-line rule — faction name beside
+   its points, never wrapped onto a second staggered line. */
+.faction-row-top{flex-wrap:nowrap}
+.faction-row-top>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.faction-row-top>span:last-child{white-space:nowrap;flex-shrink:0}
 
 /* v129.23.2 — leader-call banner (Mina: the call looked like chat and
    players could miss it): faction-colored strip at the top of المدينة
