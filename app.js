@@ -2718,7 +2718,7 @@ const SCREEN_HELP = {
   character:{ title:'الشخصية', hint:'بطلُك وقوتك وروتينك اليومي.', body:'درّب إحصائياتك بالذهب لرفع قوتك، وجهّز عتادك من زر «المعدات». بطاقتك تعرض لقبك وفصيلك وإنجازاتك. قائمة «يومك» تجمع روتين اليوم كله في مكان واحد.' },
   contracts:{ title:'العقود', hint:'عقد واحد في المرة — اقبل، انتظر، استلم.', body:'كل عقد يكلّف طاقة ويستغرق وقتاً، ومكافأته ذهب وخبرة مع فرصة سقوط أحجار ظل. ذهب العقود يكبر مع مستواك. الإنهاء الفوري بالشظايا محدود بـ3 مرات في اليوم، وبعد انتهاء الوقت الاستلام مجاني.' },
   arena:{ title:'الساحة', hint:'قتال حقيقي ضد لاعبين، وزعماء، وبرج وزنزانة.', body:'تحدَّ لاعباً حقيقياً: الفوز يمنح ذهباً وشظايا وخبرة ونقاط حرب ودوري، والخصم يستلم نتيجته عند فتح اللعبة. الكاردينال الأحمر زعيم أسبوعي، وزعيم اليوم يتجدد يومياً، وزعيم الغارة مشترك بين كل اللاعبين ومكافأته بنسبة مساهمتك. برج الظل والزنزانة اليومية والغرف الجماعية من بطاقات الأعلى.' },
-  citywar:{ title:'المدينة', hint:'حرب الفصائل والأحياء ومجلس فصيلك.', body:'تبويب «المدينة»: السيطرة والأحياء ولوحة العداوة ونصل الملك. تبويب «مجلس الفصيل»: الزعيم والمناصب وصندوق الفصيل والإعلانات والانتخابات. نقاط الحرب من الغارات والعقود والمبارزات الحقيقية، وحرب المدينة الكبرى ليلة الجمعة. مهام الفصيل الأسبوعية في «المهام» تبويب الأسبوع.' },
+  citywar:{ title:'المدينة', hint:'حرب الفصائل والأحياء ومجلس فصيلك.', body:'تبويب «المدينة»: السيطرة والأحياء ولوحة العداوة ونصل الملك. تبويب «مجلس الفصيل»: الزعيم والمناصب وصندوق الفصيل والإعلانات والانتخابات. كل النسب اللي شايفها هي حصة كل فصيل من نقاط السيطرة: «سيطرة المدينة» حصته من مجموع المدينة، و«سيطرة الحي» حصته جوه الحي نفسه — النقاط الخام ورا النسب دي من الغارات والعقود والمبارزات الحقيقية، وحرب المدينة الكبرى ليلة الجمعة. مهام الفصيل الأسبوعية في «المهام» تبويب الأسبوع.' },
   companions:{ title:'مقرّي — المرافقون', hint:'مرافق نشط واحد يمنحك تعزيزاً دائماً.', body:'اشترِ مرافقاً وفعّله ليمنحك تعزيزه في كل قتال وعقد. الترقية ترفع التعزيز حتى المستوى 10. مرافقو الشظايا أقوى ويُشترون بشظايا الدم.' },
   hideout:{ title:'مقرّي — المخبأ', hint:'بنّاء واحد: رقِّ غرفة في المرة.', body:'كل غرفة تمنح فائدة دائمة وتُرقّى بالذهب مع وقت بناء يكبر مع المستوى، وبنّاء واحد للمخبأ كله. التسريع بالشظايا اختياري. مستويات الغرف العالية تتطلب مستوى لاعب أعلى. الخزنة تجمع فائدة تُستلم منها، والمصهر يفتح درجات تطوير الأسلحة الأعلى. منجم الذهب يجمع ذهباً بمرور الوقت.' },
   topup:{ title:'الشحن', hint:'باقات وبطاقات وتخصيص — تجريبي حالياً.', body:'الشحن تجريبي في هذه النسخة: لا دفع حقيقي، وكل باقة مرة واحدة. حجر التحول يغيّر فصيلك مرة في الموسم ويصفّر نقاط حرب الفصيل القديم، وبطاقة تغيير الاسم مرة في الموسم. تذكرة الموسم وVIP يمنحان مكافآت إضافية.' },
@@ -5908,13 +5908,15 @@ function districtPanelHtml(d, idx){
   const dp = districtPointsFor(d);
   const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
   const mine = ctrl.id===state.faction;
-  const bars = ['shadow','blood','void','tech'].map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]};${fGlow(f.id,'text-shadow')}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
+  /* v129.35 — one language: percentages only (Mina: raw points everywhere confused players) */
+  const pctOf = {}; warSharePcts(dp).forEach(r=>{ pctOf[r.f.id]=r.pct; });
+  const bars = ['shadow','blood','void','tech'].map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]};${fGlow(f.id,'text-shadow')}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${pctOf[f.id]}%;background:${fColor[f.id]}"></i></div><b class="db-num">${pctOf[f.id]}%</b></div>`; }).join('');
   const sortedPts = Object.entries(dp).sort((a,b)=>b[1]-a[1]);
   const ctrlMargin = sortedPts.length>1 ? sortedPts[0][1]-sortedPts[1][1] : 999;
   const statusPill = ctrlMargin<=50 ? '<span class="district-pill status">مدمرة / متنازع عليها</span>' : (mine ? '<span class="district-pill" style="background:#22995422;color:#229954;border:1px solid #229954">آمنة — فصيلك يسيطر</span>' : '<span class="district-pill" style="background:#6b728022;color:#6b7280;border:1px solid #6b7280">مسيطر عليها</span>');
   const bonusLine = d.bonus ? `<p class="gold">${d.bonus}</p>` : '<p class="muted">لا يوجد تعزيز لهذا الحي بعد.</p>';
   const controlLine = (mine && districtBonusApplies(d.id)) ? '✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.' : (mine ? '✓ فصيلك يسيطر على هذه المنطقة.' : 'فصيلك لا يسيطر على هذه المنطقة بعد.');
-  return `<div class="district-panel" id="district-panel-${d.id}"><div class="district-panel-head"><h4>${d.name}</h4><button type="button" class="btn small" onclick="window.__toggleWarDistrict('${d.id}',true)">إغلاق</button></div><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':FACTION_ICONS[ctrl.id]+' '+ctrl.name}</span>${statusPill}</div>${bonusLine}${bars}<p class="${mine?'green':'muted'}">${controlLine}</p>${districtOwnerHtml(d, idx)}</div>`;
+  return `<div class="district-panel" id="district-panel-${d.id}"><div class="district-panel-head"><h4>${d.name}</h4><button type="button" class="btn small" onclick="window.__toggleWarDistrict('${d.id}',true)">إغلاق</button></div><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':FACTION_ICONS[ctrl.id]+' '+ctrl.name}</span>${statusPill}</div>${bonusLine}<p class="muted district-share-label">سيطرة الحي</p>${bars}<p class="${mine?'green':'muted'}">${controlLine}</p>${districtOwnerHtml(d, idx)}</div>`;
 }
 function livingCityHtml(){
   const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' };
@@ -5938,12 +5940,13 @@ function livingCityHtml(){
     const bladeDormant = bladeRows.some(r=> !r.holder_id && r.dormant_district===d.id);
     const bladeHeld = bladeRows.some(r=> r.holder_id && r.faction_id===ctrl.id);
     const bladeHere = bladeDormant || bladeHeld;
-    return `<button type="button" class="living-chip${open?' open':''}${bladeDormant?' blade-aura':''}" data-district="${d.id}" data-faction="${ctrl.id}" style="left:${z.x}%;top:${z.y}%;--fc:${c}" onclick="window.__toggleWarDistrict('${d.id}',true)"><span class="living-chip-name">${FACTION_ICONS[ctrl.id]} ${d.name}${bladeHere?' <span class="blade-aura-mark">⚔</span>':''}</span><span class="living-chip-faction">${ctrl.name}${ctrl.id===state.faction?' · فصيلك':''}${bladeDormant?' · نصل نائم':''}</span></button>`;
+    const ctrlPct = (warSharePcts(dp).find(r=>r.f.id===ctrl.id)||{pct:0}).pct; /* v129.35 */
+    return `<button type="button" class="living-chip${open?' open':''}${bladeDormant?' blade-aura':''}" data-district="${d.id}" data-faction="${ctrl.id}" style="left:${z.x}%;top:${z.y}%;--fc:${c}" onclick="window.__toggleWarDistrict('${d.id}',true)"><span class="living-chip-name">${FACTION_ICONS[ctrl.id]} ${d.name}${bladeHere?' <span class="blade-aura-mark">⚔</span>':''}</span><span class="living-chip-faction">${ctrl.name} · ${ctrlPct}%${ctrl.id===state.faction?' · فصيلك':''}${bladeDormant?' · نصل نائم':''}</span></button>`;
   }).join('');
   const legend = D.factions.map(f=>`<span class="living-legend-item"><i style="background:${fColor[f.id]}"></i>${f.name}</span>`).join('');
   const openIdx = D.districts.findIndex(d=>d.id===warDistrictOpen);
   const panel = (ready && openIdx>=0) ? districtPanelHtml(D.districts[openIdx], openIdx) : '';
-  return `<div class="card city-card living-city-card" data-city-part="living"><h3 class="living-city-title">المدينة الحية</h3><p class="living-city-sub">خريطة المدينة • تحكم الفصائل • 5 مناطق</p><div class="living-city-map">${imgTag('living-city-map','living-city-img','المدينة الحية')}<svg class="living-city-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zones}</svg>${ready?chips:'<p class="living-city-loading muted">جارٍ تحميل نقاط السيطرة…</p>'}</div><div class="living-legend">${legend}</div><p class="muted living-city-hint">اضغط حياً على الخريطة لعرض مالكه وأفعاله.</p><p class="muted district-rule living-district-rule">نقاط حرب الغارات في الأحياء +25%.</p>${panel}</div>`;
+  return `<div class="card city-card living-city-card" data-city-part="living"><h3 class="living-city-title">المدينة الحية</h3><p class="living-city-sub">خريطة المدينة • تحكم الفصائل • 5 مناطق</p><div class="living-city-map">${imgTag('living-city-map','living-city-img','المدينة الحية')}<svg class="living-city-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zones}</svg>${ready?chips:'<p class="living-city-loading muted">جارٍ تحميل السيطرة…</p>'}</div><div class="living-legend">${legend}</div><p class="muted living-city-hint">اضغط حياً على الخريطة لعرض مالكه وأفعاله.</p><p class="muted district-rule living-district-rule">نقاط حرب الغارات في الأحياء +25%.</p>${panel}</div>`;
 }
 function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12 screenshot: «كله بطاقة واحدة شكلها وحش… نفصل بطاقات»): السيطرة على المدينة → خريطة الحرب المباشرة → الأحياء, same order/data/actions, no logic change */
 
@@ -5952,7 +5955,7 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' }; /* v129.15 — faction colors remapped (Mina 2026-12-10 19:38): blood was purple #A855F7, shadow was red-pink #E63956, void was flat gray #6b7280; tech stays cyan. Shadow uses the brighter #8B5CF6 (not #7C3AED) so bold faction names stay legible on navy. */
   const fIcon = FACTION_ICONS; /* v129.31 — Mina's emblems everywhere */
   const rawPcts = warSharePcts(pts); /* v129.17 — largest-remainder shares (playtest #1) */
-  const standings = rawPcts.map(({f, p, pct})=>{ return `<div class="faction-row"><div class="faction-row-top"><span style="color:${fColor[f.id]};font-weight:900;${fGlow(f.id,'text-shadow')}">${fIcon[f.id]} ${f.name}${f.id===state.faction?' (أنت)':''}</span><span>${fmt(p)} نقطة · ${pct}%</span></div><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div></div>`; }).join('');
+  const standings = rawPcts.map(({f, pct})=>{ return `<div class="faction-row"><div class="faction-row-top"><span style="color:${fColor[f.id]};font-weight:900;${fGlow(f.id,'text-shadow')}">${fIcon[f.id]} ${f.name}${f.id===state.faction?' (أنت)':''}</span><span>${pct}%</span></div><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div></div>`; }).join('');
   /* v32 — district bars exactly like the original (seen in Mina's
      2026-12-01 screenshot): one row per faction — name right, bar middle,
      number left — in the order shadow/blood/void/tech, scaled to 600.
@@ -5973,7 +5976,7 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   bgLoad(loadElectionReal, 'election'); /* v89 — real faction-mates as election candidates */
   return `
   ${warTickerHtml()}
-  <div class="card city-card" data-city-part="control"><h3 class="city-part-title">السيطرة على المدينة — ${leader.name} في المقدمة</h3>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
+  <div class="card city-card" data-city-part="control"><h3 class="city-part-title">سيطرة المدينة — ${leader.name} في المقدمة</h3>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
   return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</div>
   <div class="card city-card" data-city-part="map">${liveWarMapHtml()}</div>
@@ -9025,9 +9028,9 @@ function liveWarMapHtml(){
   const rows = (!sb || districtCacheReady) ? D.districts.map(d=>{
     const dp = districtPointsFor(d);
     const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
-    const total = Math.max(1, Object.values(dp).reduce((a,b)=>a+b,0));
-    return `<div class="live-district-row"><span>${d.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div><b>${FACTION_ICONS[ctrl.id]} ${ctrl.name} · ${dp[ctrl.id]}</b></div>`;
-  }).join('') : '<p class="muted">جارٍ تحميل نقاط السيطرة…</p>';
+    const ctrlPct = (warSharePcts(dp).find(r=>r.f.id===ctrl.id)||{pct:0}).pct; /* v129.35 — % only */
+    return `<div class="live-district-row"><span>${d.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${ctrlPct}%;background:${fColor[ctrl.id]}"></i></div><b>${FACTION_ICONS[ctrl.id]} ${ctrl.name} · ${ctrlPct}%</b></div>`;
+  }).join('') : '<p class="muted">جارٍ تحميل السيطرة…</p>';
   /* v82 — no paragraph: title + live dot + rows only. The "(وضع محلي)"
      span in the title already says the map is local; the update time
      stays as a small muted span next to it. */

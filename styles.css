@@ -2320,3 +2320,6 @@ span.council-chip{cursor:default}
 .council-treasury-row .council-mini-btn{padding:5px 9px}
 @media (max-width:380px){.council-seat-label{font-size:.92em}}
 .council-seat-row .muted.council-seat-holder{white-space:nowrap}
+
+/* v129.35 — percentages-only city numbers (Mina) */
+.district-share-label{margin:8px 0 2px;font-size:.85em;font-weight:800}
