@@ -3727,8 +3727,7 @@ function renderArena(){
   loadRaidState();
   loadPartyRooms();
   loadBounties();
-  loadFrostBossState(); /* v129.18 — shared frost boss + leaderboard (loaderGate TTL) */
-  loadFrostLeaderboard();
+  loadFrostBossState(); /* v129.18 — shared frost boss (loaderGate TTL); v129.24 damage board loads in the leaderboard tab */
 }
 window.__attackWeeklyBoss = async ()=>{
   const wb=state.weeklyBoss||{hp:8500,maxHp:8500}; /* v120: base 8500 (was 10400 in v119). */
@@ -3921,14 +3920,11 @@ function frostQuestRowsHtml(){
     return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">المكافأة: ${rewardTxt} · ${Math.min(prog,q.target)}/${q.target}</p></div>`;
   }).join('');
 }
-function frostQuestsLinkHtml(){
-  const n = frostClaimableCount();
-  return `<button class="day-row frost-quests-link" onclick="window.__goQuestsTab('today')"><span class="day-label">مهام أسبوع الصقيع${n>0?' <small class="muted">'+n+' جاهزة للاستلام</small>':''}</span><span class="day-chip todo">افتح</span></button>`;
-}
+/* v129.24 — frostQuestsLinkHtml deleted: quests one door (Quests «اليوم» + يومك row). */
 function frostQuestsPaneHtml(){
   if(!frostQuestsVisible()) return '';
   const grace = isFrostClaimGrace();
-  return `<div class="card quest-card"><h3 class="quest-head">أسبوع الصقيع</h3><p class="muted">${grace?'انتهى اللعب — استلم مكافآتك قبل نهاية الأحد 20 ديسمبر.':'يتبقى للعب: '+frostCountdown()+' · الاستلام حتى الأحد 20 ديسمبر.'} ${frostTokensHtml()}</p>${frostQuestRowsHtml()}${frostDailyHtml()}<button class="day-row frost-quests-link" onclick="window.__goScreen('arena')"><span class="day-label">ملك الصقيع والمتجر والترتيب</span><span class="day-chip todo">افتح</span></button></div>`;
+  return `<div class="card quest-card"><h3 class="quest-head">أسبوع الصقيع</h3><p class="muted">${grace?'انتهى اللعب — استلم مكافآتك قبل نهاية الأحد 20 ديسمبر.':'يتبقى للعب: '+frostCountdown()+' · الاستلام حتى الأحد 20 ديسمبر.'} ${frostTokensHtml()}</p>${frostQuestRowsHtml()}${frostDailyHtml()}<button class="day-row frost-quests-link" onclick="window.__goScreen('arena')"><span class="day-label">ملك الصقيع</span><span class="day-chip todo">افتح</span></button></div>`;
 }
 /* Claim handlers refresh whichever screen the player claimed from —
    the quests tab is the door now, arena/character keep link rows. */
@@ -3964,9 +3960,10 @@ function frostTokensHtml(){
 }
 function frostEventCardHtml(){
   if(!isFrostEventNow() && !isFrostClaimGrace()) return '';
-  /* v129.22.2 — banner only: the quest list lives in the Quests
-     screen «أسبوع الصقيع» tab; here a compact link row (one door). */
-  return `<div class="card event-card event-frost-card"><div class="event-strip"><div class="event-txt"><h3>أسبوع الصقيع — ملك الصقيع</h3><p>زعيم مشترك بثلاث درجات — كل اللاعبين على صحة واحدة.</p><p class="event-mult">${isFrostClaimGrace()?'انتهى اللعب — فترة استلام فقط: استلم مكافآتك قبل نهاية الأحد 20 ديسمبر':'يتبقى للعب: '+frostCountdown()}</p><p>${frostTokensHtml()}</p>${isFrostClaimGrace()?'<button class="btn primary" onclick="window.__goScreen(\'arena\')">إلى الحدث — الاستلام والمتجر</button>':'<p class="muted">اللعب حتى الخميس 17 ديسمبر · الاستلام حتى الأحد 20 ديسمبر.</p><button class="btn primary" onclick="window.__goScreen(\'arena\')">إلى الحدث — اهزم ملك الصقيع</button>'}${frostQuestsLinkHtml()}</div></div></div>`;
+  /* v129.24 — slim banner only (Mina: «مهام الصقيع ظاهرة في كذا
+     مكان»): frost quests live ONLY in Quests «اليوم» + the يومك row;
+     no quest link here, no token line, no paragraphs. */
+  return `<div class="card event-card event-frost-card"><div class="event-strip"><div class="event-txt"><h3>أسبوع الصقيع — ملك الصقيع</h3><p class="event-mult">${isFrostClaimGrace()?'انتهى اللعب — الاستلام حتى نهاية الأحد 20 ديسمبر':'يتبقى للعب: '+frostCountdown()}</p><button class="btn primary" onclick="window.__goScreen('arena')">${isFrostClaimGrace()?'إلى الحدث — الاستلام':'اهزم ملك الصقيع'}</button></div></div></div>`;
 }
 /* v129.18 — shared boss state cache. The server is the only truth for
    the global pool; ef.bossCache keeps the last known state for display
@@ -4008,7 +4005,7 @@ async function loadFrostLeaderboard(){
     if(data && data.ok){
       const before = stableSig(frostLbCache||{});
       frostLbCache = data;
-      if(stableSig(data)!==before && currentScreen==='arena') renderArena();
+      if(stableSig(data)!==before && currentScreen==='leaderboard') renderLeaderboard(); /* v129.24 — frost damage board lives in the arena hub leaderboard tab */
     }
   }catch(e){ /* leaderboard is display-only; the card shows a retry note */ }
   finally{ done(); }
@@ -4049,7 +4046,8 @@ function frostShopHtml(){
       : `<span class="trader-thumb frost-shop-ic">${FROST_SHOP_ICONS[it.id]||ic('snowflake')}</span>`;
     return `<div class="card trader-row gear-row">${thumb}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${it.desc} · اشتريت ${n}/${it.limit}</span></div>${btn}</div>`;
   }).join('');
-  return `<div class="frost-shop"><h3>متجر حدث الصقيع</h3><p>${frostTokensHtml()}</p><p class="muted">العملات المتبقية بعد نهاية الأحد 20 ديسمبر تتحول تلقائياً: كل عملة = 10 ذهب.</p>${rows}</div>`;
+  /* v129.24 — shop lives in the Market «متجر الصقيع» tab now. */
+  return `<div class="frost-shop"><div class="card frost-shop-head"><h3>متجر الصقيع</h3><p>${frostTokensHtml()}</p><p class="muted">العملات المتبقية بعد نهاية الأحد 20 ديسمبر تتحول تلقائياً: كل عملة = 10 ذهب.</p></div>${rows}</div>`;
 }
 function frostLeaderboardHtml(){
   const ef = state.eventFrost||{};
@@ -4094,20 +4092,40 @@ function frostBossCardHtml(){
   const hpLine = !spawned
     ? '<p class="boss-hp-num">الصحة المشتركة: تُحسب عند أول ضربة</p>'
     : `<p class="boss-hp-num">الصحة المشتركة: ${fmt(hp)}/${fmt(maxHp)}</p>`;
-  const attackBtn = grace ? '<p><b>انتهى اللعب — فترة استلام ومتجر فقط.</b></p>'
+  const attackBtn = grace ? '<p><b>انتهى اللعب — فترة استلام فقط.</b></p>'
     : finished ? '<p><b>سقط ملك الصقيع بدرجاته الثلاث — أحسنتم يا أبطال المدينة!</b></p>'
-    : frostBossOffline ? `<button class="btn primary" onclick="window.__frostOfflineRetry()">${ic('swords')} اهجم على ملك الصقيع (${cost} ${energyIcon()})</button><p class="muted">تعذر الاتصال بالخادم — آخر حالة معروفة معروضة، والهجوم متوقف حتى يعود الاتصال.</p>`
+    : frostBossOffline ? `<button class="btn primary" onclick="window.__frostOfflineRetry()">${ic('swords')} اهجم على ملك الصقيع (${cost} ${energyIcon()})</button><p class="muted">لا اتصال بالخادم — الهجوم متوقف مؤقتاً.</p>`
     : `<button class="btn primary" onclick="window.__attackFrostBoss()">${ic('swords')} اهجم على ملك الصقيع (${cost} ${energyIcon()})</button>`;
-  return `<div class="card boss-card frost-boss-card"><p class="boss-weekly-tag frost-boss-tag">حدث موسمي · أسبوع الصقيع · الدرجة ${tier} من 3</p><h3>${tierDef.name}</h3>${imgTag('event-frost-king','item-img','ملك الصقيع')}<p>${EVENT_FROST.boss.desc}</p>${banner}<p><b>زعيم مشترك — كل اللاعبين يضربون نفس ملك الصقيع</b></p><p>مساهمتك في هذه الدرجة: <b>${num(c.my_pct, 0)}%</b> (ضرر ${fmt(c.my_damage||0)}، ضربات ${fmt(c.my_hits||0)})</p>${finished||grace?'':`<p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${dmgMin}-${dmgMax}</span></b> · الضربة الثالثة: انفجار صقيع ×2 ضرر</p><p>الضربات حتى انفجار الصقيع: <b>${novaN}/3</b></p>`}<p>كل ضربة: <b>+${previewGold(enraged?25:15,'plain')} ${goldIcon()} +2 ${ic('snowflake')}</b> (النوفا +1 عملة${enraged?'، والغضب +1 عملة':'، والغضب +عملة إضافية و+25 ذهب'})</p><p>مكافأة سقوط الدرجة بحسب نسبة مساهمتك — الحصة العادلة تمنح الأساسي كاملاً: <b>+${previewGold(tierDef.gold,'plain')} ${goldIcon()} +${tierDef.shards} ${SHARD_GEM} +${tierDef.scrap} ${stoneIcon()} +${previewXp(tierDef.xp)} خبرة +${tierDef.tokens} ${ic('snowflake')} + لقب «${tierDef.title}»</b> (يلزم 3 ضربات على الأقل وخُمس الحصة العادلة)</p>${enraged&&!finished?'<p class="frost-enrage">الغضب: الضربة 4 طاقة · +25 ذهب · +عملة إضافية</p>':''}${claimBtns}${attackBtn}${shield>0?`<div class="bar-track frost-shield-track"><i class="bar-fill frost-shield-fill" style="width:${shieldPct}%"></i></div><p class="boss-hp-num">الدرع الجليدي: ${fmt(shield)}/${fmt(shieldMax)}</p>`:''}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${pct}%"></i></div>${hpLine}<p>${frostTokensHtml()}</p><div class="frost-quests">${frostQuestsLinkHtml()}</div>${frostShopHtml()}${frostLeaderboardHtml()}</div>`; /* v129.22.2 — daily+event quests moved to the Quests screen tab; link row only here */
+  /* v129.24 — slim card (Mina: «بطاقة ملك صقيع فيها كلام كتير»):
+     image, shared HP, tier, my contribution %, attack, token chip.
+     Shop → Market tab, damage board → leaderboard tab, quests →
+     Quests «اليوم» only. Details behind the ؟ help modal. */
+  const tokenChip = `<button class="frost-token-chip" onclick="window.__goMarketTab('frost')">${ic('snowflake')} عملاتي: <b>${fmt(Math.max(0, Math.round(num(ef.tokens, 0))))}</b> · المتجر</button>`;
+  return `<div class="card boss-card frost-boss-card"><div class="frost-boss-head"><p class="boss-weekly-tag frost-boss-tag">أسبوع الصقيع · الدرجة ${tier} من 3</p><button class="help-btn frost-help-btn" onclick="window.__frostBossHelp()" aria-label="مساعدة">؟</button></div><h3>${tierDef.name}</h3>${imgTag('event-frost-king','item-img','ملك الصقيع')}${banner}${shield>0?`<div class="bar-track frost-shield-track"><i class="bar-fill frost-shield-fill" style="width:${shieldPct}%"></i></div><p class="boss-hp-num">الدرع الجليدي: ${fmt(shield)}/${fmt(shieldMax)}</p>`:''}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${pct}%"></i></div>${hpLine}<p class="frost-my-line">مساهمتك: <b>${num(c.my_pct, 0)}%</b> · ضرر ${fmt(c.my_damage||0)} · ${fmt(c.my_hits||0)} ضربة${enraged&&!finished?' · <span class="frost-enrage">غضب: الضربة 4 طاقة</span>':''}</p>${claimBtns}${attackBtn}<p class="frost-chip-row">${tokenChip}</p></div>`;
 }
+window.__frostBossHelp = ()=>{
+  const c = frostBossCache();
+  const tier = Math.max(1, Math.min(3, Math.round(num(c.tier, 1))));
+  const tierDef = (EVENT_FROST.tiers||[]).find(t=>t.tier===tier) || { name:'ملك الصقيع', gold:700, shards:20, scrap:5, xp:40, tokens:40, title:'قاهر الصقيع' };
+  const enraged = !!c.enraged;
+  const dmgMin=Math.round(totalPower()*0.8+10), dmgMax=dmgMin+25;
+  const novaN = Math.max(0, Math.round(num((state.eventFrost||{}).novaCount, 0)));
+  showModal('<h3>'+tierDef.name+' — الدرجة '+tier+' من 3</h3>'
+    + '<p>'+EVENT_FROST.boss.desc+'</p>'
+    + '<p>زعيم مشترك — كل اللاعبين يضربون نفس الصحة. عند نصف الصحة يدخل الغضب: درع جليدي، والضربة 4 طاقة لكنها أغنى.</p>'
+    + '<p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">'+dmgMin+'-'+dmgMax+'</span></b> · الضربة الثالثة انفجار صقيع ×2 (أنت عند '+novaN+'/3).</p>'
+    + '<p>كل ضربة: <b>+'+previewGold(enraged?25:15,'plain')+' '+goldIcon()+' +2 '+ic('snowflake')+'</b>، والنوفا والغضب عملة إضافية.</p>'
+    + '<p>مكافأة سقوط الدرجة بنسبة مساهمتك — الحصة العادلة تمنح الأساسي كاملاً: <b>+'+previewGold(tierDef.gold,'plain')+' '+goldIcon()+' +'+tierDef.shards+' '+SHARD_GEM+' +'+tierDef.scrap+' '+stoneIcon()+' +'+previewXp(tierDef.xp)+' خبرة +'+tierDef.tokens+' '+ic('snowflake')+' + لقب «'+tierDef.title+'»</b> (يلزم 3 ضربات على الأقل وخُمس الحصة العادلة).</p>'
+    + '<p>متجر الصقيع في السوق، وترتيب الضرر في تبويب الترتيب، والمهام في «اليوم».</p>');
+};
 window.__frostSeenDeath = ()=>{
   const ef = state.eventFrost;
   ef.lastSeenTierDeath = Math.max(0, Math.round(num(frostBossCache().last_death_tier, 0)));
   saveSoon(); renderArena();
 };
 window.__frostOfflineRetry = ()=>{
-  loaderInvalidate('frostBoss','frostLb');
-  loadFrostBossState(); loadFrostLeaderboard();
+  loaderInvalidate('frostBoss');
+  loadFrostBossState();
   toast('تعذر الاتصال بالخادم — حاول مجدداً');
 };
 window.__attackFrostBoss = async ()=>{
@@ -4313,7 +4331,7 @@ window.__frostShopBuy = async (itemId)=>{
     grantTxt = ' — +'+fmt(5000+b5)+' ذهب';
   }
   logActivity('اشتريت «'+it.name+'» من متجر حدث الصقيع بـ '+it.price+' عملة');
-  renderTop(); renderArena();
+  renderTop(); if(currentScreen==='market') renderMarket(); else renderArena(); /* v129.24 — shop lives in the Market tab */
   toast('اشتريت «'+it.name+'»'+grantTxt);
   await saveCloud();
 };
@@ -4328,7 +4346,7 @@ window.__claimFrostLb = async ()=>{
   }catch(e){ return toast('تعذر الاتصال بالخادم — حاول مجدداً'); }
   if(!data || !data.ok){
     const err = data && data.error;
-    if(err==='already_claimed'){ ef.lbClaimed = true; await saveCloud(); renderArena(); return toast('استلمت جائزة الترتيب من قبل'); }
+    if(err==='already_claimed'){ ef.lbClaimed = true; await saveCloud(); if(currentScreen==='leaderboard') renderLeaderboard(); else renderArena(); return toast('استلمت جائزة الترتيب من قبل'); }
     if(err==='not_claim_time') return toast('جوائز الترتيب تُستلم في فترة السماح حتى نهاية الأحد 20 ديسمبر');
     if(err==='no_prize') return toast('ترتيبك خارج العشرة الأوائل');
     return toast('تعذّر استلام الجائزة — حاول لاحقاً');
@@ -4337,7 +4355,7 @@ window.__claimFrostLb = async ()=>{
   state.shards += Math.max(0, Math.round(num(data.shards, 0)));
   const got = data.title ? grantTitle(data.title) : false;
   logActivity('استلمت جائزة لوحة مساهمة الصقيع (الترتيب '+Math.round(num(data.rank,0))+') +'+Math.round(num(data.shards,0))+' شظايا');
-  renderTop(); renderArena();
+  renderTop(); if(currentScreen==='leaderboard') renderLeaderboard(); else renderArena(); /* v129.24 — damage board lives in the leaderboard tab */
   toast('جائزة الترتيب '+Math.round(num(data.rank,0))+': +'+Math.round(num(data.shards,0))+' شظية'+(got?' — لقب جديد: '+data.title:''));
   await saveCloud();
 };
@@ -6548,7 +6566,11 @@ const MARKET_TABS=[
   {id:'players',label:'سوق اللاعبين'},
 ];
 let marketTab='weapons';
-window.__setMarketTab = t => { marketTab = MARKET_TABS.some(x=>x.id===t) ? t : 'weapons'; renderMarket(); window.scrollTo(0,0); /* v129.20 tester fix — new tab starts at its top */ const bar=document.querySelector('.market-tabs'), act=bar&&bar.querySelector('.market-tab.active'); if(bar&&act) bar.scrollLeft = act.offsetLeft - (bar.clientWidth-act.clientWidth)/2; }; /* fix pass 2 — active tab scrolls into view */
+/* v129.24 — «متجر الصقيع» tab exists only while the event/claim
+   window is open (Friday hidden, gone after Dec 21), like all frost UI. */
+function marketTabs(){ return (typeof frostQuestsVisible==='function' && frostQuestsVisible()) ? MARKET_TABS.concat([{id:'frost',label:'متجر الصقيع'}]) : MARKET_TABS; }
+window.__setMarketTab = t => { marketTab = marketTabs().some(x=>x.id===t) ? t : 'weapons'; renderMarket(); window.scrollTo(0,0); /* v129.20 tester fix — new tab starts at its top */ const bar=document.querySelector('.market-tabs'), act=bar&&bar.querySelector('.market-tab.active'); if(bar&&act) bar.scrollLeft = act.offsetLeft - (bar.clientWidth-act.clientWidth)/2; }; /* fix pass 2 — active tab scrolls into view */
+window.__goMarketTab = t => { marketTab = marketTabs().some(x=>x.id===t) ? t : 'weapons'; go('market'); const bar=typeof document!=='undefined'&&document.querySelector('.market-tabs'), act=bar&&bar.querySelector('.market-tab.active'); if(bar&&act) bar.scrollLeft = act.offsetLeft - (bar.clientWidth-act.clientWidth)/2; }; /* v129.24 — deep link (frost token chip → متجر الصقيع) */
 /* v128 — potions tab: 4 categories, 8 potions, real wired effects. One timed
    buff per category; buying another of the same category replaces it
    (fresh 4h). Energy potions grant instantly. */
@@ -6624,7 +6646,8 @@ function renderMarket(){
      banner + deal card + trader card stay visible above the tabs at
      all times. Every section's HTML is identical to the v80 stack —
      only grouped, never reworded or reordered. */
-  const tabRow = `<div class="market-tabs" role="tablist">${MARKET_TABS.map(t=>`<button class="market-tab${t.id===marketTab?' active':''}" role="tab" aria-selected="${t.id===marketTab}" onclick="window.__setMarketTab('${t.id}')"><span class="market-tab-label">${t.label}</span></button>`).join('')}</div>`;
+  if(marketTab==='frost' && !marketTabs().some(x=>x.id==='frost')) marketTab='weapons'; /* v129.24 — event tab vanished (Friday/after Dec 21) */
+  const tabRow = `<div class="market-tabs" role="tablist">${marketTabs().map(t=>`<button class="market-tab${t.id===marketTab?' active':''}" role="tab" aria-selected="${t.id===marketTab}" onclick="window.__setMarketTab('${t.id}')"><span class="market-tab-label">${t.label}</span></button>`).join('')}</div>`;
   const panes = {
     weapons:`<p class="muted shop-sub">ذهب</p><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'gold')">شراء · ${w.price} ${goldIcon()}</button>`)).join('')}</div>
   <p class="muted shop-sub">شظايا</p><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} ${SHARD_GEM}</button>`)).join('')}</div>
@@ -6640,6 +6663,7 @@ function renderMarket(){
     craft:`  <h3 class="shop-section">صناعة — أحجار الظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">اصنع · (${a.scrap} ${stoneIcon()} + ${forgeGoldCost(a.gold)} ${goldIcon()})</button>`)).join('')}</div>
   <div class="card"><h3>صرف أحجار الظل</h3><p class="muted">لديك ${Math.round(num(state.scrap,0))} ${stoneIcon()}</p><button class="btn" onclick="window.__exchangeStones()">استبدل 10 ${stoneIcon()} بـ ${previewGold(500,'plain')} ${goldIcon()}</button></div>`,
     players:`<div class="card"><h3>سوق اللاعبين</h3><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`,
+    frost: frostShopHtml(), /* v129.24 — event shop pane (same catalog/prices/RPCs/icons) */
   };
   const paneHtml = panes[marketTab] || panes.weapons;
   $('#screen-market').innerHTML = `<div class="deal-banner">عرض اليوم −40%</div>
@@ -8111,11 +8135,17 @@ function renderLeaderboard(){
      (Mina: «مش عاوزو الوقتي» — temporary). The Community screen itself
      stays reachable from the المزيد sheet, with friends and friendly
      duels intact. */
+  /* v129.24 — frost damage board is an event section here (prizes
+     claimable Dec 19–21 in place); gone with the event window. */
+  const frostLb = (typeof frostQuestsVisible==='function' && frostQuestsVisible())
+    ? `<div class="card frost-lb-card">${frostLeaderboardHtml()}</div>` : '';
   $('#screen-leaderboard').innerHTML = tabsHtml + `
   <div class="card"><h3>ترتيب اللاعبين الحقيقيين</h3><div id="lb-list"><p class="muted">جارٍ التحميل…</p><button class="btn small" onclick="renderLeaderboard()">حاول مجدداً</button></div></div>
+  ${frostLb}
   <div class="card"><h3>ترتيب العشائر</h3><p class="muted">العشائر مرتبة بنقاط النشاط.</p><div id="clan-lb-list"><p class="muted">جارٍ التحميل…</p><button class="btn small" onclick="renderLeaderboard()">حاول مجدداً</button></div></div>`;
   loadLadderInto('#lb-list');
   loadClanLeaderboardInto('#clan-lb-list');
+  if(frostLb) loadFrostLeaderboard();
 }
 window.__setLbTab = t => { state.lbTab = (t==='points'||t==='hall') ? t : 'players'; saveSoon(); renderLeaderboard(); };
 /* v69 (playtest #2) — the clan leaderboard also lives on the main

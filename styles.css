@@ -2213,3 +2213,14 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .leader-actions .btn{flex:1 1 auto}
 .leader-reward-chip{display:inline-block;margin:10px 0 0;background:#D4AF3722;border:1px solid #D4AF37;color:#F3D27A;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.9em}
 .leader-war-note{margin:6px 0 0}
+
+/* v129.24 — slim frost boss card + shop in market + board in leaderboard */
+.frost-boss-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.frost-boss-head .boss-weekly-tag{margin:0;min-width:0;overflow-wrap:anywhere}
+.frost-help-btn{width:30px;height:30px;font-size:15px}
+.frost-my-line{margin:6px 0;overflow-wrap:anywhere}
+.frost-chip-row{margin:10px 0 0}
+.frost-token-chip{display:inline-flex;align-items:center;gap:6px;background:#2E86C122;border:1px solid #7FB3D5;color:#D6EAF8;border-radius:999px;padding:6px 14px;font-family:inherit;font-weight:800;cursor:pointer;max-width:100%}
+.frost-token-chip .ic{width:18px;height:18px}
+.frost-shop-head h3{margin:0 0 6px;color:#D6EAF8}
+.frost-lb-card .frost-lb{margin:0;border-top:0;padding-top:0}
