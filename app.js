@@ -727,7 +727,7 @@ function sanitizeState(s, row){
   /* v75 — party room I belong to (verified against the server on load). */
   s.partyRoomId=cleanStr(s.partyRoomId,null);
   if(!s.clanBoosts||typeof s.clanBoosts!=='object') s.clanBoosts={gold:0,xp:0,train:0};
-  s.warTab = s.warTab==='wars' ? 'clans' : ((s.warTab==='districts'||s.warTab==='clans') ? s.warTab : 'city'); /* v129.21 city hub tabs */
+  s.warTab = (s.warTab==='clans'||s.warTab==='wars') ? 'clans' : 'city'; /* v129.23.1 — districts merged into حرب المدينة; saved 'districts' lands on the merged section */
   /* v98 — Leaderboard tabs (players / points / hall): sanitize like warTab. */
   s.lbTab = (s.lbTab==='points'||s.lbTab==='hall') ? s.lbTab : 'players';
   /* v100 — Quests tabs: sanitize like lbTab. Default is the daily tab. */
@@ -2084,7 +2084,7 @@ function go(screen){
   pendingLbTab = null;
   /* v129.21 — city hub: a deep link may land on a specific tab; a plain
      open keeps the tab the player left (hub behavior). */
-  if(screen==='citywar' && state && pendingWarTab) state.warTab = pendingWarTab;
+  if(screen==='citywar' && state && pendingWarTab) state.warTab = pendingWarTab==='wars' ? 'clans' : (pendingWarTab==='clans' ? 'clans' : 'city'); /* v129.23.1 — old 'districts' deep link lands on the merged city section */
   pendingWarTab = null;
   /* v100 — opening Quests always lands on the daily tab, UNLESS a deep-link
      tab was requested (pendingQuestTab, set by __goQuestsTab from a
@@ -5169,7 +5169,7 @@ function warSharePcts(pts){
   for(let k=0, resid=100-used; k<resid && k<order.length; k++) rows[order[k]].pct += 1;
   return rows;
 }
-function renderWarCity(part){ /* v129.21 — 'city' war standings · 'districts' الأحياء tab */
+function renderWarCity(){ /* v129.23.1 — ONE merged section (Mina 2026-12-12): السيطرة على المدينة → خريطة الحرب المباشرة → الأحياء, one card, one scroll */
 
   const pts = factionPoints();
   const leader = D.factions.reduce((a,b)=> pts[b.id]>pts[a.id]?b:a, D.factions[0]);
@@ -5224,8 +5224,8 @@ function renderWarCity(part){ /* v129.21 — 'city' war standings · 'districts'
        below its text width (min-width:0 + nowrap + visible overflow), so on
        a 360px phone its text painted over the pill ("ساحة التقنية" jumble).
        Split lines make a name/pill collision structurally impossible. */
-    return `<div class="card district-card${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><div class="district-row-top"><span class="district-row-name">${d.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div><div class="district-row-bottom"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div></div></div>${details}</div>`;
-  }).join('') : '<div class="card"><h3>الأحياء</h3><p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p><button class="btn small" onclick="renderCityWar()">حاول مجدداً</button></div>';
+    return `<div class="district-item${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><div class="district-row-top"><span class="district-row-name">${d.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div><div class="district-row-bottom"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div></div></div>${details}</div>`;
+  }).join('') : '<p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p><button class="btn small" onclick="renderCityWar()">حاول مجدداً</button>';
   /* v54 — war loaders were dead code after the return below (never ran,
      so the live map / leaders / owners stayed in local mode even
      though schema.sql was run and the tables exist). Call them here, on
@@ -5235,14 +5235,16 @@ function renderWarCity(part){ /* v129.21 — 'city' war standings · 'districts'
   bgLoad(loadFactionLeaders, 'leaders');
   bgLoad(loadCouncil, 'council'); /* v129.7 — faction council */
   bgLoad(loadElectionReal, 'election'); /* v89 — real faction-mates as election candidates */
-  if(part==='districts') return districtsHtml; /* v129.21 — الأحياء tab */
   return `
-  <div class="card standings-card"><p class="standings-title">السيطرة على المدينة — ${leader.name} في المقدمة</p>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
+  <div class="card city-merged-card" id="city-merged">
+    <section class="city-part" data-city-part="control"><p class="standings-title">السيطرة على المدينة — ${leader.name} في المقدمة</p>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
-  return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</div>
+  return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</section>
+    <section class="city-part" data-city-part="map">${liveWarMapHtml()}</section>
+    <section class="city-part" data-city-part="districts"><h3 class="city-part-title">الأحياء</h3>${districtsHtml}</section>
+  </div>
   ${electionCardHtml()}
   ${councilCardHtml()}
-  ${liveWarMapHtml()}
   <div class="card war-declare-card"><p>حرب فصائل · ساعتان +50% نقاط حربك${warDeclaredActive()?' — معلنة الآن! تنتهي بعد '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''} — ${state.king?'أنت ملك المدينة!':'يعلنها ملك المدينة فقط'}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
 `;
 }
@@ -5253,27 +5255,26 @@ function renderWarCity(part){ /* v129.21 — 'city' war standings · 'districts'
    وغيرها) تستدعي renderCityWar() عند تغيّر بياناتها، فتُعاد رسمة التبويب
    النشط كما هي. --- */
 function renderCityWar(){
-  /* v129.21 — «المدينة» hub: حرب المدينة / الأحياء / العشائر (clan wars
-     live inside the clans tab; legacy 'wars' saves land there too). */
-  let tab = (state && (state.warTab==='districts'||state.warTab==='clans'||state.warTab==='wars')) ? state.warTab : 'city';
-  if(tab==='wars') tab = 'clans';
+  /* v129.23.1 — «المدينة» hub: حرب المدينة (السيطرة + خريطة الحرب +
+     الأحياء في قسم واحد متصل) / العشائر (clan wars inside the clans
+     tab; legacy 'wars' saves land there, legacy 'districts' saves land
+     on the merged city section). */
+  let tab = (state && (state.warTab==='clans'||state.warTab==='wars')) ? 'clans' : 'city';
   if(state) state.warTab = tab;
   const btn = (t,label)=>`<button class="btn hub-tab${tab===t?' primary':''}" onclick="window.__setWarTab('${t}')">${label}</button>`;
-  const tabsHtml = screenHead('citywar') + `<div class="hub-tabs">${btn('city','حرب المدينة')}${btn('districts','الأحياء')}${btn('clans','العشائر')}</div>`;
+  const tabsHtml = screenHead('citywar') + `<div class="hub-tabs">${btn('city','حرب المدينة')}${btn('clans','العشائر')}</div>`;
   let content = '';
   if(tab==='clans'){
     content = ((typeof renderWarClans==='function') ? renderWarClans() : '') + renderWarClanWars();
     if(typeof touchClanPresence==='function') touchClanPresence();
     if(typeof loadClans==='function') loadClans();
     if(typeof loadClanWars==='function') loadClanWars();
-  } else if(tab==='districts'){
-    content = renderWarCity('districts');
   } else {
-    content = renderWarCity('city');
+    content = renderWarCity();
   }
   $('#screen-citywar').innerHTML = tabsHtml + content;
 }
-window.__setWarTab = t => { state.warTab = t==='wars' ? 'clans' : ((t==='districts'||t==='clans') ? t : 'city'); saveSoon(); renderCityWar(); window.scrollTo(0,0); };
+window.__setWarTab = t => { state.warTab = (t==='clans'||t==='wars') ? 'clans' : 'city'; saveSoon(); renderCityWar(); window.scrollTo(0,0); };
 window.__declareWar = async ()=>{ if(!state.king) return toast('ملك المدينة فقط يعلن الحرب'); await declareWarCommon(); };
 /* --- v42 — انتخابات زعيم الفصيل (أسبوعية). المرشحون: اللاعب نفسه
    (بنقاط حربه الحقيقية) + اللاعبون الحقيقيون من فصيله (v89 — من
@@ -9002,7 +9003,7 @@ function liveWarMapHtml(){
   /* v82 — no paragraph: title + live dot + rows only. The "(وضع محلي)"
      span in the title already says the map is local; the update time
      stays as a small muted span next to it. */
-  return `<div class="card live-map-card"><h3>خريطة الحرب المباشرة ${live?'<span class="live-dot">مباشر</span>':'<span class="muted">(وضع محلي)</span>'}${live&&updated?` <span class="muted" style="font-size:.8em">${updated}</span>`:''}</h3>${rows}</div>`;
+  return `<h3 class="city-part-title">خريطة الحرب المباشرة ${live?'<span class="live-dot">مباشر</span>':'<span class="muted">(وضع محلي)</span>'}${live&&updated?` <span class="muted" style="font-size:.8em">${updated}</span>`:''}</h3>${rows}`;
 }
 /* --- Co-op raids: weekly rotating boss with a shared HP pool. When the
    table is missing the raid runs in clearly-labelled solo TRAINING mode

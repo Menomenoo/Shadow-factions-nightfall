@@ -2151,3 +2151,20 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 
 /* v129.22 — active-event line inside «يومك» (week listing removed) */
 .day-event{margin:2px 0 10px;line-height:1.5}
+
+/* v129.23.1 — merged city section: control → live war map → districts,
+   one card, one scroll (Mina 2026-12-12). Parts separated by hairlines;
+   district rows are items inside the card, not nested cards. */
+.city-merged-card{padding:16px}
+.city-part + .city-part{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.city-part-title{margin:0 0 10px;font-size:1.05em}
+.district-item{padding:12px 0;border-top:1px solid var(--line)}
+.district-item:first-of-type{border-top:none;padding-top:2px}
+.district-item.controlled{border-radius:10px;box-shadow:inset 0 0 0 1px #d4af3755;padding-left:10px;padding-right:10px}
+/* worst-case narrow widths: long district/faction names must shrink,
+   never crush the bar column or paint over the points. */
+.live-district-row{flex-wrap:wrap}
+.live-district-row>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-district-row .bar-track{flex:1 1 70px;min-width:0}
+.live-district-row b{flex-shrink:0}
+.faction-row-top>span{min-width:0;overflow-wrap:anywhere}
