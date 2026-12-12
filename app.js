@@ -2653,7 +2653,7 @@ window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedI
 window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
 const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن', leaderboard:'الترتيب', quests:'المهام', tower:'برج الظل', dungeon:'الزنزانة اليومية', party:'الغرف الجماعية', giftcodes:'أكواد الهدايا', community:'المجتمع', story:'قصة الموسم' };
-const FACTION_ICONS = { shadow:ic('moonnew'), tech:ic('robot'), blood:'🩸', void:ic('blackdot') };
+const FACTION_ICONS = { shadow:imgTag('faction-icon-shadow','faction-ic','صيادو الظل'), tech:imgTag('faction-icon-tech','faction-ic','حرّاس التقنية'), blood:imgTag('faction-icon-blood','faction-ic','سحرة الدم'), void:imgTag('faction-icon-void','faction-ic','أسياد العدم') }; /* v129.31 — Mina picked all four faction emblems 2026-12-12 (shadow crossed daggers, tech robot helmet, blood droplet eye, void spiral eye); blood droplet emoji superseded */
 const TITLES = { character:'الشخصية', contracts:'العقود', arena:'الساحة', citywar:'المدينة', market:'السوق', companions:'مقرّي', hideout:'مقرّي', topup:'الشحن', leaderboard:'الترتيب', quests:'المهام', settings:'الإعدادات', tower:'البرج', dungeon:'الزنزانة', party:'الغرف الجماعية', giftcodes:'إدارة أكواد الهدايا', community:'المجتمع', story:'قصة الموسم' };
 /* v41 — cosmetic frame class for the player avatar (top bar, Character
    king card, leaderboard showcase). Empty string = no frame. */
@@ -4260,10 +4260,10 @@ const ARENA_RIVALS = [
      power vs a level-2 player's ~128 — a new player could not win a
      fight). Salim (140) and Nora (200) sit near a new player's power;
      Dario and Mira stay for stronger players. */
-  { name:'سليم الحداد', faction:'حرّاس التقنية', ficon:ic('robot'), level:1, gold:300, war:20, stats:{ attack:7, speed:6, defense:7, stamina:6, crit:6 } },
-  { name:'نورا السريعة', faction:'صيادو الظل', ficon:ic('moonnew'), level:2, gold:450, war:35, stats:{ attack:9, speed:10, defense:8, stamina:9, crit:8 } },
-  { name:'داريو فولت', faction:'حرّاس التقنية', ficon:ic('robot'), level:6, gold:1122, war:164, stats:{ attack:19, speed:20, defense:17, stamina:19, crit:20 } },
-  { name:'ميرا كاستيلان', faction:'حرّاس التقنية', ficon:ic('robot'), level:4, gold:1700, war:209, stats:{ attack:16, speed:13, defense:14, stamina:16, crit:17 } },
+  { name:'سليم الحداد', faction:'حرّاس التقنية', ficon:FACTION_ICONS.tech, level:1, gold:300, war:20, stats:{ attack:7, speed:6, defense:7, stamina:6, crit:6 } },
+  { name:'نورا السريعة', faction:'صيادو الظل', ficon:FACTION_ICONS.shadow, level:2, gold:450, war:35, stats:{ attack:9, speed:10, defense:8, stamina:9, crit:8 } },
+  { name:'داريو فولت', faction:'حرّاس التقنية', ficon:FACTION_ICONS.tech, level:6, gold:1122, war:164, stats:{ attack:19, speed:20, defense:17, stamina:19, crit:20 } },
+  { name:'ميرا كاستيلان', faction:'حرّاس التقنية', ficon:FACTION_ICONS.tech, level:4, gold:1700, war:209, stats:{ attack:16, speed:13, defense:14, stamina:16, crit:17 } },
 ];
 /* Countdown to the next Friday 20:00 Cairo (Full Moon / war night). */
 function nextFridayCountdown(){
@@ -5202,10 +5202,10 @@ async function finishPvp(opponent){
    is preserved); only the displayed rival changes. Mechanics, scaling,
    cooldown, rewards and taunts are unchanged from v111. */
 const NEMESIS_RIVALS = {
-  shadow: { name:'سيف الظل', img:'nemesis-shadow-rival', faction:'صيادو الظل', icon:ic('moonnew') },
-  tech: { name:'داريو فولت', img:'nemesis-dario-volt', faction:'حرّاس التقنية', icon:ic('robot') },
-  blood: { name:'فاليريا', img:'nemesis-blood-rival', faction:'سحرة الدم', icon:'🩸' },
-  void: { name:'ظل العدم', img:'nemesis-void-rival', faction:'أسياد العدم', icon:ic('vortex') },
+  shadow: { name:'سيف الظل', img:'nemesis-shadow-rival', faction:'صيادو الظل', icon:FACTION_ICONS.shadow },
+  tech: { name:'داريو فولت', img:'nemesis-dario-volt', faction:'حرّاس التقنية', icon:FACTION_ICONS.tech },
+  blood: { name:'فاليريا', img:'nemesis-blood-rival', faction:'سحرة الدم', icon:FACTION_ICONS.blood },
+  void: { name:'ظل العدم', img:'nemesis-void-rival', faction:'أسياد العدم', icon:FACTION_ICONS.void },
 };
 function nemesisRival(){ return NEMESIS_RIVALS[state && state.faction] || NEMESIS_RIVALS.shadow; }
 const NEMESIS_TAUNT_HIGH = [
@@ -5830,7 +5830,7 @@ function factionPoints(){
    district id is view-only state (like v81's marketTab): it survives
    re-renders (e.g. after a loader refresh) and resets on reload. */
 let warDistrictOpen = null;
-window.__toggleWarDistrict = async id => { const opening = warDistrictOpen!==id; warDistrictOpen = opening ? id : null; if(opening) await refreshDistrictOwnerPower(id); renderCityWar(); };
+window.__toggleWarDistrict = async (id, fromMap) => { const opening = warDistrictOpen!==id; warDistrictOpen = opening ? id : null; if(opening) await refreshDistrictOwnerPower(id); renderCityWar(); if(opening && fromMap){ const el=document.getElementById('district-item-'+id); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'center'}); } }; /* v129.31 — living-city tap lands on the district actions */
 /* v125-fix — MEDIUM-2: the watchtower must show the LIVE owner power, not
    the stored district_owners value (which only updates on buy/challenge).
    Same fetch the challenge itself uses, so the displayed chance matches
@@ -5867,12 +5867,46 @@ function warSharePcts(pts){
   for(let k=0, resid=100-used; k<resid && k<order.length; k++) rows[order[k]].pct += 1;
   return rows;
 }
+/* v129.31 — «المدينة الحية» (Mina 2026-12-12: exactly like the preview):
+   drawn night-city map card, 5 districts as map areas coloured + flagged
+   by the controlling faction, Arabic label chips, gold-framed dark navy
+   card. Base artwork living-city-map + SVG zone overlays + HTML chips so
+   control changes recolour live. Tap a district -> existing district
+   actions (expand row below: buy/collect/challenge/owner). */
+const LIVING_CITY_ZONES = {
+  docks:    { x:25, y:16, poly:'2,4 44,2 40,26 18,34 3,30' },
+  plaza:    { x:75, y:19, poly:'56,3 98,3 98,34 70,38 54,24' },
+  downtown: { x:50, y:46, poly:'24,36 70,40 78,56 58,66 30,62 18,48' },
+  cathedral:{ x:25, y:74, poly:'3,52 30,64 44,78 34,97 4,97' },
+  subway:   { x:73, y:81, poly:'58,68 84,58 98,66 98,97 48,97 44,80' },
+};
+function livingCityHtml(){
+  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' };
+  const ready = (!sb || districtCacheReady);
+  const zones = D.districts.map(d=>{
+    const z = LIVING_CITY_ZONES[d.id]; if(!z) return '';
+    const dp = districtPointsFor(d);
+    const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
+    const c = fColor[ctrl.id];
+    return `<polygon class="living-zone" data-district="${d.id}" data-faction="${ctrl.id}" points="${z.poly}" fill="${c}" fill-opacity="0.16" stroke="${c}" stroke-opacity="0.55" stroke-width="0.5" onclick="window.__toggleWarDistrict('${d.id}',true)"></polygon>`;
+  }).join('');
+  const chips = D.districts.map(d=>{
+    const z = LIVING_CITY_ZONES[d.id]; if(!z) return '';
+    const dp = districtPointsFor(d);
+    const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
+    const c = fColor[ctrl.id];
+    const open = warDistrictOpen===d.id;
+    return `<button type="button" class="living-chip${open?' open':''}" data-district="${d.id}" data-faction="${ctrl.id}" style="left:${z.x}%;top:${z.y}%;--fc:${c}" onclick="window.__toggleWarDistrict('${d.id}',true)"><span class="living-chip-name">${FACTION_ICONS[ctrl.id]} ${d.name}</span><span class="living-chip-faction">${ctrl.name}${ctrl.id===state.faction?' · فصيلك':''}</span></button>`;
+  }).join('');
+  const legend = D.factions.map(f=>`<span class="living-legend-item"><i style="background:${fColor[f.id]}"></i>${f.name}</span>`).join('');
+  return `<div class="card city-card living-city-card" data-city-part="living"><h3 class="living-city-title">المدينة الحية</h3><p class="living-city-sub">خريطة المدينة • تحكم الفصائل • 5 مناطق</p><div class="living-city-map">${imgTag('living-city-map','living-city-img','المدينة الحية')}<svg class="living-city-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zones}</svg>${ready?chips:'<p class="living-city-loading muted">جارٍ تحميل نقاط السيطرة…</p>'}</div><div class="living-legend">${legend}</div><p class="muted living-city-hint">اضغط حياً على الخريطة لعرض مالكه وأفعاله.</p></div>`;
+}
 function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12 screenshot: «كله بطاقة واحدة شكلها وحش… نفصل بطاقات»): السيطرة على المدينة → خريطة الحرب المباشرة → الأحياء, same order/data/actions, no logic change */
 
   const pts = factionPoints();
   const leader = D.factions.reduce((a,b)=> pts[b.id]>pts[a.id]?b:a, D.factions[0]);
   const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' }; /* v129.15 — faction colors remapped (Mina 2026-12-10 19:38): blood was purple #A855F7, shadow was red-pink #E63956, void was flat gray #6b7280; tech stays cyan. Shadow uses the brighter #8B5CF6 (not #7C3AED) so bold faction names stay legible on navy. */
-  const fIcon = { shadow:ic('swords'), tech:ic('shield'), blood:'🩸', void:ic('blackdot') };
+  const fIcon = FACTION_ICONS; /* v129.31 — Mina's emblems everywhere */
   const rawPcts = warSharePcts(pts); /* v129.17 — largest-remainder shares (playtest #1) */
   const standings = rawPcts.map(({f, p, pct})=>{ return `<div class="faction-row"><div class="faction-row-top"><span style="color:${fColor[f.id]};font-weight:900;${fGlow(f.id,'text-shadow')}">${fIcon[f.id]} ${f.name}${f.id===state.faction?' (أنت)':''}</span><span>${fmt(p)} نقطة · ${pct}%</span></div><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div></div>`; }).join('');
   /* v32 — district bars exactly like the original (seen in Mina's
@@ -5922,7 +5956,7 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
        below its text width (min-width:0 + nowrap + visible overflow), so on
        a 360px phone its text painted over the pill ("ساحة التقنية" jumble).
        Split lines make a name/pill collision structurally impossible. */
-    return `<div class="district-item${mine?' controlled':''}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><div class="district-row-top"><span class="district-row-name">${d.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div><div class="district-row-bottom"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div></div></div>${details}</div>`;
+    return `<div class="district-item${mine?' controlled':''}" id="district-item-${d.id}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><div class="district-row-top"><span class="district-row-name">${d.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div><div class="district-row-bottom"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div></div></div>${details}</div>`;
   }).join('') : '<p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p><button class="btn small" onclick="renderCityWar()">حاول مجدداً</button>';
   /* v54 — war loaders were dead code after the return below (never ran,
      so the live map / leaders / owners stayed in local mode even
@@ -5942,6 +5976,7 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
   return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</div>
   <div class="card city-card" data-city-part="map">${liveWarMapHtml()}</div>
+  ${livingCityHtml()}
   <div class="card city-card" data-city-part="districts"><h3 class="city-part-title">الأحياء</h3>${districtsHtml}</div>
   ${kingsBladeCardHtml()}
   ${rivalryCardHtml()}

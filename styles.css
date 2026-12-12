@@ -2244,3 +2244,24 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .living-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--border,#e5d9b8)}
 .living-title-main{min-width:0;overflow-wrap:anywhere}
 .living-title-row .btn{flex:0 0 auto;white-space:nowrap}
+
+/* v129.31 — faction emblems (Mina's picks) + living city */
+.faction-ic{width:1.35em;height:1.35em;object-fit:cover;border-radius:50%;vertical-align:-0.32em;display:inline-block}
+.living-city-card{background:linear-gradient(180deg,#0d1730,#0a1226);border:2px solid #c9a227;border-radius:16px;padding:14px 12px;color:#f3e9cf}
+.living-city-title{text-align:center;color:#e8c766;font-size:1.55em;margin:2px 0 2px;font-weight:900;letter-spacing:.5px}
+.living-city-sub{text-align:center;color:#d8c690;margin:0 0 10px;font-size:.85em}
+.living-city-map{position:relative;border:1px solid #c9a22788;border-radius:12px;overflow:hidden;background:#0a1226}
+.living-city-img{display:block;width:100%;height:auto}
+.living-city-svg{position:absolute;inset:0;width:100%;height:100%}
+.living-zone{cursor:pointer}
+.living-chip{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(8,12,28,.88);border:1.5px solid var(--fc);border-radius:9px;padding:4px 8px;color:#fff;cursor:pointer;max-width:44%;box-shadow:0 2px 10px rgba(0,0,0,.55)}
+.living-chip.open{background:rgba(20,26,52,.96);box-shadow:0 0 0 2px var(--fc),0 2px 12px rgba(0,0,0,.6)}
+.living-chip-name{font-weight:900;font-size:.82em;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.living-chip-name .faction-ic{width:1.5em;height:1.5em}
+.living-chip-faction{font-size:.68em;color:var(--fc);font-weight:700;white-space:nowrap}
+.living-city-loading{position:absolute;inset:auto 0 8px;text-align:center}
+.living-legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:10px;border:1px solid #c9a22766;border-radius:9px;padding:7px 8px;font-size:.8em;font-weight:700}
+.living-legend-item{display:inline-flex;align-items:center;gap:5px}
+.living-legend-item i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.living-city-hint{text-align:center;margin:8px 0 0;font-size:.8em}
+@media (max-width:380px){.living-chip{padding:3px 6px}.living-chip-name{font-size:.74em}.living-chip-faction{font-size:.62em}}
