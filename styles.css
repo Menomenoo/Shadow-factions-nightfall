@@ -2323,3 +2323,30 @@ span.council-chip{cursor:default}
 
 /* v129.35 — percentages-only city numbers (Mina) */
 .district-share-label{margin:8px 0 2px;font-size:.85em;font-weight:800}
+
+/* v129.36 tester sweep fixes */
+.btn:disabled,.pass-btn:disabled{opacity:.45!important;filter:grayscale(.7);cursor:default}
+.quest-bar{background:#16233F!important}
+.quest-bar i{min-width:0}
+.quest-chip.ongoing{background:#3A2E10!important;color:#F5C542!important}
+.quest-num{white-space:nowrap;flex-shrink:0;font-weight:800}
+.pass-btn.ready{background:#16A34A;border-color:#4ADE80;color:#fff;opacity:1!important;filter:none}
+.pass-btn.locked{background:#1E2C4A;color:#8A94AD}
+.market-filter{display:flex;gap:8px;margin:8px 0}
+.market-filter-btn{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:#16233F;color:#C9BFA6;font-weight:800;cursor:pointer}
+.market-filter-btn.active{background:#D4AF37;color:#16233F}
+.trader-compact{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.deal-card .deal-img{max-height:150px;object-fit:contain}
+.board-player-card.compact{padding:10px 12px}
+.board-player-card.compact h3{margin:0 0 2px;font-size:1em}
+.board-player-card.compact p{margin:2px 0}
+.comp-img,.building-img{max-height:170px;object-fit:contain}
+.leader-call-banner{color:#fff}
+.leader-call-banner .muted{color:#F5C542}
+.election-row>span{min-width:0}
+.faction-quest-bar i{min-width:0}
+.title-chip.locked{opacity:.45;filter:grayscale(.8)}
+.lb-row .muted,.leaderboard-row .muted{color:#E8DCC0}
+.market-filter{position:relative;z-index:2;margin:10px 0}
+.btn:disabled{color:#3A4258!important;background:#B9BDC9!important}
+.pass-btn.locked{color:#8A94AD!important;background:#1E2C4A!important}
