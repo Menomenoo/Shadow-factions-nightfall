@@ -48,7 +48,7 @@ window.NIGHTFALL_DATA = {
     { id:'w-worldsend-bow', name:'قوس نهاية العالم', rank:16, power:33, price:0, kind:'exclusive', img:'w-worldsend-bow', tier:'أسطوري', stats:[['attack',18],['speed',10],['crit',5]], quote:'قوسٌ صُنع لسهم واحد أخير.', obtain:'غير متاح حالياً — سيُعلن مصدره لاحقاً' }, /* v129.17 (market audit نصوص-م1) — حذف الجزء المقطوع من الاقتباس: لا سلسلة بهذا الاسم في اللعبة (قرار مينا معلّق منذ v45) */
     { id:'w-first-king-blade', name:'نصل أول ملك', rank:17, power:32, price:0, kind:'exclusive', img:'w-first-king-blade', tier:'أسطوري', stats:[['attack',21],['speed',5],['crit',6]], quote:'سيف أول ملوك نايتفال. لا يُشترى — يُستحق.', obtain:'غير متاح حالياً — سيُعلن مصدره لاحقاً' }, /* v129.17 (market audit نصوص-م1) — سطر «يُحصَل عليه من»؛ السلسلة نفسها غير مبنية بعد (قرار مينا معلّق منذ v45) */
     { id:'w-black-fate-spear', name:'رمح القدر الأسود', rank:18, power:26, price:5400, kind:'gold', img:'w-black-fate-spear', tier:'أسطوري', stats:[['attack',20],['crit',6]], quote:'السلاح الأسطوري الذي أنهى حرب الفصائل الأولى. يُقال إنه يختار حامله.' },
-    { id:'w17', name:'سيف بطل العشيرة', rank:19, power:33, price:0, kind:'exclusive', img:'w17-guild-champion-sword', tier:'أسطوري', stats:[['attack',20],['speed',7],['crit',6]], quote:'سلاح حصري لا يُشترى — يُمنح فقط لأفضل مساهم في عشيرته كل أسبوع.', obtain:'بطل العشيرة الأسبوعي' }, /* v129.17 (market audit نصوص-م1) — سطر «يُحصَل عليه من» */
+    { id:'w17', name:'سيف بطل الفصيل', rank:19, power:33, price:0, kind:'exclusive', img:'w17-guild-champion-sword', tier:'أسطوري', stats:[['attack',20],['speed',7],['crit',6]], quote:'سلاح حصري لا يُشترى — يُمنح فقط لبطل الفصيل كل أسبوع.', obtain:'بطل الفصيل الأسبوعي' }, /* v129.17 (market audit نصوص-م1) — سطر «يُحصَل عليه من» */
     /* Chain reward (not in the market): سيف الشفق — its price/tier are
        not in the screenshots; kind 'exclusive' so it shows with the
        prizes, never for sale. */
@@ -607,7 +607,7 @@ window.NIGHTFALL_DATA = {
     { id:'first-pvp', name:'أول فوز حقيقي', desc:'اربح أول مبارزة حقيقية', reward:{ gold:200, shards:5 } },
     /* v69 — «منقذ المدينة»: اهزم زعيم القمر في ليلة البدر (يمنح لقب «المنقذ»). */
     { id:'moon-savior', name:'منقذ المدينة', desc:'اهزم زعيم القمر في ليلة البدر', reward:{ gold:300, shards:10 } },
-    { id:'first-clan', name:'أول عشيرة', desc:'انضم إلى عشيرة لأول مرة', reward:{ gold:150, shards:0 } },
+    { id:'first-clan', name:'صوت الفصيل', desc:'صوّت في انتخاب زعيم فصيلك', reward:{ gold:150, shards:0 } } /* v129.28 — id ثابت حتى يحتفظ من استلمها بمكافأته */,
     { id:'war-1000', name:'محارب الفصيل', desc:'اجمع 1000 نقطة حرب', reward:{ gold:400, shards:0 } },
     { id:'companion', name:'صديق وفي', desc:'امتلك مرافقاً', reward:{ gold:150, shards:0 } },
     { id:'premium-weapon', name:'سيد الشظايا', desc:'امتلك سلاحاً مميزاً من الشحن (شظايا)', reward:{ gold:300, shards:5 } },
@@ -724,7 +724,7 @@ window.NIGHTFALL_DATA = {
     { name:'صياد العقود', desc:'أكمل 10 عقود', check:'contracts-10' },
     { name:'أول غارة', desc:'اربح أول غارة', check:'first-raid' },
     { name:'أول فوز حقيقي', desc:'اربح أول مبارزة حقيقية', check:'first-pvp' },
-    { name:'أول عشيرة', desc:'انضم إلى عشيرة لأول مرة', check:'first-clan' },
+    { name:'صوت الفصيل', desc:'صوّت في انتخاب زعيم فصيلك', check:'first-clan' },
     { name:'محارب الفصيل', desc:'اجمع 1000 نقطة حرب', check:'war-1000' },
     { name:'صديق وفي', desc:'امتلك مرافقاً', check:'companion' },
     { name:'سيد الشظايا', desc:'امتلك سلاحاً مميزاً من الشحن', check:'premium-weapon' },
@@ -788,7 +788,7 @@ const EVENT_FROST = {
     { id:'d6', name:'اعبر غرف زنزانة', target:5, gold:100, shards:0, scrap:0 },
     { id:'d7', name:'اجمع ذهباً', target:2000, gold:0, shards:3, scrap:0 },
     { id:'d8', name:'خض مبارزات ساحة (فوز أو خسارة)', target:5, gold:100, shards:0, scrap:0 },
-    { id:'d9', name:'تبرع لخزينة عشيرتك (ذهب)', target:500, gold:0, shards:3, scrap:0 },
+    { id:'d9', name:'تبرع لصندوق فصيلك (ذهب)', target:500, gold:0, shards:3, scrap:0 },
     { id:'d10', name:'اكسر درعاً جليدياً أو شارك في إسقاط درجة', target:1, gold:0, shards:5, scrap:0 },
   ],
   shop:[
@@ -803,18 +803,7 @@ const EVENT_FROST = {
   ],
 };
 
-/* v47 — Clans: banners (one per faction color), weekly clan quests,
-   clan-level perks and treasury-bought boosts (max level 3 each). */
-const CLAN_BANNERS = [{id:'shadow',name:'صيادو الظل',color:'#8B5CF6'},{id:'tech',name:'حرّاس التقنية',color:'#22D3EE'},{id:'blood',name:'سحرة الدم',color:'#E63956'},{id:'void',name:'أسياد العدم',color:'#7C6FF0'}]; /* v129.15 — faction colors remapped (Mina 2026-12-10 19:38): blood was purple, shadow was red-pink, void was flat gray; tech stays cyan. */
-/* v69 — clan quest rewards are FIXED per member (100 🪙 + 2 ◆ for every
-   quest). They used to be split by member count, which punished big
-   clans — a 10-member clan paid each member 1/10 of a solo clan's share. */
-const CLAN_QUEST_DEFS = [{id:'q1',name:'عقود العشيرة',desc:'اجمعوا 2000 ذهب من العقود معاً',target:2000,rewardGold:100,rewardShards:2},{id:'q2',name:'انتصارات العشيرة',desc:'اربحوا 10 مبارزات حقيقية معاً',target:10,rewardGold:100,rewardShards:2},{id:'q3',name:'تبرعات العشيرة',desc:'تبرعوا بـ 1000 ذهب لخزينة العشيرة',target:1000,rewardGold:100,rewardShards:2}];
-const CLAN_PERKS = [{level:2,name:'عقود ذهبية',desc:'+5% ذهب من العقود لكل الأعضاء',kind:'gold'},{level:4,name:'خبرة مضاعفة',desc:'+5% خبرة لكل الأعضاء',kind:'xp'},{level:6,name:'تدريب أرخص',desc:'−5% تكلفة التدريب لكل الأعضاء',kind:'train'}];
-const CLAN_BOOST_DEFS = [{k:'gold',name:'عقود ذهبية',desc:'+5% ذهب من العقود لكل مستوى',cost:[500,1200,2500]},{k:'xp',name:'خبرة مضاعفة',desc:'+5% خبرة لكل مستوى',cost:[500,1200,2500]},{k:'train',name:'تدريب أرخص',desc:'−5% تكلفة التدريب لكل مستوى',cost:[500,1200,2500]}];
-/* v49 — clan level-up from activity (Mina approved 2026-12-03, activity
-   not gold-buying): a completed weekly clan quest = 50 points, a clan
-   war win = 100, each real PvP win during a war = 2. Cumulative
-   thresholds for levels 2..6 (max level 6). */
-const CLAN_LEVEL_POINTS = [100, 250, 450, 700, 1000];
-const CLAN_POINTS_QUEST = 50, CLAN_POINTS_WAR_WIN = 100, CLAN_POINTS_WAR_PVP = 2;
+/* v129.28 — مهام الفصيل الأسبوعية (بديلة مهام العشيرة بعد إلغائها):
+   نفس الثلاث وبنفس الأهداف، والمكافأة ثابتة لكل عضو (100 ذهب + 2 شظايا)
+   لا تُقسم على العدد. التقدم مشترك لكل الفصيل على الخادم. */
+const FACTION_QUEST_DEFS = [{id:'q1',name:'عقود الفصيل',desc:'اجمعوا 2000 ذهب من العقود معاً',target:2000,rewardGold:100,rewardShards:2},{id:'q2',name:'انتصارات الفصيل',desc:'اربحوا 10 مبارزات حقيقية معاً',target:10,rewardGold:100,rewardShards:2},{id:'q3',name:'تبرعات الصندوق',desc:'تبرعوا بـ 1000 ذهب لصندوق الفصيل',target:1000,rewardGold:100,rewardShards:2}];

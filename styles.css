@@ -1556,10 +1556,6 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .standings-title{color:#C9BFA6}
 .char-sub{color:#C9BFA6}
 
-/* ---- v47 — Clan home tab «التحالفات» (Agent 2). Royal-gold-light
-   palette only: ivory #F7F1E3 page, navy #16233F cards, gold #D4AF37
-   accents, crimson #C0392B buttons, white text on navy, navy text
-   on ivory. No dark-theme colours reintroduced. ---- */
 .war-tabs{display:flex;gap:8px;margin-bottom:10px}
 .war-tab{flex:1;background:#16233F;color:#FFFFFF;border:1px solid #D4AF37;border-radius:10px;padding:8px 4px;font-weight:700;cursor:pointer}
 .war-tab.active{background:#D4AF37;color:#16233F;border-color:#D4AF37}
@@ -1596,25 +1592,10 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
    model as the Leaderboard .lb-tabs). ---- */
 .char-tabs{display:flex;gap:8px;margin-bottom:10px}
 .char-tabs .btn{flex:1}
-.clan-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #2C3E63;flex-wrap:wrap} /* fix pass 2 — narrow phones squeezed the claim button */
-.clan-row>span{flex:1 1 180px;min-width:0}
-.clan-row .btn{flex:0 0 auto;white-space:nowrap}
-.clan-row:last-child{border-bottom:none}
-.clan-banner-dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #D4AF37;vertical-align:middle;margin-left:6px}
-.clan-banner-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.clan-banner-btn.sel{background:#D4AF37;color:#16233F;border-color:#D4AF37}
-.clan-input{width:100%;background:#F7F1E3;color:#16233F;border:1px solid #D4AF37;border-radius:10px;padding:10px;margin:6px 0}
 .role-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:800;white-space:nowrap}
 .role-badge.leader{background:#D4AF37;color:#16233F}
 .role-badge.deputy{background:#2E86C1;color:#FFFFFF}
 .role-badge.member{background:#2C3E63;color:#C9BFA6}
-.clan-chat-box{max-height:220px;overflow-y:auto;background:#F7F1E3;color:#16233F;border:1px solid #D4AF37;border-radius:10px;padding:10px;margin:8px 0}
-.clan-chat-box p{margin:6px 0;color:#16233F}
-.clan-quest-bar{height:8px;background:#2C3E63;border-radius:6px;overflow:hidden;margin-top:6px}
-.clan-quest-bar i{display:block;height:100%;background:#D4AF37;border-radius:6px}
-.clan-perk{padding:8px 0;border-bottom:1px solid #2C3E63;color:#FFFFFF}
-.clan-perk:last-child{border-bottom:none}
-.clan-perk.locked{color:#C9BFA6}
 
 /* ============================================================
    v48 SLIM STAT STRIP (2026-12-03) — Mina's v46 phone test:
@@ -1696,9 +1677,6 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .stat-panel .panel-num{white-space:nowrap;font-size:.88em}
 .stat-panel .panel-track{flex:none;width:26px;height:4px}
 
-/* v49 — clan level-up banner (v46 royal-gold-light palette). */
-.clan-levelup-card{border:2px solid #D4AF37;background:#FFFDF6}
-.clan-levelup-card h3{color:#B8912A}
 
 /* ---- v55 — Wheel of Fortune + trader items (royal-gold-light palette). ---- */
 .wheel-card{text-align:center}
@@ -1981,8 +1959,8 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
    into a giant white box in the audit. Cap the fallback to the replaced
    icon's size in every small context; big item art keeps the 120px box. */
 .img-fallback{max-width:100%}
-.btn .img-fallback,.market-row .img-fallback,.quest-row .img-fallback,.lb-row .img-fallback,.clan-row .img-fallback,.friend-row .img-fallback,.rival-card .img-fallback,.slim-buffs .img-fallback,.stat-cell .img-fallback{min-height:0;width:1.2em;height:1.2em;font-size:1.2em;padding:0;background:transparent;border:0;border-radius:50%;overflow:hidden}
-.btn .img-fallback img,.btn .img-fallback svg,.market-row .img-fallback img,.market-row .img-fallback svg,.quest-row .img-fallback img,.quest-row .img-fallback svg,.lb-row .img-fallback img,.lb-row .img-fallback svg,.clan-row .img-fallback img,.clan-row .img-fallback svg,.friend-row .img-fallback img,.friend-row .img-fallback svg,.rival-card .img-fallback img,.rival-card .img-fallback svg,.slim-buffs .img-fallback img,.slim-buffs .img-fallback svg,.stat-cell .img-fallback img,.stat-cell .img-fallback svg{width:1.2em;height:1.2em}
+.btn .img-fallback,.market-row .img-fallback,.quest-row .img-fallback,.lb-row .img-fallback,.friend-row .img-fallback,.rival-card .img-fallback,.slim-buffs .img-fallback,.stat-cell .img-fallback{min-height:0;width:1.2em;height:1.2em;font-size:1.2em;padding:0;background:transparent;border:0;border-radius:50%;overflow:hidden}
+.btn .img-fallback img,.btn .img-fallback svg,.market-row .img-fallback img,.market-row .img-fallback svg,.quest-row .img-fallback img,.quest-row .img-fallback svg,.lb-row .img-fallback img,.lb-row .img-fallback svg,.friend-row .img-fallback img,.friend-row .img-fallback svg,.rival-card .img-fallback img,.rival-card .img-fallback svg,.slim-buffs .img-fallback img,.slim-buffs .img-fallback svg,.stat-cell .img-fallback img,.stat-cell .img-fallback svg{width:1.2em;height:1.2em}
 .avatar-img.img-fallback{width:44px;height:44px;min-height:0;font-size:1.4em}
 .trader-thumb.img-fallback{width:44px;height:44px;min-height:0;font-size:1.6em}
 .flash-thumb.img-fallback,.cosmetic-thumb.img-fallback{width:56px;height:56px;min-height:0;font-size:1.8em}
@@ -2079,9 +2057,6 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .lb-rank-row.lb-me{background:#3A2C07;color:#FFF7DB;border-color:#D4AF37}
 .lb-rank-row.lb-me .muted{color:#E8D9A8}
 .board-player-card.lb-me{color:#FFF7DB}
-/* 4 clan member badge: compact + readable (was stretched by .clan-row>span) */
-.clan-row>.role-badge{flex:0 0 auto}
-.clan-row .role-badge.member{background:#2C3E63;color:#EDE6D6;border:1px solid #46598C}
 /* 5 gift-code form: labelled stacked fields, code/date LTR-isolated */
 .gc-form{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .gc-field{display:flex;flex-direction:column;gap:4px;font-weight:700}
@@ -2236,3 +2211,7 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .frost-splash-meta .ic{width:18px;height:18px;vertical-align:-3px}
 .frost-splash-actions{display:flex;gap:10px}
 .frost-splash-actions .btn{flex:1 1 auto;padding:13px;font-size:1.05em}
+
+/* v129.28 — faction quest progress bar inside the council card */
+.faction-quest-bar{display:block;height:8px;background:#2C3E63;border-radius:6px;overflow:hidden;margin-top:6px}
+.faction-quest-bar i{display:block;height:100%;background:#D4AF37;border-radius:6px}
