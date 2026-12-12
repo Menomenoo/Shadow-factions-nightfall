@@ -2990,7 +2990,7 @@ function renderCharacter(){
   if(tab==='gear'){
     $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>المعدات</h3>
     <p class="muted">أحجار الظل: ${state.scrap||0} — المخزون: ${state.inventory.length? state.inventory.length+' قطعة' : 'فارغ — اشترِ من السوق.'}</p>
-    <div class="gear-rows">${state.inventory.map(id=>{ const it=findItem(id); if(!it) return ''; const isEq = Object.values(state.equipped||{}).includes(id); const enhLvl=(state.enhance||{})[id]||0; return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}${isEq?' · مجهّز':''}</span><span class="gear-row-actions"><button class="btn small" onclick="window.__equip('${id}')">تجهيز</button>${enhLvl>=maxEnhLevelFor(it)?`<button class="btn small" disabled>الحد الأقصى ✓</button>`:`<button class="btn small" onclick="window.__enhance('${id}')">تطوير +1 (${200*(enhLvl+1)} ${goldIcon()})</button>`}${sellInfo(it)?`<button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button>`:`<span class="muted">هدية — لا تُباع</span>`}</span></div></div>`; }).join('')}</div>
+    <div class="gear-rows">${state.inventory.map(id=>{ const it=findItem(id); if(!it) return ''; const isEq = Object.values(state.equipped||{}).includes(id); const enhLvl=(state.enhance||{})[id]||0; return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}${isEq?' · مجهّز':''}</span><span class="gear-row-actions"><button class="btn small" onclick="window.__equip('${id}')">تجهيز</button>${enhanceBtnHtml(it, id)}${sellInfo(it)?`<button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button>`:`<span class="muted">هدية — لا تُباع</span>`}</span></div></div>`; }).join('')}</div>
   </div>`;
     /* v125-fix (Issue 1) — the widget stack (topHtml: events/week/activity) renders on the HERO tab only; gear shows its own pane. loadActivityFeed/startEmbers serve topHtml, so they are not called here. */
     return;
@@ -3040,7 +3040,22 @@ const EQUIP_SLOTS = [
 function equippedPanelHtml(){
   const rows = EQUIP_SLOTS.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
     return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button>${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}`:`<div class="trader-thumb gear-thumb-empty"></div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="document.getElementById('modal').classList.add('hidden');window.__goScreen('market')">السوق</button>`}</div>`; }).join('');
-  return '<h3>المعدات — العتاد المجهّز</h3><div class="gear-rows">'+rows+'</div><p class="muted">لتجهيز قطعة من مخزونك افتح تبويب «المعدات» في شاشة الشخصية.</p>';
+  /* v129.19 (Mina 2026-12-12 14:28) — the panel holds BOTH sections:
+     «المجهّز» above and «الحقيبة» (owned, unequipped) below, so gear
+     management lives in one place. Equip/unequip refresh in place. */
+  const eqIds = Object.values(state.equipped||{}).filter(Boolean);
+  const bag = (state.inventory||[]).filter(id=>!eqIds.includes(id));
+  const bagRows = bag.length ? bag.map(id=>{ const it=findItem(id); if(!it) return '';
+    return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__equip('${id}')">جهّز</button>${enhanceBtnHtml(it, id, 1)}${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}</div>`; }).join('')
+    : '<p class="muted">الحقيبة فارغة — اشترِ من السوق.</p>';
+  return '<h3>المعدات</h3><h4>المجهّز</h4><div class="gear-rows">'+rows+'</div><h4>الحقيبة</h4><div class="gear-rows">'+bagRows+'</div>';
+}
+function enhanceBtnHtml(it, id, fromPanel){
+  const enhLvl = Math.max(0, Math.round(num((state.enhance||{})[id], 0)));
+  if(enhLvl>=maxEnhLevelFor(it)) return '<button class="btn small" disabled>الحد الأقصى ✓</button>';
+  const req = enhanceForgeReq(enhLvl+1);
+  if(hideoutRoomLvl('forge')<req) return '<button class="btn small" disabled>تطوير</button><span class="muted">يتطلب '+hideoutRoomName('forge')+' مستوى '+req+'</span>';
+  return '<button class="btn small" onclick="window.__enhance(\''+id+'\''+(fromPanel?',1':'')+')">تطوير</button>';
 }
 window.__openEquipment = ()=>{ showModal(equippedPanelHtml()); };
 /* v129.18 (Mina 2026-12-12 14:18) — equipped-row buttons stay plain and
@@ -3051,13 +3066,13 @@ window.__sellEquipped = id=>{
   const it = findItem(id); if(!it) return;
   const sv = sellInfo(it); if(!sv) return toast('لا يمكن بيعه');
   const enhLvl = Math.max(0, Math.round(num((state.enhance||{})[id], 0)));
-  const enhRefund = enhLvl>0 ? 50*enhLvl*(enhLvl+1) : 0;
+  const enhRefund = enhanceRefund(it, enhLvl); /* v129.19 — 50% of formula gold, stones never refunded */
   showModal('<h3>بيع «'+namedItemName(it)+'»؟</h3><p>ستحصل على <b>'+sv.amount.toLocaleString('en-US')+' '+(sv.cur==='shard'?SHARD_TXT:'ذهب')+'</b>'+(enhRefund>0?' + استرداد تطوير <b>'+enhRefund.toLocaleString('en-US')+' ذهب</b>':'')+'.</p><button class="btn primary" onclick="window.__confirmSellEquipped(\''+id+'\')">بيع</button> <button class="btn" onclick="window.__openEquipment()">إلغاء</button>');
 };
 window.__confirmSellEquipped = async id=>{ await window.__sell(id); showModal(equippedPanelHtml()); };
 function refreshEquipmentPanel(){
   const m = byId('modal');
-  if(m && !m.classList.contains('hidden') && byId('modal-body') && byId('modal-body').innerHTML.indexOf('العتاد المجهّز')>=0){
+  if(m && !m.classList.contains('hidden') && byId('modal-body') && byId('modal-body').innerHTML.indexOf('<h4>الحقيبة</h4>')>=0){
     byId('modal-body').innerHTML = equippedPanelHtml();
   }
 }
@@ -3065,7 +3080,24 @@ window.__train = async k=>{ if(trainRemaining()<=0) return toast('لا نقاط 
 window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.relics.find(a=>a.id===id)) state.equipped.relic=id; else if(D.gadgets.find(a=>a.id===id)) state.equipped.gadget=id; else if(D.gloves.find(a=>a.id===id)) state.equipped.gloves=id; else if(D.boots.find(a=>a.id===id)) state.equipped.boots=id; else if(D.helmets.find(a=>a.id===id)) state.equipped.helmet=id; else if(D.cloaks.find(a=>a.id===id)) state.equipped.cloak=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); };
 /* v129.14 (M-7) — سقف التطوير مربوط بالمستوى: +1 + كل 5 مستويات (1–4: +1، 5–9: +2 … 21+: +5)، فلا يقفز لاعب مستوى 1 بعتاد +5 فوق السلم. */
 function maxEnhLevel(lvl){ return Math.min(5, 1+Math.floor(Math.max(1, Math.round(num(lvl, 1)))/5)); }
-window.__enhance = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const lvl=(state.enhance||{})[id]||0; const cap=maxEnhLevelFor(it); if(lvl>=cap) return toast('وصل للحد الأقصى +'+cap+(cap<maxEnhLevel(state.level)?' — لا يتجاوز قوة سلاح السلّم التالي':' (مستواك '+Math.max(1, Math.round(num(state.level,1)))+')')); const cost=200*(lvl+1); if(state.gold<cost) return toast('ذهب غير كافٍ — التطوير يحتاج '+cost); state.gold-=cost; state.enhance=state.enhance||{}; state.enhance[id]=lvl+1; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('تم التطوير إلى +'+(lvl+1)); };
+/* v129.19 — enhance rework (Mina 2026-12-12, spec enhance-rework-2026-12-12):
+   gold degree d = round10(0.10 x P x 1.5^(d-1)), min 25; stones
+   [2,3,5,8,12] (30 total); forge gate +2@2 +3@4 +4@6 +5@8 (+1 free).
+   P = gold-equivalent price: gold items price as-is; shard items
+   price x equation exchange G(L)/S(L) at the item's required level
+   (enhance paid in gold+stones — no shard tax, never shard->gold);
+   crafted gold+scrap*50; price:0 gifts power*50. No fail chance, no
+   daily cap, no forge gold discount. Existing degrees grandfathered:
+   the gate only blocks buying the NEXT degree. */
+const ENH_STONES = [2,3,5,8,12];
+const ENH_FORGE_REQ = [0,2,4,6,8];
+function enhanceForgeReq(degree){ const d=Math.max(1, Math.min(5, Math.round(num(degree,1)))); return ENH_FORGE_REQ[d-1]; }
+function enhanceShardRate(L){ L=Math.max(1, Math.min(100, Math.round(num(L,1)))); return (1825 + 13680*Math.min(3, 1+0.02*L)) / (25 + 0.1*L); }
+function enhanceBasePrice(it){ if(!it) return 0; if(it.kind==='craft') return Math.max(0, Math.round(num(it.gold,0)) + Math.round(num(it.scrap,0))*50); const p=Math.max(0, num(it.price,0)); if(p>0){ const isShard = it.kind==='shard' || (it.kind==='trader' && it.cur==='shard'); return isShard ? p*enhanceShardRate(marketReqLevel(it)) : p; } return Math.max(0, Math.round(num(it.power,0)))*50; }
+function enhanceCost(it, degree){ const d=Math.max(1, Math.min(5, Math.round(num(degree,1)))); const gold=Math.max(25, Math.ceil(0.10*enhanceBasePrice(it)*Math.pow(1.5, d-1)/10 - 0.5)*10 /* round10, half-down (spec table: 10,125 -> 10,120) */); return { gold:gold, stones:ENH_STONES[d-1] }; }
+function enhanceRefund(it, lvl){ const L=Math.max(0, Math.min(5, Math.round(num(lvl,0)))); let sum=0; for(let d=1; d<=L; d++) sum+=enhanceCost(it,d).gold; return Math.round(sum/2); }
+window.__enhance = (id, fromPanel)=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const lvl=Math.max(0, Math.round(num((state.enhance||{})[id],0))); const cap=maxEnhLevelFor(it); if(lvl>=cap) return toast('وصل للحد الأقصى +'+cap+(cap<maxEnhLevel(state.level)?' — لا يتجاوز قوة سلاح السلّم التالي':' (مستواك '+Math.max(1, Math.round(num(state.level,1)))+')')); const req=enhanceForgeReq(lvl+1); if(hideoutRoomLvl('forge')<req) return toast('يتطلب '+hideoutRoomName('forge')+' مستوى '+req); const c=enhanceCost(it, lvl+1); const goldOk=Math.round(num(state.gold,0))>=c.gold; const stonesOk=Math.round(num(state.scrap,0))>=c.stones; const warn=!goldOk?'ذهب غير كافٍ':(!stonesOk?'أحجار الظل غير كافية (لديك '+Math.round(num(state.scrap,0))+')':''); showModal('<h3>تطوير «'+namedItemName(it)+'»</h3><p>التطوير إلى +'+(lvl+1)+': <b'+(goldOk?'':' class="req-lock"')+'>'+c.gold.toLocaleString('en-US')+' ذهب</b> + <b'+(stonesOk?'':' class="req-lock"')+'>'+c.stones+' أحجار ظل</b> — قوة +1</p>'+(warn?'<p class="req-lock">'+warn+'</p>':'')+'<button class="btn primary" '+(goldOk&&stonesOk?'':'disabled ')+'onclick="window.__confirmEnhance(\''+id+'\''+(fromPanel?',1':'')+')">طوّر</button> <button class="btn" onclick="'+(fromPanel?'window.__openEquipment()':'document.getElementById(\'modal\').classList.add(\'hidden\')')+'">إلغاء</button>'); };
+window.__confirmEnhance = async (id, fromPanel)=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const lvl=Math.max(0, Math.round(num((state.enhance||{})[id],0))); if(lvl>=maxEnhLevelFor(it)) return toast('وصل للحد الأقصى'); const req=enhanceForgeReq(lvl+1); if(hideoutRoomLvl('forge')<req) return toast('يتطلب '+hideoutRoomName('forge')+' مستوى '+req); const c=enhanceCost(it, lvl+1); if(Math.round(num(state.gold,0))<c.gold) return toast('ذهب غير كافٍ'); if(Math.round(num(state.scrap,0))<c.stones) return toast('أحجار الظل غير كافية (لديك '+Math.round(num(state.scrap,0))+')'); state.gold=Math.round(num(state.gold,0))-c.gold; state.scrap=Math.round(num(state.scrap,0))-c.stones; state.enhance=state.enhance||{}; state.enhance[id]=lvl+1; await saveCloud(); renderTop(); renderCharacter(); if(fromPanel) showModal(equippedPanelHtml()); else document.getElementById('modal').classList.add('hidden'); toast('تم التطوير إلى +'+(lvl+1)); };
 /* v74 — EVERY item sells, always (Mina 2026-12-04: «عاوز اقدر ابيع اى
    سلاح — عاوز كلمة بيع على كل الاسلحة»). One "half value" rule, and
    the currency follows what the item was bought with — NEVER a
@@ -3085,10 +3117,10 @@ window.__enhance = async id=>{ const it=findItem(id); if(!it) return toast('غي
    them); this is only the direct «بيع» button. */
 function sellInfo(it){ if(!it) return null; /* v129.14 (playtest 2026-12-10 #4) — هدايا الشحنة الأولى (kind 'first-topup') لا تُباع: سعرها 0 فكانت تُباع بذهب مجاني (السيف 1,250 + الدرع 500) رغم أنها هدية بلا سعر. */
   if(it.kind==='first-topup'||it.kind==='exclusive'||it.kind==='nemesis') return null; /* v129.17 (E-3) — exclusive/nemesis reward weapons (w13, w14, w17, w20-tournament, w-worldsend-bow, w-first-king-blade) are free gifts like first-topup: selling w17 for 1,650 gold and re-claiming it weekly from __claimClanChampionSword was an infinite gold loop. */ const isShard = it.kind==='shard' || (it.kind==='trader' && it.cur==='shard'); const p=Math.round(num(it.price,0)); if(p>0) return { amount: Math.max(1, Math.floor(p/2)), cur: isShard?'shard':'gold' }; /* v129.14 (L-8) — المصنوعات (c1–c4): نصف تكلفة الصنع الكاملة (ذهب + أحجار×50): c1/c2 → 700، c3 → 1000، c4 → 1300. */ if(it.kind==='craft') return { amount: Math.max(1, Math.floor((Math.round(num(it.gold,0)) + Math.round(num(it.scrap,0))*50)/2)), cur: 'gold' }; /* v112 — price:0 ALWAYS pays gold (market audit #7): the old branch paid shards for a price:0 shard item (none exists today, but the rule is gold-only). */ return { amount: Math.floor(num(it.power,0)*50), cur: 'gold' }; }
-function sellLabel(it){ const sv=sellInfo(it); if(!sv) return ''; const el2=Math.max(0, Math.round(num((state.enhance||{})[it.id], 0))); const er=50*el2*(el2+1); return 'بيع ('+sv.amount.toLocaleString('en-US')+' '+(sv.cur==='shard'?SHARD_GEM:goldIcon())+(er>0?' + استرداد تطوير '+er.toLocaleString('en-US')+' ذهب':'')+')'; } /* fix pass 2 — enhance refund was toast-only */
+function sellLabel(it){ const sv=sellInfo(it); if(!sv) return ''; const el2=Math.max(0, Math.round(num((state.enhance||{})[it.id], 0))); const er=enhanceRefund(it, el2); return 'بيع ('+sv.amount.toLocaleString('en-US')+' '+(sv.cur==='shard'?SHARD_GEM:goldIcon())+(er>0?' + استرداد تطوير '+er.toLocaleString('en-US')+' ذهب':'')+')'; } /* fix pass 2 — enhance refund was toast-only */
 window.__sell = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const sv=sellInfo(it); if(!sv || sv.amount<=0) return toast('لا يمكن بيعه');   let sellShown=sv.amount; if(sv.cur==='shard') state.shards+=sv.amount; else { state.gold+=sv.amount; sellShown=sv.amount+trackGold(sv.amount, true); } /* v92 — selling for gold now counts toward the gold counters · v129.14 (L-8) — noBonus: البيع يدفع 50% صافية بلا مكافأة مرافق/VIP (كانت تصل ~74%). */
-  /* v129.14 (L-8) — استرداد نصف ذهب التطوير المدفوع (50×L×(L+1)، بحد أقصى 1500 عند +5)، ويُمسح مستوى التطوير مع البيع. */
-  const enhLvl=(state.enhance||{})[id]||0; const enhRefund=enhLvl>0 ? 50*enhLvl*(enhLvl+1) : 0;
+  /* v129.19 — استرداد 50% من ذهب صيغة التطوير حتى الدرجة الحالية، الأحجار لا تُسترد، ويُمسح مستوى التطوير مع البيع. */
+  const enhLvl=(state.enhance||{})[id]||0; const enhRefund=enhanceRefund(it, enhLvl);
   if(enhRefund>0){ state.gold+=enhRefund; }
   if(state.enhance) delete state.enhance[id]; /* v62 — selling an equipped item must clear its slot, or the ghost keeps granting stats. */ Object.keys(state.equipped||{}).forEach(k=>{ if(state.equipped[k]===id) state.equipped[k]=null; }); state.inventory=state.inventory.filter(x=>x!==id); await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('بعت '+namedItemName(it)+' بـ '+sellShown.toLocaleString('en-US')+' '+(sv.cur==='shard'?SHARD_TXT:'ذهب')+(enhRefund>0?' + استرداد تطوير '+enhRefund.toLocaleString('en-US')+' ذهب':'')); };
 /* v63 — the chapter reward is paid ONCE per chapter (first read only):
@@ -6382,7 +6414,7 @@ function hideoutRoomCur(id){
   const lvl=hideoutRoomLvl(id);
   if(id==='vault') return 'يحمي حالياً '+vaultProtected()+' '+goldIcon()+' من الغارات · فائدة '+Math.round(vaultInterestRate())+' '+goldIcon()+'/ساعة';
   if(id==='den') return 'مرافقك النشط أقوى +'+Math.round((hideoutDenMult()-1)*100)+'% الآن';
-  if(id==='forge') return 'تخفيض تكلفة ذهب الصناعة '+(5*lvl)+'% الآن · الأحجار كما هي';
+  if(id==='forge') return 'تخفيض تكلفة ذهب الصناعة '+(5*lvl)+'% الآن · يفتح تطوير العتاد حتى +'+(lvl>=8?5:lvl>=6?4:lvl>=4?3:lvl>=2?2:1)+' · الأحجار كما هي';
   if(id==='watch') return lvl>0 ? 'يكشف قوة مالك الحي وفرصة فوزك في تفاصيل الأحياء' : 'ابنِه ليكشف قوة مالك الحي وفرصة فوزك قبل التحدي';
   if(id==='nemesis') return 'مكافآت خصمك الشخصي +'+Math.round((nemesisRewardMult()-1)*100)+'% الآن';
   if(id==='moon') return '+'+(2*lvl)+' طاقة قصوى · المنجم يولّد '+(30*Math.max(1, lvl))+' '+goldIcon()+'/ساعة · ليلة البدر: فائدة الخزنة ومكافآت خصمك +'+(5*lvl)+'%';
