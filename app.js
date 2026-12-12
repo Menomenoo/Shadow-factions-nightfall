@@ -1042,6 +1042,11 @@ function sanitizeState(s, row){
      day: { playerId: { date, count } }, max 3/day each. */
   s.boardChallenges = (s.boardChallenges && typeof s.boardChallenges==='object') ? s.boardChallenges : {};
   Object.keys(s.boardChallenges).forEach(k=>{ const r=s.boardChallenges[k]; if(!r || typeof r!=='object'){ delete s.boardChallenges[k]; return; } r.date=cleanStr(r.date, ''); r.count=Math.max(0, Math.min(3, Math.round(num(r.count, 0)))); });
+  /* v129.29 — revenge list: daily bonus cap + cleared names (72h TTL) */
+  s.revengeDay = cleanStr(s.revengeDay, '');
+  s.revengeCount = Math.max(0, Math.min(3, Math.round(num(s.revengeCount, 0))));
+  s.revengeCleared = (s.revengeCleared && typeof s.revengeCleared==='object') ? s.revengeCleared : {};
+  Object.keys(s.revengeCleared).forEach(k=>{ const t=Math.max(0, Math.round(num(s.revengeCleared[k], 0))); if(!t || Date.now()-t > 72*60*60*1000) delete s.revengeCleared[k]; else s.revengeCleared[k]=t; });
   /* v87 — new-player journey: { step: 0–3, done }. step is re-derived
      from real progress (contractsDone / today's boss / weapon owned) by
      syncJourney, so a veteran can never be stuck behind a step they
@@ -1125,6 +1130,7 @@ function defaultState(name, faction){
     /* v63 — story first-read tracking, weekly tournament settlement, clan champion. */
     readChapters:{}, tournamentWeek:'', tournamentLast:null,
     factionWeekContrib:{week:'', pts:0}, factionChampionWeek:'', fundDonateDay:'', clanMemorial:'', councilMigrationSeen:false,
+    revengeDay:'', revengeCount:0, revengeCleared:{}, /* v129.29 قائمة الثأر */
     raidMaxHp:{week:'', hp:0}, nemesisPending:null, duelPending:null, pendingGrant:null,
     pendingBet:null, pendingMarket:null, betsLocal:[], lastBetResult:null,
     /* v42 — Hall of Legends. (The 20v20 mega battle was removed in v86 —
@@ -1910,8 +1916,270 @@ async function declareWarCommon(){
   state.warDeclaredWeek = wk;
   state.warDeclaredUntil = Date.now() + 2*60*60*1000;
   logActivity('أعلن حرب الفصائل — نقاط حربك +50% لساعتين');
+  if(typeof postWarEvent==='function') postWarEvent('war_declare', {}); /* v129.29 ticker */
   await saveCloud(); renderTop(); if(currentScreen==='citywar') renderCityWar();
   toast('أعلنت حرب الفصائل لمدة ساعتين! نقاط حربك +50%');
+}
+/* ================= v129.29 — جو حرب الفصائل (أفكار 1+2+3) =================
+   Mina approved 2026-12-12: (1) شريط أخبار الحرب الحي أعلى المدينة —
+   آخر 10 أحداث كبيرة مجمّعة ضد الضوضاء، بلا أخبار مزيفة أبداً؛
+   (2) قائمة الثأر في الساحة — آخر 5 هزموك من فصيل عدو، انتقام
+   +15 نقطة حرب، سقف 3/يوم، صلاحية 72 ساعة، لا مكافأة ضد أضعف
+   بـ10 مستويات أو أكثر؛ (3) لوحة العداوة في المدينة — مصفوفة 4×4
+   انتصارات الأسبوع و«عدو الأسبوع» +25% نقاط حرب لا تتراكم مع
+   إعلان الحرب +50% (الأعلى فقط). البيانات من pvp_matches (أعمدة
+   فصيل/مستوى جديدة SQL 13) وwar_events؛ غياب SQL/الاتصال = بطاقات
+   هادئة صادقة، لا محاكاة محلية. */
+const WAR_TICKER_MAX = 10, REVENGE_MAX = 5, REVENGE_BONUS = 15;
+const REVENGE_DAILY_CAP = 3, REVENGE_TTL_MS = 72*60*60*1000;
+const RIVALRY_MIN_MATCHES = 10, RIVALRY_ENEMY_MULT = 1.25;
+let warTickerCache = { rows:[], loaded:false, missing:false };
+let revengeCache = { rows:[], loaded:false };
+let rivalryCache = { matrix:{}, enemy:null, loaded:false, week:'' };
+function factionNameById(fid){ const f = D.factions.find(x=>x.id===fid); return f ? f.name : 'فصيل'; }
+function districtNameSafe(did){ const d = (D.districts||[]).find(x=>x.id===did); return d ? d.name : 'حي'; }
+/* تجميع الشريط: نفس النوع/الفصيل/الحي خلال ساعة من أحدث حدث يبقى
+   سطراً واحداً بعدّاد (hits الخادمي + التكرارات المحلية)، ثم آخر 10. */
+function aggregateWarEvents(rows){
+  const sorted = (rows||[]).filter(r=>r && r.kind).slice().sort((a,b)=> new Date(b.created_at||0) - new Date(a.created_at||0));
+  const out = [];
+  for(const r of sorted){
+    const t = new Date(r.created_at||0).getTime();
+    const hit = out.find(o=> o.kind===r.kind && o.faction_id===r.faction_id && (o.district_id||'')===(r.district_id||'') && Math.abs(o._t - t) <= 60*60*1000);
+    if(hit){ hit.count += Math.max(1, Math.round(num(r.hits, 1))); continue; }
+    out.push({ kind:r.kind, faction_id:r.faction_id, target_faction:r.target_faction||null,
+      actor_name:cleanStr(r.actor_name,'لاعب'), district_id:r.district_id||null,
+      detail:cleanStr(r.detail,''), count:Math.max(1, Math.round(num(r.hits, 1))), _t:t });
+    if(out.length >= WAR_TICKER_MAX) break;
+  }
+  return out;
+}
+function warEventText(ev){
+  const f = factionNameById(ev.faction_id);
+  let txt = '';
+  if(ev.kind==='district_flip') txt = f+' قلب '+districtNameSafe(ev.district_id);
+  else if(ev.kind==='war_declare') txt = ev.actor_name+' أعلن حرب الفصائل'+(ev.target_faction?' على '+factionNameById(ev.target_faction):'');
+  else if(ev.kind==='war_call') txt = 'نداء حرب من '+f;
+  else if(ev.kind==='upset') txt = ev.actor_name+' هزم '+cleanStr(ev.detail,'خصماً أعلى منه');
+  else if(ev.kind==='champion') txt = ev.actor_name+' بطل '+f+' الجديد';
+  else txt = f+' تحرك في الحرب';
+  if(ev.count > 1) txt += ' ×'+ev.count;
+  return txt;
+}
+async function postWarEvent(kind, opts){
+  opts = opts || {};
+  if(!sb || !user || !state) return;
+  try{
+    await sb.rpc('war_event_post', { p_kind:kind, p_faction:opts.faction||state.faction,
+      p_target_faction:opts.targetFaction||null, p_district:opts.district||null, p_detail:opts.detail||'' });
+    loaderInvalidate('warTicker');
+  }catch(e){ /* SQL 13 not run yet — ticker stays quiet, game unaffected */ }
+}
+async function loadWarTicker(){
+  if(!sb || !user) return;
+  const done = loaderGate('warTicker'); if(!done) return;
+  try{
+    const { data, error } = await sb.from('war_events').select('*').order('created_at',{ascending:false}).limit(30);
+    if(error) throw error;
+    const rows = aggregateWarEvents(data||[]);
+    const changed = stableSig(rows) !== stableSig(warTickerCache.rows);
+    warTickerCache = { rows, loaded:true, missing:false };
+    if(changed && currentScreen==='citywar') scheduleWarRerender();
+  }catch(e){
+    warTickerCache = { rows:[], loaded:true, missing:true };
+  }finally{ done(); }
+}
+function warTickerHtml(){
+  const rows = warTickerCache.rows || [];
+  if(!rows.length) return '<div class="card war-ticker-card"><p class="war-ticker-line"><b>أخبار الحرب</b> · هدوء على الجبهات — أول حدث كبير سيظهر هنا.</p></div>';
+  return '<div class="card war-ticker-card"><p class="war-ticker-head"><b>أخبار الحرب</b></p>'
+    + rows.map(ev=>'<p class="war-ticker-line">'+escHtml(warEventText(ev))+'</p>').join('') + '</div>';
+}
+/* --- قائمة الثأر --- */
+function revengeEntriesFrom(matches, profilesById, now){
+  now = now || Date.now();
+  const cleared = (state && state.revengeCleared && typeof state.revengeCleared==='object') ? state.revengeCleared : {};
+  const seen = {};
+  const out = [];
+  const sorted = (matches||[]).slice().sort((a,b)=> new Date(b.created_at||0) - new Date(a.created_at||0));
+  for(const m of sorted){
+    if(!m || !m.winner_id) continue;
+    const t = new Date(m.created_at||0).getTime();
+    if(!t || now - t > REVENGE_TTL_MS) continue;
+    const prof = (profilesById||{})[m.winner_id] || {};
+    const wf = m.winner_faction || prof.faction || null;
+    if(!wf || (state && wf===state.faction)) continue;
+    if(cleared[m.winner_id] && Math.max(0, Math.round(num(cleared[m.winner_id],0))) >= t) continue;
+    if(seen[m.winner_id]) continue;
+    seen[m.winner_id] = true;
+    out.push({ id:m.winner_id, name:cleanStr(m.winner_name || prof.username, 'لاعب'),
+      faction:wf, level:Math.max(1, Math.round(num(m.winner_level, num(prof.level, 1)))),
+      elo:Math.max(1000, Math.round(num(prof.elo, 1000))), power:Math.max(0, Math.round(num(prof.power, 0))),
+      avatar:cleanStr(prof.avatar,'av1'), at:t, expiresAt:t + REVENGE_TTL_MS });
+    if(out.length >= REVENGE_MAX) break;
+  }
+  return out;
+}
+async function loadRevenge(){
+  if(!sb || !user) return;
+  const done = loaderGate('revenge'); if(!done) return;
+  try{
+    const since = new Date(Date.now() - REVENGE_TTL_MS).toISOString();
+    const { data, error } = await sb.from('pvp_matches').select('*')
+      .eq('loser_id', user.id).gte('created_at', since)
+      .order('created_at',{ascending:false}).limit(30);
+    if(error) throw error;
+    const matches = data || [];
+    const ids = [...new Set(matches.map(m=>m.winner_id).filter(Boolean))];
+    const byId = {};
+    if(ids.length){
+      try{
+        const { data:profs } = await sb.from('profiles').select('id, username, faction, level, snapshot').in('id', ids);
+        (profs||[]).forEach(p=>{ const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{};
+          byId[p.id] = { username:p.username, faction:p.faction, level:p.level,
+            elo:Math.max(1000, Math.round(num(s.elo,1000))), power:powerFromSnapshot(s),
+            avatar:cleanStr(s.avatar||'av1','av1') }; });
+      }catch(e){}
+    }
+    const rows = revengeEntriesFrom(matches, byId);
+    const changed = stableSig(rows) !== stableSig(revengeCache.rows);
+    revengeCache = { rows, loaded:true };
+    if(changed && currentScreen==='arena') renderArena();
+  }catch(e){
+    revengeCache = { rows:[], loaded:true };
+  }finally{ done(); }
+}
+function revengeBonusTodayLeft(){
+  if(!state) return 0;
+  if(state.revengeDay !== todayStr()) return REVENGE_DAILY_CAP;
+  return Math.max(0, REVENGE_DAILY_CAP - Math.max(0, Math.round(num(state.revengeCount, 0))));
+}
+/* مكافأة الثأر عند الفوز: +15 نقطة حرب مرة لكل اسم، سقف 3/يوم،
+   ولا مكافأة ضد أضعف منك بـ10 مستويات أو أكثر. يعيد الممنوح. */
+function grantRevengeBonus(oppId, oppLevel){
+  if(!state || !oppId) return 0;
+  const entry = (revengeCache.rows||[]).find(r=>r.id===oppId);
+  if(!entry) return 0;
+  state.revengeCleared = (state.revengeCleared && typeof state.revengeCleared==='object') ? state.revengeCleared : {};
+  state.revengeCleared[oppId] = Date.now();
+  revengeCache.rows = revengeCache.rows.filter(r=>r.id!==oppId);
+  const lvl = Math.max(1, Math.round(num(oppLevel, entry.level)));
+  if(Math.max(1, Math.round(num(state.level,1))) - lvl >= 10) return 0;
+  if(revengeBonusTodayLeft() <= 0) return 0;
+  if(state.revengeDay !== todayStr()){ state.revengeDay = todayStr(); state.revengeCount = 0; }
+  state.revengeCount = Math.max(0, Math.round(num(state.revengeCount,0))) + 1;
+  state.warPoints = Math.max(0, Math.round(num(state.warPoints,0))) + REVENGE_BONUS;
+  trackWarToday(REVENGE_BONUS);
+  return REVENGE_BONUS;
+}
+function revengeCardHtml(){
+  const rows = revengeCache.rows || [];
+  if(!rows.length) return '<div class="card revenge-card"><h3>ثأرك</h3><p class="muted">لا ثأر عليك — أحسنت.</p></div>';
+  const left = revengeBonusTodayLeft();
+  return '<div class="card revenge-card"><h3>ثأرك</h3><p class="muted">الفوز على من هزمك: +'+REVENGE_BONUS+' نقطة حرب — باقي اليوم '+left+'/'+REVENGE_DAILY_CAP+'</p>'
+    + rows.map(r=>{
+      const hrs = Math.max(1, Math.ceil((r.expiresAt - Date.now())/3600000));
+      const rec = (state.boardChallenges||{})[r.id] || {};
+      const used = (rec.date===todayStr()) ? Math.max(0, Math.round(num(rec.count,0))) : 0;
+      return '<div class="revenge-row"><span class="revenge-name"><b>'+escHtml(r.name)+'</b> <small class="muted">'+escHtml(factionNameById(r.faction))+' · مستوى '+r.level+' · ينتهي بعد '+hrs+' ساعة</small></span>'
+        + '<button class="btn small primary" '+(used>=3?'disabled':'')+' onclick="window.__revengeFight(\''+r.id+'\')">انتقم · 4 '+energyIcon()+'</button></div>';
+    }).join('') + '</div>';
+}
+window.__revengeFight = async (oppId)=>{
+  const r = (revengeCache.rows||[]).find(x=>x.id===oppId);
+  if(!r) return toast('انتهى هذا الثأر — افتح الساحة من جديد');
+  if(state.energy<4) return toast('طاقة غير كافية (تحتاج 4)');
+  const today = todayStr();
+  state.boardChallenges = (state.boardChallenges && typeof state.boardChallenges==='object') ? state.boardChallenges : {};
+  const rec = state.boardChallenges[oppId] || { date:'', count:0 };
+  if(rec.date!==today){ rec.date=today; rec.count=0; }
+  if(rec.count>=3) return toast('وصلت للحد اليومي ضد '+r.name+' (3 تحديات) — جرّب غداً');
+  const started = await finishPvp({ player_id:r.id, player_name:r.name, elo:r.elo, power:r.power, faction:r.faction, level:r.level, avatar:r.avatar, revenge:true });
+  if(!started) return;
+  if(typeof frostDailyCount==='function') frostDailyCount('d8', 1);
+  rec.count++;
+  state.boardChallenges[oppId] = rec;
+  await saveCloud();
+};
+/* --- لوحة العداوة --- */
+function rivalryMatrixFrom(rows){
+  const matrix = {};
+  D.factions.forEach(a=>{ matrix[a.id] = {}; D.factions.forEach(b=>{ matrix[a.id][b.id] = 0; }); });
+  (rows||[]).forEach(r=>{
+    if(!r || !matrix[r.winner_faction] || r.winner_faction===r.loser_faction) return;
+    if(matrix[r.winner_faction][r.loser_faction]==null) return;
+    matrix[r.winner_faction][r.loser_faction] += Math.max(0, Math.round(num(r.wins, 0)));
+  });
+  return matrix;
+}
+/* عدو الأسبوع: أكثر فصيل هزم فصيلك، بشرط 10 مبارزات على الأقل
+   بين الفصيلين هذا الأسبوع — قبلها أرقام بلا مكافأة. */
+function enemyOfWeek(matrix, myFaction){
+  if(!matrix || !myFaction) return null;
+  let best = null;
+  D.factions.forEach(f=>{
+    if(f.id===myFaction) return;
+    const vsMe = Math.max(0, Math.round(num((matrix[f.id]||{})[myFaction], 0)));
+    const mine = Math.max(0, Math.round(num((matrix[myFaction]||{})[f.id], 0)));
+    if(vsMe + mine < RIVALRY_MIN_MATCHES || vsMe <= 0) return;
+    if(!best || vsMe > best.wins) best = { faction:f.id, wins:vsMe, total:vsMe+mine };
+  });
+  return best ? best.faction : null;
+}
+/* مضاعف نقاط الحرب ضد خصم: إعلان الحرب +50% وعدو الأسبوع +25%
+   لا يتراكمان — الأعلى فقط. */
+function warBonusMult(oppFaction){
+  let mult = warDeclaredMult();
+  if(oppFaction && rivalryCache.enemy && oppFaction===rivalryCache.enemy)
+    mult = Math.max(mult, RIVALRY_ENEMY_MULT);
+  return mult;
+}
+async function loadRivalry(){
+  if(!sb || !user || !state) return;
+  const done = loaderGate('rivalry'); if(!done) return;
+  try{
+    let rows = null;
+    try{
+      const { data, error } = await sb.rpc('faction_rivalry_week');
+      if(error) throw error;
+      rows = data || [];
+    }catch(e){ rows = null; }
+    if(!rows){
+      /* رجوع: حساب من مباريات الأسبوع بأعمدة الفصيل إن وجدت */
+      const monday = cairoWeekKey();
+      const { data } = await sb.from('pvp_matches').select('winner_faction, loser_faction, created_at')
+        .gte('created_at', monday+'T00:00:00+02:00').limit(1000);
+      const agg = {};
+      (data||[]).forEach(m=>{
+        if(!m.winner_faction || !m.loser_faction || m.winner_faction===m.loser_faction) return;
+        const k = m.winner_faction+'|'+m.loser_faction;
+        agg[k] = agg[k] || { winner_faction:m.winner_faction, loser_faction:m.loser_faction, wins:0 };
+        agg[k].wins++;
+      });
+      rows = Object.values(agg);
+    }
+    const matrix = rivalryMatrixFrom(rows);
+    const enemy = enemyOfWeek(matrix, state.faction);
+    const changed = stableSig(matrix) !== stableSig(rivalryCache.matrix) || enemy !== rivalryCache.enemy;
+    rivalryCache = { matrix, enemy, loaded:true, week:cairoWeekKey() };
+    if(changed && currentScreen==='citywar') scheduleWarRerender();
+  }catch(e){
+    rivalryCache = { matrix:rivalryMatrixFrom([]), enemy:null, loaded:true, week:cairoWeekKey() };
+  }finally{ done(); }
+}
+function rivalryCardHtml(){
+  const matrix = rivalryCache.matrix || rivalryMatrixFrom([]);
+  const enemy = rivalryCache.enemy;
+  const head = '<tr><th></th>' + D.factions.map(f=>'<th>'+escHtml(f.name)+'</th>').join('') + '</tr>';
+  const body = D.factions.map(a=>'<tr><th>'+escHtml(a.name)+(state && a.id===state.faction?' (أنت)':'')+'</th>'
+    + D.factions.map(b=> a.id===b.id ? '<td class="muted">—</td>'
+      : '<td'+(enemy && a.id===enemy && state && b.id===state.faction ? ' class="rivalry-enemy-cell"' : '')+'>'+Math.max(0, Math.round(num((matrix[a.id]||{})[b.id],0)))+'</td>').join('')
+    + '</tr>').join('');
+  const enemyLine = enemy
+    ? '<p>عدو الأسبوع: <b>'+escHtml(factionNameById(enemy))+'</b> — الفوز عليه +25% نقاط حرب (لا تتراكم مع إعلان الحرب).</p>'
+    : '<p class="muted">عدو الأسبوع يظهر بعد '+RIVALRY_MIN_MATCHES+' مبارزات بين فصيلك وفصيل عدو هذا الأسبوع.</p>';
+  return '<div class="card city-card rivalry-card" data-city-part="rivalry"><h3 class="city-part-title">لوحة العداوة — انتصارات الأسبوع</h3>'
+    + '<div class="rivalry-scroll"><table class="rivalry-table">'+head+body+'</table></div>' + enemyLine + '</div>';
 }
 function huntEventMult(){ return isHuntDay()?2:1; }
 function compEventMult(){ return isCompDay()?2:1; }
@@ -2564,7 +2832,7 @@ async function claimPendingPvpWins(){
         state.shards = Math.max(0, Math.round(num(state.shards, 0))) + 2;
         state.elo = num(m.winner_elo_after, state.elo);
         const claimXpGot=gainXp(50); /* v129.14 (L-16) — الاستحقاق عند الدخول يمنح نفس +50 خبرة الفوز الحي. */
-        const claimWpGain=Math.round(15*warEventMult()*warDeclaredMult()*sanctumWarMult()*potionWarMult()); /* v128 — blood-banner potion +10% war points (one const, so the grant and trackWarToday below stay equal) */
+        const claimWpGain=Math.round(15*warEventMult()*warBonusMult(m.loser_faction||null)*sanctumWarMult()*potionWarMult()); /* v129.29 عدو الأسبوع */ /* v128 — blood-banner potion +10% war points (one const, so the grant and trackWarToday below stay equal) */
         state.warPoints = Math.max(0, Math.round(num(state.warPoints, 0))) + claimWpGain; /* v87 — war day ×2 (applied on the claim day; the match date is not stored, so no SQL change) · v119 (H-03) — declared-war ×1.5 · v125 — sanctum +2%/level, cap +20% */
         state.seasonPoints = Math.max(0, Math.round(num(state.seasonPoints, 0))) + 10;
         state.tournamentPoints = Math.max(0, Math.round(num(state.tournamentPoints, 0))) + 10;
@@ -3767,6 +4035,7 @@ function renderArena(){
     <div class="card entry-card" onclick="window.__goScreen('party')"><span class="entry-ic">${ic('handshake')}</span><b>الغرف الجماعية</b><span class="muted">${partyOpenText()}</span></div>
   </div>
   <div class="card board-card"><h3>لاعبون حقيقيون</h3><p class="muted">الفوز: +${previewGold(Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)),'plain')} ${goldIcon()} · +2 ${SHARD_GEM} · +${previewXp(50)} خبرة · نقاط حرب ودوري</p><div id="board-players"><p class="muted">جارٍ تحميل اللاعبين…</p></div></div>
+  ${revengeCardHtml()}
   ${nemesisCardHtml()}
   <div class="card war-timer-card"><p><span class="war-timer-chip">حرب المدينة تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
   <div class="card skill-card"><h3>مهارة الفصيل: ${sk.name}</h3>
@@ -3781,6 +4050,8 @@ function renderArena(){
   ${tournamentCardHtml()}
   ${selfBetCardHtml()}`;
   loadBoardPlayers();
+  bgLoad(loadRevenge, 'revenge'); /* v129.29 قائمة الثأر */
+  bgLoad(loadRivalry, 'rivalry'); /* v129.29 enemy-of-week mult for PvP wins */
   loadRaidState();
   loadPartyRooms();
   loadBounties();
@@ -4584,7 +4855,12 @@ async function finishPvp(opponent){
      insert would let a mid-animation close lose the rewards forever
      (the boot claim paths only ever pay unclaimed sides). */
   let matchId=null;
-  if(sb){ try{ const { data:insRows } = await sb.from('pvp_matches').insert({ winner_id: win?user.id:oppId, loser_id: win?oppId:user.id, winner_name: win?state.name:oppName, loser_name: win?oppName:state.name, winner_elo_after: win?myEloAfter:oppEloAfter, loser_elo_after: win?oppEloAfter:myEloAfter, winner_gold:160, loser_gold:30, winner_claimed:false, loser_claimed:false }).select('id'); matchId = insRows && insRows[0] && insRows[0].id; }catch(e){} }
+  if(sb){ const oppLevel = Math.max(1, Math.round(num(opponent.level, 1))); const myLevel = Math.max(1, Math.round(num(state.level, 1)));
+    const baseRow = { winner_id: win?user.id:oppId, loser_id: win?oppId:user.id, winner_name: win?state.name:oppName, loser_name: win?oppName:state.name, winner_elo_after: win?myEloAfter:oppEloAfter, loser_elo_after: win?oppEloAfter:myEloAfter, winner_gold:160, loser_gold:30, winner_claimed:false, loser_claimed:false };
+    /* v129.29 — faction/level at match time feed revenge + rivalry;
+       if SQL 13 is not run yet the insert retries without them so a
+       match never fails over the new columns. */
+    try{ const { data:insRows, error:insErr } = await sb.from('pvp_matches').insert({ ...baseRow, winner_faction: win?state.faction:(opponent.faction||null), loser_faction: win?(opponent.faction||null):state.faction, winner_level: win?myLevel:oppLevel, loser_level: win?oppLevel:myLevel }).select('id'); if(insErr) throw insErr; matchId = insRows && insRows[0] && insRows[0].id; }catch(e){ try{ const { data:insRows } = await sb.from('pvp_matches').insert(baseRow).select('id'); matchId = insRows && insRows[0] && insRows[0].id; }catch(e2){} } }
   /* v129.11 (L-20) — رسم الدخول 4 طاقة يُخصم هنا فقط، بعد نجاح إدخال صف
      المباراة. فشل الإدخال (بلا اتصال/RLS) يُجهض المباراة قبل المشهد
      وقبل أي خصم، فلا تُفقد طاقة على مباراة غير مسجلة. */
@@ -4598,7 +4874,9 @@ async function finishPvp(opponent){
   let rewardsApplied=false;
   const applyOutcome = async ()=>{
     if(rewardsApplied) return; rewardsApplied=true;
-  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; frostCount('pvpWins'); /* v129.10 — event quest q3 counts real PvP wins during the event only */ const pvpGold=Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)); state.gold+=pvpGold; const winBonus=trackGold(pvpGold); state.shards+=2; /* v129.7 — council buff: leader's blessing +5% PvP win gold (on the 160 base only, not the faction-skill +50; the toast prints pvpGold so displayed == granted) */ /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +50 / loss +10 now (v129.14 L-16 — كان +30، أقل من العقود), like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(50); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warDeclaredMult()*sanctumWarMult()*potionWarMult()); /* v128 — blood-banner potion +10% war points */ state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) · v125 — sanctum +2%/level, cap +20% */ addFactionContrib(15); /* v87 — war day ×2 · fix pass 2: +2 activity keys off the server-confirmed war, not the cache */ addFactionQuestProgress('q2', 1); trackWarToday(pvpWpGain); addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); /* v129.7 — war commander target district, default downtown */ state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(pvpGold+50+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(pvpGold+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('فزت في مبارزة حقيقية ضد '+(oppName||'لاعب')+' — التصنيف '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
+  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; frostCount('pvpWins'); /* v129.10 — event quest q3 counts real PvP wins during the event only */ const pvpGold=Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)); state.gold+=pvpGold; const winBonus=trackGold(pvpGold); state.shards+=2; /* v129.7 — council buff: leader's blessing +5% PvP win gold (on the 160 base only, not the faction-skill +50; the toast prints pvpGold so displayed == granted) */ /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +50 / loss +10 now (v129.14 L-16 — كان +30، أقل من العقود), like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(50); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warBonusMult(opponent.faction)*sanctumWarMult()*potionWarMult()); /* v129.29 — عدو الأسبوع +25% لا تتراكم مع إعلان الحرب */ /* v128 — blood-banner potion +10% war points */ state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) · v125 — sanctum +2%/level, cap +20% */ addFactionContrib(15); /* v87 — war day ×2 · fix pass 2: +2 activity keys off the server-confirmed war, not the cache */ addFactionQuestProgress('q2', 1); trackWarToday(pvpWpGain); addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); /* v129.7 — war commander target district, default downtown */ state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(pvpGold+50+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(pvpGold+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('فزت في مبارزة حقيقية ضد '+(oppName||'لاعب')+' — التصنيف '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
+  if(win){ const revBonus = grantRevengeBonus(oppId, opponent.level); if(revBonus>0) toast('ثأر محقق ضد '+oppName+'! +'+revBonus+' نقطة حرب'); /* v129.29 */
+    if(Math.max(1, Math.round(num(opponent.level,1))) >= Math.max(1, Math.round(num(state.level,1))) + 5) postWarEvent('upset', { targetFaction:opponent.faction||null, detail:oppName+' (مستوى '+Math.max(1, Math.round(num(opponent.level,1)))+')' }); }
   if(win){ await claimBountyFor(oppName); }
   else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; const loseBonus=trackGold(30); const pvpXpGot=gainXp(10); /* v121 (M-09) — loss +10 XP. */ state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +'+(30+loseBonus)+' ذهب تعزية، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('خسرت في مبارزة حقيقية — التصنيف '+myEloAfter+'، +'+pvpXpGot+' خبرة'); }
   /* v42 — this is a real match already resolved: if a tournament
@@ -5091,7 +5369,7 @@ window.__challengeBoardPlayer = async (oppId)=>{
   /* v129.11 (L-20) — لا خصم طاقة هنا: الطاقة تُخصم داخل finishPvp بعد
      نجاح إدخال صف المباراة فقط. العدّاد اليومي يُستهلك بعد بدء مباراة
      مسجلة فقط. */
-  const started = await finishPvp({ player_id:opp.id, player_name:opp.username, elo:opp.elo, power:opp.power, faction:opp.faction, avatar:opp.avatar });
+  const started = await finishPvp({ player_id:opp.id, player_name:opp.username, elo:opp.elo, power:opp.power, faction:opp.faction, level:opp.level, avatar:opp.avatar });
   if(!started) return;
   if(typeof frostDailyCount==='function') frostDailyCount('d8', 1); /* v129.18 — daily quest d8: arena fights, win or lose */
   rec.count++;
@@ -5392,13 +5670,17 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   bgLoad(loadDistrictOwners, 'district-owners');
   bgLoad(loadFactionLeaders, 'leaders');
   bgLoad(loadCouncil, 'council'); /* v129.7 — faction council */
+  bgLoad(loadWarTicker, 'war-ticker'); /* v129.29 شريط أخبار الحرب */
+  bgLoad(loadRivalry, 'rivalry'); /* v129.29 لوحة العداوة */
   bgLoad(loadElectionReal, 'election'); /* v89 — real faction-mates as election candidates */
   return `
+  ${warTickerHtml()}
   <div class="card city-card" data-city-part="control"><h3 class="city-part-title">السيطرة على المدينة — ${leader.name} في المقدمة</h3>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
   return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</div>
   <div class="card city-card" data-city-part="map">${liveWarMapHtml()}</div>
   <div class="card city-card" data-city-part="districts"><h3 class="city-part-title">الأحياء</h3>${districtsHtml}</div>
+  ${rivalryCardHtml()}
   ${electionCardHtml()}
   ${councilCardHtml()}
   <div class="card war-declare-card"><p>حرب فصائل · ساعتان +50% نقاط حربك${warDeclaredActive()?' — معلنة الآن! تنتهي بعد '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''} — ${state.king?'أنت ملك المدينة!':'يعلنها ملك المدينة فقط'}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
@@ -6289,6 +6571,7 @@ window.__councilPostNotice = async (kind)=>{
     const errs = { rate_limited:'نشرت إعلاناً خلال آخر 24 ساعة — انتظر', not_allowed:'لا يحق لك نشر هذا النوع من الإعلانات', empty_text:'اكتب نص الإعلان أولاً' };
     return toast(errs[res && res.error] || 'تعذّر نشر الإعلان — حاول لاحقاً');
   }
+  if(kind==='war') postWarEvent('war_call', {}); /* v129.29 ticker */
   await loadCouncil(true); renderCityWar(); toast('نُشر إعلان الفصيل');
 };
 window.__councilSetTarget = async ()=>{
@@ -6413,12 +6696,14 @@ window.__claimFactionChampion = async ()=>{
     state.gold += 500; const champBonus = trackGold(500);
     const saved = await saveCloud();
     if(saved===false){ state.gold -= 500+champBonus; state.factionChampionWeek = prevWeek; state.activeTitle = prevTitle; return toast('تعذّر الحفظ — حاول مجدداً'); }
+    postWarEvent('champion', {}); /* v129.29 ticker */
     renderTop(); renderCityWar();
     toast('أنت بطل الفصيل هذا الأسبوع مجدداً! السيف في حوزتك بالفعل — +'+(500+champBonus)+' ذهب ولقب «بطل الفصيل»!');
   } else {
     state.inventory.push('w17');
     const saved = await saveCloud();
     if(saved===false){ state.inventory = state.inventory.filter(x=>x!=='w17'); state.factionChampionWeek = prevWeek; state.activeTitle = prevTitle; return toast('تعذّر الحفظ — حاول مجدداً'); }
+    postWarEvent('champion', {}); /* v129.29 ticker */
     renderTop(); renderCityWar();
     toast('حصلت على «سيف بطل الفصيل» ولقب «بطل الفصيل»!');
   }
@@ -8421,7 +8706,18 @@ async function addDistrictPoints(districtId, factionId, pts){
     return;
   }
   if(!ok) return;
+  /* v129.29 — district flip feeds the war ticker (leader before vs after) */
+  let flipFrom = null;
+  if(districtCacheLive && districtCache && districtCache[districtId]){
+    const before = districtCache[districtId];
+    flipFrom = D.factions.reduce((a,b)=> (Math.max(0, Math.round(num(before[b.id],0))) > Math.max(0, Math.round(num(before[a.id],0))) ? b : a), D.factions[0]).id;
+  }
   if(districtCacheLive && districtCache){ districtCache[districtId]=districtCache[districtId]||{}; districtCache[districtId][factionId]=Math.max(0, Math.round(num(districtCache[districtId][factionId], 0)))+pts; }
+  if(flipFrom && flipFrom!==factionId && districtCache[districtId]){
+    const after = districtCache[districtId];
+    const leadAfter = D.factions.reduce((a,b)=> (Math.max(0, Math.round(num(after[b.id],0))) > Math.max(0, Math.round(num(after[a.id],0))) ? b : a), D.factions[0]).id;
+    if(leadAfter===factionId) postWarEvent('district_flip', { faction:factionId, targetFaction:flipFrom, district:districtId });
+  }
   loaderInvalidate('districtControl');
   if(typeof renderTop==='function') renderTop(); /* fix pass 2 — metro boost */
 }

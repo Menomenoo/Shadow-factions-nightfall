@@ -2215,3 +2215,16 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 /* v129.28 — faction quest progress bar inside the council card */
 .faction-quest-bar{display:block;height:8px;background:#2C3E63;border-radius:6px;overflow:hidden;margin-top:6px}
 .faction-quest-bar i{display:block;height:100%;background:#D4AF37;border-radius:6px}
+
+/* v129.29 — جو حرب الفصائل: شريط الأخبار / الثأر / لوحة العداوة */
+.war-ticker-card{padding:10px 14px}
+.war-ticker-head{margin:0 0 4px}
+.war-ticker-line{margin:2px 0;font-size:.92em;overflow-wrap:anywhere}
+.revenge-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--border,#e5d9b8)}
+.revenge-name{min-width:0;overflow-wrap:anywhere}
+.revenge-row .btn{flex:0 0 auto;white-space:nowrap}
+.rivalry-scroll{overflow-x:auto}
+.rivalry-table{width:100%;border-collapse:collapse;text-align:center;font-size:.82em;table-layout:fixed}
+.rivalry-table th,.rivalry-table td{padding:5px 2px;border:1px solid var(--border,#e5d9b8);overflow-wrap:anywhere}
+.rivalry-table th{font-weight:800}
+.rivalry-enemy-cell{background:#e6395622;font-weight:900}
