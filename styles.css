@@ -2084,3 +2084,57 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .equip-open-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
 .equip-open-arrow{flex:0 0 auto;opacity:.7}
 .avatar-locked{opacity:.55}
+
+/* v129.20 — hideout builder + tester-sweep fixes (2026-12-12). */
+.build-progress{height:10px;border-radius:6px;background:#0E1220;border:1px solid #2C3E63;overflow:hidden;margin:8px 0 4px}
+.build-progress i{display:block;height:100%;background:linear-gradient(90deg,#D4AF37,#F5D76E);border-radius:6px;transition:width .4s ease}
+.train-row .build-progress{flex:1 1 100%}
+.train-row .upgrade-btn{flex:0 0 auto;white-space:nowrap}
+/* 1 player-market long seller name wraps, never overlaps the button */
+.market-row{flex-wrap:wrap}
+.market-row-text{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.market-seller{overflow-wrap:anywhere}
+/* 2 self row readable on dark cards */
+.lb-rank-row.lb-me{background:#3A2C07;color:#FFF7DB;border-color:#D4AF37}
+.lb-rank-row.lb-me .muted{color:#E8D9A8}
+.board-player-card.lb-me{color:#FFF7DB}
+/* 4 clan member badge: compact + readable (was stretched by .clan-row>span) */
+.clan-row>.role-badge{flex:0 0 auto}
+.clan-row .role-badge.member{background:#2C3E63;color:#EDE6D6;border:1px solid #46598C}
+/* 5 gift-code form: labelled stacked fields, code/date LTR-isolated */
+.gc-form{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.gc-field{display:flex;flex-direction:column;gap:4px;font-weight:700}
+.gc-field input,.gc-field select{width:100%;min-width:0}
+.gc-code-row{display:flex;gap:8px}
+.gc-code-row input{flex:1 1 auto;min-width:0;text-align:left}
+.gc-code-row .btn{flex:0 0 auto;white-space:nowrap;margin:0}
+.gc-row{flex-wrap:wrap;gap:8px}
+.gc-row-text{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.gc-code{unicode-bidi:isolate}
+/* 6 slim-bar: title truncates, resources never clip */
+#slimbar{gap:6px;padding:0 10px;overflow:hidden}
+#slim-title{flex:1 1 auto;min-width:0}
+.slim-res{flex:0 0 auto;gap:8px}
+.slim-avatar{flex:0 0 auto}
+#btn-back{flex:0 0 auto;white-space:nowrap}
+/* 7 toast sits above bottom nav, narrower, never covers CTAs for long */
+.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:min(86vw,340px);padding:10px 14px;font-size:.92em;box-shadow:0 6px 24px #000a}
+/* 8 disabled buttons readable (contracts + everywhere) */
+.btn:disabled{opacity:.72;color:#EDE6D6}
+.btn.primary:disabled,.btn.danger:disabled{background:#5A2A33;color:#F3D9DC;border-color:#7A3A44}
+/* 9 equipment panel rows: actions grouped at row end, compact height */
+.gear-row{align-items:center}
+.gear-row .trader-thumb{width:40px;height:40px}
+.gear-row .btn{padding:6px 12px}
+@media (max-width:400px){.gear-row{gap:6px;padding:8px}.gear-row .trader-row-info{flex:1 1 120px;min-width:110px}}
+/* v129.20 render-pass fixes: boost rows + gift code row + slim title fit */
+.train-row{flex-wrap:wrap}
+.train-info{flex:1 1 170px;min-width:150px}
+.train-row .upgrade-btn{flex:1 1 100%;width:100%}
+.train-row .building-cur{flex:1 1 100%}
+.gc-code-row .btn{width:auto}
+.slim-avatar{width:32px;height:32px}
+#slim-title{font-size:.95em}
+.slim-res{font-size:.92em;gap:6px}
+#btn-back{padding:6px}
+@media (max-width:430px){.slim-avatar{display:none}}

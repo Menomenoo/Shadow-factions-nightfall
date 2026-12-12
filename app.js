@@ -491,7 +491,7 @@ function sanitizeState(s, row){
   let hideoutRefund = 0;
   ['vault','security','altar'].forEach(k=>{
     const old = Math.max(1, Math.round(num(s.hideout[k], 1)));
-    if(old>10){ for(let l=10; l<old; l++) hideoutRefund += hideoutCost(l); s.hideout[k]=10; }
+    if(old>10){ for(let l=10; l<old; l++) hideoutRefund += hideoutLegacyCost(l); s.hideout[k]=10; }
     else s.hideout[k]=old;
   });
   if(hideoutRefund>0){ s.gold = Math.max(0, Math.round(num(s.gold, 0))) + hideoutRefund; s.maxEnergy = calcMaxEnergy(s); s.energy = Math.min(Math.round(num(s.energy, 0)), s.maxEnergy); }
@@ -516,6 +516,12 @@ function sanitizeState(s, row){
      save to the cloud like everything else; no new tables. */
   s.hideout.boosts = (s.hideout.boosts && typeof s.hideout.boosts==='object') ? s.hideout.boosts : {};
   ['gold','xp','train'].forEach(k=>{ s.hideout.boosts[k]=Math.max(0, Math.min(3, Math.round(num(s.hideout.boosts[k], 0)))); });
+  /* v129.20 — hideout rework: one builder slot; old saves have no
+     `building` field -> null. hideoutBuildTick validates the slot
+     (duration tamper-proofing) and completes offline builds. Existing
+     room/boost levels are grandfathered — gates bind the NEXT upgrade. */
+  if(!s.hideout.building || typeof s.hideout.building!=='object') s.hideout.building = null;
+  hideoutBuildTick(s);
   /* v125-fix — the gold mine is restored (Mina: «اوك رجعة»): it pays
      30 gold/hour × moon-room level, 8h cap, from its own card; the
      vault keeps its small interest. mineAt is sanitized on its own —
@@ -1026,7 +1032,7 @@ function defaultState(name, faction){
   return { name, faction, level:1, xp:0, gold:500, shards:20, energy:20, maxEnergy:20, health:100, maxHealth:100,
     stats:{ attack:5, defense:5, speed:5, crit:5, stamina:5 }, inventory:[], equipped:{ weapon:null, armor:null, relic:null, gadget:null, gloves:null, boots:null, helmet:null, cloak:null },
     scrap:0, companions:[], activeCompanion:null, companionLevels:{},
-    hideout:{ vault:1, security:1, altar:1, theme:'قمري بنفسجي', boosts:{ gold:0, xp:0, train:0 }, mineAt:0, vaultAt:0, roomsMigrated:true, rooms:{ vault:1, den:0, forge:0, watch:1, nemesis:0, moon:1, library:0, sanctum:0 } },
+    hideout:{ vault:1, security:1, altar:1, theme:'قمري بنفسجي', boosts:{ gold:0, xp:0, train:0 }, mineAt:0, vaultAt:0, roomsMigrated:true, rooms:{ vault:1, den:0, forge:0, watch:1, nemesis:0, moon:1, library:0, sanctum:0 }, building:null },
     vipUntil:0, passPremium:false, passXp:0,
     factionCard:0, nameCard:0, nameChangesThisSeason:0, factionChangesThisSeason:0, freeNameChangeUsed:false,
     elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0,
@@ -1870,7 +1876,7 @@ function playerProfileCardHtml(showEdit){
      week's council role (the war commander shows his title «قائد حرب
      الفصيل»). The leader title is not duplicated: the crown IS his badge. */
   const myRole = (typeof myCouncilRole==='function'?myCouncilRole():'');
-  const roleBadge = ((typeof isPlayerLeader==='function' && isPlayerLeader()) ? '<span class="title-badge">👑 زعيم الفصيل</span>' : (myRole ? councilRoleBadge(myRole) : ''));
+  const roleBadge = ((typeof isPlayerLeader==='function' && isPlayerLeader()) ? '<span class="title-badge">'+ic('crown')+' زعيم الفصيل</span>' : (myRole ? councilRoleBadge(myRole) : ''));
   return `<div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>${av?av.name:''} · ${FACTION_ICONS[f.id]} ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p>${roleBadge}</div><div class="king-avatar${frameClass()}">${avatarImg(av)}</div></div>${showEdit===false?'':'<button class="btn edit-profile-btn" onclick="window.__goScreen(\'settings\')">تعديل الاسم والصورة</button>'}</div>`;
 }
 
@@ -2180,6 +2186,7 @@ function go(screen){
   $('#topbar').classList.toggle('hidden', !!imm);
   $('#slimbar').classList.toggle('hidden', !imm);
   if(imm) $('#slim-title').innerHTML = TITLES[screen]; /* v120.1 hotfix — TITLES values contain drawn-SVG markup (ic('cart')…); textContent showed the raw "<svg…>" source as visible text in the slim bar. innerHTML renders the icon. */
+  if(state && state.hideout) hideoutBuildTick(state); /* v129.20 — offline build completion on any navigation */
   if(screen!=='character') stopEmbers(); /* v94 — stop the ember loop off the home screen */
   renderScreen(screen); renderTop(); window.scrollTo(0,0);
 }
@@ -5407,7 +5414,7 @@ function councilCardHtmlLoaded(leaderNote){
   const canPostWar = canAct || myRole==='قائد حرب';
   const postHtml = (!councilRpcMissing && (canPostLeader || canPostWar)) ? `<div class="equip-actions"><input id="council-notice-text" placeholder="اكتب إعلان الفصيل…" maxlength="280" style="flex:1;min-width:140px">${canPostLeader?`<button class="btn small" onclick="window.__councilPostNotice('leader')">نداء الزعيم</button>`:''}${canPostWar?`<button class="btn small" onclick="window.__councilPostNotice('war')">نداء حرب</button>`:''}</div><p class="muted">إعلان واحد في اليوم لكل كاتب.</p>` : '';
   return `<div class="card council-card"><h3>مجلس الفصيل</h3>
-  <p>الزعيم: <b>${leaderNote||cleanStr(leader.name,'—')}</b> 👑${leaderCache.live?' · '+Math.max(0, Math.round(num(leaderCache.votes,0)))+' صوت':''}${acting && !isPlayerLeader() ? ' · <span class="muted">النائب يتصرّف بغياب الزعيم</span>' : ''}</p>
+  <p>الزعيم: <b>${leaderNote||cleanStr(leader.name,'—')}</b> ${ic('crown')}${leaderCache.live?' · '+Math.max(0, Math.round(num(leaderCache.votes,0)))+' صوت':''}${acting && !isPlayerLeader() ? ' · <span class="muted">النائب يتصرّف بغياب الزعيم</span>' : ''}</p>
   <h4>بركة الزعيم</h4>${buffHtml}${buffBtns}${proposalsHtml}${proposeHtml}
   <h4>المقاعد</h4>${seatsHtml}
   <h4>صندوق الفصيل — الرصيد: ${fmt(bal)} ${goldIcon()}</h4>
@@ -6046,7 +6053,7 @@ const MARKET_TABS=[
   {id:'players',label:'سوق اللاعبين'},
 ];
 let marketTab='weapons';
-window.__setMarketTab = t => { marketTab = MARKET_TABS.some(x=>x.id===t) ? t : 'weapons'; renderMarket(); const bar=document.querySelector('.market-tabs'), act=bar&&bar.querySelector('.market-tab.active'); if(bar&&act) bar.scrollLeft = act.offsetLeft - (bar.clientWidth-act.clientWidth)/2; }; /* fix pass 2 — active tab scrolls into view */
+window.__setMarketTab = t => { marketTab = MARKET_TABS.some(x=>x.id===t) ? t : 'weapons'; renderMarket(); window.scrollTo(0,0); /* v129.20 tester fix — new tab starts at its top */ const bar=document.querySelector('.market-tabs'), act=bar&&bar.querySelector('.market-tab.active'); if(bar&&act) bar.scrollLeft = act.offsetLeft - (bar.clientWidth-act.clientWidth)/2; }; /* fix pass 2 — active tab scrolls into view */
 /* v128 — potions tab: 4 categories, 8 potions, real wired effects. One timed
    buff per category; buying another of the same category replaces it
    (fresh 4h). Energy potions grant instantly. */
@@ -6151,7 +6158,7 @@ let marketTableMissing = false;
 async function loadPlayerMarket(){
   const el=$('#player-market'); if(!el) return;
   let rows='', note='';
-  if(sb){ try{ const { data } = await sb.from('market_listings').select('*').order('created_at',{ascending:false}).limit(10); marketTableMissing=false; rows=(data||[]).map(l=>{ const it=findItem(l.item_id); const mine = !!(user && l.seller_id && String(l.seller_id)===String(user.id)); /* v112 — a trader weapon listed BEFORE the resale block: hidden from buyers (no buy button anywhere), but the seller still sees their own row so they can cancel it and reclaim the item. The row itself is NEVER deleted by this client. */ if(it && it.kind==='trader' && !mine) return ''; return `<div class="market-row"><span>${it?it.name:l.item_id} — ${l.price} ${goldIcon()} <span style="white-space:nowrap">(البائع: ${l.seller_name||'لاعب'})</span>${mine?' — عرضك':''}${(it && it.kind==='trader')?' — سلاح تاجر: لا يُباع هنا':''}</span> ${mine?`<button class="btn small ghost" onclick="window.__cancelListing('${l.id}','${l.item_id}')">إلغاء العرض</button>`:`<button class="btn small" onclick="window.__buyListing('${l.id}',${l.price},'${l.item_id}','${(l.seller_id||'').replace(/'/g,'')}','${(l.seller_name||'لاعب').replace(/'/g,'')}')">شراء</button>`}</div>`; }).join(''); }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); marketTableMissing=true; } }
+  if(sb){ try{ const { data } = await sb.from('market_listings').select('*').order('created_at',{ascending:false}).limit(10); marketTableMissing=false; rows=(data||[]).map(l=>{ const it=findItem(l.item_id); const mine = !!(user && l.seller_id && String(l.seller_id)===String(user.id)); /* v112 — a trader weapon listed BEFORE the resale block: hidden from buyers (no buy button anywhere), but the seller still sees their own row so they can cancel it and reclaim the item. The row itself is NEVER deleted by this client. */ if(it && it.kind==='trader' && !mine) return ''; return `<div class="market-row"><span class="market-row-text">${it?it.name:l.item_id} — ${l.price} ${goldIcon()} <span class="market-seller">(البائع: ${l.seller_name||'لاعب'})</span>${mine?' — عرضك':''}${(it && it.kind==='trader')?' — سلاح تاجر: لا يُباع هنا':''}</span> ${mine?`<button class="btn small ghost" onclick="window.__cancelListing('${l.id}','${l.item_id}')">إلغاء العرض</button>`:`<button class="btn small" onclick="window.__buyListing('${l.id}',${l.price},'${l.item_id}','${(l.seller_id||'').replace(/'/g,'')}','${(l.seller_name||'لاعب').replace(/'/g,'')}')">شراء</button>`}</div>`; }).join(''); }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); marketTableMissing=true; } }
   else note='<p class="muted">السوق غير متاح حالياً.</p>';
   if(marketTableMissing) note='<p class="muted">السوق غير متاح حالياً.</p>';
   el.innerHTML = (rows || '<p class="muted">لا توجد عروض من لاعبين آخرين الآن.</p>') + note +
@@ -6312,9 +6319,92 @@ function renderCompanions(){
 window.__recruit = async (id,price,kind)=>{ if(kind==='gold'&&state.gold<price) return toast('ذهب غير كافٍ'); if(kind==='shard'&&state.shards<price) return toast('شظايا غير كافية'); if(kind==='gold') state.gold-=price; else state.shards-=price; state.companions.push(id); state.companionLevels[id]=1; state.activeCompanion=id; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); toast('تم التجنيد!'); };
 window.__activateComp = async id=>{ state.activeCompanion=id; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); };
 window.__upgradeComp = async id=>{ const lvl=state.companionLevels[id]||1; if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=lvl*300; if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.companionLevels[id]=lvl+1; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); const c=D.companions.find(x=>x.id===id); toast('تمت ترقية المرافق إلى مستوى '+(lvl+1)+(c?' — القوة الآن '+companionPower(c, lvl+1):'')); };
-/* Hideout upgrade cost — matches the original's prices (level 1→2: 384 🪙,
-   level 2→3: 676 🪙). */
-function hideoutCost(level){ return Math.round(384 * Math.pow(1.76, Math.max(0, level-1))); }
+/* v129.20 — hideout rework (Mina 2026-12-12 «تطوير في المخبأ بيزيد
+   بسرعة», spec hideout-rework-2026-12-12): ONE equation on the §2.6
+   yardstick — cost to REACH building level n = D(n) days of casual
+   income at the player-level gate, rounded to 10. Same table for all
+   8 rooms. Build time 5min→72h, ONE builder, shard speedup
+   1◆/started remaining hour (max 72◆). No shadow stones (enhance
+   consumes them; hideout never mints/consumes scrap). */
+const HIDEOUT_LEVELS = [null,
+  { gate:1,  days:0.1,  cost:560,    mins:5 },
+  { gate:3,  days:0.2,  cost:1200,   mins:15 },
+  { gate:5,  days:0.35, cost:2250,   mins:30 },
+  { gate:8,  days:0.6,  cost:4240,   mins:60 },
+  { gate:12, days:1.0,  cost:7950,   mins:120 },
+  { gate:18, days:1.6,  cost:14960,  mins:240 },
+  { gate:25, days:2.5,  cost:27010,  mins:480 },
+  { gate:35, days:4.0,  cost:51870,  mins:960 },
+  { gate:50, days:6.0,  cost:99870,  mins:1920 },
+  { gate:70, days:9.0,  cost:201110, mins:4320 }];
+const HIDEOUT_BOOST_LEVELS = [
+  { gate:5,  cost:5000,  mins:60 },
+  { gate:15, cost:15000, mins:240 },
+  { gate:30, cost:40000, mins:720 }];
+function hideoutLevelDef(toLevel){ const n=Math.round(num(toLevel,0)); return (n>=1 && n<=10) ? HIDEOUT_LEVELS[n] : null; }
+function hideoutBoostDef(toLevel){ const n=Math.round(num(toLevel,0)); return (n>=1 && n<=3) ? HIDEOUT_BOOST_LEVELS[n-1] : null; }
+/* Cost of the NEXT upgrade from `level` (0 at cap). */
+function hideoutCost(level){ const d=hideoutLevelDef(Math.round(num(level,0))+1); return d ? d.cost : 0; }
+/* Pre-v129.20 formula — ONLY for the v112 over-cap refund in sanitize. */
+function hideoutLegacyCost(level){ return Math.round(384 * Math.pow(1.76, Math.max(0, level-1))); }
+function hideoutBuildName(b, s){
+  if(!b) return '';
+  if(b.kind==='boost') return { gold:'عقود ذهبية', xp:'خبرة مضاعفة', train:'تدريب أرخص' }[b.id] || b.id;
+  return hideoutRoomName(b.id, s && s.faction);
+}
+function hideoutDurationText(mins){
+  mins = Math.max(1, Math.round(num(mins, 1)));
+  if(mins<60) return mins===5 ? '5 دقائق' : mins+' دقيقة';
+  const h = mins/60;
+  if(h<24) return h===1 ? 'ساعة' : h===2 ? 'ساعتان' : h+' ساعات';
+  const d = h/24;
+  return d===1 ? 'يوم' : d===2 ? 'يومان' : d+' أيام';
+}
+function hideoutRemainText(endsAt, now){
+  const ms = Math.max(0, Math.round(num(endsAt,0)) - (now||Date.now()));
+  const mins = Math.ceil(ms/60000);
+  if(mins>=1440){ const d=Math.floor(mins/1440), h=Math.floor((mins%1440)/60); return d+(d===1?' يوم':' أيام')+(h?' و'+h+'س':''); }
+  if(mins>=60) return Math.floor(mins/60)+'س '+(mins%60)+'د';
+  return mins+'د';
+}
+function hideoutSpeedupPrice(b, now){
+  if(!b) return 0;
+  const ms = Math.max(0, Math.round(num(b.endsAt,0)) - (now||Date.now()));
+  return Math.min(72, Math.max(1, Math.ceil(ms/3600e3)));
+}
+/* Validate + complete the builder slot. Returns the completed build
+   {kind,id,toLevel} or null. Tamper rules (spec §5): duration must
+   equal the table exactly (else endsAt resets to startedAt+duration);
+   startedAt in the future is pulled back to now (no instant finish);
+   toLevel must be exactly current+1 (else the slot is dropped).
+   Completion applies the level ONCE, syncs mirrors, queues a notice
+   toast for the next hideout render. Called from sanitizeState (so
+   load + every renderTop), renderHideout and go(). */
+function hideoutBuildTick(s, now){
+  s = (s && typeof s==='object') ? s : state;
+  if(!s || !s.hideout) return null;
+  let b = s.hideout.building;
+  if(!b || typeof b!=='object'){ s.hideout.building = null; return null; }
+  now = now || Date.now();
+  const isRoom = b.kind==='room' && HIDEOUT_ROOM_IDS.includes(b.id);
+  const isBoost = b.kind==='boost' && ['gold','xp','train'].includes(b.id);
+  const def = isRoom ? hideoutLevelDef(b.toLevel) : isBoost ? hideoutBoostDef(b.toLevel) : null;
+  const cur = isRoom ? Math.max(0, Math.min(10, Math.round(num(s.hideout.rooms && s.hideout.rooms[b.id], 0))))
+    : isBoost ? Math.max(0, Math.min(3, Math.round(num(s.hideout.boosts && s.hideout.boosts[b.id], 0)))) : -1;
+  if(!def || Math.round(num(b.toLevel,0)) !== cur+1){ s.hideout.building = null; return null; }
+  let startedAt = Math.round(num(b.startedAt, 0));
+  if(!startedAt || startedAt > now) startedAt = now;
+  const durMs = def.mins*60000;
+  let endsAt = Math.round(num(b.endsAt, 0));
+  if(endsAt - startedAt !== durMs) endsAt = startedAt + durMs;
+  b.startedAt = startedAt; b.endsAt = endsAt; b.toLevel = cur+1;
+  if(now < endsAt) return null;
+  if(isRoom){ s.hideout.rooms = s.hideout.rooms||{}; s.hideout.rooms[b.id] = cur+1; hideoutSyncMirrors(s); }
+  else { s.hideout.boosts = s.hideout.boosts||{}; s.hideout.boosts[b.id] = cur+1; }
+  s.hideout.building = null;
+  s.hideout.buildDoneNotice = { name: hideoutBuildName(b, s), toLevel: cur+1 };
+  return { kind:b.kind, id:b.id, toLevel:cur+1 };
+}
 /* v125 — hideout rooms (8): levels 0–10, same cost formula as the old
    buildings (hideoutCost(lvl) to go from lvl to lvl+1). Room names and
    descriptions resolve from the player's faction — the screen shows ONLY
@@ -6408,7 +6498,7 @@ function activeBuffChipsHtml(compact){
 }
 function sanctumWarMult(){ return 1 + 0.02*hideoutRoomLvl('sanctum'); } /* sanctum: war points +2%/level, cap +20% */
 function nemesisRewardMult(){ const m=(1 + 0.05*hideoutRoomLvl('nemesis')) * (isFullMoonNow() ? (1 + 0.05*hideoutRoomLvl('moon')) : 1); return Math.min(2, m); } /* nemesis chamber +5%/level (cap +50%); moon altar adds +5%/level on Full Moon Friday; combined cap x2 */
-function vaultInterestRate(){ return 15*hideoutRoomLvl('vault') /* v129.14 (L-9) — 5 ← 15 ذهب/ساعة/مستوى: الخزنة كانت فخ استثمار (عائد أقل من تكلفتها) */ * (isFullMoonNow() ? (1 + 0.05*hideoutRoomLvl('moon')) : 1); } /* vault: gold/hour, small; moon altar boosts it on Full Moon Friday */
+function vaultInterestRate(){ return 30*hideoutRoomLvl('vault') /* v129.20 — 15 ← 30/ساعة/مستوى (spec §7: payback ~170d at new costs) */ /* v129.14 (L-9) — 5 ← 15 ذهب/ساعة/مستوى: الخزنة كانت فخ استثمار (عائد أقل من تكلفتها) */ * (isFullMoonNow() ? (1 + 0.05*hideoutRoomLvl('moon')) : 1); } /* vault: gold/hour, small; moon altar boosts it on Full Moon Friday */
 function vaultInterestPending(){ const last=Math.max(0, Math.round(num(state && state.hideout && state.hideout.vaultAt, 0))); if(!last) return 0; const hrs=Math.min(8, Math.max(0, (Date.now()-last)/3600e3)); return Math.floor(hrs*vaultInterestRate()); } /* 8h accumulation cap */
 function hideoutRoomCur(id){
   const lvl=hideoutRoomLvl(id);
@@ -6597,7 +6687,7 @@ window.__claimClanChampionSword = async ()=>{
     toast('حصلت على «سيف بطل العشيرة» ولقب «بطل العشيرة»!');
   }
 };
-function boostCost(lvl){ return [1600, 4000, 9000][Math.max(0, Math.min(2, Math.round(num(lvl, 0))))]; } /* v129.14 (L-9) — التعزيزات ×2: كانت 7,300 ذهب للثلاثة مقابل 654,000 لرفع الغرف الثماني إلى 10 — رخيصة بلا معنى. */
+function boostCost(lvl){ const d=hideoutBoostDef(Math.round(num(lvl,0))+1); return d ? d.cost : 0; } /* v129.20 — boosts in the builder system: 5k/15k/40k, gates 5/15/30, 1/4/12h */ /* v129.14 (L-9) — التعزيزات ×2: كانت 7,300 ذهب للثلاثة مقابل 654,000 لرفع الغرف الثماني إلى 10 — رخيصة بلا معنى. */
 function trainCost(base){ return Math.min(30000, Math.max(1, Math.floor(8*Math.pow(1.38, Math.max(0, Math.round(num(base, 0))))*(1-0.10*hideoutBoost('train'))*clanTrainMult()*(typeof factionBuffMult==='function'?factionBuffMult('train'):1)))); } /* v129.14 (M-12) — سقف 30,000 ذهب/نقطة: التكلفة كانت تنمو بلا سقف بينما دخل الذهب ثابت. */ /* v129.7 — council buff: leader's blessing −10% training cost */
 /* v62 — per-level training cap: each level grants 5 training points
    (shared pool across the 5 stats). Computed from current base stats,
@@ -6993,19 +7083,35 @@ window.__postClanChat = async ()=>{
 const HIDEOUT_FACTIONS = ['shadow','tech','blood','void'];
 function hideoutImg(k, f){ return HIDEOUT_FACTIONS.includes(f) ? 'hideout-'+k+'-'+f : 'hideout-'+k; }
 function renderHideout(){
+  /* v129.20 — complete offline builds + show the completion toast once. */
+  hideoutBuildTick(state);
+  if(state.hideout.buildDoneNotice){ const n=state.hideout.buildDoneNotice; state.hideout.buildDoneNotice=null; setTimeout(()=>toast('اكتمل بناء '+n.name+' — المستوى '+n.toLevel+'!'), 300); saveSoon(); }
   /* v125 — the vault interest clock starts on the first hideout visit. */
   if(!state.hideout.vaultAt){ state.hideout.vaultAt=Date.now(); saveSoon(); }
   /* v125-fix — the gold mine clock starts on the first hideout visit. */
   if(!state.hideout.mineAt){ state.hideout.mineAt=Date.now(); saveSoon(); }
+  const building = state.hideout.building;
+  const playerLvl = Math.max(1, Math.round(num(state.level, 1)));
+  const buildStateHtml = (kind, id, lvl, maxLvl, def, startFn)=>{
+    if(lvl>=maxLvl) return '<span class="badge">الحد الأقصى</span>';
+    if(building && building.kind===kind && building.id===id){
+      const total = Math.max(1, building.endsAt-building.startedAt);
+      const pct = Math.max(0, Math.min(100, Math.round((1-(building.endsAt-Date.now())/total)*100)));
+      return '<div class="build-progress"><i style="width:'+pct+'%"></i></div><p class="building-cur">يُبنى… متبقي '+hideoutRemainText(building.endsAt)+'</p><button class="btn upgrade-btn" onclick="window.__speedupHideout()">تسريع · '+hideoutSpeedupPrice(building)+' '+SHARD_GEM+'</button>';
+    }
+    if(building) return '<button class="btn upgrade-btn" disabled>ترقية · '+def.cost.toLocaleString('en-US')+' '+goldIcon()+' · '+hideoutDurationText(def.mins)+'</button><p class="building-cur">بنّاء مشغول بـ'+hideoutBuildName(building, state)+'</p>';
+    if(playerLvl<def.gate) return '<button class="btn upgrade-btn" disabled>ترقية · '+def.cost.toLocaleString('en-US')+' '+goldIcon()+' · '+hideoutDurationText(def.mins)+'</button><p class="building-cur">يُفتح عند مستوى لاعب '+def.gate+'</p>';
+    return '<button class="btn upgrade-btn" onclick="'+startFn+'">ترقية · '+def.cost.toLocaleString('en-US')+' '+goldIcon()+' · '+hideoutDurationText(def.mins)+'</button>';
+  };
   const boostRows = [
     { k:'gold', name:'عقود ذهبية' },
     { k:'xp', name:'خبرة مضاعفة' },
     { k:'train', name:'تدريب أرخص' },
-  ].map(b=>{ const lvl=hideoutBoost(b.k);
-    return `<div class="train-row"><div class="train-info"><div class="train-name">${b.name} <b class="train-num">المستوى ${lvl}/3 · ${b.k==='train'?'خصم '+(10*lvl)+'% الآن':'+'+(10*lvl)+'% الآن'}</b></div></div>${lvl>=3?'<span class="badge">الحد الأقصى</span>':`<button class="train-btn" onclick="window.__buyBoost('${b.k}')">ترقية · ${boostCost(lvl)} ${goldIcon()}</button>`}</div>`; }).join('');
+  ].map(b=>{ const lvl=hideoutBoost(b.k); const def=hideoutBoostDef(lvl+1);
+    return `<div class="train-row"><div class="train-info"><div class="train-name">${b.name} <b class="train-num">المستوى ${lvl}/3 · ${b.k==='train'?'خصم '+(10*lvl)+'% الآن':'+'+(10*lvl)+'% الآن'}</b></div></div>${buildStateHtml('boost', b.k, lvl, 3, def, "window.__buyBoost('"+b.k+"')")}</div>`; }).join('');
   const pending = vaultInterestPending();
   const minePend = minePending();
-  const room = (id)=>{ const lvl=hideoutRoomLvl(id); const cost=hideoutCost(lvl);
+  const room = (id)=>{ const lvl=hideoutRoomLvl(id); const def=hideoutLevelDef(lvl+1);
     const segs = Array.from({length:10},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('');
     const collect = id==='vault' ? `<button class="btn primary" ${pending>0?'':'disabled'} onclick="window.__collectVaultInterest()">اجمع الفائدة · ${pending} ${goldIcon()}</button>` : '';
     return `<div class="card building-card"><div class="building-img-wrap"><span class="shop-img-click" onclick="window.__viewBuilding('${id}')">${imgTag(hideoutRoomImg(id, state.faction),'building-img',hideoutRoomName(id))}</span></div>
@@ -7015,17 +7121,64 @@ function renderHideout(){
     <p class="building-desc">${hideoutRoomDesc(id)}</p>
     <p class="building-cur">${hideoutRoomCur(id)}</p>
     ${collect}
-    ${lvl>=10?'<span class="badge">الحد الأقصى</span>':`<button class="btn upgrade-btn" onclick="window.__upgradeHideout('${id}')">ترقية · ${cost} ${goldIcon()}</button>`}</div>`; };
+    ${buildStateHtml('room', id, lvl, 10, def, "window.__upgradeHideout('"+id+"')")}</div>`; };
   $('#screen-hideout').innerHTML = `<div class="building-list${state.cosmetics && state.cosmetics.hideoutTheme ? ' hideout-theme-'+state.cosmetics.hideoutTheme : ''}">${HIDEOUT_ROOM_IDS.map(room).join('')}</div>
   <div class="card"><div class="card-row"><div class="text"><h3>عرض المخبأ</h3><p>السمة الحالية: <b>${state.hideout.theme}</b></p></div><button class="btn" onclick="window.__shareHideout()">مشاركة</button></div></div>
   <div class="card"><h3>تعزيزات المخبأ</h3>${boostRows}</div>
-  <div class="card"><h3>نصيحة</h3><p>رقِّ ${hideoutRoomName('vault')} أولاً: كل مستوى يحمي ذهباً أكثر ويرفع فائدته اليومية — والفائدة تُجمع من الخزنة نفسها.</p><p>${hideoutRoomName('forge')} يرخص الذهب فقط: أحجار الظل لا تتغير أبداً — اجمعها من الزنزانة والعقود والزعماء.</p><p>في ليلة البدر (الجمعة) ${hideoutRoomName('moon')} يرفع فائدة خزنتك ومكافآت خصمك الشخصي — خطط ترقياته قبل الجمعة.</p></div>
+  <div class="card"><h3>نصيحة</h3><p>بنّاء واحد للمخبأ كله: اختر ترقيتك بحكمة، فالبناء الطويل يوقف الباقي — والتسريع بالشظايا اختياري.</p><p>رقِّ ${hideoutRoomName('vault')} أولاً: كل مستوى يحمي ذهباً أكثر ويرفع فائدته اليومية — والفائدة تُجمع من الخزنة نفسها.</p><p>${hideoutRoomName('forge')} يرخص الذهب فقط: أحجار الظل لا تتغير أبداً — اجمعها من الزنزانة والعقود والزعماء.</p></div>
   <div class="card"><h3>منجم الذهب</h3><p>جاهز للجمع الآن: <b>${minePend} ${goldIcon()}</b></p><button class="btn primary" ${minePend>0?'':'disabled'} onclick="window.__collectMine()">اجمع ${minePend} ${goldIcon()}</button></div>`;
 }
 window.__viewBuilding = k=>{ if(!HIDEOUT_ROOM_IDS.includes(k)) return; const name=hideoutRoomName(k); showModal('<h3>'+name+'</h3>'+imgTag(hideoutRoomImg(k, state && state.faction),'item-img',name)); };
 window.__shareHideout = ()=>{ showModal(`<h3>مخبأ ${cleanStr(state.name, 'لاعب')}</h3><p>السمة: ${cleanStr(state.hideout.theme, 'قمري بنفسجي')}<br>${HIDEOUT_ROOM_IDS.map(id=>hideoutRoomName(id)+' '+hideoutRoomLvl(id)).join(' • ')}</p>`); };
-window.__upgradeHideout = async k=>{ if(!HIDEOUT_ROOM_IDS.includes(k)) return; const lvl=hideoutRoomLvl(k); if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=hideoutCost(lvl); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.hideout.rooms=state.hideout.rooms||{}; state.hideout.rooms[k]=lvl+1; hideoutSyncMirrors(state); refreshMaxEnergy(); await saveCloud(); renderTop(); renderHideout(); toast('تمت الترقية!'); };
-window.__buyBoost = async k=>{ const lvl=hideoutBoost(k); if(lvl>=3) return toast('وصلت للحد الأقصى'); const cost=boostCost(lvl); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.hideout.boosts=state.hideout.boosts||{}; state.hideout.boosts[k]=lvl+1; await saveCloud(); renderTop(); renderHideout(); toast('تمت الترقية!'); };
+/* v129.20 — start a build: gold paid NOW, level lands at endsAt.
+   Long builds (>=8h) confirm first — the single builder is a pacing
+   decision that cannot be undone (no cancel, no queue). */
+async function startHideoutBuild(kind, id){
+  hideoutBuildTick(state);
+  const isRoom = kind==='room';
+  const lvl = isRoom ? hideoutRoomLvl(id) : hideoutBoost(id);
+  const maxLvl = isRoom ? 10 : 3;
+  if(lvl>=maxLvl) return toast('وصل للحد الأقصى');
+  const def = isRoom ? hideoutLevelDef(lvl+1) : hideoutBoostDef(lvl+1);
+  if(state.hideout.building) return toast('بنّاء مشغول بـ'+hideoutBuildName(state.hideout.building, state));
+  if(Math.max(1, Math.round(num(state.level,1)))<def.gate) return toast('يُفتح عند مستوى لاعب '+def.gate);
+  if(Math.round(num(state.gold,0))<def.cost) return toast('ذهب غير كافٍ');
+  state.gold = Math.round(num(state.gold,0)) - def.cost;
+  const now = Date.now();
+  state.hideout.building = { kind:kind, id:id, toLevel:lvl+1, startedAt:now, endsAt:now+def.mins*60000 };
+  await saveCloud(); renderTop(); renderHideout();
+  toast('بدأ بناء '+hideoutBuildName(state.hideout.building, state)+' — متبقي '+hideoutRemainText(state.hideout.building.endsAt));
+}
+function confirmHideoutBuild(kind, id){
+  hideoutBuildTick(state);
+  const isRoom = kind==='room';
+  const lvl = isRoom ? hideoutRoomLvl(id) : hideoutBoost(id);
+  const def = isRoom ? hideoutLevelDef(lvl+1) : hideoutBoostDef(lvl+1);
+  if(!def) return toast('وصل للحد الأقصى');
+  if(def.mins<480) return startHideoutBuild(kind, id);
+  const name = hideoutBuildName({ kind:kind, id:id }, state);
+  showModal('<h3>بدء بناء '+name+' للمستوى '+(lvl+1)+'؟</h3><p>'+def.cost.toLocaleString('en-US')+' ذهب · '+hideoutDurationText(def.mins)+' — البنّاء الواحد سيكون مشغولاً طوال هذه المدة.</p><button class="btn primary" onclick="document.getElementById(\'modal\').classList.add(\'hidden\');window.__startHideoutBuild(\''+kind+'\',\''+id+'\')">ابدأ</button> <button class="btn" onclick="document.getElementById(\'modal\').classList.add(\'hidden\')">إلغاء</button>');
+}
+window.__startHideoutBuild = (kind, id)=>startHideoutBuild(kind, id);
+window.__upgradeHideout = k=>{ if(!HIDEOUT_ROOM_IDS.includes(k)) return; confirmHideoutBuild('room', k); };
+window.__buyBoost = k=>{ if(!['gold','xp','train'].includes(k)) return; confirmHideoutBuild('boost', k); };
+window.__speedupHideout = async ()=>{
+  hideoutBuildTick(state);
+  const b = state.hideout.building;
+  if(!b) return toast('لا يوجد بناء جارٍ');
+  const price = hideoutSpeedupPrice(b);
+  if(Math.round(num(state.shards,0))<price) return toast('شظايا غير كافية');
+  state.shards = Math.round(num(state.shards,0)) - price;
+  b.endsAt = b.startedAt; /* duration tamper guard would reset this — complete directly instead */
+  const isRoom = b.kind==='room';
+  if(isRoom){ state.hideout.rooms[b.id] = b.toLevel; hideoutSyncMirrors(state); }
+  else state.hideout.boosts[b.id] = b.toLevel;
+  const name = hideoutBuildName(b, state), toLevel = b.toLevel;
+  state.hideout.building = null; state.hideout.buildDoneNotice = null;
+  refreshMaxEnergy();
+  await saveCloud(); renderTop(); renderHideout();
+  toast('اكتمل بناء '+name+' — المستوى '+toLevel+'!');
+};
 window.__collectVaultInterest = async ()=>{ const g=vaultInterestPending(); if(g<=0) return toast('لا توجد فائدة جاهزة بعد'); state.gold+=g; const b=trackGold(g); const total=g+b; state.hideout.vaultAt=Date.now(); await saveCloud(); renderTop(); renderHideout(); toast('جمعت '+total+' ذهب فائدة من الخزنة'); };
 window.__collectMine = async ()=>{ const g=minePending(); if(g<=0) return toast('لا يوجد ذهب جاهز بعد'); state.gold+=g; const mineBonus=trackGold(g); const mineTotal=g+mineBonus; state.hideout.mineAt=Date.now(); await saveCloud(); renderTop(); renderHideout(); toast('جمعت '+mineTotal+' ذهب من المنجم'); };
 /* --- v47 — تبويب «حروب العشائر»: حروب أسبوعية بين عشائر حقيقية فقط.
@@ -9562,13 +9715,17 @@ function renderGiftCodes(){
   const codes = giftCache.codes||[];
   const rows = codes.length ? codes.map(c=>{
     const code=String(c.code||'').replace(/</g,'&lt;');
-    return `<div class="party-room-row"><span><b>${code}</b> <span class="muted">· ${giftRewardText(c)} · ${giftUsesText(c)} · ${giftExpiryText(c)} · ${c.active?'مفعّل':'متوقف'}</span></span><span><button class="btn small" onclick="window.__toggleGiftCode('${code}')">${c.active?'إيقاف':'تفعيل'}</button> <button class="btn small" onclick="window.__deleteGiftCode('${code}')">حذف</button></span></div>`;
+    return `<div class="party-room-row gc-row"><span class="gc-row-text"><b dir="ltr" class="gc-code">${code}</b> <span class="muted">· ${giftRewardText(c)} · ${giftUsesText(c)} · ${giftExpiryText(c)} · ${c.active?'مفعّل':'متوقف'}</span></span><span><button class="btn small" onclick="window.__toggleGiftCode('${code}')">${c.active?'إيقاف':'تفعيل'}</button> <button class="btn small" onclick="window.__deleteGiftCode('${code}')">حذف</button></span></div>`;
   }).join('') : '<p class="muted">لا أكواد بعد.</p>';
   el.innerHTML = `<h2>إدارة أكواد الهدايا</h2>
   <div class="card"><h3>إنشاء كود هدية</h3><p class="muted">يُستبدل مرة واحدة لكل لاعب.</p>
-    <div class="chat-send"><input id="gc-code-input" placeholder="الكود (حروف وأرقام)" maxlength="16" style="text-transform:uppercase"><button class="btn" onclick="window.__randomGiftCode()">توليد عشوائي</button></div>
-    <div class="chat-send"><select id="gc-reward-type"><option value="shards">شظايا</option><option value="gold">ذهب</option><option value="stones">أحجار ظل</option></select><input id="gc-amount-input" type="number" min="1" placeholder="الكمية"></div>
-    <div class="chat-send"><input id="gc-maxuses-input" type="number" min="1" placeholder="مرات الاستخدام"><input id="gc-expiry-input" type="date"></div>
+    <div class="gc-form">
+    <label class="gc-field"><span>الكود</span><span class="gc-code-row"><input id="gc-code-input" dir="ltr" placeholder="CODE123" maxlength="16" style="text-transform:uppercase"><button class="btn" onclick="window.__randomGiftCode()">توليد عشوائي</button></span></label>
+    <label class="gc-field"><span>نوع المكافأة</span><select id="gc-reward-type"><option value="shards">شظايا</option><option value="gold">ذهب</option><option value="stones">أحجار ظل</option></select></label>
+    <label class="gc-field"><span>الكمية</span><input id="gc-amount-input" type="number" min="1" inputmode="numeric" placeholder="مثال: 100"></label>
+    <label class="gc-field"><span>مرات الاستخدام (فارغ = بلا حد)</span><input id="gc-maxuses-input" type="number" min="1" inputmode="numeric" placeholder="مثال: 50"></label>
+    <label class="gc-field"><span>تاريخ الانتهاء (اختياري)</span><input id="gc-expiry-input" type="date" lang="ar-EG" dir="ltr"></label>
+    </div>
     <button class="btn primary" onclick="window.__createGiftCode()">إنشاء الكود</button></div>
   <div class="card"><h3>أكوادك (${codes.length})</h3>${rows}</div>`;
 }
