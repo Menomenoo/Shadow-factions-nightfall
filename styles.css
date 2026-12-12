@@ -103,7 +103,7 @@ h3{font-size:1.08em;margin:.5em 0}
 .faction-grid{display:grid;gap:10px;margin:12px 0}
 .faction{border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--panel2)}
 .faction.selected{border-color:var(--red);background:#2a1220}
-.toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#111827;border:1px solid var(--cyan);color:var(--text);padding:12px 18px;border-radius:10px;z-index:50;max-width:90vw;text-align:center}
+.toast{pointer-events:none;position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#111827;border:1px solid var(--cyan);color:var(--text);padding:12px 18px;border-radius:10px;z-index:50;max-width:90vw;text-align:center}
 .modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:60}
 .modal-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:480px;width:92vw}
 .stat-bar{height:10px;background:#0F1320;border-radius:6px;overflow:hidden;margin:6px 0}
@@ -558,7 +558,7 @@ input,select{max-width:100%}
 /* ---- Companions (immersive, big single-column cards) ---- */
 .companion-list{display:flex;flex-direction:column;gap:14px}
 .comp-card{padding:14px}
-.comp-img-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.comp-img-wrap{position:relative;background:#000; /* v129.17 fix pass 2 — Mina chose look 1 «القديم الأسود» (2026-12-12): pure black like the baked-in image background. */border-radius:12px;overflow:hidden}
 .comp-img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
 .rarity-badge{position:absolute;top:10px;right:10px;display:block;border-radius:8px;padding:3px 10px;font-size:.78em;font-weight:900;margin-bottom:4px}
 .rarity-badge.epic{background:#7c3aed;color:#fff;top:10px}
@@ -576,7 +576,7 @@ input,select{max-width:100%}
 /* ---- Hideout (building cards with 10-segment level bar) ---- */
 .building-list{display:flex;flex-direction:column;gap:14px}
 .building-card{padding:14px}
-.building-img-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.building-img-wrap{position:relative;background:#000; /* v129.17 fix pass 2 — Mina chose look 1 «القديم الأسود» (2026-12-12): pure black like the baked-in image background. */border-radius:12px;overflow:hidden}
 .building-img{width:100%;aspect-ratio:16/9;object-fit:contain;display:block}
 .building-name{font-size:1.25em;font-weight:900;margin:12px 0 8px}
 .level-segs{display:flex;gap:4px;margin-bottom:6px}
@@ -590,7 +590,7 @@ input,select{max-width:100%}
 /* ---- Market: gold deal card + shop grids ---- */
 .deal-banner{text-align:center;color:var(--muted);font-weight:800;padding:10px 4px}
 .deal-card{border:1.5px solid var(--gold);box-shadow:0 0 24px #f5c54222;padding:14px}
-.deal-img-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.deal-img-wrap{position:relative;background:#000; /* v129.17 fix pass 2 — Mina chose look 1 «القديم الأسود» (2026-12-12): pure black like the baked-in image background. */border-radius:12px;overflow:hidden}
 .deal-img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
 .deal-off{position:absolute;top:10px;right:10px;background:var(--gold);color:#1a1200;border-radius:999px;padding:4px 12px;font-weight:900}
 .deal-name{font-size:1.2em;font-weight:900;margin:12px 0 2px}
@@ -1598,7 +1598,9 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
    model as the Leaderboard .lb-tabs). ---- */
 .char-tabs{display:flex;gap:8px;margin-bottom:10px}
 .char-tabs .btn{flex:1}
-.clan-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #2C3E63}
+.clan-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #2C3E63;flex-wrap:wrap} /* fix pass 2 — narrow phones squeezed the claim button */
+.clan-row>span{flex:1 1 180px;min-width:0}
+.clan-row .btn{flex:0 0 auto;white-space:nowrap}
 .clan-row:last-child{border-bottom:none}
 .clan-banner-dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #D4AF37;vertical-align:middle;margin-left:6px}
 .clan-banner-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
@@ -2049,25 +2051,16 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .frost-boss-card{border-color:#7FB3D5!important;box-shadow:0 8px 32px #0009,0 0 28px #2E86C144!important}
 .frost-boss-tag{color:#7FB3D5!important}
 
-/* ================= v129.15 — weapon image backgrounds (Mina 2026-12-10 19:38) ================= */
-/* Weapon .webp images ship with pure-black baked-in backgrounds (78–91% black
-   pixels, corners pure black). The old .shop-img-wrap/.deal-img-wrap used
-   background:#000, so cards showed black rectangles against the light
-   royal-gold direction. The wrappers now carry a navy-to-gold radial gradient
-   and the img blends with screen, so the black recedes into the gradient and
-   the weapon art stays bright. Blend test on real images (screen vs lighten,
-   w-back-alley-knife / w-crimson-executioner / w148): screen keeps dark metal
-   and silhouettes; lighten eats the dark edges. Companions / hideout / bosses /
-   dungeon art are NOT touched — only weapon/item card images. */
-.shop-img-wrap,.deal-img-wrap{background:radial-gradient(circle at 50% 100%,rgba(212,175,55,.30),rgba(212,175,55,0) 55%),radial-gradient(circle at 50% 38%,#2A3A5E 0%,#1E2C4A 48%,#16233F 78%)}
-.shop-img,.deal-img{mix-blend-mode:screen}
-/* Trader today-items + item modal: the img has no wrapper, so the wrap is added
-   in the markup (.wimg-wrap) with the same gradient. background:transparent is
-   required here: .item-img carries its own dark gradient (styles.css:1402)
-   which would otherwise paint over the wrap gradient and kill the blend. */
-.wimg-wrap{display:block;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;margin-bottom:8px;background:radial-gradient(circle at 50% 100%,rgba(212,175,55,.30),rgba(212,175,55,0) 55%),radial-gradient(circle at 50% 38%,#2A3A5E 0%,#1E2C4A 48%,#16233F 78%)}
-.wimg-wrap .item-img{width:100%;height:100%;margin:0;background:transparent;mix-blend-mode:screen}
+/* ================= Weapon image backgrounds — LOOK 1 «القديم الأسود».
+   Mina explicitly chose treatment 1 (2026-12-12 13:41, «الشكل 1 — القديم
+   الأسود»): the old pure-black background. The v129.15 navy-gold gradient
+   + screen blending washed weapons out («باهت»); it is reverted
+   entirely — no gradient, no blend, no filter. Weapon .webp images ship
+   with pure-black baked-in backgrounds, so wrappers are plain #000 and
+   the art shows exactly as baked (weapon-look-compare column 1). ===== */
+.shop-img-wrap,.deal-img-wrap{background:#000}
+.wimg-wrap{display:block;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;margin-bottom:8px;background:#000}
+.wimg-wrap .item-img{width:100%;height:100%;margin:0;background:#000}
 .trader-item .wimg-wrap{max-width:220px;margin:0 auto 8px}
-/* 44px weapon thumbs (gear rows, trader locked rows, top-up rows): no room for
-   a gradient — screen blend alone drops the black into the row navy. */
-.trader-thumb{mix-blend-mode:screen}
+.item-img{background:#000}
+.trader-thumb{background:#000}
