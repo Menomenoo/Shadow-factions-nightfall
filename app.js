@@ -1743,6 +1743,18 @@ function companionPower(c, lvl){ const goldEquiv = c.kind==='shard' ? Math.round
    scale = 1 + 0.10 per level above 1 (L1 = 1.0x, L10 = 1.9x).
    Only the ACTIVE companion's bonus applies, never all owned ones. */
 function compLevel(id, s){ s = (s && typeof s==='object') ? s : state; return Math.max(1, Math.min(10, Math.round(num((s.companionLevels||{})[id], 1)))); }
+/* v129.25 — companion upgrade rework (Mina 2026-12-12 «ترقية المرافقين
+   بتترقى بسرعة لو واحد معاه ذهب كتير», spec companion-upgrade-2026-12-12):
+   ONE equation for all 7 companions (incl. shard companions + owl) —
+   gold round10(1500 × 1.45^(n−2)) to reach level n (total 91,100),
+   shadow stones [0,1,1,2,3,4,6,8,10] (total 35, the time gate gold
+   cannot buy), player-level gate [1,5,8,12,16,20,25,32,40]. No daily
+   cap, no fail chance, bonuses unchanged. Grandfather: existing levels
+   and bonuses stay whatever the gate says; new cost/gate apply to the
+   NEXT upgrade only. */
+const COMP_UPGRADE_STONES = [0, 1, 1, 2, 3, 4, 6, 8, 10];
+const COMP_UPGRADE_GATE = [1, 5, 8, 12, 16, 20, 25, 32, 40];
+function compUpgradeCost(nextLvl){ const n = Math.max(2, Math.min(10, Math.round(num(nextLvl, 2)))); return { gold: Math.round(1500 * Math.pow(1.45, n - 2) / 10) * 10, stones: COMP_UPGRADE_STONES[n - 2], reqLevel: COMP_UPGRADE_GATE[n - 2] }; }
 function compScale(id, s){ return 1 + 0.10*(compLevel(id, s)-1); }
 function activeCompId(s){ s = (s && typeof s==='object') ? s : state; const id = s && s.activeCompanion; return (id && (s.companions||[]).includes(id)) ? id : null; }
 /* v110 — companions are per-faction now (6 per faction, same 6 roles);
@@ -6897,15 +6909,21 @@ function renderCompanions(){
          the word «اشحن» must not appear on anything). */
       const badges = '';
       let action='';
-      if(owned) action=`<div class="equip-actions"><button class="btn" onclick="window.__activateComp('${c.id}')">${state.activeCompanion===c.id?'نشط':'تفعيل'}</button>${lvl>=10?'<button class="btn small" disabled>الحد الأقصى — مستوى 10</button>':`<button class="btn small" onclick="window.__upgradeComp('${c.id}')">ترقية إلى مستوى ${lvl+1} · ${lvl*300} ${goldIcon()} (الحالي ${lvl})</button>`}</div>`;
+      /* v129.25 — plain short «ترقية» button (spec §4, Mina's rule: no
+         prices on buttons); gate-locked = disabled + one small line. */
+      if(owned){ const upCost = lvl>=10 ? null : compUpgradeCost(lvl+1); const gateLocked = !!upCost && Math.max(1, Math.round(num(state.level, 1))) < upCost.reqLevel;
+        action=`<div class="equip-actions"><button class="btn" onclick="window.__activateComp('${c.id}')">${state.activeCompanion===c.id?'نشط':'تفعيل'}</button>${lvl>=10?'<button class="btn small" disabled>الحد الأقصى — مستوى 10</button>':`<button class="btn small" ${gateLocked?'disabled ':''}onclick="window.__upgradeComp('${c.id}')">ترقية</button>`}</div>${gateLocked?`<p class="req-level comp-gate">يتطلب مستوى لاعب ${upCost.reqLevel}</p>`:''}`; }
       else action=`<button class="btn primary buy-btn" onclick="window.__recruit('${c.id}',${c.price},'${c.kind}')">${c.kind==='shard'?'تجنيد · '+c.price+' '+SHARD_GEM+'':'تجنيد · '+c.price+' '+goldIcon()}</button>`;
       return `<div class="card comp-card${c.kind==='shard'?' legendary':''}"><div class="comp-img-wrap">${imgTag(c.img,'comp-img',c.name)}${badges}<span class="power-chip">${ic('swords')} قوة ${power}</span></div>
-      <h3 class="comp-name">${c.name}</h3><p class="comp-bonus">${compBonusText(c, lvl)}</p>
+      <h3 class="comp-name">${c.name}</h3><p class="comp-bonus">${compBonusText(c, lvl)}${owned?' · مستوى '+lvl:''}</p>
       ${action}</div>`; }).join('') + `</div>`;
 }
 window.__recruit = async (id,price,kind)=>{ if(kind==='gold'&&state.gold<price) return toast('ذهب غير كافٍ'); if(kind==='shard'&&state.shards<price) return toast('شظايا غير كافية'); if(kind==='gold') state.gold-=price; else state.shards-=price; state.companions.push(id); state.companionLevels[id]=1; state.activeCompanion=id; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); toast('تم التجنيد!'); };
 window.__activateComp = async id=>{ state.activeCompanion=id; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); };
-window.__upgradeComp = async id=>{ const lvl=state.companionLevels[id]||1; if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=lvl*300; if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.companionLevels[id]=lvl+1; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); const c=D.companions.find(x=>x.id===id); toast('تمت ترقية المرافق إلى مستوى '+(lvl+1)+(c?' — القوة الآن '+companionPower(c, lvl+1):'')); };
+/* v129.25 — upgrade opens a one-line confirm (same pattern as
+   __enhance): displayed = deducted, both from compUpgradeCost. */
+window.__upgradeComp = id=>{ const c=D.companions.find(x=>x.id===id); if(!c) return toast('غير موجود'); const lvl=compLevel(id); if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=compUpgradeCost(lvl+1); if(Math.max(1, Math.round(num(state.level, 1)))<cost.reqLevel) return toast('يتطلب مستوى لاعب '+cost.reqLevel); const goldOk=Math.round(num(state.gold,0))>=cost.gold; const stonesOk=Math.round(num(state.scrap,0))>=cost.stones; const warn=!goldOk?'ذهب غير كافٍ':(!stonesOk?'أحجار الظل غير كافية (لديك '+Math.round(num(state.scrap,0))+')':''); showModal('<h3>ترقية «'+c.name+'»</h3><p>الترقية إلى مستوى '+(lvl+1)+': <b'+(goldOk?'':' class="req-lock"')+'>'+cost.gold.toLocaleString('en-US')+' ذهب</b>'+(cost.stones>0?' + <b'+(stonesOk?'':' class="req-lock"')+'>'+cost.stones+' أحجار ظل</b>':'')+' — '+compBonusText(c, lvl+1)+'</p>'+(warn?'<p class="req-lock">'+warn+'</p>':'')+'<button class="btn primary" '+(goldOk&&stonesOk?'':'disabled ')+'onclick="window.__confirmUpgradeComp(\''+id+'\')">رقِّ</button> <button class="btn" onclick="document.getElementById(\'modal\').classList.add(\'hidden\')">إلغاء</button>'); };
+window.__confirmUpgradeComp = async id=>{ const c=D.companions.find(x=>x.id===id); if(!c) return toast('غير موجود'); const lvl=compLevel(id); if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=compUpgradeCost(lvl+1); if(Math.max(1, Math.round(num(state.level, 1)))<cost.reqLevel) return toast('يتطلب مستوى لاعب '+cost.reqLevel); if(Math.round(num(state.gold,0))<cost.gold) return toast('ذهب غير كافٍ'); if(Math.round(num(state.scrap,0))<cost.stones) return toast('أحجار الظل غير كافية (لديك '+Math.round(num(state.scrap,0))+')'); /* atomic: both checks passed before any deduction */ state.gold=Math.round(num(state.gold,0))-cost.gold; state.scrap=Math.round(num(state.scrap,0))-cost.stones; state.companionLevels[id]=lvl+1; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); document.getElementById('modal').classList.add('hidden'); toast('تمت ترقية المرافق إلى مستوى '+(lvl+1)+' — القوة الآن '+companionPower(c, lvl+1)); };
 /* v129.20 — hideout rework (Mina 2026-12-12 «تطوير في المخبأ بيزيد
    بسرعة», spec hideout-rework-2026-12-12): ONE equation on the §2.6
    yardstick — cost to REACH building level n = D(n) days of casual

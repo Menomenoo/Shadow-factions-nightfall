@@ -564,6 +564,7 @@ input,select{max-width:100%}
 .power-chip{position:absolute;bottom:10px;left:10px;background:#000c;border:1px solid #ffffff33;border-radius:999px;padding:4px 12px;font-weight:900;font-size:.85em}
 .comp-name{font-size:1.25em;font-weight:900;margin:12px 0 2px}
 .comp-bonus{color:var(--cyan);font-weight:800;margin:4px 0}
+.comp-gate{font-size:.85em;margin:6px 0 0;overflow-wrap:anywhere} /* v129.25 — upgrade gate lock line under the plain «ترقية» button */
 .comp-desc{font-style:italic;line-height:1.7}
 .buy-red{background:var(--red);color:#fff;border-color:var(--red)}
 .buy-gold{background:var(--gold);color:#1a1200;border-color:var(--gold)}
