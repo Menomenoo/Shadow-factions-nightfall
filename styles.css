@@ -2069,3 +2069,18 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
    under the text instead of squeezing it; muted text breaks on words. */
 .gear-row .btn{flex:0 1 auto;min-width:0}
 .gear-row .trader-row-info .muted{overflow-wrap:break-word}
+
+/* v129.18 — shared frost boss: shield bar, enrage line, death banner,
+   shop/leaderboard blocks, equipment button + warning dot. */
+.frost-shield-fill{background:linear-gradient(90deg,#2E86C1,#7FB3D5)!important;box-shadow:0 0 8px #2E86C188}
+.frost-enrage{color:#7FB3D5;font-weight:700}
+.frost-death-banner{background:#1E2C4A;border:1px solid #7FB3D5;border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.frost-shop,.frost-lb{margin-top:12px;border-top:1px solid #7FB3D555;padding-top:10px}
+.frost-shop h3,.frost-lb h3{margin:0 0 8px;font-size:1em;color:#D6EAF8}
+.frost-shop-ic{display:flex;align-items:center;justify-content:center;background:#16233F}
+.equip-open-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:right;cursor:pointer;font:inherit;color:#FFFFFF}
+.equip-open-ic{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:#16233F;border:1px solid #2C3E63}
+.equip-warn-dot{position:absolute;top:-4px;inset-inline-end:-4px;width:12px;height:12px;border-radius:50%;background:#E63956;border:2px solid #16233F}
+.equip-open-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.equip-open-arrow{flex:0 0 auto;opacity:.7}
+.avatar-locked{opacity:.55}

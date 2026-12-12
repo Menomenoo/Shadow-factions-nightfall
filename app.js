@@ -591,7 +591,11 @@ function sanitizeState(s, row){
      killed boss (bossHp 0, bossMaxHp > 0) is never re-initialized. */
   if(!s.eventFrost || typeof s.eventFrost!=='object' || s.eventFrost.key!==EVENT_FROST.key){
     const fhp0=frostBossHp(s.level); /* v129.14 root-cause fix — مرّر مستوى اللاعب الذي يُنظَّف، لا state العام (null أثناء الدخول) */
-    s.eventFrost = { key:EVENT_FROST.key, hits:0, novaCount:0, bossHp:fhp0, bossMaxHp:fhp0, killed:false, contracts:0, pvpWins:0, bossHits:0, claimed:{} };
+    s.eventFrost = { key:EVENT_FROST.key, hits:0, novaCount:0, bossHp:fhp0, bossMaxHp:fhp0, killed:false, contracts:0, pvpWins:0, bossHits:0, claimed:{},
+      /* v129.18 — shared-boss fields (spec §7): a fresh event state is
+         born migrated (v2), nothing retroactive to grant. */
+      tierQualified:false, tierClaimed:{}, lastSeenTierDeath:0, tokens:0, tokensEarned:0, totalDamage:0,
+      daily:{ date:'', prog:{}, claimed:{} }, shopBought:{}, lbClaimed:false, lbSeeded:true, v2:true, bossCache:{}, tokensConverted:false };
   } else {
     const ef = s.eventFrost;
     ef.hits = Math.max(0, Math.round(num(ef.hits, 0)));
@@ -608,6 +612,54 @@ function sanitizeState(s, row){
     ef.claimed = cl; /* rebuild: unknown keys (e.g. a stale q9) are dropped, not kept */
     if(ef.bossMaxHp<=0 && !ef.killed){ const fhp=frostBossHp(s.level); ef.bossHp=fhp; ef.bossMaxHp=fhp; } /* v129.14 root-cause fix — s.level لا state العام */
     if(ef.bossHp>ef.bossMaxHp) ef.bossHp=ef.bossMaxHp;
+    /* v129.18 — one-time migration to the SHARED boss (spec §7, mirrors
+       frost_state_ensure v2 in SQL 08): the global pool starts clean at
+       Tier I — a solo kill is NOT deducted from it and does not count as
+       Tier I fallen. What the player earned stays: q4/title/old rewards,
+       retroactive tokens 2×hits + 40 on a kill, and the dealt damage
+       seeds the contribution leaderboard (lbSeeded=false → frost_hit /
+       first state fetch plants it server-side). */
+    if(!ef.v2){
+      const seedDmg = Math.max(0, ef.bossMaxHp - (ef.killed ? 0 : ef.bossHp));
+      const retro = 2*ef.hits + (ef.killed ? 40 : 0);
+      ef.tierQualified = !!ef.killed;
+      ef.killed = false; /* redefined: global Tier III fallen (display) */
+      ef.tierClaimed = {}; ef.lastSeenTierDeath = 0;
+      ef.tokens = retro; ef.tokensEarned = retro;
+      ef.totalDamage = seedDmg;
+      ef.daily = { date:'', prog:{}, claimed:{} };
+      ef.shopBought = {}; ef.lbClaimed = false; ef.lbSeeded = false;
+      ef.bossCache = {}; ef.tokensConverted = false;
+      ef.v2 = true;
+    }
+    ef.tierQualified = !!ef.tierQualified;
+    ef.tierClaimed = (ef.tierClaimed && typeof ef.tierClaimed==='object') ? ef.tierClaimed : {};
+    const tc = {}; ['1','2','3'].forEach(t=>{ if(ef.tierClaimed[t]) tc[t]=true; }); ef.tierClaimed = tc;
+    ef.lastSeenTierDeath = Math.max(0, Math.min(3, Math.round(num(ef.lastSeenTierDeath, 0))));
+    ef.tokens = Math.max(0, Math.round(num(ef.tokens, 0)));
+    ef.tokensEarned = Math.max(ef.tokens, Math.round(num(ef.tokensEarned, 0)));
+    ef.totalDamage = Math.max(0, Math.round(num(ef.totalDamage, 0)));
+    ef.daily = (ef.daily && typeof ef.daily==='object') ? ef.daily : { date:'', prog:{}, claimed:{} };
+    ef.daily.date = cleanStr(ef.daily.date, '');
+    ef.daily.prog = (ef.daily.prog && typeof ef.daily.prog==='object') ? ef.daily.prog : {};
+    ef.daily.claimed = (ef.daily.claimed && typeof ef.daily.claimed==='object') ? ef.daily.claimed : {};
+    const dp = {}, dc = {};
+    (EVENT_FROST.dailyQuests||[]).forEach(q=>{ const v=Math.max(0, Math.round(num(ef.daily.prog[q.id], 0))); if(v>0) dp[q.id]=v; if(ef.daily.claimed[q.id]) dc[q.id]=true; });
+    ef.daily.prog = dp; ef.daily.claimed = dc;
+    ef.shopBought = (ef.shopBought && typeof ef.shopBought==='object') ? ef.shopBought : {};
+    const sb2 = {};
+    (EVENT_FROST.shop||[]).forEach(it=>{ const v=Math.max(0, Math.min(it.limit, Math.round(num(ef.shopBought[it.id], 0)))); if(v>0) sb2[it.id]=v; });
+    ef.shopBought = sb2;
+    ef.lbClaimed = !!ef.lbClaimed;
+    ef.lbSeeded = ef.lbSeeded!==false;
+    ef.bossCache = (ef.bossCache && typeof ef.bossCache==='object') ? ef.bossCache : {};
+    /* v129.18 — leftover frost tokens convert 1 = 10 gold at first entry
+       after the claim window closes (spec §3), once, with a toast queued
+       for renderTop. */
+    if(!ef.tokensConverted && Date.now() >= Date.parse(EVENT_FROST.claimEnd)){
+      ef.tokensConverted = true;
+      if(ef.tokens>0){ const conv = ef.tokens*10; ef.tokens = 0; s.gold = Math.max(0, Math.round(num(s.gold, 0))) + conv; if(typeof window!=='undefined') window.__frostTokenToast = conv; }
+    }
   }
   s.achievements = (s.achievements && typeof s.achievements==='object') ? s.achievements : {};
   s.weeklyClaimed = (s.weeklyClaimed && typeof s.weeklyClaimed==='object') ? s.weeklyClaimed : {};
@@ -985,7 +1037,7 @@ function defaultState(name, faction){
     contractsDone:0, raidWins:0, contractsWeek:0, raidWinsWeek:0, guildDonated:0, guildPoints:0, enhance:{}, activeContract:null, skillCooldownAt:0, skillActive:false, passClaimed:[], weeklyClaimed:{},
     questDate:'', questWeek:'', dailyClaimed:{}, goldToday:{ date:'', amount:0 }, potionEnergyDay:{ date:'', count:0 }, goldWeek:{ week:'', amount:0 }, weeklyBossHits:0, weeklyBoss:{ hp:8500, maxHp:8500, week:'' },
     /* v129.10 — Frost Week event state (season 742; key mismatch resets it — see sanitizeState). */
-    eventFrost:{ key:'frost-742', hits:0, novaCount:0, bossHp:0, bossMaxHp:0, killed:false, contracts:0, pvpWins:0, bossHits:0, claimed:{} },
+    eventFrost:{ key:'frost-742', hits:0, novaCount:0, bossHp:0, bossMaxHp:0, killed:false, contracts:0, pvpWins:0, bossHits:0, claimed:{}, tierQualified:false, tierClaimed:{}, lastSeenTierDeath:0, tokens:0, tokensEarned:0, totalDamage:0, daily:{ date:'', prog:{}, claimed:{} }, shopBought:{}, lbClaimed:false, lbSeeded:true, v2:true, bossCache:{}, tokensConverted:false }, /* v129.18 — shared-boss fields */
     dailyGiftDate:'', dailyGiftCount:0, loginReward:{ lastDate:'', streak:0, day:0 }, boss:{ date:'', hp:0, maxHp:1, done:false }, activity:[],
     /* v41 — new snapshot fields (all defaulted in sanitizeState too). */
     tower:{ week:'', best:0, floor:1, bossHp:0, bossMaxHp:1, cleared100Week:'' },
@@ -1330,6 +1382,7 @@ function trackGold(n, noBonus){
      that announce gold can show the true total. v119 (M-07) — the bonus
      is computed by goldBonusFor, the same helper the preview cards use. */
   if(bonus>0) state.gold = Math.max(0, Math.round(num(state.gold, 0))) + bonus;
+  if(typeof frostDailyCount==='function') frostDailyCount('d7', total); /* v129.18 — daily quest d7: collect gold (event window only, inside frostDailyCount) */
   return bonus;
 }
 /* v69 — VIP instant-finish price: half price (5 → 2 ◆) while VIP is
@@ -1445,6 +1498,7 @@ function saveCloud(){
 function renderTop(){
   if(!state) return;
   sanitizeState(state, profile);
+  if(typeof window!=='undefined' && window.__frostTokenToast){ const conv=window.__frostTokenToast; window.__frostTokenToast=0; setTimeout(()=>toast('تحولت عملات الصقيع المتبقية إلى '+fmt(conv)+' ذهب'), 400); } /* v129.18 — leftover frost tokens 1 = 10 gold after the claim window */
   refreshMaxEnergy(); /* v94 — the cp6 max-energy bonus doubles on companions day (compEnergyBonusFor); refresh the cap here so the bonus applies the moment the day starts, without re-activating the companion. Energy fills the new headroom when full, clamps back when the day ends. */
   const lvl = Math.max(1, Math.round(num(state.level, 1)));
   const xpNeed = xpNeedFor(lvl), xp = Math.max(0, Math.round(num(state.xp, 0)));
@@ -2094,7 +2148,7 @@ window.__flash = async ()=>{
   await saveCloud(); renderTop(); renderCompanions(); toast('تم! «'+fc.name+'» انضم إليك');
 };
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); /* v129.2 — required level in the item modal too (gated gold/shard items only) */ const _gated=(it.kind==='gold'||it.kind==='shard'); const _req=_gated?marketReqLevel(it):0; /* v129.15 — item modal image in the gradient wimg-wrap */ showModal('<h3>'+dn+'</h3><span class="wimg-wrap">'+imgTag(it.img,'item-img',dn)+'</span><p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(_gated?'<p class="'+(state.level<_req?'req-lock':'req-level')+'">'+(state.level<_req?'يتطلب مستوى ':'المستوى المطلوب: ')+_req+'</p>':'')+(it.quote?'<p class="item-quote">«'+it.quote+'»</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
-window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); toast('تم نزع العتاد'); };
+window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
 const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن', leaderboard:'الترتيب', quests:'المهام', tower:'برج الظل', dungeon:'الزنزانة اليومية', party:'الغرف الجماعية', giftcodes:'أكواد الهدايا', community:'المجتمع', story:'قصة الموسم' };
 const FACTION_ICONS = { shadow:ic('moonnew'), tech:ic('robot'), blood:'🩸', void:ic('blackdot') };
@@ -2961,25 +3015,57 @@ function renderCharacter(){
     ${trainRemaining()>0 ? `<p class="muted">نقاط التدريب: ${trainRemaining()}/${trainAllowed()}</p>` : `<p class="muted">لا نقاط متبقية — ارفع مستواك</p>`}
     ${statRows.map(r=>`<div class="train-row"><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">(${r.base} أساسي +${r.bonus} عتاد)</div></div><button class="train-btn"${trainRemaining()<=0?' disabled':''} onclick="window.__train('${r.k}')">${trainCost(r.base)} ${goldIcon()} · 1+</button></div>`).join('')}
   </div>
-  <h2 class="section-title">العتاد المجهّز</h2>
-  <div class="gear-rows">
-    ${/* v59 — equipped gear as compact rows in the wandering trader's
-      style (44px thumb + name + info beside it), not big cards:
-      Mina asked for the weapons + gear list to look like the
-      trader's "قادم في الأيام التالية" rows. */''}
-    ${slots.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
-      return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button>${sellInfo(it)?`<button class="btn small" onclick="window.__sell('${id}')">${sellLabel(it)}</button>`:`<span class="muted">هدية — لا تُباع</span>`}`:`<div class="trader-thumb gear-thumb-empty"></div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="window.__goScreen('market')">السوق</button>`}</div>`; }).join('')}
-  </div>
+  ${/* v129.18 (Mina 2026-12-12 «انقل العتاد المجهز لأيقونة المعدات») —
+    the equipped list moves behind a «المعدات» button opening a modal
+    panel (equippedPanelHtml); the hero pane keeps a one-line summary:
+    equipped count, the weapon, and a warning dot on empty slots. */''}
+  ${(()=>{ const eqCount = slots.filter(s=>state.equipped[s.slot]).length;
+    const wid = state.equipped.weapon; const wit = wid?findItem(wid):null;
+    return `<button class="card equip-open-btn" onclick="window.__openEquipment()"><span class="equip-open-ic">${ic('swords')}${eqCount<slots.length?'<i class="equip-warn-dot"></i>':''}</span><span class="equip-open-txt"><b>المعدات</b><span class="muted">مجهّز ${eqCount}/${slots.length}${wit?' · سلاحك: '+namedItemName(wit)+' (قوة '+effPower(wit)+')':' · لا سلاح مجهّز'}${eqCount<slots.length?' · خانات فارغة':''}</span></span><span class="equip-open-arrow">➜</span></button>`; })()}
   ${/* v62 — the activity card is gone (Mina: it was useless — 7 identical training lines in one minute). logActivity() itself stays; other code still calls it. */''}
   ` + topHtml; /* v129.17 fix pass 2 — Legacy (prestige) removed entirely per Mina 2026-12-12 «شيل الإرث خالص»: no entry card, no reset path. An already-earned state.legacy gold bonus keeps applying via legacyMult (not stripped). */
   loadActivityFeed(); /* v94 — refresh the real activity feed + online count on every home visit (throttled to 60s inside) */
   startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
 }
+/* v129.18 — equipment panel: the equipped-gear rows that used to sit
+   on the hero pane, unchanged (same trader-row markup the 129.17.2
+   hotfix protects), inside the standard modal. Actions refresh the
+   panel in place so unequip/sell never leave stale rows behind. */
+const EQUIP_SLOTS = [
+  { slot:'weapon', label:'سلاح' }, { slot:'armor', label:'درع' },
+  { slot:'relic', label:'أثر' }, { slot:'gadget', label:'أداة' },
+  { slot:'gloves', label:'قفازات' }, { slot:'boots', label:'أحذية' },
+  { slot:'helmet', label:'خوذة' }, { slot:'cloak', label:'عباءة' },
+];
+function equippedPanelHtml(){
+  const rows = EQUIP_SLOTS.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
+    return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button>${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}`:`<div class="trader-thumb gear-thumb-empty"></div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="document.getElementById('modal').classList.add('hidden');window.__goScreen('market')">السوق</button>`}</div>`; }).join('');
+  return '<h3>المعدات — العتاد المجهّز</h3><div class="gear-rows">'+rows+'</div><p class="muted">لتجهيز قطعة من مخزونك افتح تبويب «المعدات» في شاشة الشخصية.</p>';
+}
+window.__openEquipment = ()=>{ showModal(equippedPanelHtml()); };
+/* v129.18 (Mina 2026-12-12 14:18) — equipped-row buttons stay plain and
+   short («انزع» / «بيع»); the sell amount + enhance refund live here in
+   the confirmation dialog (and in the sell toast), not on the button.
+   Market/inventory sell labels are unchanged. */
+window.__sellEquipped = id=>{
+  const it = findItem(id); if(!it) return;
+  const sv = sellInfo(it); if(!sv) return toast('لا يمكن بيعه');
+  const enhLvl = Math.max(0, Math.round(num((state.enhance||{})[id], 0)));
+  const enhRefund = enhLvl>0 ? 50*enhLvl*(enhLvl+1) : 0;
+  showModal('<h3>بيع «'+namedItemName(it)+'»؟</h3><p>ستحصل على <b>'+sv.amount.toLocaleString('en-US')+' '+(sv.cur==='shard'?SHARD_TXT:'ذهب')+'</b>'+(enhRefund>0?' + استرداد تطوير <b>'+enhRefund.toLocaleString('en-US')+' ذهب</b>':'')+'.</p><button class="btn primary" onclick="window.__confirmSellEquipped(\''+id+'\')">بيع</button> <button class="btn" onclick="window.__openEquipment()">إلغاء</button>');
+};
+window.__confirmSellEquipped = async id=>{ await window.__sell(id); showModal(equippedPanelHtml()); };
+function refreshEquipmentPanel(){
+  const m = byId('modal');
+  if(m && !m.classList.contains('hidden') && byId('modal-body') && byId('modal-body').innerHTML.indexOf('العتاد المجهّز')>=0){
+    byId('modal-body').innerHTML = equippedPanelHtml();
+  }
+}
 window.__train = async k=>{ if(trainRemaining()<=0) return toast('لا نقاط متبقية — ارفع مستواك'); const cost=trainCost(state.stats[k]); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.stats[k]++; state.quests.q3=(state.quests.q3||0)+1; logActivity('درّبت إحصائية — '+({attack:'هجوم',defense:'دفاع',speed:'الرشاقة',crit:'حرجة',stamina:'تحمّل'}[k]||k)+' أصبح '+state.stats[k]); await saveCloud(); renderTop(); renderCharacter(); toast('تم التدريب!'); };
-window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.relics.find(a=>a.id===id)) state.equipped.relic=id; else if(D.gadgets.find(a=>a.id===id)) state.equipped.gadget=id; else if(D.gloves.find(a=>a.id===id)) state.equipped.gloves=id; else if(D.boots.find(a=>a.id===id)) state.equipped.boots=id; else if(D.helmets.find(a=>a.id===id)) state.equipped.helmet=id; else if(D.cloaks.find(a=>a.id===id)) state.equipped.cloak=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; await saveCloud(); renderTop(); renderCharacter(); };
+window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.relics.find(a=>a.id===id)) state.equipped.relic=id; else if(D.gadgets.find(a=>a.id===id)) state.equipped.gadget=id; else if(D.gloves.find(a=>a.id===id)) state.equipped.gloves=id; else if(D.boots.find(a=>a.id===id)) state.equipped.boots=id; else if(D.helmets.find(a=>a.id===id)) state.equipped.helmet=id; else if(D.cloaks.find(a=>a.id===id)) state.equipped.cloak=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); };
 /* v129.14 (M-7) — سقف التطوير مربوط بالمستوى: +1 + كل 5 مستويات (1–4: +1، 5–9: +2 … 21+: +5)، فلا يقفز لاعب مستوى 1 بعتاد +5 فوق السلم. */
 function maxEnhLevel(lvl){ return Math.min(5, 1+Math.floor(Math.max(1, Math.round(num(lvl, 1)))/5)); }
-window.__enhance = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const lvl=(state.enhance||{})[id]||0; const cap=maxEnhLevelFor(it); if(lvl>=cap) return toast('وصل للحد الأقصى +'+cap+(cap<maxEnhLevel(state.level)?' — لا يتجاوز قوة سلاح السلّم التالي':' (مستواك '+Math.max(1, Math.round(num(state.level,1)))+')')); const cost=200*(lvl+1); if(state.gold<cost) return toast('ذهب غير كافٍ — التطوير يحتاج '+cost); state.gold-=cost; state.enhance=state.enhance||{}; state.enhance[id]=lvl+1; await saveCloud(); renderTop(); renderCharacter(); toast('تم التطوير إلى +'+(lvl+1)); };
+window.__enhance = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const lvl=(state.enhance||{})[id]||0; const cap=maxEnhLevelFor(it); if(lvl>=cap) return toast('وصل للحد الأقصى +'+cap+(cap<maxEnhLevel(state.level)?' — لا يتجاوز قوة سلاح السلّم التالي':' (مستواك '+Math.max(1, Math.round(num(state.level,1)))+')')); const cost=200*(lvl+1); if(state.gold<cost) return toast('ذهب غير كافٍ — التطوير يحتاج '+cost); state.gold-=cost; state.enhance=state.enhance||{}; state.enhance[id]=lvl+1; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('تم التطوير إلى +'+(lvl+1)); };
 /* v74 — EVERY item sells, always (Mina 2026-12-04: «عاوز اقدر ابيع اى
    سلاح — عاوز كلمة بيع على كل الاسلحة»). One "half value" rule, and
    the currency follows what the item was bought with — NEVER a
@@ -3004,7 +3090,7 @@ window.__sell = async id=>{ const it=findItem(id); if(!it) return toast('غير 
   /* v129.14 (L-8) — استرداد نصف ذهب التطوير المدفوع (50×L×(L+1)، بحد أقصى 1500 عند +5)، ويُمسح مستوى التطوير مع البيع. */
   const enhLvl=(state.enhance||{})[id]||0; const enhRefund=enhLvl>0 ? 50*enhLvl*(enhLvl+1) : 0;
   if(enhRefund>0){ state.gold+=enhRefund; }
-  if(state.enhance) delete state.enhance[id]; /* v62 — selling an equipped item must clear its slot, or the ghost keeps granting stats. */ Object.keys(state.equipped||{}).forEach(k=>{ if(state.equipped[k]===id) state.equipped[k]=null; }); state.inventory=state.inventory.filter(x=>x!==id); await saveCloud(); renderTop(); renderCharacter(); toast('بعت '+namedItemName(it)+' بـ '+sellShown.toLocaleString('en-US')+' '+(sv.cur==='shard'?SHARD_TXT:'ذهب')+(enhRefund>0?' + استرداد تطوير '+enhRefund.toLocaleString('en-US')+' ذهب':'')); };
+  if(state.enhance) delete state.enhance[id]; /* v62 — selling an equipped item must clear its slot, or the ghost keeps granting stats. */ Object.keys(state.equipped||{}).forEach(k=>{ if(state.equipped[k]===id) state.equipped[k]=null; }); state.inventory=state.inventory.filter(x=>x!==id); await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('بعت '+namedItemName(it)+' بـ '+sellShown.toLocaleString('en-US')+' '+(sv.cur==='shard'?SHARD_TXT:'ذهب')+(enhRefund>0?' + استرداد تطوير '+enhRefund.toLocaleString('en-US')+' ذهب':'')); };
 /* v63 — the chapter reward is paid ONCE per chapter (first read only):
    the old code paid +100 gold + 40 XP on every tap, an infinite free
    gold fountain. state.readChapters tracks which chapters already paid. */
@@ -3333,6 +3419,8 @@ function renderArena(){
   loadRaidState();
   loadPartyRooms();
   loadBounties();
+  loadFrostBossState(); /* v129.18 — shared frost boss + leaderboard (loaderGate TTL) */
+  loadFrostLeaderboard();
 }
 window.__attackWeeklyBoss = async ()=>{
   const wb=state.weeklyBoss||{hp:8500,maxHp:8500}; /* v120: base 8500 (was 10400 in v119). */
@@ -3365,11 +3453,12 @@ window.__attackWeeklyBoss = async ()=>{
    2026-12-19 00:00 Cairo (EVENT_FROST in data.js). Friday 2026-12-18
    is inside the window calendrically but the event UI is HIDDEN that
    day on purpose: Friday belongs to Full Moon + City War alone.
-   Solo boss (no server tables — everything in the cloud snapshot),
-   HP 4×(900 + level×40), 3 energy/hit, every 3rd hit is a ×2 frost
-   nova with a visible n/3 counter, per-hit +15 gold only, kill once:
-   +700 gold +20 shards +5 stones +40 XP +20 pass +10 war +5 season
-   + title «قاهر الصقيع». 5 event quests with event-only counters. */
+   v129.18 — SHARED boss (Mina 2026-12-12 «خليه مشترك»): one global
+   HP pool on the server, tiers I/II/III for everyone, participant-
+   scaled HP + stall valve, shield/enrage phases, frost tokens + event
+   shop, contribution leaderboard, daily rotating quests, kill rewards
+   split by contribution (fair-share multiplier). SQL 08. The old solo
+   HP formula below survives only for the migration seed. */
 function isFridayCairo(d){
   const x = d || new Date();
   /* Friday 00:00–23:59 Cairo = Thu 22:00 UTC → Fri 22:00 UTC — the
@@ -3427,11 +3516,54 @@ function frostCountdown(){
    earned before the window (or on Friday) can complete a quest
    retroactively. Call sites: __claimContract (fq2), PvP win (fq3),
    every boss hit (fq5); fq1/fq4 read the boss record itself. */
+/* v129.18 — daily rotating quests (spec §6): 3 of 10 per Cairo day,
+   deterministic for every player: idx = (dayOfYear×3 + i) mod 10,
+   skipping duplicates inside the day. Progress lives in ef.daily and
+   resets at Cairo midnight (play window only — in the claim grace the
+   last day's quests stay claimable, counters frozen). */
+function frostCairoDateStr(d){
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Cairo', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(d || new Date());
+  const g = t => (parts.find(p=>p.type===t)||{}).value || '01';
+  return g('year')+'-'+g('month')+'-'+g('day');
+}
+function frostDailyIds(dateStr){
+  const pool = EVENT_FROST.dailyQuests || [];
+  if(!pool.length) return [];
+  const p = String(dateStr||frostCairoDateStr()).split('-').map(Number);
+  const doy = Math.floor((Date.UTC(p[0], p[1]-1, p[2]) - Date.UTC(p[0], 0, 0)) / 864e5);
+  const ids = [];
+  for(let i=0; ids.length<3 && i<pool.length*2; i++){
+    const id = pool[(doy*3 + i) % pool.length].id;
+    if(ids.indexOf(id)<0) ids.push(id);
+  }
+  return ids;
+}
+function frostEnsureDaily(){
+  const ef = state && state.eventFrost;
+  if(!ef || ef.key!==EVENT_FROST.key) return null;
+  if(!ef.daily || typeof ef.daily!=='object') ef.daily = { date:'', prog:{}, claimed:{} };
+  const today = frostCairoDateStr();
+  if(isFrostEventNow() && ef.daily.date!==today) ef.daily = { date:today, prog:{}, claimed:{} };
+  return ef.daily;
+}
+function frostDailyCount(id, amt){
+  if(!isFrostEventNow() || !state || !state.eventFrost) return;
+  const daily = frostEnsureDaily();
+  if(!daily) return;
+  const q = (EVENT_FROST.dailyQuests||[]).find(x=>x.id===id);
+  if(!q) return;
+  daily.prog[id] = Math.min(q.target, Math.max(0, Math.round(num(daily.prog[id], 0))) + Math.max(0, Math.round(num(amt, 1))));
+}
 function frostCount(key){
   if(!isFrostEventNow() || !state || !state.eventFrost) return;
   const ef = state.eventFrost;
   if(ef.key!==EVENT_FROST.key) return;
   ef[key] = Math.max(0, Math.round(num(ef[key], 0)))+1;
+  /* v129.18 — the same hooks feed the daily quests (d3 contracts,
+     d4 PvP wins, d5 any-boss hits). */
+  if(key==='contracts') frostDailyCount('d3', 1);
+  else if(key==='pvpWins') frostDailyCount('d4', 1);
+  else if(key==='bossHits') frostDailyCount('d5', 1);
 }
 function frostQuestProgress(id){
   const ef = state.eventFrost||{};
@@ -3439,10 +3571,35 @@ function frostQuestProgress(id){
     case 'q1': return Math.max(0, Math.round(num(ef.hits, 0)));
     case 'q2': return Math.max(0, Math.round(num(ef.contracts, 0)));
     case 'q3': return Math.max(0, Math.round(num(ef.pvpWins, 0)));
-    case 'q4': return ef.killed?1:0;
+    /* v129.18 — q4 is no longer a solo kill: qualify in a fallen tier. */
+    case 'q4': return (ef.tierQualified || ((ef.bossCache||{}).claimable_tiers||[]).length) ? 1 : 0;
     case 'q5': return Math.max(0, Math.round(num(ef.bossHits, 0)));
     default: return 0;
   }
+}
+/* v129.18 — shared-boss HP equation, mirror of frost_shared_hp in
+   SQL 08 (spec §1): target hits/player × avg hit × participants ÷ 1.2
+   (the shield adds 20% effective HP), rounded to the nearest 100. */
+function frostSharedHp(tier, avgHit, n){
+  const hits = tier===1 ? 25 : tier===2 ? 30 : 45;
+  const avg = Math.max(50, num(avgHit, 884));
+  const nn = Math.min(200, Math.max(2, Math.round(num(n, 2))));
+  return Math.round(hits * avg * nn / 1.2 / 100) * 100;
+}
+/* v129.18 — kill-reward math mirror of frost_claim_tier (SQL 08):
+   fair-share multiplier min(2, share×N), last-hit +10% gold/shards. */
+function frostTierReward(tier, share, n, lastHit){
+  const base = (EVENT_FROST.tiers||[]).find(t=>t.tier===tier) || (EVENT_FROST.tiers||[])[0];
+  const mult = Math.min(2, Math.round(Math.max(0, num(share, 0)) * Math.max(1, Math.round(num(n, 1))) * 1e10) / 1e10); /* float-safe fair share: 0.1×10 must be exactly 1 */
+  const lh = lastHit ? 1.1 : 1;
+  const up = v => Math.max(v>0?1:0, Math.ceil(Math.round(v * mult * 1e10) / 1e10)); /* float-safe ceil, mirrors SQL numeric */
+  return { mult, gold:Math.ceil(Math.round(base.gold*mult*lh*1e10)/1e10), shards:Math.ceil(Math.round(base.shards*mult*lh*1e10)/1e10),
+    scrap:up(base.scrap), xp:up(base.xp), tokens:up(base.tokens),
+    pass:up(base.pass), war:up(base.war), season:up(base.season), title:base.title };
+}
+function frostTokensHtml(){
+  const ef = state.eventFrost||{};
+  return ic('snowflake')+' عملات الصقيع: <b>'+fmt(Math.max(0, Math.round(num(ef.tokens, 0))))+'</b>';
 }
 function frostEventCardHtml(){
   if(!isFrostEventNow() && !isFrostClaimGrace()) return '';
@@ -3459,84 +3616,376 @@ function frostEventCardHtml(){
     const pct = Math.max(0, Math.min(100, Math.round((prog/q.target)*100)));
     return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">المكافأة: ${rewardTxt} · ${Math.min(prog,q.target)}/${q.target}</p></div>`;
   }).join('');
-  return `<div class="card event-card event-frost-card"><div class="event-strip"><div class="event-txt"><h3>أسبوع الصقيع — ملك الصقيع يجمّد المدينة</h3><p>تاج من الجليد، وقلب من الشتاء. اكسر تاجه قبل نهاية الخميس 17 ديسمبر.</p><p class="event-mult">${isFrostClaimGrace()?'انتهى اللعب — فترة استلام فقط: استلم مكافآتك قبل نهاية الأحد 20 ديسمبر':'يتبقى للعب: '+frostCountdown()}</p>${isFrostClaimGrace()?'':'<p class="muted">اللعب حتى نهاية الخميس 17 ديسمبر — الحدث يُخفى الجمعة 18 ديسمبر، واستلام المكافآت حتى نهاية الأحد 20 ديسمبر.</p><button class="btn primary" onclick="window.__goScreen(\'arena\')">إلى الحدث — اهزم ملك الصقيع</button>'}</div></div><div class="frost-quests"><h3>مهام أسبوع الصقيع</h3>${rows}</div></div>`;
+  return `<div class="card event-card event-frost-card"><div class="event-strip"><div class="event-txt"><h3>أسبوع الصقيع — ملك الصقيع يجمّد المدينة</h3><p>زعيم مشترك: كل اللاعبين يضربون نفس ملك الصقيع على صحة واحدة، بثلاث درجات متتابعة. اكسروا تاجه قبل نهاية الخميس 17 ديسمبر.</p><p class="event-mult">${isFrostClaimGrace()?'انتهى اللعب — فترة استلام فقط: استلم مكافآتك قبل نهاية الأحد 20 ديسمبر':'يتبقى للعب: '+frostCountdown()}</p><p>${frostTokensHtml()}</p>${isFrostClaimGrace()?'<button class="btn primary" onclick="window.__goScreen(\'arena\')">إلى الحدث — الاستلام والمتجر</button>':'<p class="muted">اللعب حتى نهاية الخميس 17 ديسمبر — الحدث يُخفى الجمعة 18 ديسمبر، واستلام المكافآت حتى نهاية الأحد 20 ديسمبر.</p><button class="btn primary" onclick="window.__goScreen(\'arena\')">إلى الحدث — اهزم ملك الصقيع</button>'}</div></div><div class="frost-quests"><h3>مهام أسبوع الصقيع</h3>${rows}</div></div>`;
+}
+/* v129.18 — shared boss state cache. The server is the only truth for
+   the global pool; ef.bossCache keeps the last known state for display
+   when offline (spec §7: no local HP simulation, attack disabled). */
+let frostBossOffline = false;
+let frostLbCache = null;
+function frostBossCache(){
+  const ef = state && state.eventFrost;
+  return (ef && ef.bossCache && typeof ef.bossCache==='object') ? ef.bossCache : {};
+}
+async function loadFrostBossState(){
+  if(!sb || (!isFrostEventNow() && !isFrostClaimGrace())) return;
+  const done = loaderGate('frostBoss');
+  if(!done) return;
+  try{
+    const { data, error } = await sb.rpc('frost_boss_state');
+    if(error) throw error;
+    if(data && data.ok){
+      frostBossOffline = false;
+      const ef = state.eventFrost;
+      const before = stableSig(ef.bossCache||{});
+      ef.bossCache = data;
+      if((data.claimable_tiers||[]).length) ef.tierQualified = true;
+      if(data.finished) ef.killed = true;
+      if(stableSig(data)!==before && currentScreen==='arena') renderArena();
+    }
+  }catch(e){
+    frostBossOffline = true; /* SQL 08 not run yet or no connection */
+  } finally{ done(); }
+}
+async function loadFrostLeaderboard(){
+  if(!sb || (!isFrostEventNow() && !isFrostClaimGrace())) return;
+  const done = loaderGate('frostLb');
+  if(!done) return;
+  try{
+    const { data, error } = await sb.rpc('frost_leaderboard');
+    if(error) throw error;
+    if(data && data.ok){
+      const before = stableSig(frostLbCache||{});
+      frostLbCache = data;
+      if(stableSig(data)!==before && currentScreen==='arena') renderArena();
+    }
+  }catch(e){ /* leaderboard is display-only; the card shows a retry note */ }
+  finally{ done(); }
+}
+function frostDailyHtml(){
+  const ef = state.eventFrost||{};
+  const daily = frostEnsureDaily() || { date:'', prog:{}, claimed:{} };
+  const ids = frostDailyIds(daily.date || frostCairoDateStr());
+  const rows = ids.map(id=>{
+    const q = (EVENT_FROST.dailyQuests||[]).find(x=>x.id===id);
+    if(!q) return '';
+    const prog = Math.max(0, Math.round(num(daily.prog[id], 0)));
+    const isClaimed = !!(daily.claimed||{})[id];
+    const done = prog>=q.target;
+    const rewardTxt = '10 '+ic('snowflake') + (q.gold?' · '+previewGold(q.gold,'plain')+' '+goldIcon():'') + (q.shards?' · '+q.shards+' '+SHARD_GEM:'') + (q.scrap?' · '+q.scrap+' '+stoneIcon():'');
+    const chip = isClaimed ? '<span class="quest-chip claimed">استُلمت</span>'
+      : done ? '<button class="btn small quest-claim-btn" onclick="window.__claimFrostDaily(\''+id+'\')">استلم</button>'
+      : (isFrostClaimGrace() ? '<span class="quest-chip">لم تكتمل</span>' : '<span class="quest-chip ongoing">جارية...</span>');
+    const pct = Math.max(0, Math.min(100, Math.round((prog/q.target)*100)));
+    return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">المكافأة: ${rewardTxt} · ${fmt(Math.min(prog,q.target))}/${fmt(q.target)}</p></div>`;
+  }).join('');
+  return `<div class="frost-quests"><h3>مهام الصقيع اليومية</h3><p class="muted">ثلاث مهام جديدة كل يوم — تُصفَّر عند منتصف ليل القاهرة.</p>${rows}</div>`;
+}
+function frostShopHtml(){
+  const ef = state.eventFrost||{};
+  const bought = ef.shopBought||{};
+  const tokens = Math.max(0, Math.round(num(ef.tokens, 0)));
+  const rows = (EVENT_FROST.shop||[]).map(it=>{
+    const n = Math.max(0, Math.round(num(bought[it.id], 0)));
+    const soldOut = n>=it.limit;
+    const btn = soldOut ? '<button class="btn small" disabled>اكتمل الحد</button>'
+      : `<button class="btn small${tokens>=it.price?' primary':''}" onclick="window.__frostShopBuy('${it.id}')">اشترِ · ${it.price} ${ic('snowflake')}</button>`;
+    const thumb = it.id==='blade' ? imgTag('w-frost-king-blade','trader-thumb',it.name)
+      : it.id==='avatar' ? imgTag('event-frost-king','trader-thumb',it.name)
+      : `<span class="trader-thumb frost-shop-ic">${ic('snowflake')}</span>`;
+    return `<div class="card trader-row gear-row">${thumb}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${it.desc} · اشتريت ${n}/${it.limit}</span></div>${btn}</div>`;
+  }).join('');
+  return `<div class="frost-shop"><h3>متجر حدث الصقيع</h3><p>${frostTokensHtml()}</p><p class="muted">العملات المتبقية بعد نهاية الأحد 20 ديسمبر تتحول تلقائياً: كل عملة = 10 ذهب.</p>${rows}</div>`;
+}
+function frostLeaderboardHtml(){
+  const ef = state.eventFrost||{};
+  let body;
+  if(!frostLbCache){
+    body = '<p class="muted">جارٍ تحميل لوحة المساهمة…</p>';
+  } else {
+    const top = frostLbCache.top||[];
+    const me = frostLbCache.me;
+    body = top.map(r=>`<div class="lb-rank-row${r.rank<=3?' top3':''}${me && r.name===me.name && r.rank===me.rank?' lb-me':''}"><span class="lb-medal">${r.rank}</span><span class="lb-name">${clanEsc(cleanStr(r.name,'لاعب'))}<small class="muted">آخر درجة ساهم فيها: ${r.tier}</small></span><b class="lb-pts">${fmt(r.damage)} ضرر</b></div>`).join('')
+      || '<p class="muted">لا مساهمات بعد — كن أول من يضرب.</p>';
+    if(me && me.rank>10) body += `<div class="lb-rank-row lb-me"><span class="lb-medal">${me.rank}</span><span class="lb-name">${clanEsc(cleanStr(me.name,'أنت'))} (أنت)</span><b class="lb-pts">${fmt(me.damage)} ضرر</b></div>`;
+  }
+  const meRank = frostLbCache && frostLbCache.me ? Math.round(num(frostLbCache.me.rank, 0)) : 0;
+  const claimBtn = (isFrostClaimGrace() && meRank>=1 && meRank<=10 && !ef.lbClaimed)
+    ? `<button class="btn primary" onclick="window.__claimFrostLb()">استلم جائزة الترتيب (${meRank===1?'لقب «أسطورة الصقيع» + 100':meRank<=3?'50':'25'} ${SHARD_GEM})</button>` : '';
+  return `<div class="frost-lb"><h3>أقوى ضربات الصقيع</h3><p class="muted">الترتيب بإجمالي الضرر عبر كل الدرجات. الجوائز: الأول لقب «أسطورة الصقيع» + 100 ${SHARD_GEM} · الثاني والثالث 50 · 4–10: 25 — تُستلم في فترة السماح حتى نهاية الأحد 20 ديسمبر.</p>${body}${claimBtn}</div>`;
 }
 function frostBossCardHtml(){
-  if(!isFrostEventNow()) return '';
-  const ef = ensureFrostBoss();
-  if(!ef) return '';
-  const pct = ef.bossMaxHp>0 ? Math.max(0, Math.min(100, Math.round((ef.bossHp/ef.bossMaxHp)*100))) : 0;
+  if(!isFrostEventNow() && !isFrostClaimGrace()) return '';
+  const ef = state.eventFrost;
+  if(!ef || ef.key!==EVENT_FROST.key) return '';
+  frostEnsureDaily();
+  const c = frostBossCache();
+  const tier = Math.max(1, Math.min(3, Math.round(num(c.tier, 1))));
+  const tierDef = (EVENT_FROST.tiers||[]).find(t=>t.tier===tier) || { name:'ملك الصقيع', gold:700, shards:20, scrap:5, xp:40, tokens:40, title:'قاهر الصقيع' };
+  const spawned = !!c.spawned;
+  const hp = Math.max(0, Math.round(num(c.hp, 0))), maxHp = Math.max(0, Math.round(num(c.max_hp, 0)));
+  const shield = Math.max(0, Math.round(num(c.shield, 0))), shieldMax = Math.max(0, Math.round(num(c.shield_max, 0)));
+  const enraged = !!c.enraged, finished = !!c.finished || !!ef.killed;
+  const pct = maxHp>0 ? Math.max(0, Math.min(100, Math.round((hp/maxHp)*100))) : 0;
+  const shieldPct = shieldMax>0 ? Math.max(0, Math.min(100, Math.round((shield/shieldMax)*100))) : 0;
   const dmgMin=Math.round(totalPower()*0.8+10), dmgMax=dmgMin+25;
   const novaN = Math.max(0, Math.round(num(ef.novaCount, 0)));
-  return `<div class="card boss-card frost-boss-card"><p class="boss-weekly-tag frost-boss-tag">حدث موسمي · أسبوع الصقيع</p><h3>ملك الصقيع</h3>${imgTag('event-frost-king','item-img','ملك الصقيع')}<p>${EVENT_FROST.boss.desc}</p>${ef.killed?'':`<p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${dmgMin}-${dmgMax}</span></b> · الضربة الثالثة: انفجار صقيع ×2 ضرر</p><p>الضربات حتى انفجار الصقيع: <b>${novaN}/3</b></p>`}<p>كل ضربة: <b>+${previewGold(15,'plain')} ${goldIcon()}</b> · القتل: <b>+${previewGold(700,'plain')} ${goldIcon()} +20 ${SHARD_GEM} +5 ${stoneIcon()} +${previewXp(40)} خبرة +20 نقاط تذكرة +10 نقاط حرب (قبل المضاعفات) +5 نقاط موسم + لقب «قاهر الصقيع»</b></p>${ef.killed?'<p><b>هزمت ملك الصقيع!</b></p>':`<button class="btn primary" onclick="window.__attackFrostBoss()">${ic('swords')} اهجم على ملك الصقيع (3 ${energyIcon()})</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${pct}%"></i></div><p class="boss-hp-num">الصحة: ${ef.bossHp}/${ef.bossMaxHp}</p></div>`;
+  const cost = enraged ? 4 : 3;
+  const grace = isFrostClaimGrace();
+  const deathTier = Math.max(0, Math.round(num(c.last_death_tier, 0)));
+  const banner = (deathTier>Math.max(0, Math.round(num(ef.lastSeenTierDeath, 0))))
+    ? `<div class="frost-death-banner"><b>سقط ${(EVENT_FROST.tiers||[])[deathTier-1] ? (EVENT_FROST.tiers||[])[deathTier-1].name : 'ملك الصقيع'}!</b> الضربة الأخيرة: ${clanEsc(cleanStr(c.last_hit_name,'لاعب'))}${deathTier<3?' — ظهر '+(EVENT_FROST.tiers||[])[deathTier].name:' — انتهى ملك الصقيع لهذا الحدث'}<button class="btn small" onclick="window.__frostSeenDeath()">تمام</button></div>` : '';
+  const claimable = (c.claimable_tiers||[]).filter(t=>!(ef.tierClaimed||{})[String(t)]);
+  const claimBtns = claimable.map(t=>`<button class="btn primary" onclick="window.__claimFrostTier(${t})">استلم حصتك من الدرجة ${t}</button>`).join('');
+  const hpLine = !spawned
+    ? '<p class="boss-hp-num">الصحة المشتركة: تُحسب عند أول ضربة</p>'
+    : `<p class="boss-hp-num">الصحة المشتركة: ${fmt(hp)}/${fmt(maxHp)}</p>`;
+  const attackBtn = grace ? '<p><b>انتهى اللعب — فترة استلام ومتجر فقط.</b></p>'
+    : finished ? '<p><b>سقط ملك الصقيع بدرجاته الثلاث — أحسنتم يا أبطال المدينة!</b></p>'
+    : frostBossOffline ? `<button class="btn primary" onclick="window.__frostOfflineRetry()">${ic('swords')} اهجم على ملك الصقيع (${cost} ${energyIcon()})</button><p class="muted">تعذر الاتصال بالخادم — آخر حالة معروفة معروضة، والهجوم متوقف حتى يعود الاتصال.</p>`
+    : `<button class="btn primary" onclick="window.__attackFrostBoss()">${ic('swords')} اهجم على ملك الصقيع (${cost} ${energyIcon()})</button>`;
+  return `<div class="card boss-card frost-boss-card"><p class="boss-weekly-tag frost-boss-tag">حدث موسمي · أسبوع الصقيع · الدرجة ${tier} من 3</p><h3>${tierDef.name}</h3>${imgTag('event-frost-king','item-img','ملك الصقيع')}<p>${EVENT_FROST.boss.desc}</p>${banner}<p><b>زعيم مشترك — كل اللاعبين يضربون نفس ملك الصقيع</b></p><p>مساهمتك في هذه الدرجة: <b>${num(c.my_pct, 0)}%</b> (ضرر ${fmt(c.my_damage||0)}، ضربات ${fmt(c.my_hits||0)})</p>${finished||grace?'':`<p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${dmgMin}-${dmgMax}</span></b> · الضربة الثالثة: انفجار صقيع ×2 ضرر</p><p>الضربات حتى انفجار الصقيع: <b>${novaN}/3</b></p>`}<p>كل ضربة: <b>+${previewGold(enraged?25:15,'plain')} ${goldIcon()} +2 ${ic('snowflake')}</b> (النوفا +1 عملة${enraged?'، والغضب +1 عملة':'، والغضب +عملة إضافية و+25 ذهب'})</p><p>مكافأة سقوط الدرجة بحسب نسبة مساهمتك — الحصة العادلة تمنح الأساسي كاملاً: <b>+${previewGold(tierDef.gold,'plain')} ${goldIcon()} +${tierDef.shards} ${SHARD_GEM} +${tierDef.scrap} ${stoneIcon()} +${previewXp(tierDef.xp)} خبرة +${tierDef.tokens} ${ic('snowflake')} + لقب «${tierDef.title}»</b> (يلزم 3 ضربات على الأقل وخُمس الحصة العادلة)</p>${enraged&&!finished?'<p class="frost-enrage">الغضب: الضربة 4 طاقة · +25 ذهب · +عملة إضافية</p>':''}${claimBtns}${attackBtn}${shield>0?`<div class="bar-track frost-shield-track"><i class="bar-fill frost-shield-fill" style="width:${shieldPct}%"></i></div><p class="boss-hp-num">الدرع الجليدي: ${fmt(shield)}/${fmt(shieldMax)}</p>`:''}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${pct}%"></i></div>${hpLine}<p>${frostTokensHtml()}</p>${frostDailyHtml()}${frostShopHtml()}${frostLeaderboardHtml()}</div>`;
 }
+window.__frostSeenDeath = ()=>{
+  const ef = state.eventFrost;
+  ef.lastSeenTierDeath = Math.max(0, Math.round(num(frostBossCache().last_death_tier, 0)));
+  saveSoon(); renderArena();
+};
+window.__frostOfflineRetry = ()=>{
+  loaderInvalidate('frostBoss','frostLb');
+  loadFrostBossState(); loadFrostLeaderboard();
+  toast('تعذر الاتصال بالخادم — حاول مجدداً');
+};
 window.__attackFrostBoss = async ()=>{
-  /* v129.14 (M-1) — الضربة عبر الخادم (frost_hit): نافذة القاهرة + إخفاء
-     الجمعة + سقف ضرر + نوفا كل 3 ضربات + القتل مرة واحدة — كلها خادمية.
-     العميل يرسل الضرر الأساسي فقط ويستخدم الضرر/النوفا/الصحة التي يعيدها
-     الخادم. إن لم يُنشر الـ RPC بعد، المسار المحلي القديم أدناه. */
+  /* v129.18 — shared boss: the hit is server-atomic (frost_hit v2,
+     SQL 08) against ONE global pool. No local fallback: shared HP
+     cannot be honestly simulated offline, so a failed RPC means no
+     hit, no energy spent, retry toast (spec §7). */
   if(isFridayCairo()) return toast('الحدث متوقف اليوم — الجمعة للبدر الكامل وحرب المدينة');
   if(!isFrostEventNow()) return toast('انتهى أسبوع الصقيع — عُد في الموسم القادم');
-  const ef = ensureFrostBoss();
-  if(!ef) return toast('تعذّر تحميل الحدث');
-  if(ef.killed) return toast('هزمت ملك الصقيع بالفعل');
-  if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3)');
-  const baseDmg=Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25));
-  let dmg=baseDmg, nova=false, serverConfirmed=false;
-  if(sb){
-    try{
-      const { data, error } = await sb.rpc('frost_hit', { p_damage: baseDmg });
-      if(error) throw error;
-      if(data && data.ok){
-        dmg=Math.max(1, Math.round(num(data.damage, baseDmg))); nova=!!data.nova;
-        ef.bossHp=Math.max(0, Math.round(num(data.hp, 0))); ef.bossMaxHp=Math.max(1, Math.round(num(data.max_hp, ef.bossMaxHp)));
-        ef.hits=Math.max(0, Math.round(num(data.hits, 0))); ef.bossHits=Math.max(0, Math.round(num(data.boss_hits, 0)));
-        /* v129.16 (F-4) — the nova counter froze at 0/3 on the server path: frost_hit never
-           returned a nova count and only the local-fallback branch incremented ef.novaCount.
-           The server still owns the nova (it returns data.nova and resets its own counter);
-           the client now mirrors it from the same response — nova fired → 0, else +1 (cap 2,
-           sanitizeState clamps 0–2). One server hit = one client increment, so the two
-           counters cannot drift; a reload re-reads the server snapshot via saveCloud. */
-        ef.novaCount = data.nova ? 0 : Math.max(0, Math.min(2, Math.round(num(ef.novaCount, 0))+1));
-        if(data.killed) ef.killed=true;
-        serverConfirmed=true;
-      } else if(data && data.error==='already_killed'){ ef.killed=true; await saveCloud(); renderArena(); return toast('هزمت ملك الصقيع بالفعل'); }
-      else if(data && data.error==='friday'){ return toast('الحدث متوقف اليوم — الجمعة للبدر الكامل وحرب المدينة'); }
-      else if(data && (data.error==='ended'||data.error==='not_started')){ return toast('انتهى أسبوع الصقيع — عُد في الموسم القادم'); }
-      else { return toast('تعذّر تسجيل الضربة — حاول لاحقاً'); }
-    }catch(e){ if(!rpcMissingErr(e)) return toast('تعذّر تسجيل الضربة — حاول لاحقاً'); }
+  const ef = state.eventFrost;
+  if(!ef || ef.key!==EVENT_FROST.key) return toast('تعذّر تحميل الحدث');
+  const c = frostBossCache();
+  if(c.finished || ef.killed) return toast('سقط ملك الصقيع بدرجاته الثلاث بالفعل');
+  const wasEnraged = !!c.enraged;
+  const cost = wasEnraged ? 4 : 3;
+  if(state.energy<cost) return toast('طاقة غير كافية (تحتاج '+cost+')');
+  if(!sb) { frostBossOffline = true; renderArena(); return toast('تعذر الاتصال بالخادم — حاول مجدداً'); }
+  const power = Math.max(0, Math.round(num(totalPower(), 0)));
+  const baseDmg = Math.max(5, Math.round(power*0.8 + 10 + Math.random()*25));
+  let data;
+  try{
+    const res = await sb.rpc('frost_hit', { p_damage: baseDmg, p_power: power });
+    if(res.error) throw res.error;
+    data = res.data;
+  }catch(e){
+    frostBossOffline = true; renderArena();
+    return toast('تعذر الاتصال بالخادم — حاول مجدداً');
   }
-  state.energy-=3;
-  if(!serverConfirmed){
-    /* المسار المحلي (RPC غير منشور): نوفا + حساب الصحة كما قبل. */
-    ef.hits = Math.max(0, Math.round(num(ef.hits, 0)))+1;
-    ef.bossHits = Math.max(0, Math.round(num(ef.bossHits, 0)))+1;
-    ef.novaCount = Math.max(0, Math.round(num(ef.novaCount, 0)))+1;
-    if(ef.novaCount>=3){ dmg=dmg*2; ef.novaCount=0; nova=true; }
-    ef.bossHp=Math.max(0, ef.bossHp-dmg);
+  if(!data || !data.ok){
+    const err = data && data.error;
+    if(err==='friday') return toast('الحدث متوقف اليوم — الجمعة للبدر الكامل وحرب المدينة');
+    if(err==='ended' || err==='not_started') return toast('انتهى أسبوع الصقيع — عُد في الموسم القادم');
+    if(err==='boss_finished'){ ef.killed = true; await saveCloud(); renderArena(); return toast('سقط ملك الصقيع بدرجاته الثلاث بالفعل'); }
+    return toast('تعذّر تسجيل الضربة — حاول لاحقاً');
   }
-  state.gold+=15; const hitBonus=trackGold(15); const hitTotal=15+hitBonus;
-  if(ef.bossHp<=0){
-    ef.killed=true;
-    state.gold+=700; const killBonus=trackGold(700); const killTotal=700+killBonus;
-    state.shards+=20; state.scrap=(state.scrap||0)+5;
-    const xpGot=gainXp(40); awardPassXp(20);
-    /* Raid-kill pattern exactly: +10 war through the same declared /
-       sanctum / potion multipliers, +5 season, no league points. */
-    const wpGain=Math.round(10*warDeclaredMult()*sanctumWarMult()*potionWarMult());
-    state.warPoints=Math.max(0, Math.round(num(state.warPoints, 0)))+wpGain; trackWarToday(wpGain);
-    state.seasonPoints=Math.max(0, Math.round(num(state.seasonPoints, 0)))+5;
-    const got=grantTitle('قاهر الصقيع');
-    logActivity('هزمت ملك الصقيع +'+killTotal+' ذهب، +20 شظايا');
-    renderTop(); renderArena();
-    toast('هزمت «ملك الصقيع»! +'+killTotal+' ذهب، +20 شظية، +5 أحجار، +'+xpGot+' خبرة'+(got?' — لقب جديد: قاهر الصقيع':''));
-    await saveCloud();
+  frostBossOffline = false;
+  state.energy -= cost;
+  const dmg = Math.max(1, Math.round(num(data.damage, baseDmg)));
+  const applied = Math.max(0, Math.round(num(data.applied, dmg)));
+  const nova = !!data.nova;
+  ef.hits = Math.max(0, Math.round(num(data.hits, ef.hits)));
+  ef.bossHits = Math.max(0, Math.round(num(data.boss_hits, ef.bossHits)));
+  ef.novaCount = nova ? 0 : Math.max(0, Math.min(2, Math.round(num(ef.novaCount, 0))+1)); /* v129.16 (F-4) — mirror the server nova counter from the response, else it froze at 0/3 */
+  ef.tokens = Math.max(0, Math.round(num(data.tokens, ef.tokens)));
+  ef.tokensEarned = Math.max(0, Math.round(num(ef.tokensEarned, 0))) + Math.max(0, Math.round(num(data.tokens_gained, 0)));
+  ef.totalDamage = Math.max(0, Math.round(num(ef.totalDamage, 0))) + applied;
+  frostDailyCount('d1', 1);
+  if(nova) frostDailyCount('d2', 1);
+  frostDailyCount('d5', 1);
+  if(data.shield_broken || data.killed_tier) frostDailyCount('d10', 1);
+  const hitGold = wasEnraged ? 25 : 15;
+  state.gold += hitGold; const hitBonus = trackGold(hitGold); const hitTotal = hitGold + hitBonus;
+  /* Refresh the shared cache from the hit response itself (no extra
+     request); claimable tiers / last death arrive on the next state
+     fetch, forced below when a tier fell. */
+  ef.bossCache = Object.assign({}, c, { ok:true, spawned:true,
+    tier:data.tier, hp:data.hp, max_hp:data.max_hp, shield:data.shield,
+    shield_max:data.shield_max, enraged:data.enraged, finished:data.finished,
+    my_damage:data.my_damage, my_hits:data.my_hits,
+    my_pct: data.max_hp>0 ? Math.round(1000*num(data.my_damage,0)/(num(data.max_hp,1)*1.2))/10 : 0 });
+  if(data.finished) ef.killed = true;
+  logActivity('ضربت ملك الصقيع المشترك — '+applied+' ضرر'+(nova?' (انفجار صقيع!)':''));
+  renderTop(); renderArena();
+  if(data.killed_tier){
+    const fallen = (EVENT_FROST.tiers||[])[Math.max(0, Math.round(num(data.hit_tier,1))-1)];
+    toast('سقط '+(fallen?fallen.name:'ملك الصقيع')+'! الضربة الأخيرة لك — استلم حصتك من بطاقة الحدث');
+    loaderInvalidate('frostBoss','frostLb'); loadFrostBossState(); loadFrostLeaderboard();
+  } else if(data.shield_broken){
+    toast('تحطم الدرع الجليدي! ملك الصقيع مكشوف — لكنه ما زال غاضباً');
+  } else if(!wasEnraged && data.enraged){
+    toast('غضب ملك الصقيع! أحاط نفسه بدرع جليدي — اكسروه معاً. الضربة الآن 4 طاقة لكنها أغنى');
+  } else if(data.rescaled){
+    toast('ذاب جزء من جليد ملك الصقيع — ضربتك بـ '+applied+' ضرر! +'+hitTotal+' ذهب، +'+Math.round(num(data.tokens_gained,0))+' عملات صقيع');
   } else {
-    logActivity('ضربت ملك الصقيع — '+dmg+' ضرر'+(nova?' (انفجار صقيع!)':''));
-    renderTop(); renderArena();
-    toast('ضربت ملك الصقيع بـ '+dmg+' ضرر!'+(nova?' انفجار صقيع!':'')+' +'+hitTotal+' ذهب — بقي '+ef.bossHp+' من صحته');
-    await saveCloud();
+    toast('ضربت ملك الصقيع بـ '+applied+' ضرر!'+(nova?' انفجار صقيع!':'')+' +'+hitTotal+' ذهب، +'+Math.round(num(data.tokens_gained,0))+' عملات صقيع — بقي '+fmt(data.hp)+' من الصحة المشتركة');
   }
+  await saveCloud();
+};
+window.__claimFrostTier = async (tier)=>{
+  /* v129.18 — contribution-split kill reward (frost_claim_tier, SQL 08):
+     the server computes share/multiplier/amounts; the client grants
+     exactly what it returns. Claimable until 21 Dec 00:00 Cairo. */
+  if(!sb) return toast('تعذر الاتصال بالخادم — حاول مجدداً');
+  const ef = state.eventFrost;
+  let data;
+  try{
+    const res = await sb.rpc('frost_claim_tier', { p_tier: tier });
+    if(res.error) throw res.error;
+    data = res.data;
+  }catch(e){ return toast('تعذر الاتصال بالخادم — حاول مجدداً'); }
+  if(!data || !data.ok){
+    const err = data && data.error;
+    if(err==='already_claimed'){ ef.tierClaimed[String(tier)] = true; await saveCloud(); renderArena(); return toast('استلمت حصة هذه الدرجة من قبل'); }
+    if(err==='not_qualified') return toast('لم تتأهل لمكافأة هذه الدرجة (يلزم 3 ضربات وخُمس الحصة العادلة)');
+    if(err==='not_dead') return toast('هذه الدرجة لم تسقط بعد');
+    if(err==='ended') return toast('انتهت فترة الاستلام');
+    return toast('تعذّر استلام الحصة — حاول لاحقاً');
+  }
+  ef.tierClaimed[String(tier)] = true;
+  ef.tierQualified = true;
+  ef.tokens = Math.max(0, Math.round(num(ef.tokens, 0))) + Math.max(0, Math.round(num(data.tokens, 0)));
+  ef.tokensEarned = Math.max(0, Math.round(num(ef.tokensEarned, 0))) + Math.max(0, Math.round(num(data.tokens, 0)));
+  state.gold += Math.max(0, Math.round(num(data.gold, 0)));
+  const gBonus = trackGold(Math.max(0, Math.round(num(data.gold, 0))));
+  const gTotal = Math.max(0, Math.round(num(data.gold, 0))) + gBonus;
+  state.shards += Math.max(0, Math.round(num(data.shards, 0)));
+  state.scrap = (state.scrap||0) + Math.max(0, Math.round(num(data.scrap, 0)));
+  const xpGot = gainXp(Math.max(0, Math.round(num(data.xp, 0))));
+  awardPassXp(Math.max(0, Math.round(num(data.pass_points, 0))));
+  const wpGain = Math.round(Math.max(0, Math.round(num(data.war_points, 0)))*warDeclaredMult()*sanctumWarMult()*potionWarMult());
+  state.warPoints = Math.max(0, Math.round(num(state.warPoints, 0))) + wpGain; trackWarToday(wpGain);
+  state.seasonPoints = Math.max(0, Math.round(num(state.seasonPoints, 0))) + Math.max(0, Math.round(num(data.season_points, 0)));
+  const got = data.title ? grantTitle(data.title) : false;
+  logActivity('استلمت حصتك من سقوط درجة ملك الصقيع '+tier+' +'+gTotal+' ذهب، +'+Math.round(num(data.shards,0))+' شظايا');
+  renderTop(); renderArena();
+  toast('حصتك من الدرجة '+tier+' ('+num(data.share_pct,0)+'% مساهمة): +'+gTotal+' ذهب، +'+Math.round(num(data.shards,0))+' شظية، +'+Math.round(num(data.scrap,0))+' أحجار، +'+xpGot+' خبرة، +'+Math.round(num(data.tokens,0))+' عملات صقيع'+(got?' — لقب جديد: '+data.title:''));
+  loaderInvalidate('frostBoss'); loadFrostBossState();
+  await saveCloud();
+};
+window.__claimFrostDaily = async (id)=>{
+  const q = (EVENT_FROST.dailyQuests||[]).find(x=>x.id===id);
+  if(!q) return toast('مهمة غير موجودة');
+  if(isFridayCairo() && !isFrostClaimGrace()) return toast('الحدث متوقف اليوم — الجمعة للبدر الكامل وحرب المدينة');
+  const ef = state.eventFrost;
+  const daily = frostEnsureDaily();
+  if(!daily) return toast('تعذّر تحميل الحدث');
+  if((daily.claimed||{})[id]) return toast('استلمت هذه المهمة من قبل');
+  if(Math.max(0, Math.round(num(daily.prog[id], 0))) < q.target) return toast('لم تكمل هذه المهمة بعد');
+  if(!sb) return toast('تعذر الاتصال بالخادم — حاول مجدداً');
+  await saveCloud(); /* flush daily progress: the server verifies from the snapshot */
+  let data;
+  try{
+    const res = await sb.rpc('frost_claim_daily', { p_quest_id: id });
+    if(res.error) throw res.error;
+    data = res.data;
+  }catch(e){ return toast('تعذر الاتصال بالخادم — حاول مجدداً'); }
+  if(!data || !data.ok){
+    const err = data && data.error;
+    if(err==='already_claimed'){ daily.claimed[id] = true; await saveCloud(); renderArena(); return toast('استلمت هذه المهمة من قبل'); }
+    if(err==='not_done') return toast('لم تكمل هذه المهمة بعد');
+    if(err==='friday') return toast('الحدث متوقف اليوم — الجمعة للبدر الكامل وحرب المدينة');
+    if(err==='ended') return toast('انتهى أسبوع الصقيع');
+    return toast('تعذّر استلام المكافأة — حاول لاحقاً');
+  }
+  daily.claimed[id] = true;
+  ef.tokens = Math.max(0, Math.round(num(ef.tokens, 0))) + 10;
+  ef.tokensEarned = Math.max(0, Math.round(num(ef.tokensEarned, 0))) + 10;
+  const rwGold = Math.max(0, Math.round(num(data.gold, 0)));
+  state.gold += rwGold; const dBonus = trackGold(rwGold); const dTotal = rwGold + dBonus;
+  state.shards += Math.max(0, Math.round(num(data.shards, 0)));
+  if(data.scrap) state.scrap = (state.scrap||0) + Math.max(0, Math.round(num(data.scrap, 0)));
+  logActivity('استلمت مهمة صقيع يومية «'+q.name+'» +10 عملات صقيع');
+  renderTop(); renderArena();
+  toast('استلمت المكافأة! +10 عملات صقيع'+(rwGold?'، +'+dTotal+' ذهب':'')+(data.shards?'، +'+Math.round(num(data.shards,0))+' شظايا':'')+(data.scrap?'، +'+Math.round(num(data.scrap,0))+' أحجار ظل':''));
+  await saveCloud();
+};
+window.__frostShopBuy = async (itemId)=>{
+  const it = (EVENT_FROST.shop||[]).find(x=>x.id===itemId);
+  if(!it) return toast('صنف غير موجود');
+  if(isFridayCairo() && !isFrostClaimGrace()) return toast('الحدث متوقف اليوم — الجمعة للبدر الكامل وحرب المدينة');
+  const ef = state.eventFrost;
+  if(Math.max(0, Math.round(num((ef.shopBought||{})[itemId], 0))) >= it.limit) return toast('وصلت لحد شراء هذا الصنف');
+  if(Math.max(0, Math.round(num(ef.tokens, 0))) < it.price) return toast('عملات صقيع غير كافية (تحتاج '+it.price+')');
+  if(!sb) return toast('تعذر الاتصال بالخادم — حاول مجدداً');
+  await saveCloud(); /* flush token balance: the server deducts from the snapshot */
+  let data;
+  try{
+    const res = await sb.rpc('frost_shop_buy', { p_item: itemId });
+    if(res.error) throw res.error;
+    data = res.data;
+  }catch(e){ return toast('تعذر الاتصال بالخادم — حاول مجدداً'); }
+  if(!data || !data.ok){
+    const err = data && data.error;
+    if(err==='not_enough') return toast('عملات صقيع غير كافية');
+    if(err==='limit') return toast('وصلت لحد شراء هذا الصنف');
+    if(err==='friday') return toast('الحدث متوقف اليوم — الجمعة للبدر الكامل وحرب المدينة');
+    if(err==='ended') return toast('أُغلق متجر الحدث');
+    return toast('تعذّر الشراء — حاول لاحقاً');
+  }
+  ef.tokens = Math.max(0, Math.round(num(data.tokens, ef.tokens)));
+  ef.shopBought = ef.shopBought||{};
+  ef.shopBought[itemId] = Math.max(0, Math.round(num(ef.shopBought[itemId], 0))) + 1;
+  let grantTxt = '';
+  if(itemId==='blade'){
+    if(!(state.inventory||[]).includes('w-frost-king-blade')) state.inventory.push('w-frost-king-blade');
+    grantTxt = ' — تجده في معداتك، جهّزه من تبويب المعدات';
+  } else if(itemId==='title'){
+    grantTxt = grantTitle('سيد العاصفة الثلجية') ? ' — لقب جديد: سيد العاصفة الثلجية' : '';
+  } else if(itemId==='avatar'){
+    grantTxt = ' — الصورة الرمزية مفتوحة الآن في الإعدادات';
+  } else if(itemId==='namecard'){
+    state.nameCard = Math.max(0, Math.round(num(state.nameCard, 0))) + 1;
+    grantTxt = ' — بطاقة تغيير اسم أُضيفت لحسابك';
+  } else if(itemId==='shards20'){
+    state.shards += 20; grantTxt = ' — +20 شظية دم';
+  } else if(itemId==='stones5'){
+    state.scrap = (state.scrap||0) + 5; grantTxt = ' — +5 أحجار ظل';
+  } else if(itemId==='energy'){
+    refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20)));
+    grantTxt = ' — طاقتك ممتلئة الآن';
+  } else if(itemId==='gold5k'){
+    state.gold += 5000; const b5 = trackGold(5000);
+    grantTxt = ' — +'+fmt(5000+b5)+' ذهب';
+  }
+  logActivity('اشتريت «'+it.name+'» من متجر حدث الصقيع بـ '+it.price+' عملة');
+  renderTop(); renderArena();
+  toast('اشتريت «'+it.name+'»'+grantTxt);
+  await saveCloud();
+};
+window.__claimFrostLb = async ()=>{
+  if(!sb) return toast('تعذر الاتصال بالخادم — حاول مجدداً');
+  const ef = state.eventFrost;
+  let data;
+  try{
+    const res = await sb.rpc('frost_claim_lb');
+    if(res.error) throw res.error;
+    data = res.data;
+  }catch(e){ return toast('تعذر الاتصال بالخادم — حاول مجدداً'); }
+  if(!data || !data.ok){
+    const err = data && data.error;
+    if(err==='already_claimed'){ ef.lbClaimed = true; await saveCloud(); renderArena(); return toast('استلمت جائزة الترتيب من قبل'); }
+    if(err==='not_claim_time') return toast('جوائز الترتيب تُستلم في فترة السماح حتى نهاية الأحد 20 ديسمبر');
+    if(err==='no_prize') return toast('ترتيبك خارج العشرة الأوائل');
+    return toast('تعذّر استلام الجائزة — حاول لاحقاً');
+  }
+  ef.lbClaimed = true;
+  state.shards += Math.max(0, Math.round(num(data.shards, 0)));
+  const got = data.title ? grantTitle(data.title) : false;
+  logActivity('استلمت جائزة لوحة مساهمة الصقيع (الترتيب '+Math.round(num(data.rank,0))+') +'+Math.round(num(data.shards,0))+' شظايا');
+  renderTop(); renderArena();
+  toast('جائزة الترتيب '+Math.round(num(data.rank,0))+': +'+Math.round(num(data.shards,0))+' شظية'+(got?' — لقب جديد: '+data.title:''));
+  await saveCloud();
 };
 window.__claimFrostQuest = async (id)=>{
   /* v129.14 (M-1/M-9/L-23) — الاستلام عبر الخادم (frost_claim): التحقق من
@@ -4141,6 +4590,7 @@ window.__challengeBoardPlayer = async (oppId)=>{
      مسجلة فقط. */
   const started = await finishPvp({ player_id:opp.id, player_name:opp.username, elo:opp.elo, power:opp.power, faction:opp.faction, avatar:opp.avatar });
   if(!started) return;
+  if(typeof frostDailyCount==='function') frostDailyCount('d8', 1); /* v129.18 — daily quest d8: arena fights, win or lose */
   rec.count++;
   state.boardChallenges[oppId] = rec;
   await saveCloud();
@@ -6421,6 +6871,7 @@ window.__donateClan = async (amount, kind)=>{
      Clan Day); activity points are 1 per 10 🪙 (1 per 1 ◆), doubled on
      Clan Day, via addClanPoints — which also feeds the weekly
      contribution and the per-member points. */
+  if(kind==='gold' && typeof frostDailyCount==='function'){ frostDailyCount('d9', amount); } /* v129.18 — daily quest d9: donate gold to your clan treasury */
   if(kind==='gold' && typeof addClanQuestProgress === 'function'){ try{ await addClanQuestProgress('q3', amount*mult); }catch(e){} }
   if(typeof addClanPoints === 'function'){ const basePts = kind==='shards' ? Math.max(1, amount) : Math.max(1, Math.round(amount/10)); try{ await addClanPoints(basePts*mult, 'donate'); }catch(e){} }
   logActivity('تبرعت للعشيرة '+amount+(kind==='shards'?' '+SHARD_TXT+'':' ذهب'));
@@ -7466,7 +7917,7 @@ function renderSettings(){
   <div class="card"><h3>الاسم والصورة</h3>
     <label>اسم العرض<input id="set-name" value="${cleanStr(state.name, 'لاعب').replace(/"/g,'')}" maxlength="16"></label>
     <p class="muted">لديك: ${Math.round(num(state.nameCard, 0))} بطاقة · استخدمت هذا الموسم: ${Math.round(num(state.nameChangesThisSeason, 0))}</p>
-    <div class="avatar-grid">${D.avatars.map(a=>`<div class="avatar-opt ${a.id===av?'selected':''}" data-av="${a.id}" title="${a.name}">${avatarImg(a)}<div style="font-size:.8em">${a.name}</div></div>`).join('')}</div>
+    <div class="avatar-grid">${D.avatars.map(a=>{ const locked = a.frostShop && !(((state.eventFrost||{}).shopBought||{}).avatar>0); return `<div class="avatar-opt ${a.id===av?'selected':''}${locked?' avatar-locked':''}" data-av="${a.id}" title="${a.name}">${avatarImg(a)}<div style="font-size:.8em">${a.name}${locked?' — من متجر حدث الصقيع':''}</div></div>`; }).join('')}</div>
     <button class="btn primary" id="btn-save-settings">حفظ</button>
     <label><input type="checkbox" id="set-sound" ${state.sound!==false?'checked':''} style="width:auto"> الصوت والموسيقى</label>
     <label><input type="checkbox" id="set-battle" ${state.battleAnim!==false?'checked':''} style="width:auto"> مشاهد القتال المتحركة</label>
@@ -7486,7 +7937,7 @@ function renderSettings(){
   </div>
   <div class="card"><h3>الشروط والخصوصية</h3><button class="btn" onclick="window.__showTerms()">شروط الاستخدام</button><button class="btn" onclick="window.__showPrivacy()">سياسة الخصوصية</button></div>
   <div class="card"><button class="btn danger" id="btn-logout">تسجيل الخروج</button></div>`;
-  $$('#screen-settings .avatar-opt').forEach(el=> el.onclick=()=>{ state.avatar=el.dataset.av; renderSettings(); });
+  $$('#screen-settings .avatar-opt').forEach(el=> el.onclick=()=>{ const a=D.avatars.find(x=>x.id===el.dataset.av); if(a && a.frostShop && !(((state.eventFrost||{}).shopBought||{}).avatar>0)) return toast('صورة «ملك الصقيع» تُفتح من متجر حدث أسبوع الصقيع (120 عملة صقيع)'); state.avatar=el.dataset.av; renderSettings(); }); /* v129.18 — frost-shop avatar locked until bought */
   $('#btn-save-settings').onclick = async ()=>{
     const newName=$('#set-name').value.trim();
     if(newName && newName!==state.name){
@@ -8358,6 +8809,7 @@ window.__fightDungeonRoom = async (roomIdx, kind)=>{
     const gold = Math.round((40 + (roomIdx+1)*20) * legacyMult() * (dg.extra?0.6:1)); /* v129.14 (L-15) — الدخول الإضافي: ذهب الغرف ×0.6 (المجموع 300 لا 500)، فلا يبقى محوّل شظايا→ذهب بـ25/◆. */
     state.gold+=gold; const dgBonus=trackGold(gold); const dgTotal=gold+dgBonus; state.scrap=(state.scrap||0)+1; gainXp(15);
     dg.rooms = roomIdx+1;
+    if(typeof frostDailyCount==='function') frostDailyCount('d6', 1); /* v129.18 — daily quest d6: dungeon rooms */
     dg.roomHp=0; dg.roomMaxHp=0;
     let extra='';
     if(roomIdx===4){ dg.done=true; if(!dg.extra){ state.shards+=10; extra='، +10 '+SHARD_TXT+''; } /* v112 — room 5 is «غرفة العدم»: defeating سيد العدم, the final dungeon boss, completes the 4th void-path stage. */ markVoidLordDone(); logActivity('أكملت الزنزانة اليومية +'+dgTotal+' ذهب'+(dg.extra?'':'، +10 '+SHARD_TXT+'')); }

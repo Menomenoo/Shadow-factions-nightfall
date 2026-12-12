@@ -15,6 +15,7 @@ window.NIGHTFALL_DATA = {
     { id:'av3', name:'ساحرة الدم', img:'av3-blood-witch' }, { id:'av4', name:'سيد العدم', img:'av4-void-lord' },
     { id:'av5', name:'ملكة الليل', img:'av5-night-queen' }, { id:'av6', name:'محارب النيون', img:'av6-neon-warrior' },
     { id:'av7', name:'سيد الدم', img:'av7-blood-lord' }, { id:'av8', name:'عميلة الشبح', img:'av8-ghost-agent' },
+    { id:'av9', name:'ملك الصقيع', img:'event-frost-king', frostShop:true }, /* v129.18 — صورة حدث الصقيع: تُفتح من متجر الحدث فقط (120 عملة)، الإعدادات تقفلها قبل الشراء */
   ],
   weapons: [
     /* v45 — the market catalog rebuilt from Mina's 30 screenshots of the
@@ -52,6 +53,7 @@ window.NIGHTFALL_DATA = {
        not in the screenshots; kind 'exclusive' so it shows with the
        prizes, never for sale. */
     { id:'w14', name:'سيف الشفق', power:30, price:0, kind:'exclusive', img:'w14-twilight-sword', quote:'شفقٌ أخير قبل الفجر — لمن أكمل الطريق.', obtain:'سلسلة سيف الشفق' }, /* v129.17 (market audit نصوص-م1) — كان بلا اقتباس أصلاً؛ أُضيف اقتباس + سطر «يُحصَل عليه من» */
+    { id:'w-frost-king-blade', name:'نصل ملك الصقيع', power:28, price:0, kind:'exclusive', img:'w-frost-king-blade', tier:'أسطوري', stats:[['attack',16],['speed',7],['crit',5]], quote:'تاجٌ ذاب… وبقي النصل.', obtain:'متجر حدث أسبوع الصقيع — 350 عملة صقيع' }, /* v129.18 — سلاح حدث الصقيع الحصري (قوة 28، لا يُباع) */
     { id:'w20-tournament', name:'سيف بطل البطولة', power:37, price:0, kind:'exclusive', img:'p4-king-sword', quote:'سيفٌ لا يُمنح إلا لمن وقف آخراً في الساحة.', obtain:'بطولة خروج المغلوب' }, /* v129.17 (market audit نصوص-م1) — كان بلا اقتباس أصلاً؛ أُضيف اقتباس + سطر «يُحصَل عليه من» */
     { id:'p1', name:'نصل الفجر الأسطوري', power:34, price:240, kind:'shard', img:'p1-dawn-blade' }, /* v129.16 (E-1) — 300→240◆: the old top shard weapons undercut the new L20 tier (w52 p45/300◆) — same inversion class as E-1 */
     { id:'p2', name:'قوس القمر الدامي', power:35, price:255, kind:'shard', img:'p2-blood-moon-bow' }, /* v129.16 (E-1) — 345→255◆ */
@@ -616,7 +618,11 @@ window.NIGHTFALL_DATA = {
     /* v112 — granted only by joining the secret faction via طريق العدم. */
     { name:'سيد العدم', desc:'انضم إلى أسياد العدم عبر طريق العدم', check:'void-path' },
     /* v129.10 — «قاهر الصقيع»: اهزم ملك الصقيع في أسبوع الصقيع. */
-    { name:'قاهر الصقيع', desc:'اهزم ملك الصقيع في أسبوع الصقيع', check:'frost-king' },
+    { name:'قاهر الصقيع', desc:'تأهل في سقوط درجة من ملك الصقيع المشترك', check:'frost-king' },
+    { name:'كاسر التاج الجليدي', desc:'تأهل في سقوط الدرجة الثانية من ملك الصقيع', check:'frost-tier2' },
+    { name:'ملك الشتاء', desc:'تأهل في سقوط الدرجة الثالثة من ملك الصقيع', check:'frost-tier3' },
+    { name:'سيد العاصفة الثلجية', desc:'من متجر حدث أسبوع الصقيع', check:'frost-shop' },
+    { name:'أسطورة الصقيع', desc:'الأول في لوحة مساهمة أسبوع الصقيع', check:'frost-lb' },
   ],
   allItems: function(){
     return [].concat(this.weapons, this.armors, this.relics, this.gloves, this.boots, this.helmets, this.cloaks, this.gadgets, this.crafted);
@@ -636,14 +642,44 @@ const EVENT_FROST = {
   key:'frost-742', name:'أسبوع الصقيع',
   start:'2026-12-12T00:00:00+02:00', end:'2026-12-19T00:00:00+02:00', claimEnd:'2026-12-21T00:00:00+02:00',
   boss:{ name:'ملك الصقيع', img:'event-frost-king',
-    desc:'تاج من الجليد، وقلب من الشتاء. خرج ملك الصقيع من العاصفة الشمالية ووقف على القناة المتجمدة — كل خطوة له تُسكت جرساً، وكل نفس له يجمّد شارعاً. اكسر تاجه قبل نهاية الخميس 17 ديسمبر.',
+    desc:'تاج من الجليد، وقلب من الشتاء. خرج ملك الصقيع من العاصفة الشمالية ووقف على القناة المتجمدة — زعيم مشترك يضربه كل اللاعبين معاً على نفس الصحة. اكسروا تاجه قبل نهاية الخميس 17 ديسمبر.', /* v129.18 — زعيم مشترك */
     baseHp:900 },
   quests:[
     { id:'q1', name:'برد قارس: اضرب ملك الصقيع 3 مرات', target:3, reward:{ gold:100, shards:5 } },
     { id:'q2', name:'المدينة لا تنام: أكمل 3 عقود أثناء الحدث', target:3, reward:{ gold:150, shards:5 } },
     { id:'q3', name:'دفء المعركة: اربح مبارزتين حقيقيتين أثناء الحدث', target:2, reward:{ gold:200, shards:5 } },
-    { id:'q4', name:'قاهر الصقيع: اهزم ملك الصقيع', target:1, reward:{ gold:0, shards:10 } },
+    { id:'q4', name:'قاهر الصقيع: تأهل في سقوط درجة من ملك الصقيع المشترك', target:1, reward:{ gold:0, shards:10 } }, /* v129.18 — q4: سقوط درجة تأهلت فيها، لا قتل فردي */
     { id:'q5', name:'صياد الزعماء: اضرب أي زعيم 10 مرات أثناء الحدث', target:10, reward:{ gold:100, shards:5, scrap:2 } },
+  ],
+  /* v129.18 — زعيم مشترك: درجات تتابعية للجميع، مكافأة القتل بحسب
+     نسبة المساهمة (الحصة العادلة = الأساسي كاملاً)، عملات صقيع ومتجر
+     حدث، مهام يومية دوّارة. الأرقام مطابقة SQL 08 حرفياً. */
+  tiers:[
+    { tier:1, name:'ملك الصقيع', gold:700, shards:20, scrap:5, xp:40, tokens:40, pass:20, war:10, season:5, title:'قاهر الصقيع' },
+    { tier:2, name:'ملك الصقيع II — كاسر الأجراس', gold:1500, shards:35, scrap:8, xp:80, tokens:60, pass:30, war:15, season:8, title:'كاسر التاج الجليدي' },
+    { tier:3, name:'ملك الصقيع III — قلب العاصفة', gold:3000, shards:60, scrap:12, xp:150, tokens:100, pass:50, war:25, season:12, title:'ملك الشتاء' },
+  ],
+  dailyQuests:[
+    { id:'d1', name:'اضرب ملك الصقيع', target:10, gold:100, shards:0, scrap:0 },
+    { id:'d2', name:'فجّر انفجار الصقيع', target:3, gold:0, shards:3, scrap:0 },
+    { id:'d3', name:'أكمل عقوداً', target:5, gold:150, shards:0, scrap:0 },
+    { id:'d4', name:'اربح مبارزات حقيقية', target:3, gold:0, shards:5, scrap:0 },
+    { id:'d5', name:'اضرب أي زعيم', target:15, gold:0, shards:0, scrap:2 },
+    { id:'d6', name:'اعبر غرف زنزانة', target:5, gold:100, shards:0, scrap:0 },
+    { id:'d7', name:'اجمع ذهباً', target:2000, gold:0, shards:3, scrap:0 },
+    { id:'d8', name:'خض مبارزات ساحة (فوز أو خسارة)', target:5, gold:100, shards:0, scrap:0 },
+    { id:'d9', name:'تبرع لخزينة عشيرتك (ذهب)', target:500, gold:0, shards:3, scrap:0 },
+    { id:'d10', name:'اكسر درعاً جليدياً أو شارك في إسقاط درجة', target:1, gold:0, shards:5, scrap:0 },
+  ],
+  shop:[
+    { id:'blade', name:'نصل ملك الصقيع', price:350, limit:1, desc:'سلاح حصري للحدث، قوة 28 — لا يُباع' },
+    { id:'title', name:'لقب «سيد العاصفة الثلجية»', price:150, limit:1, desc:'لقب حصري للحدث' },
+    { id:'avatar', name:'صورة رمزية «ملك الصقيع»', price:120, limit:1, desc:'تظهر في الإعدادات بعد الشراء' },
+    { id:'namecard', name:'بطاقة تغيير اسم', price:200, limit:1, desc:'بديل عن 80 شظية' },
+    { id:'shards20', name:'20 شظية دم', price:80, limit:3, desc:'حتى 3 مرات' },
+    { id:'stones5', name:'5 أحجار ظل', price:60, limit:3, desc:'حتى 3 مرات' },
+    { id:'energy', name:'جرعة طاقة كبرى (طاقة كاملة)', price:40, limit:5, desc:'تملأ طاقتك فوراً — حتى 5 مرات' },
+    { id:'gold5k', name:'5,000 ذهب', price:50, limit:5, desc:'حتى 5 مرات' },
   ],
 };
 
