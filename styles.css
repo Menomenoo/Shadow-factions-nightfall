@@ -2265,3 +2265,13 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .living-legend-item i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .living-city-hint{text-align:center;margin:8px 0 0;font-size:.8em}
 @media (max-width:380px){.living-chip{padding:3px 6px}.living-chip-name{font-size:.74em}.living-chip-faction{font-size:.62em}}
+
+/* v129.33 — district panel inside living city map (standalone الأحياء card gone) */
+.living-district-rule{text-align:center;margin:6px 0 0;font-size:.8em;color:#d8c690}
+.district-panel{margin-top:12px;border:1px solid #c9a22766;border-radius:12px;padding:12px;background:rgba(8,12,28,.55);color:#f3e9cf;text-align:right}
+.district-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.district-panel-head h4{margin:0;font-size:1.15em;font-weight:900;color:#e8c766;min-width:0;overflow-wrap:anywhere}
+.district-panel-head .btn{flex:0 0 auto;white-space:nowrap}
+.district-panel .district-pills{margin:8px 0}
+.district-panel .muted{color:#cbbd93}
+.district-panel .district-own{border-top-color:#c9a22744}

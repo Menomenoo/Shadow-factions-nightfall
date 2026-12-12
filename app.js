@@ -5835,7 +5835,7 @@ function factionPoints(){
    district id is view-only state (like v81's marketTab): it survives
    re-renders (e.g. after a loader refresh) and resets on reload. */
 let warDistrictOpen = null;
-window.__toggleWarDistrict = async (id, fromMap) => { const opening = warDistrictOpen!==id; warDistrictOpen = opening ? id : null; if(opening) await refreshDistrictOwnerPower(id); renderCityWar(); if(opening && fromMap){ const el=document.getElementById('district-item-'+id); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'center'}); } }; /* v129.31 — living-city tap lands on the district actions */
+window.__toggleWarDistrict = async (id, fromMap) => { const opening = warDistrictOpen!==id; warDistrictOpen = opening ? id : null; if(opening) await refreshDistrictOwnerPower(id); renderCityWar(); if(opening && fromMap){ const el=document.getElementById('district-panel-'+id); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'center'}); } }; /* v129.33 — living-city tap opens the district panel inside the map card */
 /* v125-fix — MEDIUM-2: the watchtower must show the LIVE owner power, not
    the stored district_owners value (which only updates on buy/challenge).
    Same fetch the challenge itself uses, so the displayed chance matches
@@ -5885,6 +5885,23 @@ const LIVING_CITY_ZONES = {
   cathedral:{ x:25, y:74, poly:'3,52 30,64 44,78 34,97 4,97' },
   subway:   { x:73, y:81, poly:'58,68 84,58 98,66 98,97 48,97 44,80' },
 };
+/* v129.33 — Mina: districts live INSIDE the living city map. Tapping a
+   district chip/zone opens this panel under the map (controller, owner,
+   tax, buy/collect/challenge — all existing logic unchanged); the
+   standalone الأحياء card is gone. */
+function districtPanelHtml(d, idx){
+  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' };
+  const dp = districtPointsFor(d);
+  const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
+  const mine = ctrl.id===state.faction;
+  const bars = ['shadow','blood','void','tech'].map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]};${fGlow(f.id,'text-shadow')}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
+  const sortedPts = Object.entries(dp).sort((a,b)=>b[1]-a[1]);
+  const ctrlMargin = sortedPts.length>1 ? sortedPts[0][1]-sortedPts[1][1] : 999;
+  const statusPill = ctrlMargin<=50 ? '<span class="district-pill status">مدمرة / متنازع عليها</span>' : (mine ? '<span class="district-pill" style="background:#22995422;color:#229954;border:1px solid #229954">آمنة — فصيلك يسيطر</span>' : '<span class="district-pill" style="background:#6b728022;color:#6b7280;border:1px solid #6b7280">مسيطر عليها</span>');
+  const bonusLine = d.bonus ? `<p class="gold">${d.bonus}</p>` : '<p class="muted">لا يوجد تعزيز لهذا الحي بعد.</p>';
+  const controlLine = (mine && districtBonusApplies(d.id)) ? '✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.' : (mine ? '✓ فصيلك يسيطر على هذه المنطقة.' : 'فصيلك لا يسيطر على هذه المنطقة بعد.');
+  return `<div class="district-panel" id="district-panel-${d.id}"><div class="district-panel-head"><h4>${d.name}</h4><button type="button" class="btn small" onclick="window.__toggleWarDistrict('${d.id}',true)">إغلاق</button></div><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':FACTION_ICONS[ctrl.id]+' '+ctrl.name}</span>${statusPill}</div>${bonusLine}${bars}<p class="${mine?'green':'muted'}">${controlLine}</p>${districtOwnerHtml(d, idx)}</div>`;
+}
 function livingCityHtml(){
   const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' };
   const ready = (!sb || districtCacheReady);
@@ -5904,7 +5921,9 @@ function livingCityHtml(){
     return `<button type="button" class="living-chip${open?' open':''}" data-district="${d.id}" data-faction="${ctrl.id}" style="left:${z.x}%;top:${z.y}%;--fc:${c}" onclick="window.__toggleWarDistrict('${d.id}',true)"><span class="living-chip-name">${FACTION_ICONS[ctrl.id]} ${d.name}</span><span class="living-chip-faction">${ctrl.name}${ctrl.id===state.faction?' · فصيلك':''}</span></button>`;
   }).join('');
   const legend = D.factions.map(f=>`<span class="living-legend-item"><i style="background:${fColor[f.id]}"></i>${f.name}</span>`).join('');
-  return `<div class="card city-card living-city-card" data-city-part="living"><h3 class="living-city-title">المدينة الحية</h3><p class="living-city-sub">خريطة المدينة • تحكم الفصائل • 5 مناطق</p><div class="living-city-map">${imgTag('living-city-map','living-city-img','المدينة الحية')}<svg class="living-city-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zones}</svg>${ready?chips:'<p class="living-city-loading muted">جارٍ تحميل نقاط السيطرة…</p>'}</div><div class="living-legend">${legend}</div><p class="muted living-city-hint">اضغط حياً على الخريطة لعرض مالكه وأفعاله.</p></div>`;
+  const openIdx = D.districts.findIndex(d=>d.id===warDistrictOpen);
+  const panel = (ready && openIdx>=0) ? districtPanelHtml(D.districts[openIdx], openIdx) : '';
+  return `<div class="card city-card living-city-card" data-city-part="living"><h3 class="living-city-title">المدينة الحية</h3><p class="living-city-sub">خريطة المدينة • تحكم الفصائل • 5 مناطق</p><div class="living-city-map">${imgTag('living-city-map','living-city-img','المدينة الحية')}<svg class="living-city-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zones}</svg>${ready?chips:'<p class="living-city-loading muted">جارٍ تحميل نقاط السيطرة…</p>'}</div><div class="living-legend">${legend}</div><p class="muted living-city-hint">اضغط حياً على الخريطة لعرض مالكه وأفعاله.</p><p class="muted district-rule living-district-rule">نقاط حرب الغارات في الأحياء +25%.</p>${panel}</div>`;
 }
 function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12 screenshot: «كله بطاقة واحدة شكلها وحش… نفصل بطاقات»): السيطرة على المدينة → خريطة الحرب المباشرة → الأحياء, same order/data/actions, no logic change */
 
@@ -5920,49 +5939,6 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
      وسط المدينة values are the original's own (358/240/0/291 — they
      already include her war points, so no +warPoints/10 there); the other
      districts keep deterministic seeded values. */
-  const DISTRICT_BAR_ORDER = ['shadow','blood','void','tech'];
-  /* v70 (playtest #3) — one source, one formula: the numbers below are
-     the merged server+seed dataset from districtPointsFor, and they are
-     only shown AFTER the first server load resolves — before that the
-     first render showed the bare seeds (358) and the second the live
-     values (15), which read as flicker. "يسيطر" follows the POINTS
-     leader of this same dataset (the old code followed the district's
-     OWNER, so it claimed control while the bars showed another faction
-     ahead 240 vs 15). Ownership is still shown by the owner line
-     (districtOwnerHtml) below. */
-  /* v82 — districts are compact rows: one row per district. Tap a row to
-     expand the full details (bonus, all 4 faction bars, owner). v95 — each
-     row is TWO lines (line 1: icon + name + chevron; line 2: control pill +
-     leading-faction bar) so the name can never paint over the pill at 360px.
-     The old per-card status paragraph ("صراع محتدم — نقاط حرب الغارات هنا
-     +25%…") was identical on every card, so it is gone; the +25% raid-points
-     rule now appears exactly once, as the muted line above the rows. */
-  const districtsHtml = (!sb || districtCacheReady) ? `<p class="muted district-rule">نقاط حرب الغارات في الأحياء +25%.</p>` + D.districts.map((d,idx)=>{
-    const dp = districtPointsFor(d);
-    const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
-    const mine = ctrl.id===state.faction;
-    const total = Math.max(1, Object.values(dp).reduce((a,b)=>a+b,0));
-    const open = warDistrictOpen===d.id;
-    const bars = DISTRICT_BAR_ORDER.map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]};${fGlow(f.id,'text-shadow')}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[f.id]/600)*100)))}%;background:${fColor[f.id]}"></i></div><b class="db-num">${dp[f.id]}</b></div>`; }).join('');
-    /* v119 (Batch 2, H-17) — the status pill is computed from real points
-       now: contested only when the top two factions are within 50
-       points, otherwise controlled/safe. Before this it was a literal
-       string on every district. v119 (H-08) — the bonus line shows only
-       when a real bonus exists (cathedral has none), and «مفعّل لك»
-       only when the faction controls AND a bonus exists. */
-    const sortedPts = Object.entries(dp).sort((a,b)=>b[1]-a[1]);
-    const ctrlMargin = sortedPts.length>1 ? sortedPts[0][1]-sortedPts[1][1] : 999;
-    const statusPill = ctrlMargin<=50 ? '<span class="district-pill status">مدمرة / متنازع عليها</span>' : (mine ? '<span class="district-pill" style="background:#22995422;color:#229954;border:1px solid #229954">آمنة — فصيلك يسيطر</span>' : '<span class="district-pill" style="background:#6b728022;color:#6b7280;border:1px solid #6b7280">مسيطر عليها</span>');
-    const bonusLine = d.bonus ? `<p class="gold">${d.bonus}</p>` : '<p class="muted">لا يوجد تعزيز لهذا الحي بعد.</p>';
-    const controlLine = (mine && districtBonusApplies(d.id)) ? '✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.' : (mine ? '✓ فصيلك يسيطر على هذه المنطقة.' : 'فصيلك لا يسيطر على هذه المنطقة بعد.');
-    const details = open ? `<div class="district-details"><div class="district-pills">${statusPill}</div>${bonusLine}${bars}<p class="${mine?'green':'muted'}">${controlLine}</p>${districtOwnerHtml(d, idx)}</div>` : '';
-    /* v95 — two-line row: line 1 = icon + name + chevron, line 2 = control
-       pill + leading-faction bar. The v82 single line let the name shrink
-       below its text width (min-width:0 + nowrap + visible overflow), so on
-       a 360px phone its text painted over the pill ("ساحة التقنية" jumble).
-       Split lines make a name/pill collision structurally impossible. */
-    return `<div class="district-item${mine?' controlled':''}" id="district-item-${d.id}"><div class="district-row" onclick="window.__toggleWarDistrict('${d.id}')"><div class="district-row-top"><span class="district-row-name">${d.name}</span><span class="district-chevron">${open?'▾':'▸'}</span></div><div class="district-row-bottom"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':fIcon[ctrl.id]+' '+ctrl.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, Math.round((dp[ctrl.id]/total)*100)))}%;background:${fColor[ctrl.id]}"></i></div></div></div>${details}</div>`;
-  }).join('') : '<p class="muted">جارٍ تحميل نقاط السيطرة من السيرفر…</p><button class="btn small" onclick="renderCityWar()">حاول مجدداً</button>';
   /* v54 — war loaders were dead code after the return below (never ran,
      so the live map / leaders / owners stayed in local mode even
      though schema.sql was run and the tables exist). Call them here, on
@@ -5982,7 +5958,6 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</div>
   <div class="card city-card" data-city-part="map">${liveWarMapHtml()}</div>
   ${livingCityHtml()}
-  <div class="card city-card" data-city-part="districts"><h3 class="city-part-title">الأحياء</h3>${districtsHtml}</div>
   ${kingsBladeCardHtml()}
   ${rivalryCardHtml()}
   <div class="card war-declare-card"><p>حرب فصائل · ساعتان +50% نقاط حربك${warDeclaredActive()?' — معلنة الآن! تنتهي بعد '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''} — ${state.king?'أنت ملك المدينة!':'يعلنها ملك المدينة فقط'}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
