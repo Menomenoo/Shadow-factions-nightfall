@@ -262,7 +262,9 @@ const QUEST_TAB_OLD = { daily:'today', frost:'today', rewards:'today', moon:'tod
 function questTabMigrate(t){ return QUEST_TABS.indexOf(t)>=0 ? t : (QUEST_TAB_OLD[t] || 'today'); }
 let pendingQuestTab = null;
 let pendingLbTab = null; /* v129.21 — arena-hub deep link (الترتيب / دوري النقاط) */
-let pendingWarTab = null; /* v129.21 — city-hub deep link (حرب المدينة / الأحياء / العشائر) */
+let pendingWarTab = null; /* v129.32 — city-hub deep link (المدينة / مجلس الفصيل) */
+const WAR_TABS = ['city','council']; /* v129.32 — Mina: council gets its own tab beside city under the الحرب icon */
+function warTabMigrate(t){ return t==='council' ? 'council' : 'city'; } /* legacy clans/districts/wars -> city */
 /* v102 — Character tabs (same model as the v98 Leaderboard / v100 Quests
    tabs): 3 tabs, hero first. */
 const CHAR_TABS = ['hero','card']; /* v129.21 — gear tab removed: the equipment panel (المجهّز/الحقيبة) is the one door */
@@ -772,7 +774,7 @@ function sanitizeState(s, row){
      save; the council is the one door now. */
   /* v75 — party room I belong to (verified against the server on load). */
   s.partyRoomId=cleanStr(s.partyRoomId,null);
-  s.warTab = 'city'; /* v129.28 — one المدينة screen, no tabs; legacy 'clans'/'wars'/'districts' saves land here */
+  s.warTab = s.warTab==='council' ? 'council' : 'city'; /* v129.32 — city|council; legacy saves land on city */
   s.leaderCallDismissed = cleanStr(s.leaderCallDismissed, ''); /* v129.23.2 — key of the leader-call banner this player dismissed; a NEW call has a new key and reappears */
   s.leaderCallSeen = cleanStr(s.leaderCallSeen, ''); /* v129.23.2 — key of the leader-call splash already seen on open; closing it marks seen, a NEW call splashes again */
   s.frostSplashSeenDate = cleanStr(s.frostSplashSeenDate, ''); /* v129.24.1 — Cairo date the frost event splash was last closed; it splashes once per day on open */
@@ -2668,7 +2670,7 @@ function go(screen){
   pendingLbTab = null;
   /* v129.21 — city hub: a deep link may land on a specific tab; a plain
      open keeps the tab the player left (hub behavior). */
-    if(screen==='citywar' && state) state.warTab = 'city'; /* v129.28 — legacy war-tab deep links land on the one المدينة screen */
+    if(screen==='citywar' && state && pendingWarTab) state.warTab = warTabMigrate(pendingWarTab); /* v129.32 — deep link lands on its tab; plain open keeps the tab left */
   pendingWarTab = null;
   /* v100 — opening Quests always lands on the daily tab, UNLESS a deep-link
      tab was requested (pendingQuestTab, set by __goQuestsTab from a
@@ -2704,12 +2706,12 @@ const SCREEN_HELP = {
   character:{ title:'الشخصية', hint:'بطلُك وقوتك وروتينك اليومي.', body:'درّب إحصائياتك بالذهب لرفع قوتك، وجهّز عتادك من زر «المعدات». بطاقتك تعرض لقبك وفصيلك وإنجازاتك. قائمة «يومك» تجمع روتين اليوم كله في مكان واحد.' },
   contracts:{ title:'العقود', hint:'عقد واحد في المرة — اقبل، انتظر، استلم.', body:'كل عقد يكلّف طاقة ويستغرق وقتاً، ومكافأته ذهب وخبرة مع فرصة سقوط أحجار ظل. ذهب العقود يكبر مع مستواك. الإنهاء الفوري بالشظايا محدود بـ3 مرات في اليوم، وبعد انتهاء الوقت الاستلام مجاني.' },
   arena:{ title:'الساحة', hint:'قتال حقيقي ضد لاعبين، وزعماء، وبرج وزنزانة.', body:'تحدَّ لاعباً حقيقياً: الفوز يمنح ذهباً وشظايا وخبرة ونقاط حرب ودوري، والخصم يستلم نتيجته عند فتح اللعبة. الكاردينال الأحمر زعيم أسبوعي، وزعيم اليوم يتجدد يومياً، وزعيم الغارة مشترك بين كل اللاعبين ومكافأته بنسبة مساهمتك. برج الظل والزنزانة اليومية والغرف الجماعية من بطاقات الأعلى.' },
-  citywar:{ title:'المدينة', hint:'حرب الفصائل والأحياء ومجلس فصيلك.', body:'نقاط الحرب تأتي من الغارات والعقود والمبارزات الحقيقية. أرقام الأحياء نقاط سيطرة مستقلة لكل حي ولا تُجمع إلى إجمالي الفصيل. كل حي يسيطر عليه فصيل واحد ويمنح تعزيزاً لأعضائه، ويمكن شراء حي وتحصيل ضريبته اليومية أو تحدي مالكه. حرب المدينة الكبرى ليلة الجمعة. في تبويب العشائر: انضم لعشيرة أو أنشئها، تبرع للخزينة، وأكمل مهام العشيرة الأسبوعية معاً.' },
+  citywar:{ title:'المدينة', hint:'حرب الفصائل والأحياء ومجلس فصيلك.', body:'تبويب «المدينة»: السيطرة والأحياء ولوحة العداوة ونصل الملك. تبويب «مجلس الفصيل»: الزعيم والمناصب وصندوق الفصيل والإعلانات والانتخابات. نقاط الحرب من الغارات والعقود والمبارزات الحقيقية، وحرب المدينة الكبرى ليلة الجمعة. مهام الفصيل الأسبوعية في «المهام» تبويب الأسبوع.' },
   companions:{ title:'مقرّي — المرافقون', hint:'مرافق نشط واحد يمنحك تعزيزاً دائماً.', body:'اشترِ مرافقاً وفعّله ليمنحك تعزيزه في كل قتال وعقد. الترقية ترفع التعزيز حتى المستوى 10. مرافقو الشظايا أقوى ويُشترون بشظايا الدم.' },
   hideout:{ title:'مقرّي — المخبأ', hint:'بنّاء واحد: رقِّ غرفة في المرة.', body:'كل غرفة تمنح فائدة دائمة وتُرقّى بالذهب مع وقت بناء يكبر مع المستوى، وبنّاء واحد للمخبأ كله. التسريع بالشظايا اختياري. مستويات الغرف العالية تتطلب مستوى لاعب أعلى. الخزنة تجمع فائدة تُستلم منها، والمصهر يفتح درجات تطوير الأسلحة الأعلى. منجم الذهب يجمع ذهباً بمرور الوقت.' },
   topup:{ title:'الشحن', hint:'باقات وبطاقات وتخصيص — تجريبي حالياً.', body:'الشحن تجريبي في هذه النسخة: لا دفع حقيقي، وكل باقة مرة واحدة. حجر التحول يغيّر فصيلك مرة في الموسم ويصفّر نقاط حرب الفصيل القديم، وبطاقة تغيير الاسم مرة في الموسم. تذكرة الموسم وVIP يمنحان مكافآت إضافية.' },
   leaderboard:{ title:'الترتيب', hint:'ترتيب اللاعبين ودوري النقاط.', body:'ترتيب اللاعبين بالتقييم من القتال الحقيقي، وترتيب أعضاء فصيلك بنقاط النشاط. دوري النقاط الأسبوعي: النقاط من فوز في مبارزة حقيقية (+10) وقتل زعيم الغارة (+3) فقط، وتتصفّر كل يوم اثنين والجوائز لأول 3 مراكز. بقية الأسماء منافسون من المدينة (تدريبي) — ليسوا لاعبين حقيقيين. الدوري مستقل عن بطولة خروج المغلوب في الساحة. قاعة الأساطير تعرض أبطال المواسم السابقة ويمكن تحديهم.' },
-  quests:{ title:'المهام', hint:'اليوم والأسبوع والقصة والإنجازات.', body:'أكمل المهام واستلم مكافآتها قبل تصفيرها. «اليوم» فيه المهام اليومية وهدية الدخول وعجلة الحظ ومهام الحدث الشغال. «الأسبوع» فيه الأسبوعية ومهامك وتذكرة الموسم. «القصة» فيها قصة الموسم وسلاسل الأسلحة الأسطورية. الألقاب في «الإنجازات».' },
+  quests:{ title:'المهام', hint:'اليوم والأسبوع والقصة والإنجازات.', body:'أكمل المهام واستلم مكافآتها قبل تصفيرها. «اليوم» فيه المهام اليومية وهدية الدخول وعجلة الحظ ومهام الحدث الشغال. «الأسبوع» فيه الأسبوعية ومهام الفصيل ومهامك وتذكرة الموسم. «القصة» فيها قصة الموسم وسلاسل الأسلحة الأسطورية. الألقاب في «الإنجازات».' },
   settings:{ title:'الإعدادات', hint:'الاسم والصورة والأكواد والإشعارات.', body:'غيّر اسمك وصورتك، واستبدل أكواد الهدايا وصناع المحتوى، وشارك كود دعوتك: صديقك يأخذ مكافأة عند التسجيل بكودك وأنت تأخذ مكافأة عن كل صديق. تقدّمك محفوظ في السحابة دائماً.' },
   tower:{ title:'برج الظل', hint:'اصعد الطوابق وقاتل حراسها.', body:'كل طابق قتال ضد حارس أقوى، وطوابق الزعماء مكافآتها مضاعفة. تقدّمك يُحفظ أسبوعياً وأعلى طابق يمنح مكافآت أكبر.' },
   dungeon:{ title:'الزنزانة اليومية', hint:'5 غرف كل يوم — اختر طريقك.', body:'طهّر الغرف الخمس يومياً لغنائم وأحجار ظل. في كل غرفة خيارات قتال مختلفة: اضرب بقوة، أو راوغ، أو استخدم فخاً. إكمالها كلها يمنح مكافأة إضافية.' },
@@ -2733,6 +2735,7 @@ function hubTabsHtml(hub, active){
   const btn = (on,label,onclick)=>`<button class="btn hub-tab${on?' primary':''}" onclick="${onclick}">${label}</button>`;
   if(hub==='maqarr') return `<div class="hub-tabs">${btn(active==='hideout','المخبأ',"window.__goScreen('hideout')")}${btn(active==='companions','المرافقون',"window.__goScreen('companions')")}</div>`;
   if(hub==='arena') return `<div class="hub-tabs">${btn(active==='arena','الساحة',"window.__goScreen('arena')")}${btn(active==='leaderboard','الترتيب',"window.__goLbTab('players')")}${btn(active==='points','دوري النقاط',"window.__goLbTab('points')")}</div>`;
+  if(hub==='citywar') return `<div class="hub-tabs">${btn(active==='city','المدينة',"window.__setWarTab('city')")}${btn(active==='council','مجلس الفصيل',"window.__setWarTab('council')")}</div>`; /* v129.32 */
   return '';
 }
 window.__goLbTab = tab=>{ pendingLbTab = tab; go('leaderboard'); };
@@ -2785,7 +2788,7 @@ function dailyChecklistItems(){
       items.push({ id:'mine', label:'منجم الذهب', status:'todo', note:minePend.toLocaleString('en-US')+' ذهب جاهز', screen:'hideout' });
     }
   }
-  items.push({ id:'fund', label:'تبرع الصندوق', status: state.fundDonateDay===t ? 'done' : 'todo', screen:'citywar' });
+  items.push({ id:'fund', label:'تبرع الصندوق', status: state.fundDonateDay===t ? 'done' : 'todo', screen:'citywar', warTab:'council' });
   return items;
 }
 function dailyChecklistHtml(){
@@ -2852,6 +2855,8 @@ function questsDotNeeded(){
     return qv>=dailyQuestTarget(q) && !((state.dailyClaimed||{})[q.id]);
   })) return true;
   if((D.weeklyQuests||[]).some(q=> weeklyProgress(q.id)>=q.target && !((state.weeklyClaimed||{})[q.id]))) return true;
+  /* v129.32 — faction weekly quests live in المهام now: claimable lights the dot. */
+  if(typeof factionQuestDefs==='function' && factionQuestDefs().some(q=> factionQuestDone(q.id) && !factionQuestClaimed(q.id))) return true;
   if(generatePersonalQuests().some(q=> q.prog()>=q.target && !(((state.pquests||{}).claimed||{})[q.id]))) return true;
   if((D.legendChains||[]).some(ch=> legendDoneCount(ch.id)>=3 && !(((state.legendClaimed||{})[ch.id])) && !(state.inventory||[]).includes(ch.reward))) return true;
   if((D.achievements||[]).some(a=> achievementMet(a.id) && !((state.achievements||{})[a.id]))) return true;
@@ -5980,8 +5985,6 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   <div class="card city-card" data-city-part="districts"><h3 class="city-part-title">الأحياء</h3>${districtsHtml}</div>
   ${kingsBladeCardHtml()}
   ${rivalryCardHtml()}
-  ${electionCardHtml()}
-  ${councilCardHtml()}
   <div class="card war-declare-card"><p>حرب فصائل · ساعتان +50% نقاط حربك${warDeclaredActive()?' — معلنة الآن! تنتهي بعد '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''} — ${state.king?'أنت ملك المدينة!':'يعلنها ملك المدينة فقط'}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
 `;
 }
@@ -5991,15 +5994,23 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
    التبويبات ثم تبويب state.warTab النشط. اللوادر الفرعية (loadDistrictControl
    وغيرها) تستدعي renderCityWar() عند تغيّر بياناتها، فتُعاد رسمة التبويب
    النشط كما هي. --- */
-function renderCityWar(){
-  /* v129.28 — clans cancelled: المدينة is ONE screen (السيطرة/الخريطة/
-     الأحياء/بطاقة الزعيم/بطاقة المجلس), no tabs. Legacy warTab values
-     ('clans'/'wars'/'districts') all land here. */
-  if(state) state.warTab = 'city';
-  const callBanner = (typeof leaderCallBannerHtml==='function') ? leaderCallBannerHtml('city') : '';
-  $('#screen-citywar').innerHTML = screenHead('citywar') + callBanner + renderWarCity();
+function renderCouncilTab(){ /* v129.32 — مجلس الفصيل tab: leader card, positions, treasury, announcements, elections */
+  bgLoad(loadCouncil, 'council');
+  bgLoad(loadFactionLeaders, 'leaders');
+  bgLoad(loadElectionReal, 'election');
+  return electionCardHtml() + councilCardHtml();
 }
-window.__setWarTab = t => { state.warTab = 'city'; saveSoon(); renderCityWar(); window.scrollTo(0,0); };
+function renderCityWar(){
+  /* v129.32 — Mina: two tabs under the الحرب icon: «المدينة» (ticker,
+     living city, control, war map, districts, rivalry, blade) and
+     «مجلس الفصيل» (leader, positions, treasury, announcements,
+     elections). Legacy warTab values migrate to city. */
+  if(state) state.warTab = warTabMigrate(state.warTab);
+  const tab = state ? state.warTab : 'city';
+  const callBanner = (typeof leaderCallBannerHtml==='function') ? leaderCallBannerHtml('city') : '';
+  $('#screen-citywar').innerHTML = screenHead('citywar') + hubTabsHtml('citywar', tab) + callBanner + (tab==='council' ? renderCouncilTab() : renderWarCity());
+}
+window.__setWarTab = t => { state.warTab = warTabMigrate(t); saveSoon(); renderCityWar(); window.scrollTo(0,0); };
 window.__declareWar = async ()=>{ if(!state.king) return toast('ملك المدينة فقط يعلن الحرب'); await declareWarCommon(); };
 /* --- v42 — انتخابات زعيم الفصيل (أسبوعية). المرشحون: اللاعب نفسه
    (بنقاط حربه الحقيقية) + اللاعبون الحقيقيون من فصيله (v89 — من
@@ -6637,9 +6648,7 @@ function councilCardHtmlLoaded(leaderNote){
   <div class="equip-actions"><button class="btn small" onclick="window.__councilDonate(100)">تبرع 100 ${goldIcon()}</button><button class="btn small" onclick="window.__councilDonate(500)">تبرع 500 ${goldIcon()}</button></div>
   ${logHtml}${grantForm}${pendingHtml}${myGrantsHtml}${deputyHtml}
   <h4>الحي المستهدف</h4>${targetHtml}
-  ${factionQuestsHtml()}
   ${factionChampionHtml()}
-  ${factionMembersHtml()}
   <h4>إعلانات الفصيل</h4>${noticesHtml}${postHtml}
   </div>`;
 }
@@ -6921,6 +6930,7 @@ async function addFactionQuestProgress(qid, n){
     }
   }
   if(currentScreen==='citywar') scheduleWarRerender();
+  else if(currentScreen==='quests') renderQuests(); /* v129.32 */
   saveSoon();
 }
 window.__claimFactionQuest = async (qid)=>{
@@ -6932,7 +6942,7 @@ window.__claimFactionQuest = async (qid)=>{
   if(!res || res.ok!==true){
     const errs = { already_claimed:'استلمت مكافأة هذه المهمة هذا الأسبوع', not_done:'لم تكتمل المهمة بعد', rpc_missing:'مهام الفصيل غير متاحة حالياً' };
     if(res && res.error==='already_claimed' && !factionQuestClaimed(qid)) councilCache.questClaims.push(qid);
-    renderCityWar();
+    if(currentScreen==='quests') renderQuests(); else renderCityWar();
     return toast(errs[res && res.error] || 'تعذّر الاستلام — حاول لاحقاً');
   }
   councilCache.questClaims = councilCache.questClaims || [];
@@ -6943,7 +6953,7 @@ window.__claimFactionQuest = async (qid)=>{
   const fqBonus = trackGold(gold);
   state.shards = Math.max(0, Math.round(num(state.shards, 0))) + shards;
   logActivity('استلمت مكافأة مهمة فصيل «'+def.name+'» +'+(gold+fqBonus)+' ذهب، +'+shards+' شظايا');
-  await saveCloud(); renderTop(); renderCityWar();
+  await saveCloud(); renderTop(); if(currentScreen==='quests') renderQuests(); else renderCityWar(); /* v129.32 */
   toast('مكافأة مهمة الفصيل: +'+(gold+fqBonus)+' ذهب و+'+shards+' شظايا');
 };
 function factionQuestsHtml(){
@@ -6959,7 +6969,7 @@ function factionQuestsHtml(){
       : `<span class="muted">${fmt(prog)}/${fmt(q.target)}</span>`;
     return `<div class="election-row"><span><b>${escHtml(q.name)}</b> — ${escHtml(q.desc)}<span class="faction-quest-bar"><i style="width:${pct}%"></i></span></span>${btn}</div>`;
   }).join('');
-  return `<h4>مهام الفصيل الأسبوعية</h4>${rows}`;
+  return rows; /* v129.32 — card + heading live in quests «الأسبوع» */
 }
 /* v129.28 — faction champion (was clan champion): weekly contribution
    from war actions (contract +5, real PvP win +15, fund donation
@@ -7008,19 +7018,6 @@ window.__claimFactionChampion = async ()=>{
     toast('حصلت على «سيف بطل الفصيل» ولقب «بطل الفصيل»!');
   }
 };
-/* v129.28 — member ranking inside the council card: top 10 faction
-   members by war points + you (real profiles only, from the election
-   cache; no seeds, no test accounts). */
-function factionMembersHtml(){
-  const me = { name:cleanStr(state.name,'لاعب'), war:Math.max(0, Math.round(num(state.warPoints, 0))), me:true };
-  const rows = [me].concat((electionRealCache||[]).map(p=>({ name:p.name, war:Math.max(0, Math.round(num(p.war, 0))), me:false })))
-    .sort((a,b)=> (b.war-a.war) || String(a.name).localeCompare(String(b.name)));
-  const myIdx = rows.findIndex(r=>r.me);
-  const top = rows.slice(0,10);
-  let html = top.map((r,i)=>`<div class="election-row${r.me?' lb-me':''}"><span>${i+1}. <b>${escHtml(r.name)}</b>${r.me?' (أنت)':''}</span><b>${fmt(r.war)} نقطة حرب</b></div>`).join('');
-  if(myIdx>=10) html += `<div class="election-row lb-me"><span>${myIdx+1}. <b>${escHtml(me.name)}</b> (أنت)</span><b>${fmt(me.war)} نقطة حرب</b></div>`;
-  return `<h4>أعضاء الفصيل</h4>${html}`;
-}
 /* v129.28 — one-time council migration notice: clan treasury moved to
    the faction fund (SQL 11) + memorial title. First in the modal
    queue after the gear-refund notice; latch in state. */
@@ -8273,7 +8270,9 @@ function renderQuests(){
   if(tab==='week'){
     const weekly = byClaimable(D.weeklyQuests.map(q=>{ const prog=weeklyProgress(q.id); const claimed=!!(state.weeklyClaimed||{})[q.id]; return { rank:rankOf(prog,q.target,claimed), html:qRow(q, prog, claimed, "window.__claimWeekly('"+q.id+"')", {xp:10}) }; }));
     const personal = byClaimable(generatePersonalQuests().map(q=>{ const prog=q.prog(); const claimed=!!((state.pquests||{}).claimed||{})[q.id]; return { rank:rankOf(prog,q.target,claimed), html:qRow(q, prog, claimed, "window.__claimPersonalQuest('"+q.id+"')") }; }));
+    if(typeof bgLoad==='function' && typeof loadCouncil==='function') bgLoad(loadCouncil, 'council'); /* v129.32 — faction quest progress/claims */
     $('#screen-quests').innerHTML = tabsHtml
+      + `<div class="card quest-card"><h3 class="quest-head">مهام الفصيل الأسبوعية</h3>${typeof factionQuestsHtml==='function'?factionQuestsHtml():''}</div>`
       + `<div class="card quest-card"><h3 class="quest-head">المهام الأسبوعية</h3>${weekly}</div>`
       + `<div class="card quest-card"><h3 class="quest-head">مهامك أنت</h3>${personal}</div>`
       + passCardHtml();
