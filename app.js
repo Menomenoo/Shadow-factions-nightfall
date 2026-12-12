@@ -728,6 +728,8 @@ function sanitizeState(s, row){
   s.partyRoomId=cleanStr(s.partyRoomId,null);
   if(!s.clanBoosts||typeof s.clanBoosts!=='object') s.clanBoosts={gold:0,xp:0,train:0};
   s.warTab = (s.warTab==='clans'||s.warTab==='wars') ? 'clans' : 'city'; /* v129.23.1 — districts merged into حرب المدينة; saved 'districts' lands on the merged section */
+  s.leaderCallDismissed = cleanStr(s.leaderCallDismissed, ''); /* v129.23.2 — key of the leader-call banner this player dismissed; a NEW call has a new key and reappears */
+  s.leaderCallSeen = cleanStr(s.leaderCallSeen, ''); /* v129.23.2 — key of the leader-call splash already seen on open; closing it marks seen, a NEW call splashes again */
   /* v98 — Leaderboard tabs (players / points / hall): sanitize like warTab. */
   s.lbTab = (s.lbTab==='points'||s.lbTab==='hall') ? s.lbTab : 'players';
   /* v100 — Quests tabs: sanitize like lbTab. Default is the daily tab. */
@@ -2203,7 +2205,10 @@ function dailyChecklistHtml(){
   const rows = items.map(i=>`<button class="day-row${i.status==='done'?' done':''}" onclick="window.__dayGo('${i.screen}','${i.tab||''}','${i.warTab||''}')"><span class="day-label">${i.label}${i.note?' <small class="muted">'+i.note+'</small>':''}</span>${chip(i)}</button>`).join('');
   const ev = dailyEvent(); const evTomorrow = DAILY_EVENTS[(new Date().getDay()+1)%7];
   const evLine = `<p class="day-event">حدث اليوم: <b>${ev.title}</b> — ${eventMultText(ev)}<br><small class="muted">غداً: ${evTomorrow.title}</small></p>`;
-  return `<div class="card day-card"><h3>يومك ${left>0?'<span class="day-badge">'+left+' متبقية</span>':'<span class="day-badge done">اكتمل اليوم</span>'}</h3>${evLine}${rows}</div>`;
+  /* v129.23.2 — leader-call banner line inside «يومك» (Mina: the call
+     looked like chat and players could miss it). */
+  const callLine = (typeof leaderCallBannerHtml==='function') ? leaderCallBannerHtml('day') : '';
+  return `<div class="card day-card"><h3>يومك ${left>0?'<span class="day-badge">'+left+' متبقية</span>':'<span class="day-badge done">اكتمل اليوم</span>'}</h3>${callLine}${evLine}${rows}</div>`;
 }
 window.__dayGo = (screen, tab, warTab)=>{
   if(screen==='quests' && tab){ window.__goQuestsTab(tab); return; }
@@ -2688,7 +2693,12 @@ function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-
     state.tournament.realRoundPending = false;
     saveCloud();
   }
-  hideLoadingScreen(); go('character'); }
+  hideLoadingScreen(); go('character');
+  /* v129.23.2 (Mina) — unseen faction leader call splashes the moment
+     the game opens; council data was loaded in loadSessionBuffs. */
+  leaderCallSplashArmed = true;
+  if(typeof maybeShowLeaderCallSplash==='function') maybeShowLeaderCallSplash();
+}
 $('#btn-retry-auth').onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#btn-repair-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); hideAuthDiag(); checkSession(); };
 /* v129.13 — زر الإصلاح: يلغي تسجيل الـ Service Worker ويمسح كل الـ
    caches ثم يعيد التحميل مع ?cb=<timestamp> — يعالج حالة كاش تالف
@@ -5272,7 +5282,9 @@ function renderCityWar(){
   } else {
     content = renderWarCity();
   }
-  $('#screen-citywar').innerHTML = tabsHtml + content;
+  /* v129.23.2 — leader-call banner at the top of the المدينة hub. */
+  const callBanner = (typeof leaderCallBannerHtml==='function') ? leaderCallBannerHtml('city') : '';
+  $('#screen-citywar').innerHTML = tabsHtml + callBanner + content;
 }
 window.__setWarTab = t => { state.warTab = (t==='clans'||t==='wars') ? 'clans' : 'city'; saveSoon(); renderCityWar(); window.scrollTo(0,0); };
 window.__declareWar = async ()=>{ if(!state.king) return toast('ملك المدينة فقط يعلن الحرب'); await declareWarCommon(); };
@@ -5312,7 +5324,7 @@ async function _loadElectionRealBody(){
       const rows = (data||[]).filter(p=> p && p.id!==user.id && p.faction===state.faction && !(cleanStr(p.username,'').indexOf(BOARD_TEST_PREFIX)===0));
       electionRealCache = rows.map(p=>{
         const s=(p.snapshot&&typeof p.snapshot==='object')?p.snapshot:{};
-        return { id:p.id, name:cleanStr(p.username,'لاعب'), war:Math.max(0, Math.round(num(s.warPoints, 0))), level:Math.max(1, Math.round(num(p.level, num(s.level, 1)))) };
+        return { id:p.id, name:cleanStr(p.username,'لاعب'), war:Math.max(0, Math.round(num(s.warPoints, 0))), level:Math.max(1, Math.round(num(p.level, num(s.level, 1)))), avatar:cleanStr(s.avatar, '') }; /* v129.23.2 — leader card avatar */
       }).sort((a,b)=> (b.war - a.war) || String(a.id).localeCompare(String(b.id)));
       electionRealLoaded = true;
     }
@@ -5325,7 +5337,7 @@ function electionCandidates(){
   /* Real players first (v89): me + real faction-mates — seeds can never
      push a real player out of the top 4. */
   const real = [{ name:cleanStr(state.name, 'لاعب'), war:Math.max(0, Math.round(num(state.warPoints, 0))), me:true, id:(user&&user.id)||null, real:true }];
-  (electionRealCache||[]).forEach(p=>{ real.push({ name:p.name, war:p.war, me:false, id:p.id||null, real:true }); });
+  (electionRealCache||[]).forEach(p=>{ real.push({ name:p.name, war:p.war, me:false, id:p.id||null, real:true, avatar:p.avatar||'' }); });
   const byName = {};
   real.forEach(c=>{ if(!byName[c.name] || byName[c.name].war < c.war) byName[c.name]=c; });
   const list = Object.values(byName).sort((a,b)=>b.war-a.war).slice(0,4);
@@ -5354,28 +5366,56 @@ function isPlayerLeader(){
   return !!l.name && l.name===cleanStr(state.name, 'لاعب');
 }
 function electionCardHtml(){
+  /* v129.23.2 (Mina) — compact leader card: avatar + name + title up
+     front, war points + next-election countdown in one line,
+     candidates behind «المرشحون» (top candidate visible), actions as
+     a compact row, distribute hidden entirely once distributed,
+     weekly reward as one small chip. Voting/declare/distribute
+     unchanged. */
   const wk = weekKey();
   const cands = electionCandidates();
   const leader = electionLeader();
   const voted = (state.electionVote && state.electionVote.week===wk) ? state.electionVote.candidate : '';
   const amLeader = (typeof isActingLeader==='function'?isActingLeader():isPlayerLeader());
   const bonusDone = state.leaderBonusWeek===wk;
-  const rows = cands.map(c=>{
+  const f = D.factions.find(x=>x.id===state.faction) || D.factions[0];
+  const leaderCand = cands.find(c=>c.name===leader.name) || null;
+  const leaderAvatar = (leaderCand && leaderCand.me)
+    ? avatarImg((D.avatars||[]).find(a=>a.id===(state.avatar||'av1')))
+    : (leaderCand && leaderCand.avatar)
+      ? avatarImg((D.avatars||[]).find(a=>a.id===leaderCand.avatar))
+      : imgTag(f.img,'leader-card-emblem',f.name);
+  const nextMon = (()=>{ const d=new Date(); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day+7); d.setHours(0,0,0,0); return d.getTime(); })();
+  const leftMs = Math.max(0, nextMon - Date.now());
+  const leftTxt = leftMs>=864e5 ? Math.ceil(leftMs/864e5)+' يوم' : Math.max(1, Math.ceil(leftMs/3600e3))+' ساعة';
+  const metaLine = `${leaderCand?'نقاط حرب: '+fmt(leaderCand.war)+' · ':''}${leaderCache.live?Math.max(0, Math.round(num(leaderCache.votes, 0)))+' صوت · ':''}الانتخابات القادمة بعد ${leftTxt}`;
+  const candRow = c=>{
     const isLeader = leader.name===c.name;
     const votesTxt = (leaderCache.live && isLeader) ? ' · '+Math.max(0, Math.round(num(leaderCache.votes, 0)))+' صوت' : '';
-    const votedMark = voted===c.name ? ' صوتك' : '';
+    const votedMark = voted===c.name ? ' · صوتك' : '';
     const btn = (!voted && !electionRpcMissing) ? `<button class="btn small" onclick="window.__voteLeader('${c.name.replace(/'/g,'')}')">صوّت</button>` : '';
-    return `<div class="election-row"><span><b>${c.name}</b>${c.me?' (أنت)':''}${(!c.me && c.real)?' · لاعب حقيقي':''} — ${c.war} نقطة حرب${votesTxt}${votedMark}</span>${btn}</div>`;
-  }).join('');
-  /* v82 — one line: the leader's name + the vote rows. The explanatory
-     paragraph and the "(تصويت محلي — …)" suffix are gone; the
-     table-missing note and the leader's own buttons stay (functional). */
-  return `<div class="card election-card"><p class="election-leader-line">زعيم فصيلك: <b>${leader.name||'—'}</b>${leaderCache.live?' · تصويت مشترك':''}</p>
+    return `<div class="election-row"><span><b>${c.name}</b>${c.me?' (أنت)':''}${(!c.me && c.real)?' · لاعب حقيقي':''} — ${fmt(c.war)} نقطة حرب${votesTxt}${votedMark}</span>${btn}</div>`;
+  };
+  const candsHtml = cands.length
+    ? candRow(cands[0]) + (cands.length>1 ? `<details class="notices-old"><summary>المرشحون (${cands.length})</summary>${cands.slice(1).map(candRow).join('')}</details>` : '')
+    : '';
+  const actionsHtml = (amLeader && !electionRpcMissing)
+    ? `${(!isPlayerLeader())?'<p class="muted">النائب يتصرّف الآن — الزعيم غائب 3 أيام أو أكثر.</p>':''}<div class="equip-actions leader-actions"><button class="btn primary" onclick="window.__leaderDeclareWar()">${ic('swords')} أعلن حرب الفصائل</button>${bonusDone?'':`<button class="btn primary" onclick="window.__leaderBonus()">وزّع مكافآت الأسبوع</button>`}</div><p class="leader-reward-chip">مكافأة الزعيم: +${previewGold(300,'plain')} ${goldIcon()} و+10 ${SHARD_GEM} أسبوعياً${bonusDone?' · تم توزيع هذا الأسبوع':''}</p><p class="muted leader-war-note">إعلان الحرب: +50% نقاط حربك لساعتين، مرة في الأسبوع.</p>`
+    : '';
+  return `<div class="card election-card">
+  <div class="leader-card-head">
+    <div class="leader-card-avatar">${leaderAvatar}</div>
+    <div class="leader-card-id">
+      <p class="leader-card-name"><b>${leader.name||'—'}</b> <span class="title-badge">زعيم فصيلك</span></p>
+      <p class="muted leader-card-faction">${f.name}${leaderCache.live?' · تصويت مشترك':''}</p>
+      <p class="leader-card-meta">${metaLine}</p>
+    </div>
+  </div>
   ${electionRpcMissing?'<p class="muted">الانتخابات متوقفة مؤقتاً — نظام التصويت الجديد يُفعَّل قريباً.</p>':''}
-  ${rows}
+  ${candsHtml}
   ${(!electionRealLoaded && sb && user)?'<p class="muted">جارٍ تحميل المرشحين الحقيقيين…</p>':''}
   ${leaderCache.tableMissing?'<p class="muted">الانتخابات المشتركة غير متاحة حالياً.</p>':''}
-  ${(amLeader && !electionRpcMissing)?`${(!isPlayerLeader())?'<p class="muted">النائب يتصرّف الآن — الزعيم غائب 3 أيام أو أكثر.</p>':''}<div class="equip-actions"><button class="btn primary" onclick="window.__leaderDeclareWar()">${ic('swords')} أعلن حرب الفصائل</button><button class="btn primary" onclick="window.__leaderBonus()"${bonusDone?' disabled':''}>وزّع مكافآت الأسبوع${bonusDone?' (تم التوزيع)':''}</button></div><p class="muted">مكافأة الزعيم الأسبوعية: +${previewGold(300,'plain')} ${goldIcon()} و+10 ${SHARD_GEM} لك.</p><p class="muted">إعلان الحرب: نقاط حربك +50% لساعتين — مرة في الأسبوع.</p>`:''}</div>`;
+  ${actionsHtml}</div>`;
 }
 async function loadFactionLeaders(){ const _done=loaderGate('leaders'); if(!_done) return; try{ await _loadFactionLeadersBody(); } finally{ _done(); } }
 async function _loadFactionLeadersBody(){
@@ -5511,7 +5551,7 @@ let councilRpcMissing = false;
 let councilRpcProbed = false;
 let councilLoading = false;
 function councilMissingErr(e){ const m=String((e && e.message)||e||''); return rpcMissingErr(e) || m.indexOf('PGRST205')>=0 || m.indexOf('42P01')>=0; }
-function councilSig(){ const c=councilCache; return [c.week, c.faction, stableSig((c.roles||[]).slice().sort((a,b)=>String(a.role).localeCompare(String(b.role))||String(a.player_id).localeCompare(String(b.player_id)))), c.buff||'', JSON.stringify(c.buffProposals), (c.treasury&&c.treasury.balance)||0, c.log.length, c.grantProposals.length, c.myGrants.length, c.notices.length, c.warTarget||'', c.loaded, c.tableMissing, councilRpcMissing].join('|'); }
+function councilSig(){ const c=councilCache; const l0=(c.log||[])[0]||{}; const n0=(c.notices||[])[0]||{}; return [c.week, c.faction, stableSig((c.roles||[]).slice().sort((a,b)=>String(a.role).localeCompare(String(b.role))||String(a.player_id).localeCompare(String(b.player_id)))), c.buff||'', JSON.stringify(c.buffProposals), (c.treasury&&c.treasury.balance)||0, c.log.length, l0.id||l0.created_at||'', c.grantProposals.length, c.myGrants.length, c.notices.length, n0.id||n0.created_at||'', c.warTarget||'', c.loaded, c.tableMissing, councilRpcMissing].join('|'); } /* v129.23.2 — newest log/notice identity in the sig: a fresh donation or leader call re-renders even at the fetch cap */
 let councilLastFetchAt = 0;   // v129.11 — TTL: لا إعادة جلب في كل رسمة
 async function loadCouncil(force){
   if(councilLoading) return;
@@ -5533,7 +5573,7 @@ async function loadCouncil(force){
       q('council:buff',    sb.from('faction_buffs').select('*').eq('week_key', wk).eq('faction_id', f).maybeSingle()),
       q('council:buffProp',sb.from('faction_buff_proposals').select('*').eq('week_key', wk).eq('faction_id', f)),
       q('council:treasury',sb.from('faction_treasury').select('*').eq('faction_id', f).maybeSingle()),
-      q('council:log',     sb.from('faction_treasury_log').select('*').eq('faction_id', f).order('created_at', {ascending:false}).limit(10)),
+      q('council:log',     sb.from('faction_treasury_log').select('*').eq('faction_id', f).order('created_at', {ascending:false}).limit(60)), /* v129.23.2 — wider window so top-donor totals mean something; rendering aggregates + caps */
       q('council:grants',  sb.from('faction_grant_proposals').select('*').eq('week_key', wk).eq('faction_id', f).eq('status', 'pending')),
       q('council:myGrants',sb.from('faction_grants').select('*').eq('recipient_id', user.id).eq('claimed', false)),
       q('council:notices', sb.from('faction_notices').select('*').eq('faction_id', f).order('created_at', {ascending:false}).limit(5)),
@@ -5567,7 +5607,13 @@ async function loadCouncil(force){
     try{ const { error:rpcErr } = await withTimeout(sb.rpc('week_key_cairo'), NET_TIMEOUT_MS, 'council:probe'); if(rpcErr && rpcMissingErr(rpcErr)){ councilRpcMissing = true; } else { councilRpcMissing = false; councilRpcProbed = true; } }
     catch(e){ if(rpcMissingErr(e)) councilRpcMissing = true; /* مهلة الشبكة: لا تغيّر شيئاً، يُعاد الفحص لاحقاً */ }
   }
-  if(currentScreen==='citywar' && councilSig()!==before) scheduleWarRerender();
+  if(councilSig()!==before){
+    if(currentScreen==='citywar') scheduleWarRerender();
+    else if(currentScreen==='character' && typeof renderCharacter==='function') renderCharacter(); /* v129.23.2 — leader-call line inside «يومك» */
+  }
+  /* v129.23.2 — if council data landed after showGame (boot race
+     timeout), the unseen-call splash still fires right after open. */
+  if(typeof maybeShowLeaderCallSplash==='function') maybeShowLeaderCallSplash();
 }
 /* v129.7 — this week's roles across ALL factions, for the council badges
    in the leaderboard rows (one small query per week, cached). */
@@ -5648,6 +5694,133 @@ function pvpWinDistrict(){
 function warCommanderPowerMult(){
   try{ return myCouncilRole()==='قائد حرب' ? 1.10 : 1; }catch(e){ return 1; }
 }
+/* v129.23.2 — faction colors (same v129.15 remap as renderWarCity) for
+   the leader-call banner. */
+const FACTION_COLORS = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' };
+/* v129.23.2 (Mina) — treasury aggregation: «Meno تبرع بـ 500» repeated
+   9+ times made an endless list. Donations group by player (total +
+   count) for a top-donors list; latest movements cap at a few lines
+   with consecutive repeats merged. Pure helpers — harness-tested. */
+function aggregateDonations(log){
+  const by = new Map();
+  (Array.isArray(log)?log:[]).forEach(l=>{
+    if(!l || l.kind!=='donate') return;
+    const amt = Math.max(0, Math.round(num(l.amount,0))); if(!amt) return;
+    const key = String(l.actor_id || cleanStr(l.actor_name,'لاعب'));
+    const cur = by.get(key) || { name:cleanStr(l.actor_name,'لاعب'), total:0, count:0 };
+    cur.total += amt; cur.count += 1; by.set(key, cur);
+  });
+  return Array.from(by.values()).sort((a,b)=> b.total-a.total || b.count-a.count);
+}
+function latestMovements(log, cap){
+  const out = [];
+  const rows = Array.isArray(log)?log:[];
+  const max = Math.max(1, Math.round(num(cap,3))||3);
+  for(const l of rows){
+    if(!l) continue;
+    const amt = Math.max(0, Math.round(num(l.amount,0))); if(!amt) continue;
+    const kind = l.kind==='donate' ? 'donate' : 'grant';
+    const name = cleanStr(l.actor_name,'لاعب');
+    const last = out[out.length-1];
+    if(last && last.kind===kind && last.name===name && String(last.actorId||'')===String(l.actor_id||'')){
+      last.total += amt; last.count += 1;
+    } else {
+      if(out.length >= max) break;
+      out.push({ kind, name, actorId:l.actor_id||null, total:amt, count:1, note:cleanStr(l.note,'') });
+    }
+  }
+  return out;
+}
+/* v129.23.2 (Mina) — leader call as a faction banner, not chat: the
+   newest notice of MY faction, younger than 24h, not dismissed by me.
+   A new call has a new key, so it reappears after a dismissal. */
+function leaderCallKey(n){ return n ? String(n.id || ((n.created_at||'')+'|'+(n.author_id||'')+'|'+(n.text||''))) : ''; }
+function activeLeaderCall(now){
+  try{
+    if(!state || !state.faction || typeof councilCache==='undefined' || !councilCache) return null;
+    const t = typeof now==='number' ? now : Date.now();
+    const rows = (councilCache.notices||[]).filter(n=> n && (!n.faction_id || n.faction_id===state.faction));
+    if(!rows.length) return null;
+    const n = rows[0]; /* newest first — server orders created_at desc */
+    const created = n.created_at ? new Date(n.created_at).getTime() : NaN;
+    if(!created || isNaN(created)) return null; /* no timestamp = freshness unprovable */
+    if(t - created >= 24*3600*1000 || created - t > 3600*1000) return null; /* expired (or clock-skewed future) */
+    if(state.leaderCallDismissed && state.leaderCallDismissed===leaderCallKey(n)) return null;
+    return n;
+  }catch(e){ return null; }
+}
+function leaderCallBannerHtml(place){
+  const n = activeLeaderCall(); if(!n) return '';
+  const war = n.kind==='war';
+  const color = war ? '#E63956' : (FACTION_COLORS[state.faction] || '#D4AF37');
+  const created = new Date(n.created_at).getTime();
+  const leftH = Math.max(1, Math.ceil((created + 24*3600*1000 - Date.now())/3600000));
+  const f = (D.factions||[]).find(x=>x.id===state.faction);
+  const mine = !!(typeof user!=='undefined' && user && n.author_id && String(n.author_id)===String(user.id));
+  const emblem = mine ? avatarImg((D.avatars||[]).find(a=>a.id===(state.avatar||'av1'))) : (f ? imgTag(f.img,'leader-call-emblem',f.name) : ic('crown'));
+  const key = leaderCallKey(n).replace(/'/g,'');
+  return `<div class="leader-call-banner${war?' war':''}${place==='day'?' mini':''}" style="border-color:${color};background:linear-gradient(135deg,${color}38,${color}14)">
+    <div class="leader-call-emblem-wrap">${emblem}</div>
+    <div class="leader-call-body"><p class="leader-call-head">${war?ic('swords')+' نداء حرب':'نداء الزعيم'} — <b>${cleanStr(n.author_name,'لاعب')}</b> <small class="muted">متبقي ${leftH} ساعة</small></p>
+    <p class="leader-call-text">${cleanStr(n.text,'')}</p></div>
+    <button class="leader-call-dismiss" aria-label="إخفاء النداء" onclick="window.__dismissLeaderCall('${key}')">✕</button>
+  </div>`;
+}
+window.__dismissLeaderCall = (key)=>{
+  if(!state) return;
+  state.leaderCallDismissed = String(key||'');
+  saveSoon();
+  if(currentScreen==='citywar') renderCityWar();
+  else if(currentScreen==='character') renderCharacter();
+};
+/* v129.23.2 (Mina 15:34) — «شعار يظهر للاعب أول ما يفتح ويشوفها
+   ويختفي أو هو يقفلها»: an unseen leader call splashes as a prominent
+   faction card the moment the game opens. Manual close only (he must
+   definitely read it); closing marks it seen so it never re-splashes,
+   a NEW call splashes again. The المدينة/يومك strip stays as the
+   secondary reminder until dismissed/expired. */
+let leaderCallSplashArmed = false;
+let leaderCallSplashKey = '';
+function leaderCallSplashHtml(n){
+  const war = n.kind==='war';
+  const color = war ? '#E63956' : (FACTION_COLORS[state.faction] || '#D4AF37');
+  const created = new Date(n.created_at).getTime();
+  const leftH = Math.max(1, Math.ceil((created + 24*3600*1000 - Date.now())/3600000));
+  const f = (D.factions||[]).find(x=>x.id===state.faction);
+  const emblem = f ? imgTag(f.img,'leader-call-splash-emblem',f.name) : ic('crown');
+  const key = leaderCallKey(n).replace(/'/g,'');
+  return `<div class="leader-call-splash${war?' war':''}" style="border-color:${color};background:linear-gradient(160deg,${color}40,${color}14)">
+    <div class="leader-call-splash-emblem-wrap">${emblem}</div>
+    <h3 class="leader-call-splash-title">${war?ic('swords')+' نداء حرب':'نداء الزعيم'}</h3>
+    <p class="leader-call-splash-author"><b>${cleanStr(n.author_name,'لاعب')}</b>${f?' · '+f.name:''} <small class="muted">متبقي ${leftH} ساعة</small></p>
+    <p class="leader-call-splash-text">${cleanStr(n.text,'')}</p>
+    <button class="btn primary leader-call-splash-close" onclick="window.__closeLeaderCallSplash('${key}')">حسناً، فهمت</button>
+  </div>`;
+}
+function maybeShowLeaderCallSplash(){
+  try{
+    if(!leaderCallSplashArmed) return false;
+    const n = activeLeaderCall(); if(!n) return false;
+    const key = leaderCallKey(n);
+    if(state.leaderCallSeen===key || leaderCallSplashKey===key) return false;
+    if(typeof user!=='undefined' && user && n.author_id && String(n.author_id)===String(user.id)) return false; /* my own call never splashes me */
+    const m = byId('modal');
+    if(m && !m.classList.contains('hidden')) return false; /* never stomp an open modal */
+    leaderCallSplashKey = key;
+    showModal(leaderCallSplashHtml(n));
+    const mc = byId('modal-close');
+    if(mc){ mc.onclick = ()=>window.__closeLeaderCallSplash(key); if(mc.style) mc.style.display='none'; } /* splash has its own clear close button — no double buttons */
+    return true;
+  }catch(e){ return false; }
+}
+window.__closeLeaderCallSplash = (key)=>{
+  if(state){ state.leaderCallSeen = String(key||''); saveSoon(); }
+  const m = byId('modal'); if(m) m.classList.add('hidden');
+  const mc = byId('modal-close');
+  if(mc){ mc.onclick = ()=>{ const mm = byId('modal'); if(mm) mm.classList.add('hidden'); }; if(mc.style) mc.style.display=''; }
+  if(currentScreen==='character') renderCharacter();
+  else if(currentScreen==='citywar') renderCityWar();
+};
 function councilCardHtml(){
   const wk = weekKey();
   const leader = electionLeader();
@@ -5708,7 +5881,13 @@ function councilCardHtmlLoaded(leaderNote){
   }).join('');
   /* --- treasury --- */
   const bal = (councilCache.treasury && councilCache.treasury.balance) || 0;
-  const logHtml = (councilCache.log||[]).map(l=>`<p>• ${cleanStr(l.actor_name,'لاعب')} ${l.kind==='donate'?'تبرع بـ':'منح'} ${Math.max(0, Math.round(num(l.amount,0)))} ${goldIcon()}${l.note?' — '+cleanStr(l.note,''):''}</p>`).join('') || '<p class="muted">لا حركات بعد.</p>';
+  /* v129.23.2 — aggregated treasury: top donors (grouped totals) +
+     latest 3 movements (consecutive repeats merged). The raw log is
+     never rendered line-by-line again (Mina's 9× «تبرع بـ 500»). */
+  const topDonors = aggregateDonations(councilCache.log).slice(0,5);
+  const donorsHtml = topDonors.length ? `<p class="treasury-sub">أكبر المتبرعين <small class="muted">(من آخر الحركات)</small></p>` + topDonors.map((d,i)=>`<div class="election-row donor-row"><span><b>${i+1}. ${d.name}</b>${d.count>1?' <small class="muted">×'+d.count+' مرة</small>':''}</span><b>${fmt(d.total)} ${goldIcon()}</b></div>`).join('') : '';
+  const latest = latestMovements(councilCache.log, 3);
+  const logHtml = (donorsHtml + (latest.length ? `<p class="treasury-sub">آخر الحركات</p>` + latest.map(m=>`<p>• ${m.name} ${m.kind==='donate'?'تبرع بـ':'منح'} ${fmt(m.total)} ${goldIcon()}${m.count>1?' <small class="muted">('+m.count+' مرات)</small>':''}${m.note?' — '+m.note:''}</p>`).join('') : '')) || '<p class="muted">لا حركات بعد.</p>';
   const grantOpts = memberList.map(m=>`<option value="${m.id}">${m.name}${m.me?' (أنت)':''}</option>`).join('');
   const grantForm = (myRole==='أمين الخزنة' && !councilRpcMissing) ? `<div class="equip-actions"><select id="council-grant-recipient">${grantOpts}</select><input id="council-grant-amount" type="number" min="1" max="500" placeholder="المبلغ (حتى 500)" style="width:110px"><input id="council-grant-note" placeholder="ملاحظة (اختياري)" style="flex:1;min-width:120px"><button class="btn small primary" onclick="window.__councilProposeGrant()">اقترح منحة</button></div><p class="muted">سقف المنح: 500 ذهب لكل عضو في الأسبوع — الزعيم يوافق أو يرفض.</p>` : '';
   const pendingHtml = canAct ? (councilCache.grantProposals||[]).map(p=>`<div class="election-row"><span>${cleanStr(p.proposer_name,'أمين الخزنة')} يقترح منحة <b>${Math.max(0, Math.round(num(p.amount,0)))} ${goldIcon()}</b> إلى <b>${cleanStr(p.recipient_name,'لاعب')}</b>${p.note?' — '+cleanStr(p.note,''):''}</span><span><button class="btn small primary" onclick="window.__councilDecideGrant('${p.id}',true)">موافقة</button> <button class="btn small" onclick="window.__councilDecideGrant('${p.id}',false)">رفض</button></span></div>`).join('') : '';
@@ -5718,10 +5897,17 @@ function councilCardHtmlLoaded(leaderNote){
   const targetName = councilCache.warTarget ? districtNameById(councilCache.warTarget) : 'وسط المدينة (الافتراضي)';
   const targetHtml = `<p>${targetName}</p>` + ((myRole==='قائد حرب' && !councilRpcMissing) ? `<div class="equip-actions"><select id="council-target-district">${D.districts.map(d=>`<option value="${d.id}"${councilCache.warTarget===d.id?' selected':''}>${d.name}</option>`).join('')}</select> <button class="btn small" onclick="window.__councilSetTarget()">حدّد الهدف</button></div><p class="muted">نقاط فوز المبارزات (15 نقطة) تذهب للحي المستهدف بدل وسط المدينة.</p>` : '');
   /* --- notices --- */
-  const noticesHtml = (councilCache.notices||[]).map(n=>`<p>• <b>${n.kind==='war'?'نداء حرب':'نداء الزعيم'}</b> — ${cleanStr(n.author_name,'لاعب')}: ${cleanStr(n.text,'')}</p>`).join('') || '<p class="muted">لا إعلانات بعد.</p>';
+  /* v129.23.2 — no chat-like announcement list: latest call only, the
+     previous two collapsed. The live call itself is the banner at the
+     top of المدينة + inside «يومك». */
+  const noticeRows = councilCache.notices||[];
+  const noticeLine = n=>`<p>• <b>${n.kind==='war'?'نداء حرب':'نداء الزعيم'}</b> — ${cleanStr(n.author_name,'لاعب')}: ${cleanStr(n.text,'')}</p>`;
+  const noticesHtml = noticeRows.length
+    ? noticeLine(noticeRows[0]) + (noticeRows.length>1 ? `<details class="notices-old"><summary>إعلانات سابقة (${Math.min(2, noticeRows.length-1)})</summary>${noticeRows.slice(1,3).map(noticeLine).join('')}</details>` : '')
+    : '<p class="muted">لا إعلانات بعد.</p>';
   const canPostLeader = canAct || myRole==='مستشار';
   const canPostWar = canAct || myRole==='قائد حرب';
-  const postHtml = (!councilRpcMissing && (canPostLeader || canPostWar)) ? `<div class="equip-actions"><input id="council-notice-text" placeholder="اكتب إعلان الفصيل…" maxlength="280" style="flex:1;min-width:140px">${canPostLeader?`<button class="btn small" onclick="window.__councilPostNotice('leader')">نداء الزعيم</button>`:''}${canPostWar?`<button class="btn small" onclick="window.__councilPostNotice('war')">نداء حرب</button>`:''}</div><p class="muted">إعلان واحد في اليوم لكل كاتب.</p>` : '';
+  const postHtml = (!councilRpcMissing && (canPostLeader || canPostWar)) ? `<div class="equip-actions notice-composer"><input id="council-notice-text" placeholder="اكتب نداء الفصيل…" maxlength="280" style="flex:1;min-width:120px">${canPostLeader?`<button class="btn small" onclick="window.__councilPostNotice('leader')">نداء الزعيم</button>`:''}${canPostWar?`<button class="btn small" onclick="window.__councilPostNotice('war')">نداء حرب</button>`:''}</div><p class="muted">يظهر كشعار لفصيلك 24 ساعة · إعلان واحد في اليوم.</p>` : '';
   return `<div class="card council-card"><h3>مجلس الفصيل</h3>
   <p>الزعيم: <b>${leaderNote||cleanStr(leader.name,'—')}</b> ${ic('crown')}${leaderCache.live?' · '+Math.max(0, Math.round(num(leaderCache.votes,0)))+' صوت':''}${acting && !isPlayerLeader() ? ' · <span class="muted">النائب يتصرّف بغياب الزعيم</span>' : ''}</p>
   <h4>بركة الزعيم</h4>${buffHtml}${buffBtns}${proposalsHtml}${proposeHtml}

@@ -2168,3 +2168,48 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .live-district-row .bar-track{flex:1 1 70px;min-width:0}
 .live-district-row b{flex-shrink:0}
 .faction-row-top>span{min-width:0;overflow-wrap:anywhere}
+
+/* v129.23.2 — leader-call banner (Mina: the call looked like chat and
+   players could miss it): faction-colored strip at the top of المدينة
+   and a compact line inside «يومك»; war call is red and stronger. */
+.leader-call-banner{display:flex;align-items:center;gap:10px;border:1.5px solid;border-radius:14px;padding:10px 12px;margin:var(--sp) 0;color:#fff}
+.leader-call-banner.war{box-shadow:0 0 0 1px #E6395688,0 4px 18px #E6395644}
+.leader-call-banner.mini{margin:0 0 10px;padding:8px 10px;border-radius:11px}
+.leader-call-emblem-wrap{flex:0 0 auto;width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid #D4AF37;background:#0e1220;display:flex;align-items:center;justify-content:center}
+.leader-call-banner.mini .leader-call-emblem-wrap{width:36px;height:36px}
+.leader-call-emblem{width:100%;height:100%;object-fit:cover;display:block}
+.leader-call-emblem-wrap .avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.leader-call-body{flex:1 1 auto;min-width:0}
+.leader-call-head{margin:0;font-weight:800;overflow-wrap:anywhere}
+.leader-call-head .muted{font-weight:600}
+.leader-call-text{margin:2px 0 0;line-height:1.45;overflow-wrap:anywhere}
+.leader-call-dismiss{flex:0 0 auto;background:transparent;border:1px solid #ffffff55;color:#fff;border-radius:999px;width:28px;height:28px;font:inherit;font-weight:800;cursor:pointer;line-height:1}
+/* v129.23.2 — aggregated treasury (top donors + latest movements) and
+   collapsed old announcements; lists can never grow forever again. */
+.treasury-sub{margin:12px 0 2px;color:#D4AF37;font-weight:800}
+.donor-row{padding:6px 0}
+.notices-old{margin-top:4px}
+.notices-old summary{cursor:pointer;color:#9fb3d9;font-weight:700;padding:4px 0}
+.notice-composer{margin-top:8px}
+/* v129.23.2 — leader-call splash on game open (Mina 15:34): prominent
+   faction card, manual close marks it seen. */
+.leader-call-splash{border:2px solid;border-radius:16px;padding:22px 18px;text-align:center;color:#fff}
+.leader-call-splash.war{box-shadow:0 0 0 1px #E6395688,0 6px 24px #E6395555}
+.leader-call-splash-emblem-wrap{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;overflow:hidden;border:3px solid #D4AF37;background:#0e1220;display:flex;align-items:center;justify-content:center}
+.leader-call-splash-emblem{width:100%;height:100%;object-fit:cover;display:block}
+.leader-call-splash-title{margin:0 0 4px;font-size:1.5em}
+.leader-call-splash-author{margin:0 0 10px}
+.leader-call-splash-text{margin:0 0 18px;font-size:1.15em;line-height:1.6;overflow-wrap:anywhere}
+.leader-call-splash-close{width:100%;padding:13px;font-size:1.05em}
+/* v129.23.2 — compact faction leader card (Mina): avatar+name+title,
+   one meta line, candidates collapsed, compact action row. */
+.leader-card-head{display:flex;align-items:center;gap:12px}
+.leader-card-avatar{flex:0 0 auto;width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #D4AF37;background:#0e1220;display:flex;align-items:center;justify-content:center}
+.leader-card-avatar .avatar-img,.leader-card-emblem{width:100%;height:100%;object-fit:cover;display:block}
+.leader-card-id{flex:1 1 auto;min-width:0}
+.leader-card-name{margin:0;font-size:1.25em;overflow-wrap:anywhere}
+.leader-card-faction{margin:2px 0 0}
+.leader-card-meta{margin:2px 0 0;font-weight:700;overflow-wrap:anywhere}
+.leader-actions .btn{flex:1 1 auto}
+.leader-reward-chip{display:inline-block;margin:10px 0 0;background:#D4AF3722;border:1px solid #D4AF37;color:#F3D27A;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.9em}
+.leader-war-note{margin:6px 0 0}
