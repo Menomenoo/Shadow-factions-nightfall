@@ -2196,6 +2196,17 @@ function dailyChecklistItems(){
   const claimable = dq.filter(q=> Math.max(0, Math.round(num((state.quests||{})[q.id], 0)))>=dailyQuestTarget(q) && !((state.dailyClaimed||{})[q.id])).length;
   const claimed = dq.filter(q=> !!((state.dailyClaimed||{})[q.id])).length;
   items.push({ id:'dailyquests', label:'المهام اليومية', status: dq.length && claimed>=dq.length ? 'done' : 'todo', note: claimable>0 ? (claimable+' جاهزة للاستلام') : (claimed+'/'+dq.length), screen:'quests', tab:'today' });
+  /* v129.24.2 — Mina: the standalone «منجم الذهب» card at the very
+     bottom was useless duplication; collection lives in the hideout
+     (moon room card). «يومك» only signals when the mine is FULL
+     (8h cap reached — collecting later wastes accumulation), and
+     deep-links to مقرّي/hideout. Below cap: no row, no noise. */
+  if(typeof minePending==='function' && typeof mineRate==='function'){
+    const minePend = minePending();
+    if(minePend>0 && minePend>=mineRate()*8){
+      items.push({ id:'mine', label:'منجم الذهب', status:'todo', note:minePend.toLocaleString('en-US')+' ذهب جاهز', screen:'hideout' });
+    }
+  }
   if(state.clanId){
     items.push({ id:'clan', label:'تبرع العشيرة', status: state.clanDonateDay===t ? 'done' : 'todo', screen:'citywar', warTab:'clans' });
   }
@@ -7690,7 +7701,12 @@ function renderHideout(){
   const minePend = minePending();
   const room = (id)=>{ const lvl=hideoutRoomLvl(id); const def=hideoutLevelDef(lvl+1);
     const segs = Array.from({length:10},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('');
-    const collect = id==='vault' ? `<button class="btn primary" ${pending>0?'':'disabled'} onclick="window.__collectVaultInterest()">اجمع الفائدة · ${pending} ${goldIcon()}</button>` : '';
+    /* v129.24.2 — one door per collector, on its room card: vault
+       interest on the vault card (unchanged), gold-mine collect on
+       the moon card (the room that drives mineRate). The standalone
+       bottom «منجم الذهب» card is gone; amounts identical. */
+    const collect = id==='vault' ? `<button class="btn primary" ${pending>0?'':'disabled'} onclick="window.__collectVaultInterest()">اجمع الفائدة · ${pending} ${goldIcon()}</button>`
+      : id==='moon' ? `<button class="btn primary" ${minePend>0?'':'disabled'} onclick="window.__collectMine()">اجمع ذهب المنجم · ${minePend} ${goldIcon()}</button>` : '';
     return `<div class="card building-card"><div class="building-img-wrap"><span class="shop-img-click" onclick="window.__viewBuilding('${id}')">${imgTag(hideoutRoomImg(id, state.faction),'building-img',hideoutRoomName(id))}</span></div>
     <h3 class="building-name">${hideoutRoomName(id)}</h3>
     <div class="building-level">المستوى ${lvl}/10</div>
@@ -7699,12 +7715,14 @@ function renderHideout(){
     ${collect}
     ${buildStateHtml('room', id, lvl, 10, def, "window.__upgradeHideout('"+id+"')")}</div>`; };
   $('#screen-hideout').innerHTML = screenHead('hideout') + hubTabsHtml('maqarr','hideout') + `<div class="building-list${state.cosmetics && state.cosmetics.hideoutTheme ? ' hideout-theme-'+state.cosmetics.hideoutTheme : ''}">${HIDEOUT_ROOM_IDS.map(room).join('')}</div>
-  <div class="card"><div class="card-row"><div class="text"><h3>عرض المخبأ</h3><p>السمة الحالية: <b>${state.hideout.theme}</b></p></div><button class="btn" onclick="window.__shareHideout()">مشاركة</button></div></div>
-  <div class="card"><h3>تعزيزات المخبأ</h3>${boostRows}</div>
-  <div class="card"><h3>منجم الذهب</h3><p>جاهز للجمع الآن: <b>${minePend} ${goldIcon()}</b></p><button class="btn primary" ${minePend>0?'':'disabled'} onclick="window.__collectMine()">اجمع ${minePend} ${goldIcon()}</button></div>`;
+  ${/* v129.24.2 — Mina: «عرض المخبأ — السمة الحالية» display card
+    REMOVED («دي ملهاش لازمة… الغيها»); the real theme selector in
+    the cosmetics shop (ثيمات المخبأ) still changes hideout visuals.
+    Standalone bottom «منجم الذهب» card REMOVED too — collect lives
+    on the moon room card above. */''}
+  <div class="card"><h3>تعزيزات المخبأ</h3>${boostRows}</div>`;
 }
 window.__viewBuilding = k=>{ if(!HIDEOUT_ROOM_IDS.includes(k)) return; const name=hideoutRoomName(k); showModal('<h3>'+name+'</h3>'+imgTag(hideoutRoomImg(k, state && state.faction),'item-img',name)+'<p>'+hideoutRoomDesc(k)+'</p>'); }; /* v129.21 — room desc lives in the modal, not on every card */
-window.__shareHideout = ()=>{ showModal(`<h3>مخبأ ${cleanStr(state.name, 'لاعب')}</h3><p>السمة: ${cleanStr(state.hideout.theme, 'قمري بنفسجي')}<br>${HIDEOUT_ROOM_IDS.map(id=>hideoutRoomName(id)+' '+hideoutRoomLvl(id)).join(' • ')}</p>`); };
 /* v129.20 — start a build: gold paid NOW, level lands at endsAt.
    Long builds (>=8h) confirm first — the single builder is a pacing
    decision that cannot be undone (no cancel, no queue). */
