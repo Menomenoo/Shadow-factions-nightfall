@@ -730,6 +730,7 @@ function sanitizeState(s, row){
   s.warTab = (s.warTab==='clans'||s.warTab==='wars') ? 'clans' : 'city'; /* v129.23.1 — districts merged into حرب المدينة; saved 'districts' lands on the merged section */
   s.leaderCallDismissed = cleanStr(s.leaderCallDismissed, ''); /* v129.23.2 — key of the leader-call banner this player dismissed; a NEW call has a new key and reappears */
   s.leaderCallSeen = cleanStr(s.leaderCallSeen, ''); /* v129.23.2 — key of the leader-call splash already seen on open; closing it marks seen, a NEW call splashes again */
+  s.frostSplashSeenDate = cleanStr(s.frostSplashSeenDate, ''); /* v129.24.1 — Cairo date the frost event splash was last closed; it splashes once per day on open */
   /* v98 — Leaderboard tabs (players / points / hall): sanitize like warTab. */
   s.lbTab = (s.lbTab==='points'||s.lbTab==='hall') ? s.lbTab : 'players';
   /* v100 — Quests tabs: sanitize like lbTab. Default is the daily tab. */
@@ -1909,7 +1910,10 @@ function eventCardsHtml(){
      and the real countdown / reward line. Tap behavior unchanged. */
   /* v53 — the flash-sale card moved to the Companions screen (it sells a
      companion); only the genuine daily event banner stays here. */
-  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p>${ml?`<p class="event-mult">${ml}</p>`:''}</div></div></div>` + frostEventCardHtml(); /* v129.10 — Frost Week banner + quests, only while the event is live */
+  /* v129.24.1 — Mina: the permanent «أسبوع الصقيع» card is REMOVED
+     from the character screen; the event announces itself as a live
+     splash on game open once per Cairo day (maybeShowFrostSplash). */
+  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p>${ml?`<p class="event-mult">${ml}</p>`:''}</div></div></div>`;
 }
 /* v129.22 — Mina (2026-12-12): the full «أحداث الأسبوع» listing is
    REMOVED; only today's active event shows (banner + one line in
@@ -2697,7 +2701,11 @@ function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-
   /* v129.23.2 (Mina) — unseen faction leader call splashes the moment
      the game opens; council data was loaded in loadSessionBuffs. */
   leaderCallSplashArmed = true;
-  if(typeof maybeShowLeaderCallSplash==='function') maybeShowLeaderCallSplash();
+  frostSplashArmed = true; /* v129.24.1 — frost event splash once per Cairo day on open */
+  /* Modal queue: leader call first, then frost splash (each close
+     handler retries the other — never two modals at once). */
+  if(!(typeof maybeShowLeaderCallSplash==='function' && maybeShowLeaderCallSplash())
+     && typeof maybeShowFrostSplash==='function') maybeShowFrostSplash();
 }
 $('#btn-retry-auth').onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#btn-repair-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); hideAuthDiag(); checkSession(); };
 /* v129.13 — زر الإصلاح: يلغي تسجيل الـ Service Worker ويمسح كل الـ
@@ -3958,13 +3966,60 @@ function frostTokensHtml(){
   const ef = state.eventFrost||{};
   return ic('snowflake')+' عملات الصقيع: <b>'+fmt(Math.max(0, Math.round(num(ef.tokens, 0))))+'</b>';
 }
-function frostEventCardHtml(){
-  if(!isFrostEventNow() && !isFrostClaimGrace()) return '';
-  /* v129.24 — slim banner only (Mina: «مهام الصقيع ظاهرة في كذا
-     مكان»): frost quests live ONLY in Quests «اليوم» + the يومك row;
-     no quest link here, no token line, no paragraphs. */
-  return `<div class="card event-card event-frost-card"><div class="event-strip"><div class="event-txt"><h3>أسبوع الصقيع — ملك الصقيع</h3><p class="event-mult">${isFrostClaimGrace()?'انتهى اللعب — الاستلام حتى نهاية الأحد 20 ديسمبر':'يتبقى للعب: '+frostCountdown()}</p><button class="btn primary" onclick="window.__goScreen('arena')">${isFrostClaimGrace()?'إلى الحدث — الاستلام':'اهزم ملك الصقيع'}</button></div></div></div>`;
+/* v129.24.1 — Mina: «بطاقة أسبوع الصقيع تبقى شعار حي على الشاشة
+   يظهر لما لاعب يفتح ويقفله». The permanent character-screen card
+   is gone; instead the event splashes ONCE per Cairo day the moment
+   the game opens (playable window + claim grace; Friday suppressed
+   like all frost UI; never after claimEnd). Closing (either button)
+   marks today seen; tomorrow it splashes again. Modal queue with
+   the leader-call splash: leader call FIRST (personal/urgent), then
+   frost — each close handler retries the other, so an async council
+   load landing while the frost splash is open never loses the call,
+   and two modals never stack. Quests-ready stays red dot + يومك. */
+let frostSplashArmed = false;
+let frostSplashShownDate = '';
+function frostSplashDue(){
+  if(!state || (!isFrostEventNow() && !isFrostClaimGrace())) return false;
+  return state.frostSplashSeenDate !== frostCairoDateStr();
 }
+function frostSplashHtml(){
+  const ef = state.eventFrost||{};
+  const grace = isFrostClaimGrace();
+  const c = frostBossCache();
+  const tier = Math.max(1, Math.min(3, Math.round(num(c.tier, 1))));
+  const hp = Math.max(0, Math.round(num(c.hp, 0))), maxHp = Math.max(0, Math.round(num(c.max_hp, 0)));
+  const line = grace ? 'انتهى اللعب — استلم مكافآتك قبل نهاية الأحد 20 ديسمبر'
+    : (c.spawned && maxHp>0)
+      ? 'ملك الصقيع — الدرجة '+tier+' من 3 · الصحة المشتركة '+fmt(hp)+'/'+fmt(maxHp)
+      : 'ملك الصقيع — زعيم مشترك يضربه كل اللاعبين معاً';
+  const meta = (grace ? 'فترة الاستلام' : 'يتبقى للعب: '+frostCountdown())
+    + ' · '+ic('snowflake')+' عملاتي: <b>'+fmt(Math.max(0, Math.round(num(ef.tokens, 0))))+'</b>';
+  return `<div class="frost-splash">${imgTag('event-frost-king','frost-splash-art','ملك الصقيع')}<h3 class="frost-splash-title">أسبوع الصقيع</h3><p class="frost-splash-line">${line}</p><p class="frost-splash-meta">${meta}</p><div class="frost-splash-actions"><button class="btn primary" onclick="window.__closeFrostSplash(1)">إلى الحدث</button><button class="btn" onclick="window.__closeFrostSplash(0)">حسناً</button></div></div>`;
+}
+function maybeShowFrostSplash(){
+  try{
+    if(!frostSplashArmed || !frostSplashDue()) return false;
+    const today = frostCairoDateStr();
+    if(frostSplashShownDate===today) return false; /* never double-fire in one session */
+    const m = byId('modal');
+    if(m && !m.classList.contains('hidden')) return false; /* queue: leader call (or any modal) first; its close retries us */
+    frostSplashShownDate = today;
+    showModal(frostSplashHtml());
+    const mc = byId('modal-close');
+    if(mc){ mc.onclick = ()=>window.__closeFrostSplash(0); if(mc.style) mc.style.display='none'; } /* splash has its own clear buttons */
+    return true;
+  }catch(e){ return false; }
+}
+window.__closeFrostSplash = (goEvent)=>{
+  if(state){ state.frostSplashSeenDate = frostCairoDateStr(); saveSoon(); }
+  const m = byId('modal'); if(m) m.classList.add('hidden');
+  const mc = byId('modal-close');
+  if(mc){ mc.onclick = ()=>{ const mm = byId('modal'); if(mm) mm.classList.add('hidden'); }; if(mc.style) mc.style.display=''; }
+  if(goEvent){ go('arena'); return; }
+  /* A leader call may have landed while this splash was open (its
+     attempt saw the modal and backed off) — give it its turn now. */
+  if(typeof maybeShowLeaderCallSplash==='function') maybeShowLeaderCallSplash();
+};
 /* v129.18 — shared boss state cache. The server is the only truth for
    the global pool; ef.bossCache keeps the last known state for display
    when offline (spec §7: no local HP simulation, attack disabled). */
@@ -5838,6 +5893,8 @@ window.__closeLeaderCallSplash = (key)=>{
   if(mc){ mc.onclick = ()=>{ const mm = byId('modal'); if(mm) mm.classList.add('hidden'); }; if(mc.style) mc.style.display=''; }
   if(currentScreen==='character') renderCharacter();
   else if(currentScreen==='citywar') renderCityWar();
+  /* v129.24.1 — modal queue: frost splash takes its turn after the call. */
+  if(typeof maybeShowFrostSplash==='function') maybeShowFrostSplash();
 };
 function councilCardHtml(){
   const wk = weekKey();
