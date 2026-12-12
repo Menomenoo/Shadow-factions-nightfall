@@ -744,6 +744,32 @@ window.NIGHTFALL_DATA = {
     { name:'سيد العاصفة الثلجية', desc:'من متجر حدث أسبوع الصقيع', check:'frost-shop' },
     { name:'أسطورة الصقيع', desc:'الأول في لوحة مساهمة أسبوع الصقيع', check:'frost-lb' },
   ],
+  /* v129.30 — الألقاب الحية (Mina 2026-12-12): هوية من أفعال حقيقية،
+     تُكتسب تلقائياً عند تحقق الشرط، والندرة (عدد الحاملين) من الخادم.
+     check = مفتاح عدّاد في livingTitleProgress (app.js). */
+  livingTitles: [
+    { id:'king-slayer', name:'قاتل الملوك', desc:'اهزم زعيم فصيل في مبارزة حقيقية', target:1 },
+    { id:'blade-bearer', name:'حامل نصل الملك', desc:'استولِ على نصل الملك أو استلمه نائماً', target:1 },
+    { id:'crown-thief', name:'سارق التيجان', desc:'استولِ على نصل الملك 5 مرات', target:5 },
+    { id:'sleepless', name:'الذي لا ينام', desc:'14 يوم نشاط متتالٍ', target:14 },
+    { id:'oath-breaker', name:'خائن العهد', desc:'غيّر فصيلك', target:1 },
+    { id:'banner-breaker', name:'كاسر الرايات', desc:'حقّق الثأر 10 مرات', target:10 },
+    { id:'giant-hunter', name:'صياد العمالقة', desc:'اهزم خصماً أعلى منك بـ5 مستويات 5 مرات', target:5 },
+    { id:'vengeance-lord', name:'سيد الثأر', desc:'حقّق الثأر 25 مرة', target:25 },
+    { id:'relentless', name:'محارب لا يهدأ', desc:'اربح 50 مبارزة حقيقية', target:50 },
+    { id:'arena-legend', name:'أسطورة الساحة', desc:'اربح 200 مبارزة حقيقية', target:200 },
+    { id:'war-collector', name:'جامع الحرب', desc:'اجمع 5000 نقطة حرب', target:5000 },
+    { id:'city-voice', name:'صوت المدينة', desc:'اجمع 20000 نقطة حرب', target:20000 },
+    { id:'contract-man', name:'رجل العقود', desc:'أكمل 100 عقد', target:100 },
+    { id:'contract-shadow', name:'ظل العقود', desc:'أكمل 500 عقد', target:500 },
+    { id:'raid-conqueror', name:'قاهر الغارات', desc:'اربح 50 غارة', target:50 },
+    { id:'night-friend', name:'صديق الليل', desc:'30 يوم نشاط متتالٍ', target:30 },
+    { id:'city-son', name:'ابن المدينة', desc:'وصول إلى المستوى 50', target:50 },
+    { id:'level-lord', name:'سيد المستويات', desc:'وصول إلى المستوى 100', target:100 },
+    { id:'nemesis-foe', name:'خصم النمسيس', desc:'اهزم خصمك الشخصي 10 مرات', target:10 },
+    { id:'tower-climber', name:'صاعد البرج', desc:'اصعد إلى الطابق 50 في برج الظل', target:50 },
+    { id:'faction-generous', name:'كريم الفصيل', desc:'تبرع بـ10000 ذهب لصندوق فصيلك', target:10000 },
+  ],
   allItems: function(){
     return [].concat(this.weapons, this.armors, this.gloves, this.boots, this.helmets, this.crafted); /* v129.26 — 5 categories only (Mina) */
   },

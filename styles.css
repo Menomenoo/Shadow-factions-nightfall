@@ -2228,3 +2228,19 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .rivalry-table th,.rivalry-table td{padding:5px 2px;border:1px solid var(--border,#e5d9b8);overflow-wrap:anywhere}
 .rivalry-table th{font-weight:800}
 .rivalry-enemy-cell{background:#e6395622;font-weight:900}
+
+/* v129.30 — نصل الملك + الألقاب الحية */
+.blade-top{display:flex;gap:12px;align-items:flex-start}
+.blade-img{width:96px;height:96px;object-fit:cover;border-radius:12px;background:#000;flex:0 0 auto}
+.blade-lines{flex:1 1 auto;min-width:0}
+.blade-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border,#e5d9b8);flex-wrap:wrap}
+.blade-row:first-child{border-top:0}
+.blade-faction{font-weight:900;flex:0 0 auto}
+.blade-holder{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.blade-row .btn{flex:0 0 auto;white-space:nowrap}
+.blade-perks{margin:8px 0 0;font-weight:700;overflow-wrap:anywhere}
+.blade-chip{display:inline-block;padding:1px 8px;border-radius:999px;background:#3B2A5E;color:#E9D8FF;border:1px solid #8B5CF6;font-size:.82em;font-weight:800;white-space:nowrap}
+.living-titles-head{margin:14px 0 4px}
+.living-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--border,#e5d9b8)}
+.living-title-main{min-width:0;overflow-wrap:anywhere}
+.living-title-row .btn{flex:0 0 auto;white-space:nowrap}

@@ -761,7 +761,7 @@ function sanitizeState(s, row){
      Now: a corrupted activeTitle falls back to the first OWNED title
      (or none); a save with no title at all simply has no badge until
      it earns one. Existing saves keep the titles they already own. */
-  const KNOWN_TITLES = (D.titles||[]).map(t=>t.name).concat(['بطل حرب النقابات الموسمي','بطل العشيرة','بطل الفصيل','ملك المدينة','المثابر','صائد الزعماء','أول أسياد العدم','بطل البطولة','قاتل الأساطير','سيد العدم']);
+  const KNOWN_TITLES = (D.titles||[]).map(t=>t.name).concat((D.livingTitles||[]).map(t=>t.name)).concat(['بطل حرب النقابات الموسمي','بطل العشيرة','بطل الفصيل','ملك المدينة','المثابر','صائد الزعماء','أول أسياد العدم','بطل البطولة','قاتل الأساطير','سيد العدم']);
   if(!Array.isArray(s.titles)) s.titles=[];
   s.clanMemorial = cleanStr(s.clanMemorial, ''); /* v129.28 — memorial title seeded by SQL 11 */
   s.titles = s.titles.filter(t=>KNOWN_TITLES.includes(t) || (s.clanMemorial && t===s.clanMemorial));
@@ -1043,6 +1043,14 @@ function sanitizeState(s, row){
   s.boardChallenges = (s.boardChallenges && typeof s.boardChallenges==='object') ? s.boardChallenges : {};
   Object.keys(s.boardChallenges).forEach(k=>{ const r=s.boardChallenges[k]; if(!r || typeof r!=='object'){ delete s.boardChallenges[k]; return; } r.date=cleanStr(r.date, ''); r.count=Math.max(0, Math.min(3, Math.round(num(r.count, 0)))); });
   /* v129.29 — revenge list: daily bonus cap + cleared names (72h TTL) */
+  /* v129.30 — نصل الملك + الألقاب الحية: حالة الحامل في اللقطة (قوة
+     النصل تظهر في حساب قوة الخصم)، وعدّادات أفعال الألقاب. */
+  s.kingsBlade = (s.kingsBlade && typeof s.kingsBlade==='object' && ['shadow','tech','blood','void'].includes(s.kingsBlade.faction))
+    ? { faction:s.kingsBlade.faction, since:Math.max(0, Math.round(num(s.kingsBlade.since, 0))) } : null;
+  s.bladeShardDay = cleanStr(s.bladeShardDay, '');
+  s.deedStats = (s.deedStats && typeof s.deedStats==='object') ? s.deedStats : {};
+  ['leaderWins','bladeCaptures','revengeWins','upsetWins','donations'].forEach(k=>{
+    s.deedStats[k] = Math.max(0, Math.round(num(s.deedStats[k], 0))); });
   s.revengeDay = cleanStr(s.revengeDay, '');
   s.revengeCount = Math.max(0, Math.min(3, Math.round(num(s.revengeCount, 0))));
   s.revengeCleared = (s.revengeCleared && typeof s.revengeCleared==='object') ? s.revengeCleared : {};
@@ -1131,6 +1139,7 @@ function defaultState(name, faction){
     readChapters:{}, tournamentWeek:'', tournamentLast:null,
     factionWeekContrib:{week:'', pts:0}, factionChampionWeek:'', fundDonateDay:'', clanMemorial:'', councilMigrationSeen:false,
     revengeDay:'', revengeCount:0, revengeCleared:{}, /* v129.29 قائمة الثأر */
+    kingsBlade:null, bladeShardDay:'', deedStats:{ leaderWins:0, bladeCaptures:0, revengeWins:0, upsetWins:0, donations:0 }, /* v129.30 نصل الملك + الألقاب الحية */
     raidMaxHp:{week:'', hp:0}, nemesisPending:null, duelPending:null, pendingGrant:null,
     pendingBet:null, pendingMarket:null, betsLocal:[], lastBetResult:null,
     /* v42 — Hall of Legends. (The 20v20 mega battle was removed in v86 —
@@ -1185,6 +1194,25 @@ function nextLadderPowerAbove(p, it){ const ps=ladderRungPowers(it); for(let i=0
 function maxEnhLevelFor(it, s){ if(!it) return 0; s=(s&&typeof s==='object')?s:state; const lvlCap=maxEnhLevel(s?s.level:1); const p=Math.max(0, Math.round(num(it.power,0))); const nxt=nextLadderPowerAbove(p, it); if(!isFinite(nxt)) return lvlCap; return Math.max(0, Math.min(lvlCap, nxt-p)); }
 function enhBonus(it, s){ if(!it) return 0; s = (s && typeof s==='object') ? s : state; return Math.max(0, Math.min(maxEnhLevelFor(it, s), Math.round(num((s.enhance||{})[it.id], 0)))); }
 function effPower(it, s){ if(!it) return 0; return Math.max(0, Math.round(num(it.power,0))) + enhBonus(it, s); }
+/* v129.30 — قوة نصل الملك: سلاح سلم الذهب عند مستوى الحامل +15%.
+   معرّفة هنا قبل gearBonus حتى يعمل حساب القوة في كل السياقات. */
+function ladderWeaponPower(level){
+  const lvl = Math.max(1, Math.min(100, Math.round(num(level, 1))));
+  let best = 0;
+  (D.weapons||[]).forEach(w=>{
+    if(w.kind!=='gold' || !w.minLevel) return;
+    if(w.minLevel<=lvl) best = Math.max(best, Math.max(0, Math.round(num(w.power, 0))));
+  });
+  return best || 21; /* مستوى 1–4: أول سلم صريح (L5 قوة 21) */
+}
+function bladePowerForLevel(level){ return Math.ceil(ladderWeaponPower(level)*1.15); }
+function weaponEffPower(w, s){
+  s = (s && typeof s==='object') ? s : state;
+  let p = effPower(w, s);
+  if(s && s.kingsBlade) p = Math.max(p, bladePowerForLevel(s.level));
+  return p;
+}
+
 /* v119 (Batch 2, H-18) — ONE power formula: totalPower now IS calcPowerFor,
    the same derivation as the top-bar 🔥 number, the Arena board and the
    v115 PvP roll. Before this, damage used totalPower (fresh L1: 15) while
@@ -1422,7 +1450,7 @@ function xpGainFor(n){
    contract gold: legacy × hideout × clan × gold-event × downtown control;
    daily-boss gold: legacy × gold-event × boss-event; moon gold: legacy. */
 function contractLevelGoldMult(){ /* v129.14 — Mina 2026-12-10 14:40 (design change, not an audit fix): contract gold scales with level ×(1 + level×0.02), cap ×3 at L100. Contract gold ONLY — no XP, no shards, no other gold source (daily gift, wheel, bosses, district taxes untouched). Flat income vs growing prices made top weapons a second wall after the level wall. DECIDED 2026-12-10 14:44: the literal formula stands — L1 gives ×1.02 (m3 520→530, +2% is the intended behaviour of the approved formula); L50 (×2.0→1,040) and L100 (×3.0→1,560) match exactly what Mina was told. */ return Math.min(3, 1 + 0.02*Math.max(1, Math.round(num(state?state.level:1, 1)))); }
-function contractGoldBase(acReward){ return Math.round(Math.max(0, Math.round(num(acReward, 0)))*legacyMult()*(1+0.10*hideoutBoost('gold'))*(1+0.02*hideoutRoomLvl('library'))*goldEventMult()*districtControlMult('contractGold')*potionContractGoldMult()*(typeof factionBuffMult==='function'?factionBuffMult('gold'):1)*contractLevelGoldMult()); } /* v129.7 — council buff: leader's blessing +10% contract gold (inside the shared helper, so the card preview shows the same number __claimContract grants) · v125 — library: +2% contract gold per level, cap +20% · v128 — golden-contracts wine +15% (inside contractGoldBase, so the card preview shows the same number __claimContract grants) · v129.14 — level scaling ×(1+level×0.02) cap ×3, inside the same shared helper so preview == grant */
+function contractGoldBase(acReward){ return Math.round(Math.max(0, Math.round(num(acReward, 0)))*(state && state.kingsBlade ? 1.10 : 1)*legacyMult() /* v129.30 — حامل نصل الملك +10% ذهب عقود */*(1+0.10*hideoutBoost('gold'))*(1+0.02*hideoutRoomLvl('library'))*goldEventMult()*districtControlMult('contractGold')*potionContractGoldMult()*(typeof factionBuffMult==='function'?factionBuffMult('gold'):1)*contractLevelGoldMult()); } /* v129.7 — council buff: leader's blessing +10% contract gold (inside the shared helper, so the card preview shows the same number __claimContract grants) · v125 — library: +2% contract gold per level, cap +20% · v128 — golden-contracts wine +15% (inside contractGoldBase, so the card preview shows the same number __claimContract grants) · v129.14 — level scaling ×(1+level×0.02) cap ×3, inside the same shared helper so preview == grant */
 function bossGoldBase(bossGold){ return Math.round(Math.max(0, Math.round(num(bossGold, 0)))*legacyMult()*goldEventMult()*bossEventMult()); }
 function moonGoldBase(bossGold){ return Math.round(Math.max(0, Math.round(num(bossGold, 0)))*legacyMult()); }
 /* previewGold/base kind: 'contract' | 'boss' | 'moon' | 'plain' (flat
@@ -1481,7 +1509,9 @@ function bossMaxHp(){ const b=bossOfToday(); const lvl=Math.max(1, Math.round(nu
 function ensureBossToday(){ const t=todayStr(); if(!state.boss || state.boss.date!==t){ const hp=bossMaxHp(); state.boss={ date:t, hp:hp, maxHp:hp, done:false }; } return state.boss; }
 function titlesHtml(){
   const owned = state.titles||[];
-  return `<div class="titles-row">${(D.titles||[]).map(t=>{ const has=owned.includes(t.name); const active=state.activeTitle===t.name; return `<button class="title-chip${has?' owned':''}${active?' active':''}" ${has?`onclick="window.__setTitle('${t.name}')"`:'disabled'} title="${t.desc}">${t.name}</button>`; }).join('')}</div>`;
+  const chip = t=>{ const has=owned.includes(t.name); const active=state.activeTitle===t.name; return `<button class="title-chip${has?' owned':''}${active?' active':''}" ${has?`onclick="window.__setTitle('${t.name}')"`:''} title="${t.desc}">${t.name}</button>`; };
+  return `<div class="titles-row">${(D.titles||[]).map(chip).join('')}</div>`
+    + (typeof livingTitlesHtml==='function' ? livingTitlesHtml() : ''); /* v129.30 — الألقاب الحية بنفس الباب (الإنجازات) */
 }
 function loginRewardHtml(){
   const lr=state.loginReward||{lastDate:'',streak:0,day:0};
@@ -1624,7 +1654,7 @@ function renderTop(){
   const tb = byId('title-badge');
   if(state.activeTitle){ tb.textContent='«'+cleanStr(state.activeTitle, '')+'»'; tb.classList.remove('hidden'); } else tb.classList.add('hidden');
   byId('level-badge').textContent='مستوى '+lvl;
-  byId('faction-line').innerHTML=FACTION_ICONS[f.id]+' '+cleanStr(f.name);
+  byId('faction-line').innerHTML=FACTION_ICONS[f.id]+' '+cleanStr(f.name)+(state.kingsBlade?' <span class="blade-chip">حامل نصل الملك</span>':''); /* v129.30 */
   /* v43 — compact VIP label in the name row (crown + "VIP" only, NO day
      count — Mina: "مش لازم تحدد كام يوم"). It hides when VIP expires. */
   const vb = byId('vip-badge');
@@ -1682,7 +1712,7 @@ function gearBonus(s){
      enhancement effPower() is exactly the base power, so all the
      verified original totals above are unchanged. */
   return {
-    attack: effPower(w, s) + effPower(gl, s) + compAttackBonus(s),
+    attack: weaponEffPower(w, s) + effPower(gl, s) + compAttackBonus(s), /* v129.30 — نصل الملك يرفع خانة السلاح إن كان أقوى */
     defense: effPower(a, s) + effPower(hm, s) + hideoutSecLvl(s) + compDefenseBonus(s),
     speed: effPower(bt, s),
     stamina: Math.round(effPower(a, s)/2.5), /* v129.26 — cloak/gadget/relic slots cancelled (Mina) */
@@ -1696,7 +1726,7 @@ function critBonus(s){
   s = (s && typeof s==='object') ? s : state;
   const eq = s.equipped||{};
   const w = eq.weapon?findItem(eq.weapon):null;
-  return Math.floor(effPower(w, s)/3) + compCritBonus(s); /* v129.26 — relic/gadget crit gone with their slots */ /* v78 — crit also follows effective power. */
+  return Math.floor(weaponEffPower(w, s)/3) + compCritBonus(s); /* v129.30 — حرجة النصل من قوته الفعلية */ /* v129.26 — relic/gadget crit gone with their slots */ /* v78 — crit also follows effective power. */
 }
 function statTotals(s){
   s = (s && typeof s==='object') ? s : state;
@@ -1962,6 +1992,7 @@ function warEventText(ev){
   else if(ev.kind==='war_call') txt = 'نداء حرب من '+f;
   else if(ev.kind==='upset') txt = ev.actor_name+' هزم '+cleanStr(ev.detail,'خصماً أعلى منه');
   else if(ev.kind==='champion') txt = ev.actor_name+' بطل '+f+' الجديد';
+  else if(ev.kind==='blade') txt = 'نصل ملك '+f+': '+ev.actor_name+' '+cleanStr(ev.detail,'').replace(/\s*\[[0-9a-f-]+\]/i,''); /* v129.30 */
   else txt = f+' تحرك في الحرب';
   if(ev.count > 1) txt += ' ×'+ev.count;
   return txt;
@@ -2069,6 +2100,7 @@ function grantRevengeBonus(oppId, oppLevel){
   if(state.revengeDay !== todayStr()){ state.revengeDay = todayStr(); state.revengeCount = 0; }
   state.revengeCount = Math.max(0, Math.round(num(state.revengeCount,0))) + 1;
   state.warPoints = Math.max(0, Math.round(num(state.warPoints,0))) + REVENGE_BONUS;
+  deedBump('revengeWins', 1); /* v129.30 — لقب كاسر الرايات/سيد الثأر */
   trackWarToday(REVENGE_BONUS);
   return REVENGE_BONUS;
 }
@@ -2180,6 +2212,231 @@ function rivalryCardHtml(){
     : '<p class="muted">عدو الأسبوع يظهر بعد '+RIVALRY_MIN_MATCHES+' مبارزات بين فصيلك وفصيل عدو هذا الأسبوع.</p>';
   return '<div class="card city-card rivalry-card" data-city-part="rivalry"><h3 class="city-part-title">لوحة العداوة — انتصارات الأسبوع</h3>'
     + '<div class="rivalry-scroll"><table class="rivalry-table">'+head+body+'</table></div>' + enemyLine + '</div>';
+}
+/* ================= v129.30 — نصل الملك + الألقاب الحية =================
+   Mina approved 2026-12-12 (suggester-rare #1+#4): one legendary blade
+   per faction, holder known to all, a real documented duel win takes
+   it (kings_blade_capture verifies the pvp_matches row server-side),
+   6h protection after capture, 72h absence → blade sleeps in an
+   announced district (kings_blade_state lazy check), holder perks:
+   weapon power = holder-level ladder weapon +15%, +10% contract gold,
+   5 shards per holding day. Living titles: ~20 deed titles earned
+   automatically, rarity = server holder count. Server unreachable /
+   SQL 14 not run = dormant card, no local simulation. */
+const BLADE_PROTECT_MS = 6*60*60*1000, BLADE_ABSENT_MS = 72*60*60*1000;
+const BLADE_DAILY_SHARDS = 5, BLADE_GOLD_MULT = 1.10, BLADE_CLAIM_MIN_LEVEL = 5;
+let kingsBladeCache = { rows:[], loaded:false, missing:false };
+let livingTitleCounts = { counts:{}, loaded:false };
+function deedBump(key, n){
+  if(!state) return;
+  state.deedStats = (state.deedStats && typeof state.deedStats==='object') ? state.deedStats : {};
+  state.deedStats[key] = Math.max(0, Math.round(num(state.deedStats[key], 0))) + Math.max(0, Math.round(num(n, 0)));
+}
+function deedCount(key){ return Math.max(0, Math.round(num(state && state.deedStats && state.deedStats[key], 0))); }
+function bladeRow(factionId){ return (kingsBladeCache.rows||[]).find(r=>r.faction_id===factionId) || null; }
+function myBladeRow(){
+  if(!user) return null;
+  return (kingsBladeCache.rows||[]).find(r=>r.holder_id && String(r.holder_id)===String(user.id)) || null;
+}
+async function loadKingsBlade(){
+  if(!sb || !user || !state) return;
+  const done = loaderGate('kingsBlade'); if(!done) return;
+  try{
+    const { data, error } = await sb.rpc('kings_blade_state');
+    if(error) throw error;
+    const rows = data || [];
+    const changed = stableSig(rows) !== stableSig(kingsBladeCache.rows);
+    kingsBladeCache = { rows, loaded:true, missing:false };
+    syncBladeHolding();
+    if(changed && currentScreen==='citywar') scheduleWarRerender();
+  }catch(e){
+    kingsBladeCache = { rows:[], loaded:true, missing:true };
+  }finally{ done(); }
+}
+/* مزامنة حالة الحامل المحلية مع الخادم + شظايا يوم الاحتفاظ (5/يوم
+   قاهرة، مرة واحدة بمزلاج bladeShardDay). */
+function syncBladeHolding(){
+  if(!state || !user) return;
+  const mine = myBladeRow();
+  const before = state.kingsBlade ? state.kingsBlade.faction : null;
+  if(mine){
+    state.kingsBlade = { faction:mine.faction_id,
+      since: mine.captured_at ? new Date(mine.captured_at).getTime() : Date.now() };
+    const today = cairoDateStr();
+    if(state.bladeShardDay !== today){
+      state.bladeShardDay = today;
+      state.shards = Math.max(0, Math.round(num(state.shards, 0))) + BLADE_DAILY_SHARDS;
+      logActivity('نصل الملك: +'+BLADE_DAILY_SHARDS+' شظايا عن يوم احتفاظ');
+      toast('نصل الملك معك — +'+BLADE_DAILY_SHARDS+' شظايا اليوم');
+    }
+  } else if(kingsBladeCache.loaded && !kingsBladeCache.missing){
+    state.kingsBlade = null;
+  }
+  if(before !== (state.kingsBlade ? state.kingsBlade.faction : null)){ renderTop(); saveCloud(); }
+}
+function cairoDateStr(){
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Cairo', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(new Date());
+  const get = t => parts.find(p=>p.type===t).value;
+  return get('year')+'-'+get('month')+'-'+get('day');
+}
+/* الاستيلاء بعد فوز حقيقي على الحامل: الخادم يتحقق من صف المباراة
+   والحماية وفارق المستوى وتبادل الزوج. الفشل صامت إلا رسائل الحماية. */
+async function tryBladeCapture(oppId, matchId){
+  if(!sb || !user || !state || !oppId || !matchId) return;
+  const row = (kingsBladeCache.rows||[]).find(r=>r.holder_id && String(r.holder_id)===String(oppId));
+  if(!row) return;
+  try{
+    const { data, error } = await sb.rpc('kings_blade_capture', { p_faction:row.faction_id, p_match_id:matchId });
+    if(error) throw error;
+    if(data && data.ok){
+      deedBump('bladeCaptures', 1);
+      toast('انتزعت نصل ملك '+factionNameById(row.faction_id)+'! قوتك وذهب عقودك ارتفعا، وحمايتك 6 ساعات');
+      logActivity('انتزعت نصل ملك '+factionNameById(row.faction_id));
+      loaderInvalidate('kingsBlade'); loaderInvalidate('warTicker');
+      await loadKingsBlade();
+      checkLivingTitles();
+      saveCloud(); renderTop();
+    } else if(data && data.error==='protected'){
+      toast('نصل الملك محمي الآن — حماية الحامل 6 ساعات بعد الاستيلاء');
+    }
+  }catch(e){ /* SQL 14 not run yet — duel rewards unaffected */ }
+}
+window.__claimBlade = async (factionId)=>{
+  if(!sb || !user) return toast('النصل غير متاح حالياً — تحقق من الاتصال');
+  if(Math.max(1, Math.round(num(state.level, 1))) < BLADE_CLAIM_MIN_LEVEL)
+    return toast('استلام النصل النائم يحتاج مستوى '+BLADE_CLAIM_MIN_LEVEL);
+  try{
+    const { data, error } = await sb.rpc('kings_blade_claim', { p_faction:factionId });
+    if(error) throw error;
+    if(data && data.ok){
+      deedBump('bladeCaptures', 1);
+      toast('استيقظ نصل ملك '+factionNameById(factionId)+' في يدك! حمايتك 6 ساعات');
+      logActivity('استلمت نصل ملك '+factionNameById(factionId)+' النائم');
+      loaderInvalidate('kingsBlade'); loaderInvalidate('warTicker');
+      await loadKingsBlade();
+      checkLivingTitles();
+      saveCloud(); renderTop(); renderCityWar();
+    } else {
+      toast('سبقك لاعب آخر إلى النصل');
+      loaderInvalidate('kingsBlade'); loadKingsBlade();
+    }
+  }catch(e){ toast('تعذّر استلام النصل — حاول لاحقاً'); }
+};
+function bladeProtectedLeftMs(row, now){
+  if(!row || !row.protected_until) return 0;
+  return Math.max(0, new Date(row.protected_until).getTime() - (now || Date.now()));
+}
+function kingsBladeCardHtml(){
+  const rows = kingsBladeCache.rows || [];
+  const head = '<h3 class="city-part-title">نصل الملك</h3>';
+  if(kingsBladeCache.missing || !rows.length)
+    return '<div class="card city-card kings-blade-card" data-city-part="blade">'+head
+      + '<p class="muted">النصال نائمة الآن — ستستيقظ قريباً.</p></div>';
+  const lines = D.factions.map(f=>{
+    const r = bladeRow(f.id);
+    if(!r) return '';
+    if(r.holder_id){
+      const mine = user && String(r.holder_id)===String(user.id);
+      const prot = bladeProtectedLeftMs(r);
+      const protTxt = prot>0 ? ' · محمي '+Math.max(1, Math.ceil(prot/3600000))+' ساعة' : ' · بلا حماية — اهزمه وانتزعه';
+      return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
+        + '<span class="blade-holder">'+escHtml(cleanStr(r.holder_name,'لاعب'))+(mine?' (أنت)':'')
+        + ' <small class="muted">مستوى '+Math.max(1, Math.round(num(r.holder_level,1)))+protTxt+'</small></span></div>';
+    }
+    return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
+      + '<span class="blade-holder">نائم في '+escHtml(districtNameSafe(r.dormant_district))+'</span>'
+      + '<button class="btn small primary" onclick="window.__claimBlade(\''+f.id+'\')">استلمه</button></div>';
+  }).join('');
+  const mine = myBladeRow();
+  const perks = mine
+    ? '<p class="blade-perks">النصل معك: قوة سلاح '+bladePowerForLevel(state.level)+' · +10% ذهب عقود · +'+BLADE_DAILY_SHARDS+' شظايا كل يوم احتفاظ. غيابك 72 ساعة يرجعه نائماً.</p>'
+    : '<p class="muted">اهزم الحامل في مبارزة حقيقية لتنتزع نصله: قوة سلاح مستوى الحامل +15%، +10% ذهب عقود، +'+BLADE_DAILY_SHARDS+' شظايا يومياً.</p>';
+  return '<div class="card city-card kings-blade-card" data-city-part="blade">'+head
+    + '<div class="blade-top">'+imgTag('kings-blade','blade-img','نصل الملك')+'<div class="blade-lines">'+lines+'</div></div>'
+    + perks + '</div>';
+}
+/* --- الألقاب الحية --- */
+function livingTitleProgress(id){
+  const d = (k)=>deedCount(k);
+  switch(id){
+    case 'king-slayer': return d('leaderWins');
+    case 'blade-bearer': return d('bladeCaptures');
+    case 'crown-thief': return d('bladeCaptures');
+    case 'sleepless': return Math.max(0, Math.round(num(state && state.loginReward && state.loginReward.streak, 0)));
+    case 'oath-breaker': return Math.max(0, Math.round(num(state && state.factionChangesThisSeason, 0)));
+    case 'banner-breaker': return d('revengeWins');
+    case 'giant-hunter': return d('upsetWins');
+    case 'vengeance-lord': return d('revengeWins');
+    case 'relentless': return Math.max(0, Math.round(num(state && state.realPvpWins, 0)));
+    case 'arena-legend': return Math.max(0, Math.round(num(state && state.realPvpWins, 0)));
+    case 'war-collector': return Math.max(0, Math.round(num(state && state.warPoints, 0)));
+    case 'city-voice': return Math.max(0, Math.round(num(state && state.warPoints, 0)));
+    case 'contract-man': return Math.max(0, Math.round(num(state && state.contractsDone, 0)));
+    case 'contract-shadow': return Math.max(0, Math.round(num(state && state.contractsDone, 0)));
+    case 'raid-conqueror': return Math.max(0, Math.round(num(state && state.raidWins, 0)));
+    case 'night-friend': return Math.max(0, Math.round(num(state && state.loginReward && state.loginReward.streak, 0)));
+    case 'city-son': return Math.max(1, Math.round(num(state && state.level, 1)));
+    case 'level-lord': return Math.max(1, Math.round(num(state && state.level, 1)));
+    case 'nemesis-foe': return Math.max(0, Math.round(num(state && state.nemesis && state.nemesis.defeats, 0)));
+    case 'tower-climber': return Math.max(0, Math.round(num(state && state.tower && state.tower.best, 0)));
+    case 'faction-generous': return d('donations');
+    default: return 0;
+  }
+}
+function livingTitleMet(t){ return livingTitleProgress(t.id) >= t.target; }
+/* اكتساب تلقائي: أي لقب حي تحقق شرطه يُمنح فوراً (مرة واحدة،
+   grantTitle يمنع التكرار) ويُسجل خادمياً لعدّاد الندرة. */
+function checkLivingTitles(){
+  if(!state) return [];
+  const got = [];
+  (D.livingTitles||[]).forEach(t=>{
+    if(!(state.titles||[]).includes(t.name) && livingTitleMet(t)){
+      if(grantTitle(t.name)){ got.push(t); claimLivingTitleServer(t.id); }
+    }
+  });
+  if(got.length){
+    got.forEach(t=>toast('لقب حي جديد: «'+t.name+'» — '+t.desc));
+    logActivity('لقب حي جديد: '+got.map(t=>t.name).join('، '));
+    renderTop(); saveCloud();
+  }
+  return got;
+}
+async function claimLivingTitleServer(titleId){
+  if(!sb || !user) return;
+  try{ await sb.rpc('living_title_claim', { p_title:titleId }); loaderInvalidate('livingTitles'); }
+  catch(e){ /* SQL 14 not run yet — title stays local, rarity hidden */ }
+}
+async function loadLivingTitleCounts(){
+  if(!sb || !user) return;
+  const done = loaderGate('livingTitles'); if(!done) return;
+  try{
+    const { data, error } = await sb.rpc('living_title_counts');
+    if(error) throw error;
+    const counts = {};
+    (data||[]).forEach(r=>{ counts[r.title_id] = Math.max(0, Math.round(num(r.holders, 0))); });
+    const changed = stableSig(counts) !== stableSig(livingTitleCounts.counts);
+    livingTitleCounts = { counts, loaded:true };
+    if(changed && currentScreen==='quests') renderQuests();
+  }catch(e){
+    livingTitleCounts = { counts:{}, loaded:true };
+  }finally{ done(); }
+}
+function livingTitlesHtml(){
+  if(typeof loadLivingTitleCounts==='function') loadLivingTitleCounts();
+  const owned = state.titles||[];
+  const rows = (D.livingTitles||[]).map(t=>{
+    const has = owned.includes(t.name);
+    const active = state.activeTitle===t.name;
+    const prog = Math.min(t.target, livingTitleProgress(t.id));
+    const holders = livingTitleCounts.counts[t.id];
+    const rarity = livingTitleCounts.loaded
+      ? ' · يحمله '+fmt(Math.max(0, Math.round(num(holders, 0))))+' لاعب' : '';
+    return '<div class="living-title-row"><span class="living-title-main"><b>'+escHtml(t.name)+'</b>'
+      + ' <small class="muted">'+escHtml(t.desc)+' · '+fmt(prog)+'/'+fmt(t.target)+rarity+'</small></span>'
+      + (has ? '<button class="btn small'+(active?' primary':'')+'" onclick="window.__setTitle(\''+t.name+'\')">'+(active?'معروض':'اعرضه')+'</button>' : '')
+      + '</div>';
+  }).join('');
+  return '<p class="muted living-titles-head">الألقاب الحية — من أفعالك الحقيقية، والندرة بعدد حامليها:</p>' + rows;
 }
 function huntEventMult(){ return isHuntDay()?2:1; }
 function compEventMult(){ return isCompDay()?2:1; }
@@ -3019,6 +3276,8 @@ function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-
   hideLoadingScreen(); go('character');
   /* v129.23.2 (Mina) — unseen faction leader call splashes the moment
      the game opens; council data was loaded in loadSessionBuffs. */
+  if(typeof loadKingsBlade==='function') loadKingsBlade(); /* v129.30 — حالة النصل + شظايا اليوم */
+  if(typeof checkLivingTitles==='function') checkLivingTitles(); /* v129.30 */
   leaderCallSplashArmed = true;
   frostSplashArmed = true; /* v129.24.1 — frost event splash once per Cairo day on open */
   /* Modal queue: leader call first, then frost splash (each close
@@ -4876,7 +5135,10 @@ async function finishPvp(opponent){
     if(rewardsApplied) return; rewardsApplied=true;
   if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; frostCount('pvpWins'); /* v129.10 — event quest q3 counts real PvP wins during the event only */ const pvpGold=Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)); state.gold+=pvpGold; const winBonus=trackGold(pvpGold); state.shards+=2; /* v129.7 — council buff: leader's blessing +5% PvP win gold (on the 160 base only, not the faction-skill +50; the toast prints pvpGold so displayed == granted) */ /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +50 / loss +10 now (v129.14 L-16 — كان +30، أقل من العقود), like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(50); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warBonusMult(opponent.faction)*sanctumWarMult()*potionWarMult()); /* v129.29 — عدو الأسبوع +25% لا تتراكم مع إعلان الحرب */ /* v128 — blood-banner potion +10% war points */ state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) · v125 — sanctum +2%/level, cap +20% */ addFactionContrib(15); /* v87 — war day ×2 · fix pass 2: +2 activity keys off the server-confirmed war, not the cache */ addFactionQuestProgress('q2', 1); trackWarToday(pvpWpGain); addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); /* v129.7 — war commander target district, default downtown */ state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(pvpGold+50+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(pvpGold+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('فزت في مبارزة حقيقية ضد '+(oppName||'لاعب')+' — التصنيف '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
   if(win){ const revBonus = grantRevengeBonus(oppId, opponent.level); if(revBonus>0) toast('ثأر محقق ضد '+oppName+'! +'+revBonus+' نقطة حرب'); /* v129.29 */
-    if(Math.max(1, Math.round(num(opponent.level,1))) >= Math.max(1, Math.round(num(state.level,1))) + 5) postWarEvent('upset', { targetFaction:opponent.faction||null, detail:oppName+' (مستوى '+Math.max(1, Math.round(num(opponent.level,1)))+')' }); }
+    if(Math.max(1, Math.round(num(opponent.level,1))) >= Math.max(1, Math.round(num(state.level,1))) + 5){ postWarEvent('upset', { targetFaction:opponent.faction||null, detail:oppName+' (مستوى '+Math.max(1, Math.round(num(opponent.level,1)))+')' }); deedBump('upsetWins', 1); } /* v129.30 — لقب صياد العمالقة */
+    if(typeof leaderCache!=='undefined' && leaderCache.leaderId && String(leaderCache.leaderId)===String(oppId)) deedBump('leaderWins', 1); /* v129.30 — لقب قاتل الملوك */
+    if(typeof tryBladeCapture==='function') tryBladeCapture(oppId, matchId); /* v129.30 — الاستيلاء على نصل الملك بمبارزة موثقة */
+    if(typeof checkLivingTitles==='function') checkLivingTitles(); }
   if(win){ await claimBountyFor(oppName); }
   else { state.losses++; state.streak=0; state.realPvpLosses=Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; state.gold+=30; const loseBonus=trackGold(30); const pvpXpGot=gainXp(10); /* v121 (M-09) — loss +10 XP. */ state.elo=myEloAfter; toast('خسرت أمام لاعب حقيقي — +'+(30+loseBonus)+' ذهب تعزية، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('خسرت في مبارزة حقيقية — التصنيف '+myEloAfter+'، +'+pvpXpGot+' خبرة'); }
   /* v42 — this is a real match already resolved: if a tournament
@@ -5672,6 +5934,7 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   bgLoad(loadCouncil, 'council'); /* v129.7 — faction council */
   bgLoad(loadWarTicker, 'war-ticker'); /* v129.29 شريط أخبار الحرب */
   bgLoad(loadRivalry, 'rivalry'); /* v129.29 لوحة العداوة */
+  bgLoad(loadKingsBlade, 'kings-blade'); /* v129.30 نصل الملك */
   bgLoad(loadElectionReal, 'election'); /* v89 — real faction-mates as election candidates */
   return `
   ${warTickerHtml()}
@@ -5680,6 +5943,7 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</div>
   <div class="card city-card" data-city-part="map">${liveWarMapHtml()}</div>
   <div class="card city-card" data-city-part="districts"><h3 class="city-part-title">الأحياء</h3>${districtsHtml}</div>
+  ${kingsBladeCardHtml()}
   ${rivalryCardHtml()}
   ${electionCardHtml()}
   ${councilCardHtml()}
@@ -6406,6 +6670,7 @@ window.__councilDonate = async (amount)=>{
      the server says ok). */
   state.gold = Math.max(0, Math.round(num(state.gold, 0))) - amount;
   state.fundDonateDay = todayStr(); /* v129.28 — يومك «تبرع الصندوق» */
+  deedBump('donations', amount); /* v129.30 — لقب كريم الفصيل */
   if(typeof frostDailyCount==='function') frostDailyCount('d9', amount); /* daily quest d9: donate to your faction fund */
   addFactionQuestProgress('q3', amount*fundDonateMult());
   addFactionContrib(Math.max(1, Math.round(amount/10)));
