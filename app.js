@@ -5275,7 +5275,7 @@ function warSharePcts(pts){
   for(let k=0, resid=100-used; k<resid && k<order.length; k++) rows[order[k]].pct += 1;
   return rows;
 }
-function renderWarCity(){ /* v129.23.1 — ONE merged section (Mina 2026-12-12): السيطرة على المدينة → خريطة الحرب المباشرة → الأحياء, one card, one scroll */
+function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12 screenshot: «كله بطاقة واحدة شكلها وحش… نفصل بطاقات»): السيطرة على المدينة → خريطة الحرب المباشرة → الأحياء, same order/data/actions, no logic change */
 
   const pts = factionPoints();
   const leader = D.factions.reduce((a,b)=> pts[b.id]>pts[a.id]?b:a, D.factions[0]);
@@ -5342,13 +5342,11 @@ function renderWarCity(){ /* v129.23.1 — ONE merged section (Mina 2026-12-12):
   bgLoad(loadCouncil, 'council'); /* v129.7 — faction council */
   bgLoad(loadElectionReal, 'election'); /* v89 — real faction-mates as election candidates */
   return `
-  <div class="card city-merged-card" id="city-merged">
-    <section class="city-part" data-city-part="control"><p class="standings-title">السيطرة على المدينة — ${leader.name} في المقدمة</p>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
+  <div class="card city-card" data-city-part="control"><h3 class="city-part-title">السيطرة على المدينة — ${leader.name} في المقدمة</h3>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
-  return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</section>
-    <section class="city-part" data-city-part="map">${liveWarMapHtml()}</section>
-    <section class="city-part" data-city-part="districts"><h3 class="city-part-title">الأحياء</h3>${districtsHtml}</section>
-  </div>
+  return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}</div>
+  <div class="card city-card" data-city-part="map">${liveWarMapHtml()}</div>
+  <div class="card city-card" data-city-part="districts"><h3 class="city-part-title">الأحياء</h3>${districtsHtml}</div>
   ${electionCardHtml()}
   ${councilCardHtml()}
   <div class="card war-declare-card"><p>حرب فصائل · ساعتان +50% نقاط حربك${warDeclaredActive()?' — معلنة الآن! تنتهي بعد '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''} — ${state.king?'أنت ملك المدينة!':'يعلنها ملك المدينة فقط'}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن حرب الفصائل (مرة في الأسبوع)</button>`:''}</div>
@@ -5361,10 +5359,10 @@ function renderWarCity(){ /* v129.23.1 — ONE merged section (Mina 2026-12-12):
    وغيرها) تستدعي renderCityWar() عند تغيّر بياناتها، فتُعاد رسمة التبويب
    النشط كما هي. --- */
 function renderCityWar(){
-  /* v129.23.1 — «المدينة» hub: حرب المدينة (السيطرة + خريطة الحرب +
-     الأحياء في قسم واحد متصل) / العشائر (clan wars inside the clans
+  /* v129.25.1 — «المدينة» hub: حرب المدينة (السيطرة + خريطة الحرب +
+     الأحياء، ثلاث بطاقات منفصلة) / العشائر (clan wars inside the clans
      tab; legacy 'wars' saves land there, legacy 'districts' saves land
-     on the merged city section). */
+     on the city war tab). */
   let tab = (state && (state.warTab==='clans'||state.warTab==='wars')) ? 'clans' : 'city';
   if(state) state.warTab = tab;
   const btn = (t,label)=>`<button class="btn hub-tab${tab===t?' primary':''}" onclick="window.__setWarTab('${t}')">${label}</button>`;

@@ -2147,11 +2147,11 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 /* v129.22 — active-event line inside «يومك» (week listing removed) */
 .day-event{margin:2px 0 10px;line-height:1.5}
 
-/* v129.23.1 — merged city section: control → live war map → districts,
-   one card, one scroll (Mina 2026-12-12). Parts separated by hairlines;
-   district rows are items inside the card, not nested cards. */
-.city-merged-card{padding:16px}
-.city-part + .city-part{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+/* v129.25.1 — city war tab: control → live war map → districts as
+   THREE separate cards (Mina 2026-12-12: one merged card looked ugly).
+   Standard .card spacing separates them; district rows are items
+   inside the districts card, not nested cards. */
+.city-card{padding:16px}
 .city-part-title{margin:0 0 10px;font-size:1.05em}
 .district-item{padding:12px 0;border-top:1px solid var(--line)}
 .district-item:first-of-type{border-top:none;padding-top:2px}
