@@ -1452,7 +1452,7 @@ function xpGainFor(n){
    contract gold: legacy × hideout × clan × gold-event × downtown control;
    daily-boss gold: legacy × gold-event × boss-event; moon gold: legacy. */
 function contractLevelGoldMult(){ /* v129.14 — Mina 2026-12-10 14:40 (design change, not an audit fix): contract gold scales with level ×(1 + level×0.02), cap ×3 at L100. Contract gold ONLY — no XP, no shards, no other gold source (daily gift, wheel, bosses, district taxes untouched). Flat income vs growing prices made top weapons a second wall after the level wall. DECIDED 2026-12-10 14:44: the literal formula stands — L1 gives ×1.02 (m3 520→530, +2% is the intended behaviour of the approved formula); L50 (×2.0→1,040) and L100 (×3.0→1,560) match exactly what Mina was told. */ return Math.min(3, 1 + 0.02*Math.max(1, Math.round(num(state?state.level:1, 1)))); }
-function contractGoldBase(acReward){ return Math.round(Math.max(0, Math.round(num(acReward, 0)))*(state && state.kingsBlade ? 1.10 : 1)*legacyMult() /* v129.30 — حامل نصل الملك +10% ذهب عقود */*(1+0.10*hideoutBoost('gold'))*(1+0.02*hideoutRoomLvl('library'))*goldEventMult()*districtControlMult('contractGold')*potionContractGoldMult()*(typeof factionBuffMult==='function'?factionBuffMult('gold'):1)*contractLevelGoldMult()); } /* v129.7 — council buff: leader's blessing +10% contract gold (inside the shared helper, so the card preview shows the same number __claimContract grants) · v125 — library: +2% contract gold per level, cap +20% · v128 — golden-contracts wine +15% (inside contractGoldBase, so the card preview shows the same number __claimContract grants) · v129.14 — level scaling ×(1+level×0.02) cap ×3, inside the same shared helper so preview == grant */
+function contractGoldBase(acReward){ return Math.round(Math.max(0, Math.round(num(acReward, 0)))*(state && state.kingsBlade ? 1.20 : 1)*legacyMult() /* v129.34 — حامل نصل الملك +20% ذهب عقود (داخل المساعد المشترك: المعاينة = المنح) */*(1+0.10*hideoutBoost('gold'))*(1+0.02*hideoutRoomLvl('library'))*goldEventMult()*districtControlMult('contractGold')*potionContractGoldMult()*(typeof factionBuffMult==='function'?factionBuffMult('gold'):1)*contractLevelGoldMult()); } /* v129.7 — council buff: leader's blessing +10% contract gold (inside the shared helper, so the card preview shows the same number __claimContract grants) · v125 — library: +2% contract gold per level, cap +20% · v128 — golden-contracts wine +15% (inside contractGoldBase, so the card preview shows the same number __claimContract grants) · v129.14 — level scaling ×(1+level×0.02) cap ×3, inside the same shared helper so preview == grant */
 function bossGoldBase(bossGold){ return Math.round(Math.max(0, Math.round(num(bossGold, 0)))*legacyMult()*goldEventMult()*bossEventMult()); }
 function moonGoldBase(bossGold){ return Math.round(Math.max(0, Math.round(num(bossGold, 0)))*legacyMult()); }
 /* previewGold/base kind: 'contract' | 'boss' | 'moon' | 'plain' (flat
@@ -2160,12 +2160,13 @@ function enemyOfWeek(matrix, myFaction){
   });
   return best ? best.faction : null;
 }
-/* مضاعف نقاط الحرب ضد خصم: إعلان الحرب +50% وعدو الأسبوع +25%
-   لا يتراكمان — الأعلى فقط. */
+/* مضاعف نقاط الحرب ضد خصم: إعلان الحرب +50%، عدو الأسبوع +25%،
+   حامل نصل الملك +25% — لا يتراكم أيٌّ منها: الأعلى فقط (v129.34). */
 function warBonusMult(oppFaction){
   let mult = warDeclaredMult();
   if(oppFaction && rivalryCache.enemy && oppFaction===rivalryCache.enemy)
     mult = Math.max(mult, RIVALRY_ENEMY_MULT);
+  if(state && state.kingsBlade) mult = Math.max(mult, BLADE_WAR_MULT);
   return mult;
 }
 async function loadRivalry(){
@@ -2221,12 +2222,15 @@ function rivalryCardHtml(){
    it (kings_blade_capture verifies the pvp_matches row server-side),
    6h protection after capture, 72h absence → blade sleeps in an
    announced district (kings_blade_state lazy check), holder perks:
-   weapon power = holder-level ladder weapon +15%, +10% contract gold,
-   5 shards per holding day. Living titles: ~20 deed titles earned
+   weapon power = holder-level ladder weapon +15%, +20% contract gold,
+   10 shards per holding day, +25% duel war points (highest single
+   bonus vs declaration/rivalry), capture bounty 2,000 gold + 20 war
+   points paid once by the capture RPC (v129.34). Living titles: ~20 deed titles earned
    automatically, rarity = server holder count. Server unreachable /
    SQL 14 not run = dormant card, no local simulation. */
 const BLADE_PROTECT_MS = 6*60*60*1000, BLADE_ABSENT_MS = 72*60*60*1000;
-const BLADE_DAILY_SHARDS = 5, BLADE_GOLD_MULT = 1.10, BLADE_CLAIM_MIN_LEVEL = 5;
+const BLADE_DAILY_SHARDS = 10, BLADE_GOLD_MULT = 1.20, BLADE_CLAIM_MIN_LEVEL = 5;
+const BLADE_BOUNTY_GOLD = 2000, BLADE_BOUNTY_WAR = 20, BLADE_WAR_MULT = 1.25; /* v129.34 — تقوية النصل (مينا: «حاسس ملوش لازمة») */
 let kingsBladeCache = { rows:[], loaded:false, missing:false };
 let livingTitleCounts = { counts:{}, loaded:false };
 function deedBump(key, n){
@@ -2292,8 +2296,15 @@ async function tryBladeCapture(oppId, matchId){
     if(error) throw error;
     if(data && data.ok){
       deedBump('bladeCaptures', 1);
-      toast('انتزعت نصل ملك '+factionNameById(row.faction_id)+'! قوتك وذهب عقودك ارتفعا، وحمايتك 6 ساعات');
-      logActivity('انتزعت نصل ملك '+factionNameById(row.faction_id));
+      /* v129.34 — مكافأة الانتزاع مرة واحدة: الخادم يثبّت القيم في رد
+         الـRPC (2000 ذهب + 20 نقطة حرب) والانتقال نفسه يمنع التكرار
+         (إعادة النداء = already_holder)؛ لا مكافأة لاستلام النائم. */
+      const bountyGold = Math.max(0, Math.round(num(data.bounty_gold, 0)));
+      const bountyWar = Math.max(0, Math.round(num(data.bounty_war, 0)));
+      if(bountyGold>0){ state.gold = Math.max(0, Math.round(num(state.gold,0))) + bountyGold; trackGold(bountyGold); }
+      if(bountyWar>0){ state.warPoints = Math.max(0, Math.round(num(state.warPoints,0))) + bountyWar; trackWarToday(bountyWar); }
+      toast('انتزعت نصل ملك '+factionNameById(row.faction_id)+'! مكافأة الانتزاع +'+fmt(bountyGold)+' ذهب و+'+bountyWar+' نقطة حرب، وحمايتك 6 ساعات');
+      logActivity('انتزعت نصل ملك '+factionNameById(row.faction_id)+' — مكافأة +'+fmt(bountyGold)+' ذهب و+'+bountyWar+' نقطة حرب');
       loaderInvalidate('kingsBlade'); loaderInvalidate('warTicker');
       await loadKingsBlade();
       checkLivingTitles();
@@ -2343,7 +2354,8 @@ function kingsBladeCardHtml(){
       const protTxt = prot>0 ? ' · محمي '+Math.max(1, Math.ceil(prot/3600000))+' ساعة' : ' · بلا حماية — اهزمه وانتزعه';
       return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
         + '<span class="blade-holder">'+escHtml(cleanStr(r.holder_name,'لاعب'))+(mine?' (أنت)':'')
-        + ' <small class="muted">مستوى '+Math.max(1, Math.round(num(r.holder_level,1)))+protTxt+'</small></span></div>';
+        + ' <small class="muted">مستوى '+Math.max(1, Math.round(num(r.holder_level,1)))+protTxt+'</small>'
+        + (mine?'':' <span class="blade-bounty">مكافأة الانتزاع '+fmt(BLADE_BOUNTY_GOLD)+' ذهب</span>')+'</span></div>';
     }
     return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
       + '<span class="blade-holder">نائم في '+escHtml(districtNameSafe(r.dormant_district))+'</span>'
@@ -2351,8 +2363,8 @@ function kingsBladeCardHtml(){
   }).join('');
   const mine = myBladeRow();
   const perks = mine
-    ? '<p class="blade-perks">النصل معك: قوة سلاح '+bladePowerForLevel(state.level)+' · +10% ذهب عقود · +'+BLADE_DAILY_SHARDS+' شظايا كل يوم احتفاظ. غيابك 72 ساعة يرجعه نائماً.</p>'
-    : '<p class="muted">اهزم الحامل في مبارزة حقيقية لتنتزع نصله: قوة سلاح مستوى الحامل +15%، +10% ذهب عقود، +'+BLADE_DAILY_SHARDS+' شظايا يومياً.</p>';
+    ? '<p class="blade-perks">النصل معك: قوة سلاح '+bladePowerForLevel(state.level)+' · +20% ذهب عقود · +25% نقاط حرب المبارزات · +'+BLADE_DAILY_SHARDS+' شظايا كل يوم. غيابك 72 ساعة يرجعه نائماً.</p>'
+    : '<p class="muted">اهزم الحامل لتنتزع نصله وتكسب مكافأة '+fmt(BLADE_BOUNTY_GOLD)+' ذهب و+'+BLADE_BOUNTY_WAR+' نقطة حرب: قوة سلاح +15%، +20% ذهب عقود، +25% نقاط حرب، +'+BLADE_DAILY_SHARDS+' شظايا يومياً.</p>';
   return '<div class="card city-card kings-blade-card" data-city-part="blade">'+head
     + '<div class="blade-top">'+imgTag('kings-blade','blade-img','نصل الملك')+'<div class="blade-lines">'+lines+'</div></div>'
     + perks + '</div>';
@@ -5920,7 +5932,13 @@ function livingCityHtml(){
     const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
     const c = fColor[ctrl.id];
     const open = warDistrictOpen===d.id;
-    return `<button type="button" class="living-chip${open?' open':''}" data-district="${d.id}" data-faction="${ctrl.id}" style="left:${z.x}%;top:${z.y}%;--fc:${c}" onclick="window.__toggleWarDistrict('${d.id}',true)"><span class="living-chip-name">${FACTION_ICONS[ctrl.id]} ${d.name}</span><span class="living-chip-faction">${ctrl.name}${ctrl.id===state.faction?' · فصيلك':''}</span></button>`;
+    /* v129.34 — هالة نصل الملك: نصل نائم في الحي أو نصل الفصيل
+       المسيطر محمول — علامة ⚔ متوهجة على شريحة الحي. */
+    const bladeRows = ((typeof kingsBladeCache!=='undefined' && kingsBladeCache.rows)||[]);
+    const bladeDormant = bladeRows.some(r=> !r.holder_id && r.dormant_district===d.id);
+    const bladeHeld = bladeRows.some(r=> r.holder_id && r.faction_id===ctrl.id);
+    const bladeHere = bladeDormant || bladeHeld;
+    return `<button type="button" class="living-chip${open?' open':''}${bladeDormant?' blade-aura':''}" data-district="${d.id}" data-faction="${ctrl.id}" style="left:${z.x}%;top:${z.y}%;--fc:${c}" onclick="window.__toggleWarDistrict('${d.id}',true)"><span class="living-chip-name">${FACTION_ICONS[ctrl.id]} ${d.name}${bladeHere?' <span class="blade-aura-mark">⚔</span>':''}</span><span class="living-chip-faction">${ctrl.name}${ctrl.id===state.faction?' · فصيلك':''}${bladeDormant?' · نصل نائم':''}</span></button>`;
   }).join('');
   const legend = D.factions.map(f=>`<span class="living-legend-item"><i style="background:${fColor[f.id]}"></i>${f.name}</span>`).join('');
   const openIdx = D.districts.findIndex(d=>d.id===warDistrictOpen);

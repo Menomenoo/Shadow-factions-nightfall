@@ -2239,7 +2239,10 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .blade-holder{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .blade-row .btn{flex:0 0 auto;white-space:nowrap}
 .blade-perks{margin:8px 0 0;font-weight:700;overflow-wrap:anywhere}
-.blade-chip{display:inline-block;padding:1px 8px;border-radius:999px;background:#3B2A5E;color:#E9D8FF;border:1px solid #8B5CF6;font-size:.82em;font-weight:800;white-space:nowrap}
+.blade-chip{display:inline-block;padding:1px 8px;border-radius:999px;background:#3B2A5E;color:#E9D8FF;border:1px solid #8B5CF6;font-size:.82em;font-weight:800;white-space:nowrap;box-shadow:0 0 10px rgba(139,92,246,.85),0 0 22px rgba(139,92,246,.45)} /* v129.34 توهج أقوى */
+.blade-bounty{display:inline-block;padding:1px 7px;border-radius:999px;background:#3A2E10;color:#F5D76E;border:1px solid #D4AF37;font-size:.78em;font-weight:800;white-space:nowrap}
+.living-chip.blade-aura{border-color:#F5D76E;box-shadow:0 0 0 2px rgba(245,215,110,.65),0 0 18px rgba(245,215,110,.55)}
+.blade-aura-mark{color:#F5D76E;text-shadow:0 0 8px rgba(245,215,110,.95)}
 .living-titles-head{margin:14px 0 4px}
 .living-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--border,#e5d9b8)}
 .living-title-main{min-width:0;overflow-wrap:anywhere}
