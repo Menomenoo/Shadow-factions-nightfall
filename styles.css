@@ -2278,3 +2278,45 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .district-panel .district-pills{margin:8px 0}
 .district-panel .muted{color:#cbbd93}
 .district-panel .district-own{border-top-color:#c9a22744}
+
+/* v129.34.1 — compact council tab (Mina: leader repeated, positions
+   took huge space): ONE card, leader row once, blessing chips, 3
+   compact seat rows, compact treasury/target/champion/announcements. */
+.council-compact{padding:12px 14px}
+.council-compact .leader-card-head{gap:10px}
+.council-compact .leader-card-avatar{width:48px;height:48px;border-width:2px}
+.council-compact .leader-card-name{font-size:1.1em}
+.council-compact .leader-card-faction,.council-compact .leader-card-meta{font-size:.9em}
+.council-compact .election-row{padding:5px 0;gap:6px}
+.council-compact .election-row>span{min-width:0;overflow-wrap:anywhere}
+.council-compact .leader-actions{margin-top:8px;align-items:center}
+.council-compact .leader-reward-chip{margin:0;padding:3px 10px;font-size:.82em}
+.council-compact .leader-war-note{font-size:.85em}
+.council-sections{border-top:1px solid #2C3E63;margin-top:10px;padding-top:4px}
+.council-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #2C3E63;flex-wrap:wrap}
+.council-sec{font-weight:900;color:#D4AF37;flex:0 0 auto;white-space:nowrap}
+.council-sec-head{font-weight:900;color:#D4AF37;margin:10px 0 2px}
+.council-row-val{min-width:0;overflow-wrap:anywhere}
+.council-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.council-chip{display:inline-block;padding:4px 10px;border-radius:999px;background:#1E2C4A;border:1px solid #2C3E63;color:#DCE6F7;font-family:inherit;font-size:.85em;font-weight:800;cursor:pointer;white-space:nowrap}
+.council-chip.on{background:#B03A2E;border-color:#E63956;color:#fff}
+span.council-chip{cursor:default}
+.council-seat-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #2C3E63}
+.council-seat-label{flex:0 0 92px;font-weight:900;overflow-wrap:anywhere}
+.council-seat-holder{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.council-pick{flex:0 1 150px;min-width:0;max-width:150px;padding:5px 6px;border-radius:8px;font-family:inherit}
+.council-mini-btn{flex:0 0 auto;white-space:nowrap;margin:0}
+.council-mini-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #2C3E63}
+.council-mini-row>span{min-width:0;overflow-wrap:anywhere}
+.council-row-btns{display:flex;gap:6px;flex:0 0 auto}
+.council-form-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.council-form-row input{flex:1 1 90px;min-width:0;padding:6px 8px;border-radius:8px;font-family:inherit}
+.council-form-row #council-grant-amount{flex:0 1 84px}
+.council-note{margin:4px 0;font-size:.9em;overflow-wrap:anywhere}
+.council-compact .treasury-sub{margin:8px 0 2px;font-size:.9em}
+.council-compact .notices-old summary{padding:2px 0}
+@media (max-width:380px){.council-seat-label{flex-basis:80px}.council-pick{flex-basis:118px;max-width:118px}.council-chip{padding:3px 8px;font-size:.8em}}
+.council-treasury-row{flex-wrap:nowrap}
+.council-treasury-row .council-mini-btn{padding:5px 9px}
+@media (max-width:380px){.council-seat-label{font-size:.92em}}
+.council-seat-row .muted.council-seat-holder{white-space:nowrap}

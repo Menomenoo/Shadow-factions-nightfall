@@ -5989,11 +5989,11 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
    التبويبات ثم تبويب state.warTab النشط. اللوادر الفرعية (loadDistrictControl
    وغيرها) تستدعي renderCityWar() عند تغيّر بياناتها، فتُعاد رسمة التبويب
    النشط كما هي. --- */
-function renderCouncilTab(){ /* v129.32 — مجلس الفصيل tab: leader card, positions, treasury, announcements, elections */
+function renderCouncilTab(){ /* v129.34.1 — ONE compact council card (Mina: leader was repeated, positions took huge space): leader row once, blessing chips, 3 compact seat rows, treasury/target/champion/announcements compact below */
   bgLoad(loadCouncil, 'council');
   bgLoad(loadFactionLeaders, 'leaders');
   bgLoad(loadElectionReal, 'election');
-  return electionCardHtml() + councilCardHtml();
+  return '<div class="card council-card council-compact">' + electionCardHtml() + councilCardHtml() + '</div>';
 }
 function renderCityWar(){
   /* v129.32 — Mina: two tabs under the الحرب icon: «المدينة» (ticker,
@@ -6119,9 +6119,9 @@ function electionCardHtml(){
     ? candRow(cands[0]) + (cands.length>1 ? `<details class="notices-old"><summary>المرشحون (${cands.length})</summary>${cands.slice(1).map(candRow).join('')}</details>` : '')
     : '';
   const actionsHtml = (amLeader && !electionRpcMissing)
-    ? `${(!isPlayerLeader())?'<p class="muted">النائب يتصرّف الآن — الزعيم غائب 3 أيام أو أكثر.</p>':''}<div class="equip-actions leader-actions"><button class="btn primary" onclick="window.__leaderDeclareWar()">${ic('swords')} أعلن حرب الفصائل</button>${bonusDone?'':`<button class="btn primary" onclick="window.__leaderBonus()">وزّع مكافآت الأسبوع</button>`}</div><p class="leader-reward-chip">مكافأة الزعيم: +${previewGold(300,'plain')} ${goldIcon()} و+10 ${SHARD_GEM} أسبوعياً${bonusDone?' · تم توزيع هذا الأسبوع':''}</p><p class="muted leader-war-note">إعلان الحرب: +50% نقاط حربك لساعتين، مرة في الأسبوع.</p>`
+    ? `${(!isPlayerLeader())?'<p class="muted council-note">النائب يتصرّف الآن — الزعيم غائب 3 أيام أو أكثر.</p>':''}<div class="equip-actions leader-actions"><button class="btn small primary" onclick="window.__leaderDeclareWar()">${ic('swords')} أعلن حرب الفصائل</button>${bonusDone?'':`<button class="btn small primary" onclick="window.__leaderBonus()">وزّع مكافآت الأسبوع</button>`}<span class="leader-reward-chip">مكافأة الزعيم: +${previewGold(300,'plain')} ${goldIcon()} و+10 ${SHARD_GEM} أسبوعياً${bonusDone?' · تم توزيع هذا الأسبوع':''}</span></div><p class="muted leader-war-note">إعلان الحرب: +50% نقاط حربك لساعتين، مرة في الأسبوع.</p>`
     : '';
-  return `<div class="card election-card">
+  return `<div class="council-leader">
   <div class="leader-card-head">
     <div class="leader-card-avatar">${leaderAvatar}</div>
     <div class="leader-card-id">
@@ -6549,59 +6549,60 @@ window.__closeLeaderCallSplash = (key)=>{
   if(typeof maybeShowFrostSplash==='function') maybeShowFrostSplash();
 };
 function councilCardHtml(){
-  const wk = weekKey();
   const leader = electionLeader();
-  const acting = (typeof isActingLeader==='function'?isActingLeader():false);
-  const canAct = acting && !councilRpcMissing && !councilCache.tableMissing;
-  const myRole = myCouncilRole();
+  /* v129.34.1 — sections inside the ONE council card; no repeated
+     «مجلس الفصيل» heading and no repeated leader line (the leader row
+     above is the single mention). */
   if(councilCache.tableMissing || councilRpcMissing){
-    return '<div class="card council-card"><h3>مجلس الفصيل</h3><p class="muted">المجلس غير متاح حالياً — نظام المجلس يُفعَّل قريباً.</p></div>';
+    return '<p class="muted council-note">المجلس غير متاح حالياً — نظام المجلس يُفعَّل قريباً.</p>';
   }
-  /* v129.11 — البوابتان منفصلتان: بيانات المجلس تُعرض فور وصولها حتى لو
-     تأخرت سلسلة الزعيم، وكل هيكل يحمل زر إعادة محاولة صريحاً. */
   const retryBtn = '<button class="btn small" onclick="window.__retryCouncil()">حاول مجدداً</button>';
   if(!councilCache.loaded){
-    return '<div class="card council-card"><h3>مجلس الفصيل</h3><p class="muted">جارٍ تحميل المجلس…</p><p class="muted">إن طال الانتظار فالاتصال بطيء —</p>'+retryBtn+'</div>';
+    return '<p class="muted council-note">جارٍ تحميل المجلس… إن طال الانتظار فالاتصال بطيء — '+retryBtn+'</p>';
   }
   if(!leaderCache.loaded){
-    // المجلس جاهز؛ الزعيم فقط متأخر — اعرض بطاقة المجلس مع سطر زعيم مؤقت
-    // بدل حجب البطاقة كلها (يُستبدل سطر الزعيم أدناه — انظر الملاحظة).
-    return councilCardHtmlLoaded('(جارٍ تحميل بيانات الزعيم…)');
+    return councilCardHtmlLoaded();
   }
   if(!leaderCache.live || !leader.name){
-    return '<div class="card council-card"><h3>مجلس الفصيل</h3><p class="muted">لم يُنتخب زعيم هذا الأسبوع بعد — صوّت أولاً.</p></div>';
+    return '<p class="muted council-note">لم يُنتخب زعيم هذا الأسبوع بعد — صوّت أولاً.</p>';
   }
-  return councilCardHtmlLoaded('');
+  return councilCardHtmlLoaded();
 }
 window.__retryCouncil = ()=>{ councilLastFetchAt = 0; loadCouncil(true); renderCityWar(); };
-function councilCardHtmlLoaded(leaderNote){
+function councilCardHtmlLoaded(){
   const wk = weekKey();
-  const leader = electionLeader();
   const acting = (typeof isActingLeader==='function'?isActingLeader():false);
   const canAct = acting && !councilRpcMissing && !councilCache.tableMissing;
   const myRole = myCouncilRole();
-  /* --- blessing --- */
+  /* --- blessing: ONE compact row of 4 small chips (v129.34.1).
+     Leader picks, seat holders propose, everyone else sees the active
+     chip only. --- */
   const buff = councilCache.buff;
-  const buffDef = buff ? COUNCIL_BUFF_DEFS[buff] : null;
-  const buffHtml = buffDef ? `<p><b>البركة النشطة:</b> ${buffDef.name} — ${buffDef.desc}</p>` : '<p class="muted">لم يختر الزعيم بركة بعد هذا الأسبوع.</p>';
-  const buffBtns = canAct ? `<div class="equip-actions">${Object.keys(COUNCIL_BUFF_DEFS).map(k=>`<button class="btn small${buff===k?' primary':''}" onclick="window.__councilChooseBuff('${k}')">${COUNCIL_BUFF_DEFS[k].name}</button>`).join('')}</div>` : '';
-  const proposalsHtml = (councilCache.buffProposals||[]).length ? `<p class="muted">اقتراحات المجلس:</p>` + (councilCache.buffProposals||[]).map(p=>`<p>• ${cleanStr(p.proposer_name,'عضو مجلس')} يقترح: ${COUNCIL_BUFF_DEFS[p.buff_key]?COUNCIL_BUFF_DEFS[p.buff_key].name:p.buff_key}</p>`).join('') : '';
-  const proposeHtml = (myRole && !councilRpcMissing) ? `<div class="equip-actions">${Object.keys(COUNCIL_BUFF_DEFS).map(k=>`<button class="btn small" onclick="window.__councilProposeBuff('${k}')">اقترح: ${COUNCIL_BUFF_DEFS[k].name}</button>`).join('')}</div>` : '';
+  const buffChips = Object.keys(COUNCIL_BUFF_DEFS).map(k=>{
+    const active = buff===k;
+    if(canAct) return `<button class="council-chip${active?' on':''}" onclick="window.__councilChooseBuff('${k}')">${COUNCIL_BUFF_DEFS[k].name}</button>`;
+    if(myRole && !councilRpcMissing) return `<button class="council-chip${active?' on':''}" title="اقترح على الزعيم" onclick="window.__councilProposeBuff('${k}')">${COUNCIL_BUFF_DEFS[k].name}</button>`;
+    return active ? `<span class="council-chip on">${COUNCIL_BUFF_DEFS[k].name}</span>` : '';
+  }).join('');
+  const buffHtml = `<div class="council-row"><span class="council-sec">بركة الزعيم</span><span class="council-chips">${buffChips || '<span class="muted">لم تُختر بعد</span>'}</span></div>`;
+  const proposalsHtml = (councilCache.buffProposals||[]).length ? (councilCache.buffProposals||[]).map(p=>`<p class="muted council-note">اقتراح: ${cleanStr(p.proposer_name,'عضو مجلس')} — ${COUNCIL_BUFF_DEFS[p.buff_key]?COUNCIL_BUFF_DEFS[p.buff_key].name:p.buff_key}</p>`).join('') : '';
   /* --- seats: real faction-mates only (me + electionRealCache), never
      seeds, never test accounts; the leader can never hold a role. --- */
   const members = [{ name:cleanStr(state.name,'لاعب'), id:(user&&user.id)||null, me:true }].concat((electionRealCache||[]).map(p=>({ name:p.name, id:p.id, me:false })));
   const seenIds = new Set();
   const memberList = members.filter(m=> m.id && !seenIds.has(String(m.id)) && seenIds.add(String(m.id)));
+  /* v129.34.1 — 3 compact seat rows: position + holder/«مقعد فارغ» +
+     small inline appoint/remove controls (was a big block per seat). */
   const seatsHtml = COUNCIL_ROLE_SEATS.map(seat=>{
     const holders = (councilCache.roles||[]).filter(r=> r.role===seat.role);
-    let out = `<p><b>${seat.label||seat.role}</b></p>`;
+    let out = '';
     for(let i=0;i<seat.max;i++){
       const h = holders[i];
       if(h){
-        out += `<div class="election-row"><span><b>${cleanStr(h.player_name,'لاعب')}</b> ${councilRoleBadge(h.role)}${String(h.player_id)===String(user&&user.id)?' (أنت)':''}</span>${canAct?`<button class="btn small" onclick="window.__councilRemoveRole('${h.player_id}')">أزِل</button>`:''}</div>`;
+        out += `<div class="council-seat-row"><span class="council-seat-label">${seat.label||seat.role}</span><span class="council-seat-holder"><b>${cleanStr(h.player_name,'لاعب')}</b>${String(h.player_id)===String(user&&user.id)?' (أنت)':''}</span>${canAct?`<button class="btn small council-mini-btn" onclick="window.__councilRemoveRole('${h.player_id}')">أزِل</button>`:''}</div>`;
       } else {
         const opts = memberList.filter(m=> String(m.id)!==String(leaderCache.leaderId||'') && !((councilCache.roles||[]).some(r=> String(r.player_id)===String(m.id)))).map(m=>`<option value="${m.id}">${m.name}${m.me?' (أنت)':''}</option>`).join('');
-        out += `<div class="election-row"><span class="muted">${seat.label||seat.role} — مقعد فارغ</span>${canAct && opts ? `<span><select id="council-pick-${seat.role}">${opts}</select> <button class="btn small" onclick="window.__councilAppoint('${seat.role}')">عيّن</button></span>` : ''}</div>`;
+        out += `<div class="council-seat-row"><span class="council-seat-label">${seat.label||seat.role}</span><span class="muted council-seat-holder">مقعد فارغ</span>${canAct && opts ? `<select class="council-pick" id="council-pick-${seat.role}">${opts}</select><button class="btn small council-mini-btn" onclick="window.__councilAppoint('${seat.role}')">عيّن</button>` : ''}</div>`;
       }
     }
     return out;
@@ -6612,39 +6613,39 @@ function councilCardHtmlLoaded(leaderNote){
      latest 3 movements (consecutive repeats merged). The raw log is
      never rendered line-by-line again (Mina's 9× «تبرع بـ 500»). */
   const topDonors = aggregateDonations(councilCache.log).slice(0,5);
-  const donorsHtml = topDonors.length ? `<p class="treasury-sub">أكبر المتبرعين <small class="muted">(من آخر الحركات)</small></p>` + topDonors.map((d,i)=>`<div class="election-row donor-row"><span><b>${i+1}. ${d.name}</b>${d.count>1?' <small class="muted">×'+d.count+' مرة</small>':''}</span><b>${fmt(d.total)} ${goldIcon()}</b></div>`).join('') : '';
+  const donorsHtml = topDonors.length ? `<p class="treasury-sub">أكبر المتبرعين</p>` + topDonors.map((d,i)=>`<div class="council-mini-row"><span><b>${i+1}. ${d.name}</b>${d.count>1?' <small class="muted">×'+d.count+'</small>':''}</span><b>${fmt(d.total)} ${goldIcon()}</b></div>`).join('') : '';
   const latest = latestMovements(councilCache.log, 3);
-  const logHtml = (donorsHtml + (latest.length ? `<p class="treasury-sub">آخر الحركات</p>` + latest.map(m=>`<p>• ${m.name} ${m.kind==='donate'?'تبرع بـ':'منح'} ${fmt(m.total)} ${goldIcon()}${m.count>1?' <small class="muted">('+m.count+' مرات)</small>':''}${m.note?' — '+m.note:''}</p>`).join('') : '')) || '<p class="muted">لا حركات بعد.</p>';
+  const logHtml = (donorsHtml + (latest.length ? `<p class="treasury-sub">آخر الحركات</p>` + latest.map(m=>`<p class="council-note">• ${m.name} ${m.kind==='donate'?'تبرع بـ':'منح'} ${fmt(m.total)} ${goldIcon()}${m.count>1?' <small class="muted">('+m.count+' مرات)</small>':''}${m.note?' — '+m.note:''}</p>`).join('') : '')) || '<p class="muted council-note">لا حركات بعد.</p>';
   const grantOpts = memberList.map(m=>`<option value="${m.id}">${m.name}${m.me?' (أنت)':''}</option>`).join('');
-  const grantForm = (myRole==='أمين الخزينة' && !councilRpcMissing) ? `<div class="equip-actions"><select id="council-grant-recipient">${grantOpts}</select><input id="council-grant-amount" type="number" min="1" max="500" placeholder="المبلغ (حتى 500)" style="width:110px"><input id="council-grant-note" placeholder="ملاحظة (اختياري)" style="flex:1;min-width:120px"><button class="btn small primary" onclick="window.__councilProposeGrant()">اقترح منحة</button></div><p class="muted">سقف المنح: 500 ذهب لكل عضو في الأسبوع — الزعيم يوافق أو يرفض.</p>` : '';
-  const pendingHtml = canAct ? (councilCache.grantProposals||[]).map(p=>`<div class="election-row"><span>${cleanStr(p.proposer_name,'أمين الخزينة')} يقترح منحة <b>${Math.max(0, Math.round(num(p.amount,0)))} ${goldIcon()}</b> إلى <b>${cleanStr(p.recipient_name,'لاعب')}</b>${p.note?' — '+cleanStr(p.note,''):''}</span><span><button class="btn small primary" onclick="window.__councilDecideGrant('${p.id}',true)">موافقة</button> <button class="btn small" onclick="window.__councilDecideGrant('${p.id}',false)">رفض</button></span></div>`).join('') : '';
-  const myGrantsHtml = (councilCache.myGrants||[]).map(g=>`<div class="election-row"><span>منحة فصيل: <b>+${Math.max(0, Math.round(num(g.amount,0)))} ${goldIcon()}</b>${g.note?' — '+cleanStr(g.note,''):''}</span><button class="btn small primary" onclick="window.__councilClaimGrant('${g.id}')">استلم</button></div>`).join('');
-  const deputyHtml = (myRole==='نائب') ? `<button class="btn primary" onclick="window.__councilClaimDeputy()"${state.deputyRewardWeek===wk?' disabled':''}>استلم مكافأة النائب الأسبوعية (+${previewGold(150,'plain')} ${goldIcon()} و+5 ${SHARD_GEM})${state.deputyRewardWeek===wk?' (تم الاستلام)':''}</button>` : '';
-  /* --- war target --- */
+  const grantForm = (myRole==='أمين الخزينة' && !councilRpcMissing) ? `<div class="council-form-row"><select class="council-pick" id="council-grant-recipient">${grantOpts}</select><input id="council-grant-amount" type="number" min="1" max="500" placeholder="حتى 500"><input id="council-grant-note" placeholder="ملاحظة (اختياري)"><button class="btn small primary council-mini-btn" onclick="window.__councilProposeGrant()">اقترح منحة</button></div><p class="muted council-note">سقف المنح: 500 ذهب لكل عضو في الأسبوع — الزعيم يوافق أو يرفض.</p>` : '';
+  const pendingHtml = canAct ? (councilCache.grantProposals||[]).map(p=>`<div class="council-mini-row"><span>${cleanStr(p.proposer_name,'أمين الخزينة')} يقترح منحة <b>${Math.max(0, Math.round(num(p.amount,0)))} ${goldIcon()}</b> إلى <b>${cleanStr(p.recipient_name,'لاعب')}</b>${p.note?' — '+cleanStr(p.note,''):''}</span><span class="council-row-btns"><button class="btn small primary council-mini-btn" onclick="window.__councilDecideGrant('${p.id}',true)">موافقة</button><button class="btn small council-mini-btn" onclick="window.__councilDecideGrant('${p.id}',false)">رفض</button></span></div>`).join('') : '';
+  const myGrantsHtml = (councilCache.myGrants||[]).map(g=>`<div class="council-mini-row"><span>منحة فصيل: <b>+${Math.max(0, Math.round(num(g.amount,0)))} ${goldIcon()}</b>${g.note?' — '+cleanStr(g.note,''):''}</span><button class="btn small primary council-mini-btn" onclick="window.__councilClaimGrant('${g.id}')">استلم</button></div>`).join('');
+  const deputyHtml = (myRole==='نائب') ? `<div class="council-row"><span class="council-sec">مكافأة النائب</span><button class="btn small primary council-mini-btn" onclick="window.__councilClaimDeputy()"${state.deputyRewardWeek===wk?' disabled':''}>استلم (+${previewGold(150,'plain')} ${goldIcon()} و+5 ${SHARD_GEM})${state.deputyRewardWeek===wk?' · تم الاستلام':''}</button></div>` : '';
+  /* --- war target: one compact row --- */
   const targetName = councilCache.warTarget ? districtNameById(councilCache.warTarget) : 'وسط المدينة (الافتراضي)';
-  const targetHtml = `<p>${targetName}</p>` + (((canAct || myRole==='وزير الحرب') && !councilRpcMissing) ? `<div class="equip-actions"><select id="council-target-district">${D.districts.map(d=>`<option value="${d.id}"${councilCache.warTarget===d.id?' selected':''}>${d.name}</option>`).join('')}</select> <button class="btn small" onclick="window.__councilSetTarget()">حدّد الهدف</button></div><p class="muted">نقاط فوز المبارزات (15 نقطة) تذهب للحي المستهدف بدل وسط المدينة.</p>` : '');
+  const targetHtml = `<div class="council-row"><span class="council-sec">الحي المستهدف</span><b class="council-row-val">${targetName}</b>` + (((canAct || myRole==='وزير الحرب') && !councilRpcMissing) ? `<select class="council-pick" id="council-target-district">${D.districts.map(d=>`<option value="${d.id}"${councilCache.warTarget===d.id?' selected':''}>${d.name}</option>`).join('')}</select><button class="btn small council-mini-btn" onclick="window.__councilSetTarget()">حدّد</button>` : '') + `</div>`;
   /* --- notices --- */
   /* v129.23.2 — no chat-like announcement list: latest call only, the
      previous two collapsed. The live call itself is the banner at the
      top of المدينة + inside «يومك». */
   const noticeRows = councilCache.notices||[];
-  const noticeLine = n=>`<p>• <b>${n.kind==='war'?'نداء حرب':'نداء الزعيم'}</b> — ${cleanStr(n.author_name,'لاعب')}: ${cleanStr(n.text,'')}</p>`;
+  const noticeLine = n=>`<p class="council-note">• <b>${n.kind==='war'?'نداء حرب':'نداء الزعيم'}</b> — ${cleanStr(n.author_name,'لاعب')}: ${cleanStr(n.text,'')}</p>`;
   const noticesHtml = noticeRows.length
     ? noticeLine(noticeRows[0]) + (noticeRows.length>1 ? `<details class="notices-old"><summary>إعلانات سابقة (${Math.min(2, noticeRows.length-1)})</summary>${noticeRows.slice(1,3).map(noticeLine).join('')}</details>` : '')
-    : '<p class="muted">لا إعلانات بعد.</p>';
+    : '<p class="muted council-note">لا إعلانات بعد.</p>';
   const canPostLeader = canAct || myRole==='نائب';
   const canPostWar = canAct || myRole==='وزير الحرب';
-  const postHtml = (!councilRpcMissing && (canPostLeader || canPostWar)) ? `<div class="equip-actions notice-composer"><input id="council-notice-text" placeholder="اكتب نداء الفصيل…" maxlength="280" style="flex:1;min-width:120px">${canPostLeader?`<button class="btn small" onclick="window.__councilPostNotice('leader')">نداء الزعيم</button>`:''}${canPostWar?`<button class="btn small" onclick="window.__councilPostNotice('war')">نداء حرب</button>`:''}</div><p class="muted">يظهر كشعار لفصيلك 24 ساعة · إعلان واحد في اليوم.</p>` : '';
-  return `<div class="card council-card"><h3>مجلس الفصيل</h3>
-  <p>الزعيم: <b>${leaderNote||cleanStr(leader.name,'—')}</b> ${ic('crown')}${leaderCache.live?' · '+Math.max(0, Math.round(num(leaderCache.votes,0)))+' صوت':''}${acting && !isPlayerLeader() ? ' · <span class="muted">النائب يتصرّف بغياب الزعيم</span>' : ''}</p>
-  <h4>بركة الزعيم</h4>${buffHtml}${buffBtns}${proposalsHtml}${proposeHtml}
-  <h4>المقاعد</h4>${seatsHtml}
-  <h4>صندوق الفصيل — الرصيد: ${fmt(bal)} ${goldIcon()}</h4>
-  <div class="equip-actions"><button class="btn small" onclick="window.__councilDonate(100)">تبرع 100 ${goldIcon()}</button><button class="btn small" onclick="window.__councilDonate(500)">تبرع 500 ${goldIcon()}</button></div>
+  const postHtml = (!councilRpcMissing && (canPostLeader || canPostWar)) ? `<div class="council-form-row notice-composer"><input id="council-notice-text" placeholder="اكتب نداء الفصيل…" maxlength="280">${canPostLeader?`<button class="btn small council-mini-btn" onclick="window.__councilPostNotice('leader')">نداء الزعيم</button>`:''}${canPostWar?`<button class="btn small council-mini-btn" onclick="window.__councilPostNotice('war')">نداء حرب</button>`:''}</div><p class="muted council-note">يظهر كشعار لفصيلك 24 ساعة · إعلان واحد في اليوم.</p>` : '';
+  /* v129.34.1 — compact sections under the single leader row above;
+     no «مجلس الفصيل» heading, no second leader line. */
+  return `<div class="council-sections">
+  ${buffHtml}${proposalsHtml}
+  <div class="council-sec-head">المناصب</div>${seatsHtml}
+  <div class="council-row council-treasury-row"><span class="council-sec">صندوق الفصيل</span><b class="council-row-val">${fmt(bal)} ${goldIcon()}</b><button class="btn small council-mini-btn" onclick="window.__councilDonate(100)">تبرع 100</button><button class="btn small council-mini-btn" onclick="window.__councilDonate(500)">تبرع 500</button></div>
   ${logHtml}${grantForm}${pendingHtml}${myGrantsHtml}${deputyHtml}
-  <h4>الحي المستهدف</h4>${targetHtml}
+  ${targetHtml}
   ${factionChampionHtml()}
-  <h4>إعلانات الفصيل</h4>${noticesHtml}${postHtml}
+  <div class="council-sec-head">إعلانات الفصيل</div>${noticesHtml}${postHtml}
   </div>`;
 }
 async function councilRpc(name, args){
@@ -6985,10 +6986,10 @@ function factionWeekContribPts(){
 function factionChampionHtml(){
   const pts = factionWeekContribPts();
   const claimed = state.factionChampionWeek===cairoWeekKey();
-  const btn = claimed ? '<span class="muted">تم الاستلام هذا الأسبوع</span>'
-    : pts>=150 ? `<button class="btn small primary" onclick="window.__claimFactionChampion()">استلم سيف بطل الفصيل</button>`
+  const btn = claimed ? '<span class="muted">تم الاستلام</span>'
+    : pts>=150 ? `<button class="btn small primary council-mini-btn" onclick="window.__claimFactionChampion()">استلم السيف واللقب</button>`
     : `<span class="muted">${fmt(pts)}/150</span>`;
-  return `<h4>بطل الفصيل الأسبوعي</h4><div class="election-row"><span>مساهمتك هذا الأسبوع: <b>${fmt(pts)} نقطة</b> — عند 150 تحصل على السيف واللقب</span>${btn}</div>`;
+  return `<div class="council-row"><span class="council-sec">بطل الفصيل</span><span class="council-row-val">مساهمتك <b>${fmt(pts)} نقطة</b></span>${btn}</div>`;
 }
 window.__claimFactionChampion = async ()=>{
   if(factionWeekContribPts()<150) return toast('تحتاج 150 نقطة مساهمة أسبوعية — تقدمك الآن '+factionWeekContribPts()+'/150');
