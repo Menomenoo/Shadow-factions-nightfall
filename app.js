@@ -372,6 +372,19 @@ function calcMaxHealth(s, oldMax){
   try{ if(typeof statTotals==='function'){ const t = statTotals(s); if(t && isFinite(t.stamina)) st = Math.max(st, Math.round(t.stamina)); } }catch(e){}
   return Math.max(Math.max(1, Math.round(num(oldMax, 100))), 100 + st*5, Math.max(0, Math.round(num(s.health, 100))));
 }
+/* v129.26 — cancelled categories (آثار/عباءات/أدوات, Mina 2026-12-12):
+   purchase definitions kept ONLY so the one-time refund migration in
+   sanitizeState can repay full price + enhance gold. Not in catalog. */
+const CANCELLED_GEAR_V26 = {
+  'r-metro':{kind:'gold',price:300,power:2}, 'r5':{kind:'gold',price:1200,power:10},
+  'r-falcon-eye':{kind:'shard',price:144,power:12}, 'r-meteor-heart':{kind:'shard',price:180,power:15},
+  'r-shadow-king':{kind:'shard',price:216,power:18},
+  'ck-night-cloak':{kind:'gold',price:300,power:3}, 'ck-tech-cape':{kind:'gold',price:800,power:5},
+  'ck-blood-robe':{kind:'gold',price:1500,power:8}, 'ck-void-cloak':{kind:'shard',price:164,power:11},
+  'ck-shadow-king':{kind:'shard',price:209,power:14}, 'ck-void-storm':{kind:'shard',price:254,power:17},
+  'g5':{kind:'gold',price:900,power:9}, 'g-ghost-matrix':{kind:'gold',price:2000,power:12},
+  'c3':{kind:'craft',gold:1500,scrap:10,power:18},
+};
 function sanitizeState(s, row){
   if(!s || typeof s!=='object') s = {};
   const d = defaultState('لاعب','shadow');
@@ -425,15 +438,13 @@ function sanitizeState(s, row){
   if(!s.hpFixV1){ s.hpFixV1 = true; s.health = s.maxHealth; }
   s.inventory = Array.isArray(s.inventory) ? s.inventory.filter(x=>typeof x==='string' && !isBad(x)) : [];
   s.equipped = (s.equipped && typeof s.equipped==='object') ? s.equipped : {};
-  ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(k=>{ if(isBad(s.equipped[k])) s.equipped[k]=null; });
+  ['weapon','armor','gloves','boots','helmet'] /* v129.26 — 5 slots (Mina) */.forEach(k=>{ if(isBad(s.equipped[k])) s.equipped[k]=null; });
   /* v32 — Meno's equipped relic/gadget in the original ("شظية تاج نايتفل" /
      "حذاء خطى الشبح", seen in her 2026-12-01 screenshots) were missing
      from this rebuild's catalog, so an old save can carry ids no item
      matches and the slots render empty. Map an unknown equipped relic id
      to r5 and an unknown equipped gadget id to g5 — the only relic/gadget
      the original has that this catalog lacked. Known ids are untouched. */
-  if(s.equipped.relic && !findItem(s.equipped.relic)) s.equipped.relic = 'r5';
-  if(s.equipped.gadget && !findItem(s.equipped.gadget)) s.equipped.gadget = 'g5';
   /* v45 — the catalog was rebuilt from the original's screenshots: the
      old ids w18 (نصل ملك الليل, was a gold weapon), deal1 (the deal
      card), a3 (درع قلب المدينة, was an armor) and r1 (أثر العين
@@ -444,13 +455,46 @@ function sanitizeState(s, row){
      inventory as-is. */
   const ID45 = { w18:'c1', deal1:'w-rust-shard-blade', a3:'c2', r1:'c3' };
   s.inventory = [...new Set(s.inventory.map(id=>ID45[id]||id))];
-  ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(k=>{ if(ID45[s.equipped[k]]) s.equipped[k]=ID45[s.equipped[k]]; });
+  ['weapon','armor','gloves','boots','helmet'] /* v129.26 — 5 slots (Mina) */.forEach(k=>{ if(ID45[s.equipped[k]]) s.equipped[k]=ID45[s.equipped[k]]; });
   /* v62 — self-heal: an equipped item that was never in the inventory
      (old/original saves) returns to the bag, so unequipping it can
      never lose it. Items already lost this way cannot be recovered —
      the reference is gone from the save — this only repairs what is
      still equipped. */
-  ['weapon','armor','relic','gadget','gloves','boots','helmet','cloak'].forEach(k=>{ const id=s.equipped[k]; if(id && !(s.inventory||[]).includes(id)) s.inventory.push(id); });
+  ['weapon','armor','gloves','boots','helmet'] /* v129.26 — 5 slots (Mina) */.forEach(k=>{ const id=s.equipped[k]; if(id && !(s.inventory||[]).includes(id)) s.inventory.push(id); });
+  /* v129.26 — Mina cancelled آثار/عباءات/أدوات (5 categories only:
+     سلاح/درع/خوذة/قفازات/حذاء). One-time migration: every owned or
+     equipped cancelled piece (incl. crafted c3 أثر العين الساهرة) is
+     removed and refunded at FULL purchase price in its buying currency
+     (gold->gold, shards->shards; crafted = gold + stones back), plus
+     the full enhance gold spent on it (stones spent on enhance are
+     not refunded, same rule as selling). Idempotent: items are gone
+     after the first run and gearRefundV26 latches. A one-time notice
+     (pendingGearRefund) lists the totals on next game open. */
+  if(!s.gearRefundV26){
+    s.gearRefundV26 = true;
+    const ownedIds = [...new Set([].concat(s.inventory||[], Object.values(s.equipped||{}).filter(Boolean)))];
+    let rGold=0, rShards=0, rScrap=0, rCount=0;
+    ownedIds.forEach(id=>{
+      const def = CANCELLED_GEAR_V26[id]; if(!def) return;
+      rCount++;
+      if(def.kind==='craft'){ rGold+=def.gold; rScrap+=def.scrap; }
+      else if(def.kind==='shard') rShards+=def.price;
+      else rGold+=def.price;
+      const enhLvl = Math.max(0, Math.min(5, Math.round(num((s.enhance||{})[id], 0))));
+      for(let d=1; d<=enhLvl; d++) rGold += enhanceCost(def, d).gold;
+      if(s.enhance) delete s.enhance[id];
+    });
+    if(rCount>0){
+      s.inventory = (s.inventory||[]).filter(id=>!CANCELLED_GEAR_V26[id]);
+      Object.keys(s.equipped||{}).forEach(k=>{ if(CANCELLED_GEAR_V26[s.equipped[k]]) s.equipped[k]=null; });
+      s.gold = Math.max(0, Math.round(num(s.gold,0))) + rGold;
+      s.shards = Math.max(0, Math.round(num(s.shards,0))) + rShards;
+      s.scrap = Math.max(0, Math.round(num(s.scrap,0))) + rScrap;
+      s.pendingGearRefund = { gold:rGold, shards:rShards, scrap:rScrap, count:rCount };
+    }
+  }
+  delete s.equipped.relic; delete s.equipped.gadget; delete s.equipped.cloak;
   /* v129.13 — السلاح الأسطوري باسمك (w19-named) أُلغي بقرار مينا
      (2026-12-10): أي نسخة مملوكة — مخزون أو مجهّزة (المجهّز أُعيد
      للمخزون في كتلة v62 أعلاه) — تتحول مرة واحدة إلى قيمتها 1,900
@@ -1045,7 +1089,7 @@ function allWeapons(){ return D.weapons; }
 
 function defaultState(name, faction){
   return { name, faction, level:1, xp:0, gold:500, shards:20, energy:20, maxEnergy:20, health:100, maxHealth:100,
-    stats:{ attack:5, defense:5, speed:5, crit:5, stamina:5 }, inventory:[], equipped:{ weapon:null, armor:null, relic:null, gadget:null, gloves:null, boots:null, helmet:null, cloak:null },
+    stats:{ attack:5, defense:5, speed:5, crit:5, stamina:5 }, inventory:[], equipped:{ weapon:null, armor:null, gloves:null, boots:null, helmet:null } /* v129.26 — 5 slots */,
     scrap:0, companions:[], activeCompanion:null, companionLevels:{},
     hideout:{ vault:1, security:1, altar:1, theme:'قمري بنفسجي', boosts:{ gold:0, xp:0, train:0 }, mineAt:0, vaultAt:0, roomsMigrated:true, rooms:{ vault:1, den:0, forge:0, watch:1, nemesis:0, moon:1, library:0, sanctum:0 }, building:null },
     vipUntil:0, passPremium:false, passXp:0,
@@ -1119,9 +1163,15 @@ function defaultState(name, faction){
    global state) so a saved snapshot can be scored with the exact same
    derivation as the live player. All existing callers pass nothing. */
 let _ladderRungs=null;
-function ladderRungPowers(){ if(_ladderRungs) return _ladderRungs; const ps={}; (D.weapons||[]).forEach(w=>{ if(w.kind==='gold'||w.kind==='shard') ps[Math.max(0, Math.round(num(w.power,0)))]=1; }); _ladderRungs=Object.keys(ps).map(Number).sort((a,b)=>a-b); return _ladderRungs; }
-function nextLadderPowerAbove(p){ const ps=ladderRungPowers(); for(let i=0;i<ps.length;i++){ if(ps[i]>p) return ps[i]; } return Infinity; }
-function maxEnhLevelFor(it, s){ if(!it) return 0; s=(s&&typeof s==='object')?s:state; const lvlCap=maxEnhLevel(s?s.level:1); const p=Math.max(0, Math.round(num(it.power,0))); const nxt=nextLadderPowerAbove(p); if(!isFinite(nxt)) return lvlCap; return Math.max(0, Math.min(lvlCap, nxt-p)); }
+/* v129.26 — enhance cap mirrors the item's OWN category ladder (spec
+   §5.3): next rung = next power in the same category + currency, so a
+   gear piece can never enhance past the next piece of its own ladder
+   (weapons keep their exact old behaviour). Crafted/exclusive pieces
+   cap against their slot category's gold ladder. */
+function itemCategoryList(it){ if(!it) return D.weapons||[]; if(it.slot){ const bySlot={weapon:D.weapons,armor:D.armors,gloves:D.gloves,boots:D.boots,helmet:D.helmets}; if(bySlot[it.slot]) return bySlot[it.slot]; } return [D.weapons,D.armors,D.gloves,D.boots,D.helmets].find(list=>(list||[]).some(x=>x.id===it.id)) || D.weapons || []; }
+function ladderRungPowers(it){ const list=itemCategoryList(it); const cur=(it&&(it.kind==='shard'||(it.kind==='trader'&&it.cur==='shard')))?'shard':'gold'; const ps={}; (list||[]).forEach(w=>{ const wk=(w.kind==='shard'||(w.kind==='trader'&&w.cur==='shard'))?'shard':'gold'; if(wk===cur) ps[Math.max(0, Math.round(num(w.power,0)))]=1; }); return Object.keys(ps).map(Number).sort((a,b)=>a-b); }
+function nextLadderPowerAbove(p, it){ const ps=ladderRungPowers(it); for(let i=0;i<ps.length;i++){ if(ps[i]>p) return ps[i]; } return Infinity; }
+function maxEnhLevelFor(it, s){ if(!it) return 0; s=(s&&typeof s==='object')?s:state; const lvlCap=maxEnhLevel(s?s.level:1); const p=Math.max(0, Math.round(num(it.power,0))); const nxt=nextLadderPowerAbove(p, it); if(!isFinite(nxt)) return lvlCap; return Math.max(0, Math.min(lvlCap, nxt-p)); }
 function enhBonus(it, s){ if(!it) return 0; s = (s && typeof s==='object') ? s : state; return Math.max(0, Math.min(maxEnhLevelFor(it, s), Math.round(num((s.enhance||{})[it.id], 0)))); }
 function effPower(it, s){ if(!it) return 0; return Math.max(0, Math.round(num(it.power,0))) + enhBonus(it, s); }
 /* v119 (Batch 2, H-18) — ONE power formula: totalPower now IS calcPowerFor,
@@ -1594,13 +1644,7 @@ function hideoutSecLvl(s){ s = (s && typeof s==='object') ? s : state; return Ma
    why the v25 defense total still worked — that extra 1 was the
    security building's +1 in disguise. With the real value here, the
    security term above is genuine and Meno's defense stays 16+1+1=18. */
-function gadgetDefBonus(g, s){
-  if(!g) return 0;
-  /* v78 — enhancement adds +2 defense per level on top of the base
-     bonus (the stats-pair value or the round(power/4) fallback). */
-  if(g.stats){ const d=g.stats.find(pr=>pr[0]==='defense'); if(d) return Math.round(num(d[1],0)) + enhBonus(g, s); }
-  return Math.round(num(g.power,0)/4) + enhBonus(g, s);
-}
+/* v129.26 — gadgetDefBonus removed with the gadget slot (Mina, 5 categories). */
 /* v45 — the vault's raid protection (original: "يحمي +500 ذهب من
    الغارات لكل مستوى. يحمي حالياً 1200 🪙" at level 2 — the 200 base
    is the existing formula that reproduces the observed 1200). */
@@ -1609,9 +1653,8 @@ function gearBonus(s){
   s = (s && typeof s==='object') ? s : state;
   const eq = s.equipped||{};
   const w = eq.weapon?findItem(eq.weapon):null, a = eq.armor?findItem(eq.armor):null,
-        r = eq.relic?findItem(eq.relic):null, g = eq.gadget?findItem(eq.gadget):null,
         gl = eq.gloves?findItem(eq.gloves):null, bt = eq.boots?findItem(eq.boots):null,
-        hm = eq.helmet?findItem(eq.helmet):null, ck = eq.cloak?findItem(eq.cloak):null;
+        hm = eq.helmet?findItem(eq.helmet):null; /* v129.26 — 5 slots */
   /* Reverse-engineered from Meno's observed totals in the original
      (attack 38 = 12+26, speed 14 = 7+7, defense 25 = 7+18, stamina
      14 = 8+6, with weapon 16 / armor 16 / relic 10 / gadget 9):
@@ -1628,10 +1671,10 @@ function gearBonus(s){
      enhancement effPower() is exactly the base power, so all the
      verified original totals above are unchanged. */
   return {
-    attack: effPower(w, s) + effPower(r, s) + effPower(gl, s) + compAttackBonus(s),
-    defense: effPower(a, s) + effPower(hm, s) + gadgetDefBonus(g, s) + hideoutSecLvl(s) + compDefenseBonus(s),
-    speed: Math.max(0, effPower(g, s) - 2) + effPower(bt, s),
-    stamina: Math.round((effPower(a, s) + effPower(ck, s))/2.5),
+    attack: effPower(w, s) + effPower(gl, s) + compAttackBonus(s),
+    defense: effPower(a, s) + effPower(hm, s) + hideoutSecLvl(s) + compDefenseBonus(s),
+    speed: effPower(bt, s),
+    stamina: Math.round(effPower(a, s)/2.5), /* v129.26 — cloak/gadget/relic slots cancelled (Mina) */
   };
 }
 /* Crit (الحرجة) bonus from gear — needed for the power formula. Meno's
@@ -1641,9 +1684,8 @@ function gearBonus(s){
 function critBonus(s){
   s = (s && typeof s==='object') ? s : state;
   const eq = s.equipped||{};
-  const w = eq.weapon?findItem(eq.weapon):null,
-        r = eq.relic?findItem(eq.relic):null, g = eq.gadget?findItem(eq.gadget):null;
-  return Math.floor(effPower(w, s)/3) + effPower(r, s) + Math.floor(effPower(g, s)/3) + compCritBonus(s); /* v78 — crit also follows effective power. */
+  const w = eq.weapon?findItem(eq.weapon):null;
+  return Math.floor(effPower(w, s)/3) + compCritBonus(s); /* v129.26 — relic/gadget crit gone with their slots */ /* v78 — crit also follows effective power. */
 }
 function statTotals(s){
   s = (s && typeof s==='object') ? s : state;
@@ -1702,15 +1744,12 @@ function itemStatLine(it){
      enhancement adds +1 power/level on top (gear row / modal). */
   const p = Math.max(0, Math.round(num(it.power,0)));
   const cr = Math.floor(p/3), st = Math.max(1, Math.round(p/2.5));
-  const slot = it.slot || (D.weapons.find(x=>x.id===it.id)?'weapon':D.armors.find(x=>x.id===it.id)?'armor':D.relics.find(x=>x.id===it.id)?'relic':D.gadgets.find(x=>x.id===it.id)?'gadget':D.gloves.find(x=>x.id===it.id)?'gloves':D.boots.find(x=>x.id===it.id)?'boots':D.helmets.find(x=>x.id===it.id)?'helmet':D.cloaks.find(x=>x.id===it.id)?'cloak':'');
+  const slot = it.slot || (D.weapons.find(x=>x.id===it.id)?'weapon':D.armors.find(x=>x.id===it.id)?'armor':D.gloves.find(x=>x.id===it.id)?'gloves':D.boots.find(x=>x.id===it.id)?'boots':D.helmets.find(x=>x.id===it.id)?'helmet':''); /* v129.26 — 5 categories */
   if(slot==='weapon') return p+' الهجوم+ · '+cr+' الحرجة+';
   if(slot==='armor') return p+' الدفاع+ · '+st+' التحمّل+';
-  if(slot==='relic') return p+' الهجوم+ · '+p+' الحرجة+';
-  if(slot==='gadget'){ const dp=(it.stats||[]).find(pr=>pr[0]==='defense'); const d=dp?Math.round(num(dp[1],0)):Math.round(p/4); return Math.max(0,p-2)+' الرشاقة+ · '+d+' الدفاع+ · '+cr+' الحرجة+'; }
   if(slot==='gloves') return p+' الهجوم+';
   if(slot==='boots') return p+' الرشاقة+';
   if(slot==='helmet') return p+' الدفاع+';
-  if(slot==='cloak') return st+' التحمّل+';
   return p+' قوة+';
 }
 function itemTier(it){
@@ -2727,7 +2766,8 @@ function showGame(){ if(state) sanitizeState(state, profile); showScreen('#game-
   frostSplashArmed = true; /* v129.24.1 — frost event splash once per Cairo day on open */
   /* Modal queue: leader call first, then frost splash (each close
      handler retries the other — never two modals at once). */
-  if(!(typeof maybeShowLeaderCallSplash==='function' && maybeShowLeaderCallSplash())
+  if(!(typeof maybeShowGearRefundNotice==='function' && maybeShowGearRefundNotice())
+     && !(typeof maybeShowLeaderCallSplash==='function' && maybeShowLeaderCallSplash())
      && typeof maybeShowFrostSplash==='function') maybeShowFrostSplash();
 }
 $('#btn-retry-auth').onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#btn-repair-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); hideAuthDiag(); checkSession(); };
@@ -3044,10 +3084,8 @@ function renderCharacter(){
   ];
   const slots = [
     { slot:'weapon', label:'سلاح' }, { slot:'armor', label:'درع' },
-    { slot:'relic', label:'أثر' }, { slot:'gadget', label:'أداة' },
-    /* v59 — the four new equipment slots sit in the same rows. */
-    { slot:'gloves', label:'قفازات' }, { slot:'boots', label:'أحذية' },
-    { slot:'helmet', label:'خوذة' }, { slot:'cloak', label:'عباءة' },
+    { slot:'helmet', label:'خوذة' }, { slot:'gloves', label:'قفازات' },
+    { slot:'boots', label:'حذاء' }, /* v129.26 — 5 slots (Mina) */
   ];
   const power = 4*(t.attack+t.speed+t.defense+t.stamina+t.crit)+12*lvl;
   const skinDef = (state.cosmetics && state.cosmetics.skin) ? (D.cosmetics.skins.find(x=>x.id===state.cosmetics.skin)||null) : null;
@@ -3110,9 +3148,8 @@ function renderCharacter(){
    panel in place so unequip/sell never leave stale rows behind. */
 const EQUIP_SLOTS = [
   { slot:'weapon', label:'سلاح' }, { slot:'armor', label:'درع' },
-  { slot:'relic', label:'أثر' }, { slot:'gadget', label:'أداة' },
-  { slot:'gloves', label:'قفازات' }, { slot:'boots', label:'أحذية' },
-  { slot:'helmet', label:'خوذة' }, { slot:'cloak', label:'عباءة' },
+  { slot:'helmet', label:'خوذة' }, { slot:'gloves', label:'قفازات' },
+  { slot:'boots', label:'حذاء' }, /* v129.26 — 5 slots (Mina) */
 ];
 function equippedPanelHtml(){
   const rows = EQUIP_SLOTS.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
@@ -3154,7 +3191,7 @@ function refreshEquipmentPanel(){
   }
 }
 window.__train = async k=>{ if(trainRemaining()<=0) return toast('لا نقاط متبقية — ارفع مستواك'); const cost=trainCost(state.stats[k]); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.stats[k]++; state.quests.q3=(state.quests.q3||0)+1; logActivity('درّبت إحصائية — '+({attack:'هجوم',defense:'دفاع',speed:'الرشاقة',crit:'حرجة',stamina:'تحمّل'}[k]||k)+' أصبح '+state.stats[k]); await saveCloud(); renderTop(); renderCharacter(); toast('تم التدريب!'); };
-window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.relics.find(a=>a.id===id)) state.equipped.relic=id; else if(D.gadgets.find(a=>a.id===id)) state.equipped.gadget=id; else if(D.gloves.find(a=>a.id===id)) state.equipped.gloves=id; else if(D.boots.find(a=>a.id===id)) state.equipped.boots=id; else if(D.helmets.find(a=>a.id===id)) state.equipped.helmet=id; else if(D.cloaks.find(a=>a.id===id)) state.equipped.cloak=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); };
+window.__equip = async id=>{ const it=findItem(id); if(!it) return; if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.gloves.find(a=>a.id===id)) state.equipped.gloves=id; else if(D.boots.find(a=>a.id===id)) state.equipped.boots=id; else if(D.helmets.find(a=>a.id===id)) state.equipped.helmet=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); };
 /* v129.14 (M-7) — سقف التطوير مربوط بالمستوى: +1 + كل 5 مستويات (1–4: +1، 5–9: +2 … 21+: +5)، فلا يقفز لاعب مستوى 1 بعتاد +5 فوق السلم. */
 function maxEnhLevel(lvl){ return Math.min(5, 1+Math.floor(Math.max(1, Math.round(num(lvl, 1)))/5)); }
 /* v129.19 — enhance rework (Mina 2026-12-12, spec enhance-rework-2026-12-12):
@@ -4019,6 +4056,31 @@ function frostSplashHtml(){
     + ' · '+ic('snowflake')+' عملاتي: <b>'+fmt(Math.max(0, Math.round(num(ef.tokens, 0))))+'</b>';
   return `<div class="frost-splash">${imgTag('event-frost-king','frost-splash-art','ملك الصقيع')}<h3 class="frost-splash-title">أسبوع الصقيع</h3><p class="frost-splash-line">${line}</p><p class="frost-splash-meta">${meta}</p><div class="frost-splash-actions"><button class="btn primary" onclick="window.__closeFrostSplash(1)">إلى الحدث</button><button class="btn" onclick="window.__closeFrostSplash(0)">حسناً</button></div></div>`;
 }
+/* v129.26 — one-time cancelled-categories refund notice (totals set by
+   the sanitizeState migration); first in the modal queue on open. */
+function maybeShowGearRefundNotice(){
+  try{
+    const r = state && state.pendingGearRefund; if(!r) return false;
+    const m = byId('modal');
+    if(m && !m.classList.contains('hidden')) return false;
+    const parts = [];
+    if(r.gold>0) parts.push('<b>'+r.gold.toLocaleString('en-US')+' ذهب</b>');
+    if(r.shards>0) parts.push('<b>'+r.shards.toLocaleString('en-US')+' شظية دم</b>');
+    if(r.scrap>0) parts.push('<b>'+r.scrap.toLocaleString('en-US')+' حجر ظل</b>');
+    showModal('<h3>تحديث المعدات</h3><p>أُلغيت فئات الآثار والعباءات والأدوات، وبقيت خمس فئات: سلاح ودرع وخوذة وقفازات وحذاء.</p><p>استُردّت قيمة قطعك الملغية ('+r.count+') كاملة مع ذهب تطويرها: '+parts.join(' + ')+'.</p><button class="btn primary" onclick="window.__closeGearRefundNotice()">حسناً</button>');
+    const mc = byId('modal-close');
+    if(mc){ mc.onclick = ()=>window.__closeGearRefundNotice(); if(mc.style) mc.style.display='none'; }
+    return true;
+  }catch(e){ return false; }
+}
+window.__closeGearRefundNotice = ()=>{
+  if(state){ delete state.pendingGearRefund; saveSoon(); }
+  const m = byId('modal'); if(m) m.classList.add('hidden');
+  const mc = byId('modal-close');
+  if(mc){ mc.onclick = ()=>{ const mm = byId('modal'); if(mm) mm.classList.add('hidden'); }; if(mc.style) mc.style.display=''; }
+  if(!(typeof maybeShowLeaderCallSplash==='function' && maybeShowLeaderCallSplash())
+     && typeof maybeShowFrostSplash==='function') maybeShowFrostSplash();
+};
 function maybeShowFrostSplash(){
   try{
     if(!frostSplashArmed || !frostSplashDue()) return false;
@@ -6593,7 +6655,7 @@ function shopCard(it, btnHtml){
   if(!it) return '';
   const isShard = it.kind==='shard';
   const tier = itemTier(it);
-  const typeLabel = D.armors.find(a=>a.id===it.id) ? ' · درع' : D.gadgets.find(a=>a.id===it.id) ? ' · أداة' : D.gloves.find(a=>a.id===it.id) ? ' · قفاز' : D.boots.find(a=>a.id===it.id) ? ' · حذاء' : D.helmets.find(a=>a.id===it.id) ? ' · خوذة' : D.cloaks.find(a=>a.id===it.id) ? ' · عباءة' : '';
+  const typeLabel = D.armors.find(a=>a.id===it.id) ? ' · درع' : D.gloves.find(a=>a.id===it.id) ? ' · قفاز' : D.boots.find(a=>a.id===it.id) ? ' · حذاء' : D.helmets.find(a=>a.id===it.id) ? ' · خوذة' : ''; /* v129.26 — 5 categories */
   /* v96 — an owned item shows the ownership badge, never a buy button:
      v45's guard lived only in __buy/__craft, so «مسدس صدئ» still
      offered «شراء · 120» while an exclusive like «نصل الشظية» (no
@@ -6636,9 +6698,6 @@ const MARKET_TABS=[
   {id:'gloves',label:'قفازات'},
   {id:'boots',label:'أحذية'},
   {id:'helmets',label:'خوذات'},
-  {id:'cloaks',label:'عباءات'},
-  {id:'relics',label:'آثار'},
-  {id:'gadgets',label:'أدوات'},
   {id:'potions',label:'الجرعات'},
   {id:'craft',label:'صناعة'},
   {id:'players',label:'سوق اللاعبين'},
@@ -6731,12 +6790,9 @@ function renderMarket(){
   <p class="muted shop-sub">شظايا</p><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}',${w.price},'shard')">شراء بالشظايا · ${w.price} ${SHARD_GEM}</button>`)).join('')}</div>
   <p class="muted shop-sub">جوائز</p><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>`,
     armors:`<div class="grid shop-grid">${catCards(D.armors)}</div>`,
-    relics:`<div class="grid shop-grid">${catCards(D.relics)}</div>`,
     gloves:`<div class="grid shop-grid">${catCards(D.gloves)}</div>`,
     boots:`<div class="grid shop-grid">${catCards(D.boots)}</div>`,
     helmets:`<div class="grid shop-grid">${catCards(D.helmets)}</div>`,
-    cloaks:`<div class="grid shop-grid">${catCards(D.cloaks)}</div>`,
-    gadgets:`<div class="grid shop-grid">${catCards(D.gadgets)}</div>`,
     potions: potionTabHtml(),
     craft:`  <h3 class="shop-section">صناعة — أحجار الظل + ذهب</h3><div class="grid shop-grid">${[...D.crafted].sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}',${a.scrap},${a.gold})">اصنع · (${a.scrap} ${stoneIcon()} + ${forgeGoldCost(a.gold)} ${goldIcon()})</button>`)).join('')}</div>
   <div class="card"><h3>صرف أحجار الظل</h3><p class="muted">لديك ${Math.round(num(state.scrap,0))} ${stoneIcon()}</p><button class="btn" onclick="window.__exchangeStones()">استبدل 10 ${stoneIcon()} بـ ${previewGold(500,'plain')} ${goldIcon()}</button></div>`,

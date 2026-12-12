@@ -249,21 +249,38 @@ window.NIGHTFALL_DATA = {
        defense 10 sits in the strong band, below the top gold armor
        (a-abyss-plate, 11); stamina = power/2.5 like the gold armors. */
     { id:'a-first-topup', name:'درع الشحنة الأولى', power:10, price:0, kind:'first-topup', img:'a-first-topup', tier:'ملحمي', stats:[['defense',10],['stamina',4]], quote:'درعٌ لا يُشترى — يُهدى لمن يشحن أول مرة.' },
-  ],
-  relics: [
-    /* v45 — no standalone relics section exists in the original's
-       screenshots. The only relics seen are رمز قديس المترو (deal of
-       the day) and شظية تاج نايتفل (Meno's equipped relic, verified
-       2026-12-01: "10 حدس+ · 4 قوة+"). The old r1–r4 had no original
-       evidence and are gone (r1 أثر العين الساهرة moved to crafted). */
-    { id:'r-metro', name:'رمز قديس المترو', power:2, price:300, kind:'gold', img:'r-metro-saint', stats:[['crit',2],['stamina',2]] },
-    { id:'r5', name:'شظية تاج نايتفل', power:10, price:1200, kind:'gold', img:'r4-night-crown', stats:[['crit',10],['attack',4]] }, /* v129 (audit N5) — was 900: in the power-sorted market it showed ABOVE the stronger power-12 shard relic at 144◆, an apparent price/power inversion. At the 1◆≈10🪙 rate, 1,200🪙 = 120🪙/power, exactly the shard relics' 12◆/power — prices now rise with power in gold-equivalent terms. */
-    /* v59 — shard relics: same band as the gold relics (power 2–10)
-       extended to 18, priced on the shard scale (400–800 ◆). Like the
-       gold relics, `power` is the formula input, not the sum of stats. */
-    { id:'r-falcon-eye', name:'عين الصقر الذهبية', power:12, price:144, kind:'shard', img:'r-shard-1-falcon-eye', stats:[['crit',12],['speed',2]], quote:'ترى هدفك قبل أن يراك.' },
-    { id:'r-meteor-heart', name:'قلب النيزك المتوهج', power:15, price:180, kind:'shard', img:'r-shard-2-meteor-heart', stats:[['crit',14],['attack',4]], quote:'سقط من السماء وما زال يحترق.' },
-    { id:'r-shadow-king', name:'تاج ملك الظلال', power:18, price:216, kind:'shard', img:'r-shard-3-shadow-king-crown', stats:[['crit',16],['attack',6]], quote:'تاجٌ لمن يحكم من الظل.' },
+    /* v129.26 — gear ladder waves 1+2 (L1-30, one gold piece per level +
+       shard tiers 20/30; generator hidden_files/gear-ladder-gen.cjs,
+       spec gear-ladder-spec-2026-12-12 adapted to 4 gear categories) */
+    { id:'armor-l4', name:'درع الظل', power:14, price:2460, kind:'gold', img:'armor-l4', tier:'شائع', stats:[['defense',14],['stamina',6]], quote:'يصدّ ضربات الظل قبل أن تصل إليك.', minLevel:4 },
+    { id:'armor-l5', name:'بدلة الظل', power:15, price:2880, kind:'gold', img:'armor-l5', tier:'ممتاز', stats:[['defense',15],['stamina',6]], quote:'صُقل في ورش الليل القديمة.', minLevel:5 },
+    { id:'armor-l6', name:'صدرية الظل', power:16, price:3380, kind:'gold', img:'armor-l6', tier:'ممتاز', stats:[['defense',16],['stamina',6]], quote:'من يرتديه يسمع همس العاصفة.', minLevel:6 },
+    { id:'armor-l7', name:'هيكل الظل', power:17, price:3960, kind:'gold', img:'armor-l7', tier:'ممتاز', stats:[['defense',17],['stamina',7]], quote:'ثقيل كذاكرة الفراغ، صلب كوعدها.', minLevel:7 },
+    { id:'armor-l8', name:'زرد الظل', power:18, price:4640, kind:'gold', img:'armor-l8', tier:'ممتاز', stats:[['defense',18],['stamina',7]], quote:'نجا صاحبه الأول من معركة الدم.', minLevel:8 },
+    { id:'armor-l9', name:'درع ألواح الظل', power:18, price:5430, kind:'gold', img:'armor-l9', tier:'ممتاز', stats:[['defense',17],['stamina',8]], quote:'ألواحه تحفظ أسماء من سقطوا عند الصقيع.', minLevel:9 },
+    { id:'armor-l10', name:'بدلة قتال الظل', power:19, price:6360, kind:'gold', img:'armor-l10', tier:'نادر', stats:[['defense',19],['stamina',8]], quote:'يصدّ ضربات الرماد قبل أن تصل إليك.', minLevel:10 },
+    { id:'armor-l11', name:'درع حراشف الظل', power:19, price:7450, kind:'gold', img:'armor-l11', tier:'نادر', stats:[['defense',18],['stamina',9]], quote:'صُقل في ورش البرق القديمة.', minLevel:11 },
+    { id:'armor-l12', name:'صدرية حديدية الظل', power:20, price:8730, kind:'gold', img:'armor-l12', tier:'نادر', stats:[['defense',20],['stamina',8]], quote:'من يرتديه يسمع همس القمر.', minLevel:12 },
+    { id:'armor-l13', name:'هيكل خارجي الظل', power:20, price:10230, kind:'gold', img:'armor-l13', tier:'نادر', stats:[['defense',19],['stamina',9]], quote:'ثقيل كذاكرة التنين، صلب كوعدها.', minLevel:13 },
+    { id:'armor-l14', name:'درع قشور الظل', power:21, price:11990, kind:'gold', img:'armor-l14', tier:'نادر', stats:[['defense',21],['stamina',8]], quote:'نجا صاحبه الأول من معركة الأعماق.', minLevel:14 },
+    { id:'armor-l15', name:'بدلة صفائح الظل', power:21, price:14040, kind:'gold', img:'armor-l15', tier:'نادر', stats:[['defense',20],['stamina',9]], quote:'ألواحه تحفظ أسماء من سقطوا عند النار.', minLevel:15 },
+    { id:'armor-l16', name:'درع الليل', power:22, price:16450, kind:'gold', img:'armor-l16', tier:'نادر', stats:[['defense',22],['stamina',9]], quote:'يصدّ ضربات الجليد قبل أن تصل إليك.', minLevel:16 },
+    { id:'armor-l17', name:'بدلة الليل', power:22, price:19280, kind:'gold', img:'armor-l17', tier:'نادر', stats:[['defense',21],['stamina',10]], quote:'صُقل في ورش الرعد القديمة.', minLevel:17 },
+    { id:'armor-l18', name:'صدرية الليل', power:22, price:22580, kind:'gold', img:'armor-l18', tier:'نادر', stats:[['defense',20],['stamina',11]], quote:'من يرتديه يسمع همس النجوم.', minLevel:18 },
+    { id:'armor-l19', name:'هيكل الليل', power:23, price:26460, kind:'gold', img:'armor-l19', tier:'نادر', stats:[['defense',23],['stamina',9]], quote:'ثقيل كذاكرة الهاوية، صلب كوعدها.', minLevel:19 },
+    { id:'armor-l20', name:'زرد الليل', power:23, price:31000, kind:'gold', img:'armor-l20', tier:'ملحمي', stats:[['defense',22],['stamina',10]], quote:'نجا صاحبه الأول من معركة الفجر.', minLevel:20 },
+    { id:'armor-l21', name:'درع ألواح الليل', power:23, price:32280, kind:'gold', img:'armor-l21', tier:'ملحمي', stats:[['defense',21],['stamina',11]], quote:'ألواحه تحفظ أسماء من سقطوا عند الغروب.', minLevel:21 },
+    { id:'armor-l22', name:'بدلة قتال الليل', power:24, price:33620, kind:'gold', img:'armor-l22', tier:'ملحمي', stats:[['defense',24],['stamina',10]], quote:'يصدّ ضربات العظام قبل أن تصل إليك.', minLevel:22 },
+    { id:'armor-l23', name:'درع حراشف الليل', power:24, price:35010, kind:'gold', img:'armor-l23', tier:'ملحمي', stats:[['defense',23],['stamina',11]], quote:'صُقل في ورش الحديد القديمة.', minLevel:23 },
+    { id:'armor-l24', name:'صدرية حديدية الليل', power:24, price:36460, kind:'gold', img:'armor-l24', tier:'ملحمي', stats:[['defense',22],['stamina',12]], quote:'من يرتديه يسمع همس الذهب.', minLevel:24 },
+    { id:'armor-l25', name:'هيكل خارجي الليل', power:25, price:37970, kind:'gold', img:'armor-l25', tier:'ملحمي', stats:[['defense',25],['stamina',10]], quote:'ثقيل كذاكرة الفضة، صلب كوعدها.', minLevel:25 },
+    { id:'armor-l26', name:'درع قشور الليل', power:25, price:39540, kind:'gold', img:'armor-l26', tier:'ملحمي', stats:[['defense',24],['stamina',11]], quote:'نجا صاحبه الأول من معركة النحاس.', minLevel:26 },
+    { id:'armor-l27', name:'بدلة صفائح الليل', power:25, price:41170, kind:'gold', img:'armor-l27', tier:'ملحمي', stats:[['defense',23],['stamina',12]], quote:'ألواحه تحفظ أسماء من سقطوا عند الأوبسيديان.', minLevel:27 },
+    { id:'armor-l28', name:'درع العاصفة', power:26, price:42880, kind:'gold', img:'armor-l28', tier:'ملحمي', stats:[['defense',26],['stamina',10]], quote:'يصدّ ضربات الياقوت قبل أن تصل إليك.', minLevel:28 },
+    { id:'armor-l29', name:'بدلة العاصفة', power:26, price:44650, kind:'gold', img:'armor-l29', tier:'ملحمي', stats:[['defense',25],['stamina',11]], quote:'صُقل في ورش الزمرد القديمة.', minLevel:29 },
+    { id:'armor-l30', name:'صدرية العاصفة', power:26, price:46500, kind:'gold', img:'armor-l30', tier:'ملحمي', stats:[['defense',24],['stamina',12]], quote:'من يرتديه يسمع همس اللؤلؤ.', minLevel:30 },
+    { id:'armor-s20', name:'بدلة قتال التنين الدموي', power:25, price:375, kind:'shard', img:'armor-s20', tier:'ملحمي', stats:[['defense',25],['stamina',10]], quote:'ألواحه تحفظ أسماء من سقطوا عند القمر.', minLevel:20 },
+    { id:'armor-s30', name:'درع حراشف التنين الدموي', power:29, price:435, kind:'shard', img:'armor-s30', tier:'ملحمي', stats:[['defense',29],['stamina',12]], quote:'يصدّ ضربات التنين قبل أن تصل إليك.', minLevel:30 },
   ],
   gloves: [
     /* v59 — NEW category: gauntlets. Gold gloves follow the weapon
@@ -276,6 +293,39 @@ window.NIGHTFALL_DATA = {
     { id:'gl-wolf-claws', name:'قفازا مخالب الذئب', power:9, price:130, kind:'shard', img:'gl4-wolf-claws', tier:'نادر', stats:[['attack',7],['speed',2]], quote:'مخالب لا تعرف الرحمة.' },
     { id:'gl-blood-lord', name:'قفازا سيد الدم', power:12, price:173, kind:'shard', img:'gl5-blood-lord', tier:'نادر', stats:[['attack',9],['crit',3]], quote:'تشرب دم كل من تلمسه.' },
     { id:'gl-void-fist', name:'قفازا قبضة العدم', power:15, price:217, kind:'shard', img:'gl6-void-fist', tier:'ملحمي', stats:[['attack',12],['crit',3]], quote:'قبضة من فراغٍ لا يرحم.' },
+    /* v129.26 — gear ladder waves 1+2 (L1-30, one gold piece per level +
+       shard tiers 20/30; generator hidden_files/gear-ladder-gen.cjs,
+       spec gear-ladder-spec-2026-12-12 adapted to 4 gear categories) */
+    { id:'gloves-l3', name:'قفازا نيران الظل', power:10, price:1520, kind:'gold', img:'gloves-l3', tier:'شائع', stats:[['attack',8],['speed',2]], quote:'قبضته من الظل لا ترحم.', minLevel:3 },
+    { id:'gloves-l4', name:'قفازا صقيع الظل', power:11, price:1780, kind:'gold', img:'gloves-l4', tier:'شائع', stats:[['attack',9],['crit',2]], quote:'يضرب أسرع من ظل الليل.', minLevel:4 },
+    { id:'gloves-l5', name:'قفازا برق الظل', power:12, price:2080, kind:'gold', img:'gloves-l5', tier:'ممتاز', stats:[['attack',10],['speed',2]], quote:'مخالبه حُفرت في صخور العاصفة.', minLevel:5 },
+    { id:'gloves-l6', name:'قفازا عظام الظل', power:12, price:2440, kind:'gold', img:'gloves-l6', tier:'ممتاز', stats:[['attack',9],['crit',3]], quote:'من يلبسه يقاتل بروح الفراغ.', minLevel:6 },
+    { id:'gloves-l7', name:'قفازا حراشف الظل', power:13, price:2850, kind:'gold', img:'gloves-l7', tier:'ممتاز', stats:[['attack',10],['speed',3]], quote:'أصابعه تعرف نقاط ضعف الدم.', minLevel:7 },
+    { id:'gloves-l8', name:'قفازا الليل', power:14, price:3340, kind:'gold', img:'gloves-l8', tier:'ممتاز', stats:[['attack',11],['crit',3]], quote:'لا يفلت من قبضته حتى الصقيع.', minLevel:8 },
+    { id:'gloves-l9', name:'قفازا مخالب الليل', power:14, price:3910, kind:'gold', img:'gloves-l9', tier:'ممتاز', stats:[['attack',10],['speed',4]], quote:'قبضته من الرماد لا ترحم.', minLevel:9 },
+    { id:'gloves-l10', name:'قفازا قبضة الليل', power:15, price:4570, kind:'gold', img:'gloves-l10', tier:'نادر', stats:[['attack',12],['crit',3]], quote:'يضرب أسرع من ظل البرق.', minLevel:10 },
+    { id:'gloves-l11', name:'قفازا حديد الليل', power:15, price:5350, kind:'gold', img:'gloves-l11', tier:'نادر', stats:[['attack',11],['speed',4]], quote:'مخالبه حُفرت في صخور القمر.', minLevel:11 },
+    { id:'gloves-l12', name:'قفازا جلد الليل', power:16, price:6260, kind:'gold', img:'gloves-l12', tier:'نادر', stats:[['attack',13],['crit',3]], quote:'من يلبسه يقاتل بروح التنين.', minLevel:12 },
+    { id:'gloves-l13', name:'قفازا أشواك الليل', power:16, price:7320, kind:'gold', img:'gloves-l13', tier:'نادر', stats:[['attack',12],['speed',4]], quote:'أصابعه تعرف نقاط ضعف الأعماق.', minLevel:13 },
+    { id:'gloves-l14', name:'قفازا سلاسل الليل', power:16, price:8570, kind:'gold', img:'gloves-l14', tier:'نادر', stats:[['attack',11],['crit',5]], quote:'لا يفلت من قبضته حتى النار.', minLevel:14 },
+    { id:'gloves-l15', name:'قفازا نيران الليل', power:17, price:10030, kind:'gold', img:'gloves-l15', tier:'نادر', stats:[['attack',14],['speed',3]], quote:'قبضته من الجليد لا ترحم.', minLevel:15 },
+    { id:'gloves-l16', name:'قفازا صقيع الليل', power:17, price:11730, kind:'gold', img:'gloves-l16', tier:'نادر', stats:[['attack',13],['crit',4]], quote:'يضرب أسرع من ظل الرعد.', minLevel:16 },
+    { id:'gloves-l17', name:'قفازا برق الليل', power:18, price:13730, kind:'gold', img:'gloves-l17', tier:'نادر', stats:[['attack',14],['speed',4]], quote:'مخالبه حُفرت في صخور النجوم.', minLevel:17 },
+    { id:'gloves-l18', name:'قفازا عظام الليل', power:18, price:16070, kind:'gold', img:'gloves-l18', tier:'نادر', stats:[['attack',13],['crit',5]], quote:'من يلبسه يقاتل بروح الهاوية.', minLevel:18 },
+    { id:'gloves-l19', name:'قفازا حراشف الليل', power:18, price:18800, kind:'gold', img:'gloves-l19', tier:'نادر', stats:[['attack',12],['speed',6]], quote:'أصابعه تعرف نقاط ضعف الفجر.', minLevel:19 },
+    { id:'gloves-l20', name:'قفازا العاصفة', power:19, price:22000, kind:'gold', img:'gloves-l20', tier:'ملحمي', stats:[['attack',15],['crit',4]], quote:'لا يفلت من قبضته حتى الغروب.', minLevel:20 },
+    { id:'gloves-l21', name:'قفازا مخالب العاصفة', power:19, price:22910, kind:'gold', img:'gloves-l21', tier:'ملحمي', stats:[['attack',14],['speed',5]], quote:'قبضته من العظام لا ترحم.', minLevel:21 },
+    { id:'gloves-l22', name:'قفازا قبضة العاصفة', power:19, price:23860, kind:'gold', img:'gloves-l22', tier:'ملحمي', stats:[['attack',13],['crit',6]], quote:'يضرب أسرع من ظل الحديد.', minLevel:22 },
+    { id:'gloves-l23', name:'قفازا حديد العاصفة', power:19, price:24850, kind:'gold', img:'gloves-l23', tier:'ملحمي', stats:[['attack',12],['speed',7]], quote:'مخالبه حُفرت في صخور الذهب.', minLevel:23 },
+    { id:'gloves-l24', name:'قفازا جلد العاصفة', power:20, price:25870, kind:'gold', img:'gloves-l24', tier:'ملحمي', stats:[['attack',16],['crit',4]], quote:'من يلبسه يقاتل بروح الفضة.', minLevel:24 },
+    { id:'gloves-l25', name:'قفازا أشواك العاصفة', power:20, price:26940, kind:'gold', img:'gloves-l25', tier:'ملحمي', stats:[['attack',15],['speed',5]], quote:'أصابعه تعرف نقاط ضعف النحاس.', minLevel:25 },
+    { id:'gloves-l26', name:'قفازا سلاسل العاصفة', power:20, price:28060, kind:'gold', img:'gloves-l26', tier:'ملحمي', stats:[['attack',14],['crit',6]], quote:'لا يفلت من قبضته حتى الأوبسيديان.', minLevel:26 },
+    { id:'gloves-l27', name:'قفازا نيران العاصفة', power:21, price:29220, kind:'gold', img:'gloves-l27', tier:'ملحمي', stats:[['attack',17],['speed',4]], quote:'قبضته من الياقوت لا ترحم.', minLevel:27 },
+    { id:'gloves-l28', name:'قفازا صقيع العاصفة', power:21, price:30430, kind:'gold', img:'gloves-l28', tier:'ملحمي', stats:[['attack',16],['crit',5]], quote:'يضرب أسرع من ظل الزمرد.', minLevel:28 },
+    { id:'gloves-l29', name:'قفازا برق العاصفة', power:21, price:31690, kind:'gold', img:'gloves-l29', tier:'ملحمي', stats:[['attack',15],['speed',6]], quote:'مخالبه حُفرت في صخور اللؤلؤ.', minLevel:29 },
+    { id:'gloves-l30', name:'قفازا عظام العاصفة', power:21, price:33000, kind:'gold', img:'gloves-l30', tier:'ملحمي', stats:[['attack',14],['crit',7]], quote:'من يلبسه يقاتل بروح الكهرمان.', minLevel:30 },
+    { id:'gloves-s20', name:'قفازا قبضة الأعماق الدموي', power:21, price:315, kind:'shard', img:'gloves-s20', tier:'ملحمي', stats:[['attack',17],['crit',4]], quote:'قبضته من التنين لا ترحم.', minLevel:20 },
+    { id:'gloves-s30', name:'قفازا حديد الأعماق الدموي', power:23, price:345, kind:'shard', img:'gloves-s30', tier:'ملحمي', stats:[['attack',18],['speed',5]], quote:'يضرب أسرع من ظل الأعماق.', minLevel:30 },
   ],
   boots: [
     /* v59 — NEW category: armored boots. Boots feed the speed bonus
@@ -286,6 +336,39 @@ window.NIGHTFALL_DATA = {
     { id:'bt-wind-wings', name:'حذاءا أجنحة الريح', power:10, price:149, kind:'shard', img:'bt4-wind-wings', tier:'نادر', stats:[['speed',8],['stamina',2]], quote:'تركض مع الريح نفسها.' },
     { id:'bt-moon-shadow', name:'حذاءا ظل القمر', power:13, price:194, kind:'shard', img:'bt5-moon-shadow', tier:'نادر', stats:[['speed',10],['defense',3]], quote:'ظلّك يسبقك بخطوة.' },
     { id:'bt-neon-storm', name:'حذاءا عاصفة النيون', power:16, price:239, kind:'shard', img:'bt6-neon-storm', tier:'ملحمي', stats:[['speed',12],['crit',4]], quote:'برقٌ تحت قدميك.' },
+    /* v129.26 — gear ladder waves 1+2 (L1-30, one gold piece per level +
+       shard tiers 20/30; generator hidden_files/gear-ladder-gen.cjs,
+       spec gear-ladder-spec-2026-12-12 adapted to 4 gear categories) */
+    { id:'boots-l3', name:'حذاءا فولاذ الظل', power:11, price:1740, kind:'gold', img:'boots-l3', tier:'شائع', stats:[['speed',8],['defense',3]], quote:'خطواته تسبق ريح الظل.', minLevel:3 },
+    { id:'boots-l4', name:'حذاءا جلد الظل', power:12, price:2020, kind:'gold', img:'boots-l4', tier:'شائع', stats:[['speed',9],['stamina',3]], quote:'يركض فوق أسطح الليل بلا صوت.', minLevel:4 },
+    { id:'boots-l5', name:'حذاءا أشواك الظل', power:13, price:2350, kind:'gold', img:'boots-l5', tier:'ممتاز', stats:[['speed',10],['defense',3]], quote:'لا يترك أثراً، كأشباح العاصفة.', minLevel:5 },
+    { id:'boots-l6', name:'حذاءا سلاسل الظل', power:13, price:2720, kind:'gold', img:'boots-l6', tier:'ممتاز', stats:[['speed',9],['stamina',4]], quote:'قطع به صاحبه صحراء الفراغ.', minLevel:6 },
+    { id:'boots-l7', name:'حذاءا نيران الظل', power:14, price:3160, kind:'gold', img:'boots-l7', tier:'ممتاز', stats:[['speed',11],['defense',3]], quote:'نعلاه من جلد وحوش الدم.', minLevel:7 },
+    { id:'boots-l8', name:'حذاءا صقيع الظل', power:14, price:3670, kind:'gold', img:'boots-l8', tier:'ممتاز', stats:[['speed',10],['stamina',4]], quote:'أسرع من برق الصقيع نفسه.', minLevel:8 },
+    { id:'boots-l9', name:'حذاءا برق الظل', power:15, price:4260, kind:'gold', img:'boots-l9', tier:'ممتاز', stats:[['speed',11],['defense',4]], quote:'خطواته تسبق ريح الرماد.', minLevel:9 },
+    { id:'boots-l10', name:'حذاءا عظام الظل', power:15, price:4950, kind:'gold', img:'boots-l10', tier:'نادر', stats:[['speed',10],['stamina',5]], quote:'يركض فوق أسطح البرق بلا صوت.', minLevel:10 },
+    { id:'boots-l11', name:'حذاءا حراشف الظل', power:16, price:5740, kind:'gold', img:'boots-l11', tier:'نادر', stats:[['speed',12],['defense',4]], quote:'لا يترك أثراً، كأشباح القمر.', minLevel:11 },
+    { id:'boots-l12', name:'حذاءا الليل', power:16, price:6670, kind:'gold', img:'boots-l12', tier:'نادر', stats:[['speed',11],['stamina',5]], quote:'قطع به صاحبه صحراء التنين.', minLevel:12 },
+    { id:'boots-l13', name:'حذاءا أجنحة الليل', power:17, price:7740, kind:'gold', img:'boots-l13', tier:'نادر', stats:[['speed',13],['defense',4]], quote:'نعلاه من جلد وحوش الأعماق.', minLevel:13 },
+    { id:'boots-l14', name:'حذاءا مخالب الليل', power:17, price:8990, kind:'gold', img:'boots-l14', tier:'نادر', stats:[['speed',12],['stamina',5]], quote:'أسرع من برق النار نفسه.', minLevel:14 },
+    { id:'boots-l15', name:'حذاءا فولاذ الليل', power:17, price:10430, kind:'gold', img:'boots-l15', tier:'نادر', stats:[['speed',11],['defense',6]], quote:'خطواته تسبق ريح الجليد.', minLevel:15 },
+    { id:'boots-l16', name:'حذاءا جلد الليل', power:18, price:12110, kind:'gold', img:'boots-l16', tier:'نادر', stats:[['speed',14],['stamina',4]], quote:'يركض فوق أسطح الرعد بلا صوت.', minLevel:16 },
+    { id:'boots-l17', name:'حذاءا أشواك الليل', power:18, price:14060, kind:'gold', img:'boots-l17', tier:'نادر', stats:[['speed',13],['defense',5]], quote:'لا يترك أثراً، كأشباح النجوم.', minLevel:17 },
+    { id:'boots-l18', name:'حذاءا سلاسل الليل', power:19, price:16320, kind:'gold', img:'boots-l18', tier:'نادر', stats:[['speed',14],['stamina',5]], quote:'قطع به صاحبه صحراء الهاوية.', minLevel:18 },
+    { id:'boots-l19', name:'حذاءا نيران الليل', power:19, price:18950, kind:'gold', img:'boots-l19', tier:'نادر', stats:[['speed',13],['defense',6]], quote:'نعلاه من جلد وحوش الفجر.', minLevel:19 },
+    { id:'boots-l20', name:'حذاءا صقيع الليل', power:19, price:22000, kind:'gold', img:'boots-l20', tier:'ملحمي', stats:[['speed',12],['stamina',7]], quote:'أسرع من برق الغروب نفسه.', minLevel:20 },
+    { id:'boots-l21', name:'حذاءا برق الليل', power:19, price:22910, kind:'gold', img:'boots-l21', tier:'ملحمي', stats:[['speed',11],['defense',8]], quote:'خطواته تسبق ريح العظام.', minLevel:21 },
+    { id:'boots-l22', name:'حذاءا عظام الليل', power:20, price:23860, kind:'gold', img:'boots-l22', tier:'ملحمي', stats:[['speed',15],['stamina',5]], quote:'يركض فوق أسطح الحديد بلا صوت.', minLevel:22 },
+    { id:'boots-l23', name:'حذاءا حراشف الليل', power:20, price:24850, kind:'gold', img:'boots-l23', tier:'ملحمي', stats:[['speed',14],['defense',6]], quote:'لا يترك أثراً، كأشباح الذهب.', minLevel:23 },
+    { id:'boots-l24', name:'حذاءا العاصفة', power:20, price:25870, kind:'gold', img:'boots-l24', tier:'ملحمي', stats:[['speed',13],['stamina',7]], quote:'قطع به صاحبه صحراء الفضة.', minLevel:24 },
+    { id:'boots-l25', name:'حذاءا أجنحة العاصفة', power:21, price:26940, kind:'gold', img:'boots-l25', tier:'ملحمي', stats:[['speed',16],['defense',5]], quote:'نعلاه من جلد وحوش النحاس.', minLevel:25 },
+    { id:'boots-l26', name:'حذاءا مخالب العاصفة', power:21, price:28060, kind:'gold', img:'boots-l26', tier:'ملحمي', stats:[['speed',15],['stamina',6]], quote:'أسرع من برق الأوبسيديان نفسه.', minLevel:26 },
+    { id:'boots-l27', name:'حذاءا فولاذ العاصفة', power:21, price:29220, kind:'gold', img:'boots-l27', tier:'ملحمي', stats:[['speed',14],['defense',7]], quote:'خطواته تسبق ريح الياقوت.', minLevel:27 },
+    { id:'boots-l28', name:'حذاءا جلد العاصفة', power:21, price:30430, kind:'gold', img:'boots-l28', tier:'ملحمي', stats:[['speed',13],['stamina',8]], quote:'يركض فوق أسطح الزمرد بلا صوت.', minLevel:28 },
+    { id:'boots-l29', name:'حذاءا أشواك العاصفة', power:22, price:31690, kind:'gold', img:'boots-l29', tier:'ملحمي', stats:[['speed',17],['defense',5]], quote:'لا يترك أثراً، كأشباح اللؤلؤ.', minLevel:29 },
+    { id:'boots-l30', name:'حذاءا سلاسل العاصفة', power:22, price:33000, kind:'gold', img:'boots-l30', tier:'ملحمي', stats:[['speed',16],['stamina',6]], quote:'قطع به صاحبه صحراء الكهرمان.', minLevel:30 },
+    { id:'boots-s20', name:'حذاءا عظام التنين الدموي', power:21, price:315, kind:'shard', img:'boots-s20', tier:'ملحمي', stats:[['speed',16],['stamina',5]], quote:'خطواته تسبق ريح التنين.', minLevel:20 },
+    { id:'boots-s30', name:'حذاءا حراشف التنين الدموي', power:24, price:360, kind:'shard', img:'boots-s30', tier:'ملحمي', stats:[['speed',18],['defense',6]], quote:'يركض فوق أسطح الأعماق بلا صوت.', minLevel:30 },
   ],
   helmets: [
     /* v59 — NEW category: helmets. Helmets feed the defense bonus when
@@ -296,23 +379,39 @@ window.NIGHTFALL_DATA = {
     { id:'hm-void-helm', name:'خوذة سيد العدم', power:11, price:169, kind:'shard', img:'hm4-void-helm', tier:'نادر', stats:[['defense',7],['crit',4]], quote:'من الفراغ جاءت، وإليه تعود.' },
     { id:'hm-blood-crown', name:'تاج ملك الدم', power:14, price:215, kind:'shard', img:'hm5-blood-crown', tier:'ملحمي', stats:[['defense',9],['crit',5]], quote:'تاجٌ لا يليق إلا بملك.' },
     { id:'hm-void-storm', name:'خوذة عاصفة الفراغ', power:17, price:261, kind:'shard', img:'hm6-void-storm-helm', tier:'ملحمي', stats:[['defense',11],['crit',6]], quote:'داخلها عاصفة لا تهدأ.' },
-  ],
-  cloaks: [
-    /* v59 — NEW category: cloaks. Cloaks feed the stamina bonus when
-       equipped (round((armor+cloak)/2.5), see gearBonus). */
-    { id:'ck-night-cloak', name:'عباءة ظل الليل', power:3, price:300, kind:'gold', img:'ck1-night-cloak', tier:'شائع', stats:[['stamina',2],['defense',1]], quote:'تلفّك بالليل نفسه.' },
-    { id:'ck-tech-cape', name:'عباءة حارس التقنية', power:5, price:800, kind:'gold', img:'ck2-tech-cape', tier:'ممتاز', stats:[['stamina',3],['defense',2]], quote:'دوائرها ترى ما لا تراه عيناك.' },
-    { id:'ck-blood-robe', name:'رداء الدم القرمزي', power:8, price:1500, kind:'gold', img:'ck3-blood-robe', tier:'ممتاز', stats:[['stamina',5],['defense',3]], quote:'أحمر كأول دماء المدينة.' },
-    { id:'ck-void-cloak', name:'عباءة سيد العدم', power:11, price:164, kind:'shard', img:'ck4-void-cloak', tier:'نادر', stats:[['stamina',7],['defense',4]], quote:'من يرتديها يختفي عن العالم.' },
-    { id:'ck-shadow-king', name:'عباءة ملك الظلال', power:14, price:209, kind:'shard', img:'ck5-shadow-king-cloak', tier:'ملحمي', stats:[['stamina',9],['defense',5]], quote:'عباءة من يحكم من الظل.' },
-    { id:'ck-void-storm', name:'عباءة عاصفة الفراغ', power:17, price:254, kind:'shard', img:'ck6-void-storm-cloak', tier:'ملحمي', stats:[['stamina',11],['defense',6]], quote:'عاصفة تتبع خطواتك.' },
-  ],
-  gadgets: [
-    /* v45 — 2 gadgets only, from the screenshots. حذاء خطى الشبح's
-       price is unreadable (Meno owns it — the button says «تملكه»);
-       900 is the old estimate, kept and flagged in v45-catalog.md. */
-    { id:'g5', name:'حذاء خطى الشبح', power:9, price:900, kind:'gold', img:'g5-ghost-boots', tier:'ممتاز', stats:[['speed',6],['defense',1]], quote:'الخطوات تُباع منفصلة.' },
-    { id:'g-ghost-matrix', name:'مصفوفة عباءة الشبح', power:12, price:2000, kind:'gold', img:'g-ghost-matrix', tier:'نادر', stats:[['speed',10],['defense',3]], quote:'الكاميرات ترى الطقس، لا تراك.' },
+    /* v129.26 — gear ladder waves 1+2 (L1-30, one gold piece per level +
+       shard tiers 20/30; generator hidden_files/gear-ladder-gen.cjs,
+       spec gear-ladder-spec-2026-12-12 adapted to 4 gear categories) */
+    { id:'helmet-l3', name:'قناع حديدي الظل', power:11, price:1860, kind:'gold', img:'helmet-l3', tier:'شائع', stats:[['defense',7],['crit',4]], quote:'عيناه ترصدان الظل من بعيد.', minLevel:3 },
+    { id:'helmet-l4', name:'خوذة أجنحة الظل', power:12, price:2170, kind:'gold', img:'helmet-l4', tier:'شائع', stats:[['defense',8],['crit',4]], quote:'من تحته لا يُرى وجهك، بل خوفهم من الليل.', minLevel:4 },
+    { id:'helmet-l5', name:'تاج حرب الظل', power:13, price:2530, kind:'gold', img:'helmet-l5', tier:'ممتاز', stats:[['defense',8],['crit',5]], quote:'صُنع على مقاس ملوك العاصفة.', minLevel:5 },
+    { id:'helmet-l6', name:'قلنسوة جلدية الظل', power:14, price:2950, kind:'gold', img:'helmet-l6', tier:'ممتاز', stats:[['defense',9],['crit',5]], quote:'يهمس لك بأسرار الفراغ في القتال.', minLevel:6 },
+    { id:'helmet-l7', name:'خوذة مصقولة الظل', power:14, price:3430, kind:'gold', img:'helmet-l7', tier:'ممتاز', stats:[['defense',8],['crit',6]], quote:'قرناه من وحوش الدم النادرة.', minLevel:7 },
+    { id:'helmet-l8', name:'قناع عظمي الظل', power:15, price:4000, kind:'gold', img:'helmet-l8', tier:'ممتاز', stats:[['defense',10],['crit',5]], quote:'لا ينكسر، كعهد الصقيع القديم.', minLevel:8 },
+    { id:'helmet-l9', name:'خوذة تاجية الظل', power:15, price:4660, kind:'gold', img:'helmet-l9', tier:'ممتاز', stats:[['defense',9],['crit',6]], quote:'عيناه ترصدان الرماد من بعيد.', minLevel:9 },
+    { id:'helmet-l10', name:'خوذة الليل', power:16, price:5430, kind:'gold', img:'helmet-l10', tier:'نادر', stats:[['defense',10],['crit',6]], quote:'من تحته لا يُرى وجهك، بل خوفهم من البرق.', minLevel:10 },
+    { id:'helmet-l11', name:'قناع الليل', power:16, price:6320, kind:'gold', img:'helmet-l11', tier:'نادر', stats:[['defense',9],['crit',7]], quote:'صُنع على مقاس ملوك القمر.', minLevel:11 },
+    { id:'helmet-l12', name:'قلنسوة الليل', power:17, price:7370, kind:'gold', img:'helmet-l12', tier:'نادر', stats:[['defense',11],['crit',6]], quote:'يهمس لك بأسرار التنين في القتال.', minLevel:12 },
+    { id:'helmet-l13', name:'تاج الليل', power:17, price:8580, kind:'gold', img:'helmet-l13', tier:'نادر', stats:[['defense',10],['crit',7]], quote:'قرناه من وحوش الأعماق النادرة.', minLevel:13 },
+    { id:'helmet-l14', name:'خوذة قرون الليل', power:18, price:10000, kind:'gold', img:'helmet-l14', tier:'نادر', stats:[['defense',12],['crit',6]], quote:'لا ينكسر، كعهد النار القديم.', minLevel:14 },
+    { id:'helmet-l15', name:'قناع حديدي الليل', power:18, price:11650, kind:'gold', img:'helmet-l15', tier:'نادر', stats:[['defense',11],['crit',7]], quote:'عيناه ترصدان الجليد من بعيد.', minLevel:15 },
+    { id:'helmet-l16', name:'خوذة أجنحة الليل', power:19, price:13570, kind:'gold', img:'helmet-l16', tier:'نادر', stats:[['defense',12],['crit',7]], quote:'من تحته لا يُرى وجهك، بل خوفهم من الرعد.', minLevel:16 },
+    { id:'helmet-l17', name:'تاج حرب الليل', power:19, price:15810, kind:'gold', img:'helmet-l17', tier:'نادر', stats:[['defense',11],['crit',8]], quote:'صُنع على مقاس ملوك النجوم.', minLevel:17 },
+    { id:'helmet-l18', name:'قلنسوة جلدية الليل', power:19, price:18420, kind:'gold', img:'helmet-l18', tier:'نادر', stats:[['defense',10],['crit',9]], quote:'يهمس لك بأسرار الهاوية في القتال.', minLevel:18 },
+    { id:'helmet-l19', name:'خوذة مصقولة الليل', power:20, price:21460, kind:'gold', img:'helmet-l19', tier:'نادر', stats:[['defense',13],['crit',7]], quote:'قرناه من وحوش الفجر النادرة.', minLevel:19 },
+    { id:'helmet-l20', name:'قناع عظمي الليل', power:20, price:25000, kind:'gold', img:'helmet-l20', tier:'ملحمي', stats:[['defense',12],['crit',8]], quote:'لا ينكسر، كعهد الغروب القديم.', minLevel:20 },
+    { id:'helmet-l21', name:'خوذة تاجية الليل', power:20, price:26030, kind:'gold', img:'helmet-l21', tier:'ملحمي', stats:[['defense',11],['crit',9]], quote:'عيناه ترصدان العظام من بعيد.', minLevel:21 },
+    { id:'helmet-l22', name:'خوذة العاصفة', power:21, price:27110, kind:'gold', img:'helmet-l22', tier:'ملحمي', stats:[['defense',14],['crit',7]], quote:'من تحته لا يُرى وجهك، بل خوفهم من الحديد.', minLevel:22 },
+    { id:'helmet-l23', name:'قناع العاصفة', power:21, price:28230, kind:'gold', img:'helmet-l23', tier:'ملحمي', stats:[['defense',13],['crit',8]], quote:'صُنع على مقاس ملوك الذهب.', minLevel:23 },
+    { id:'helmet-l24', name:'قلنسوة العاصفة', power:21, price:29400, kind:'gold', img:'helmet-l24', tier:'ملحمي', stats:[['defense',12],['crit',9]], quote:'يهمس لك بأسرار الفضة في القتال.', minLevel:24 },
+    { id:'helmet-l25', name:'تاج العاصفة', power:22, price:30620, kind:'gold', img:'helmet-l25', tier:'ملحمي', stats:[['defense',14],['crit',8]], quote:'قرناه من وحوش النحاس النادرة.', minLevel:25 },
+    { id:'helmet-l26', name:'خوذة قرون العاصفة', power:22, price:31890, kind:'gold', img:'helmet-l26', tier:'ملحمي', stats:[['defense',13],['crit',9]], quote:'لا ينكسر، كعهد الأوبسيديان القديم.', minLevel:26 },
+    { id:'helmet-l27', name:'قناع حديدي العاصفة', power:22, price:33210, kind:'gold', img:'helmet-l27', tier:'ملحمي', stats:[['defense',12],['crit',10]], quote:'عيناه ترصدان الياقوت من بعيد.', minLevel:27 },
+    { id:'helmet-l28', name:'خوذة أجنحة العاصفة', power:22, price:34580, kind:'gold', img:'helmet-l28', tier:'ملحمي', stats:[['defense',11],['crit',11]], quote:'من تحته لا يُرى وجهك، بل خوفهم من الزمرد.', minLevel:28 },
+    { id:'helmet-l29', name:'تاج حرب العاصفة', power:23, price:36010, kind:'gold', img:'helmet-l29', tier:'ملحمي', stats:[['defense',15],['crit',8]], quote:'صُنع على مقاس ملوك اللؤلؤ.', minLevel:29 },
+    { id:'helmet-l30', name:'قلنسوة جلدية العاصفة', power:23, price:37500, kind:'gold', img:'helmet-l30', tier:'ملحمي', stats:[['defense',14],['crit',9]], quote:'يهمس لك بأسرار الكهرمان في القتال.', minLevel:30 },
+    { id:'helmet-s20', name:'خوذة الأعماق الدموي', power:22, price:330, kind:'shard', img:'helmet-s20', tier:'ملحمي', stats:[['defense',14],['crit',8]], quote:'عيناه ترصدان التنين من بعيد.', minLevel:20 },
+    { id:'helmet-s30', name:'قناع الأعماق الدموي', power:25, price:375, kind:'shard', img:'helmet-s30', tier:'ملحمي', stats:[['defense',16],['crit',9]], quote:'من تحته لا يُرى وجهك، بل خوفهم من الأعماق.', minLevel:30 },
   ],
   crafted: [
     /* v45 — the original's workshop: 4 ملحمي pieces, 1500 🪙 + 12 🪨
@@ -325,7 +424,6 @@ window.NIGHTFALL_DATA = {
        flat 12 🪨 + 1500 🪙 for all four): weaker pieces are cheaper to
        craft, the strongest costs the most. */
     { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:2000, slot:'armor', tier:'ملحمي', stats:[['speed',15],['defense',5]], quote:'ترتديه فتصبح المدينة أبطأ منك.' },
-    { id:'c3', name:'أثر العين الساهرة', power:18, price:0, kind:'craft', img:'c3-watching-eye-relic', scrap:10, gold:1500, slot:'relic', tier:'ملحمي', stats:[['crit',15],['attack',5]], quote:'يرى ما سيحدث بعد ثلاث ثوانٍ. يكفي.' },
     { id:'c1', name:'نصل ملك الليل', power:16, price:0, kind:'craft', img:'c1-night-king-blade', scrap:8, gold:1000, slot:'weapon', tier:'ملحمي', stats:[['attack',16],['crit',5]], quote:'صانعه حدّاد لم يرَ الشمس منذ عقد. أُصنع فقط — من صنع يديك.' },
     { id:'c2', name:'درع قلب المدينة', power:16, price:0, kind:'craft', img:'c2-city-heart-armor', scrap:8, gold:1000, slot:'armor', tier:'ملحمي', stats:[['defense',16],['stamina',6]], quote:'ألواح مصهورة من خزائن الفصائل الثلاث معًا.' },
   ],
@@ -335,7 +433,7 @@ window.NIGHTFALL_DATA = {
   deals: [
     { itemId:'a-kevlar', price:168, oldPrice:280 },
     { itemId:'w-rust-shard-blade', price:108, oldPrice:180 },
-    { itemId:'r-metro', price:180, oldPrice:300 },
+    { itemId:'bt-wanderer', price:132, oldPrice:220 } /* v129.26 — was r-metro (relics cancelled, Mina 5 categories) */,
   ],
   /* v128 — potions (Mina approved 2026-12-07): 8 potions in 4 categories.
      Timed potions last 4h, ONE active per category (buying another of the
@@ -647,7 +745,7 @@ window.NIGHTFALL_DATA = {
     { name:'أسطورة الصقيع', desc:'الأول في لوحة مساهمة أسبوع الصقيع', check:'frost-lb' },
   ],
   allItems: function(){
-    return [].concat(this.weapons, this.armors, this.relics, this.gloves, this.boots, this.helmets, this.cloaks, this.gadgets, this.crafted);
+    return [].concat(this.weapons, this.armors, this.gloves, this.boots, this.helmets, this.crafted); /* v129.26 — 5 categories only (Mina) */
   },
   findItem: function(id){
     return this.allItems().find(function(x){ return x.id===id; }) || null;
