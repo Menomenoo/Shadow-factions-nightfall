@@ -780,6 +780,14 @@ function sanitizeState(s, row){
      the bought list then resets once on next use and heals itself. */
   s.traderDay = Math.max(0, Math.round(num(s.traderDay, 0)));
   s.traderBought = Array.isArray(s.traderBought) ? s.traderBought.filter(x=>typeof x==='string') : [];
+  /* v129.22 — trader exclusives state (spec §8): 3-day cycle counter,
+     stones bought this cycle (cap 10), daily-deal date + bought flag.
+     Old rotation state heals itself: counters reset on first open. */
+  s.traderCycle = Math.max(0, Math.round(num(s.traderCycle, 0)));
+  s.traderStonesBought = Math.max(0, Math.min(10, Math.round(num(s.traderStonesBought, 0))));
+  s.traderDealDate = cleanStr(s.traderDealDate, '');
+  s.traderDealBought = !!s.traderDealBought;
+  s.energyRefills = Math.max(0, Math.round(num(s.energyRefills, 0))); /* v129.22 — stored full-energy refills from trader deals */
   /* v112 — طريق العدم (the secret-faction trial chain): four persistent
      stage flags + the season the player last joined the void (one join
      per season). Old saves get a fresh, all-false path. */
@@ -1041,7 +1049,7 @@ function defaultState(name, faction){
     guild:null, guildId:null, clanId:null, clanName:null, clanRole:null, partyRoomId:null, clanBoosts:{gold:0,xp:0,train:0}, clanLevel:1, clanWarWeek:'', clanWarPts:0, warTab:'city', lbTab:'players', questTab:'daily', charTab:'hero', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:742,
-    nemesis:null, nemesisFightDate:'', voidPath:{level10:false,blade:false,pvp10:false,voidLord:false}, voidJoinedSeason:0, legendQuests:{}, legendClaimed:{}, merchantBought:[], traderDay:0, traderBought:[], flashClaimedCycle:-1, wheelDate:'', wheelLastPrize:{date:'',text:''}, starterClaimed:false, firstTopupClaimed:false,
+    nemesis:null, nemesisFightDate:'', voidPath:{level10:false,blade:false,pvp10:false,voidLord:false}, voidJoinedSeason:0, legendQuests:{}, legendClaimed:{}, merchantBought:[], traderDay:0, traderBought:[], traderCycle:0, traderStonesBought:0, traderDealDate:'', traderDealBought:false, energyRefills:0, flashClaimedCycle:-1, wheelDate:'', wheelLastPrize:{date:'',text:''}, starterClaimed:false, firstTopupClaimed:false,
     contractsDone:0, raidWins:0, contractsWeek:0, raidWinsWeek:0, guildDonated:0, guildPoints:0, enhance:{}, activeContract:null, skillCooldownAt:0, skillActive:false, passClaimed:[], weeklyClaimed:{},
     questDate:'', questWeek:'', dailyClaimed:{}, goldToday:{ date:'', amount:0 }, potionEnergyDay:{ date:'', count:0 }, goldWeek:{ week:'', amount:0 }, weeklyBossHits:0, weeklyBoss:{ hp:8500, maxHp:8500, week:'' },
     /* v129.10 — Frost Week event state (season 742; key mismatch resets it — see sanitizeState). */
@@ -1742,7 +1750,7 @@ function compEffect(id, s){
   if(!id || activeCompId(s)!==id) return 0;
   const sc = compScale(id, s);
   const m = compEventMult(); /* v94 — companions day: the ACTIVE companion's effect ×2 (gold %, XP %, attack, defense, crit, energy) */
-  return { gold: 0.10*sc*m, xp: 0.10*sc*m, attack: Math.round(8*sc*m), defense: Math.round(8*sc*m), crit: Math.round(5*sc*m), energy: Math.round(5*sc*m) }[compRoleOf(id)] || 0;
+  return { gold: 0.10*sc*m, xp: 0.10*sc*m, attack: Math.round(8*sc*m), defense: Math.round(8*sc*m), crit: Math.round(5*sc*m), energy: Math.round(5*sc*m), stones: stoneBonusRate(s) }[compRoleOf(id)] || 0;
 }
 function compRoleMult(role, s){ const id=activeCompId(s); return (id && compRoleOf(id)===role) ? compEffect(id, s) * hideoutDenMult(s) : 0; } /* v125 — den: the active companion's bonus is stronger (+2%/den level, cap +20%) */
 /* v112 — ROUNDING FIX (companions audit, pre-existing since v69): the
@@ -1771,6 +1779,13 @@ function compEnergyBonusFor(s){
    Called whenever the active companion or its level changes, so the
    bonus is gained on activation and lost on switching away; sanitize
    recomputes the same way on load, so an old save can never stack it. */
+/* v129.22 — بومة القافلة (trader-exclusive companion, role 'stones'):
+   +15% shadow-stone drop chance while ACTIVE, +2%/upgrade level,
+   hard cap +35% at level 10 (spec §3 — den/comp-day multipliers do
+   NOT push past the cap). Applied at the three drop sources: contract
+   drop chance scales, dungeon room + Cardinal hit roll an extra stone. */
+function stoneBonusRate(s){ const id=activeCompId(s); if(!id || compRoleOf(id)!=='stones') return 0; return Math.min(0.35, 0.15 + (compLevel(id, s)-1)*(0.20/9)); /* +15% at L1 → +35% cap at L10 */ }
+function rollStoneBonus(){ const r=stoneBonusRate(); return (r>0 && Math.random()<r) ? 1 : 0; }
 function refreshMaxEnergy(){ if(!state) return; const oldMax=Math.max(1, Math.round(num(state.maxEnergy, 20))); state.maxEnergy=calcMaxEnergy(state); if(state.energy>=oldMax) state.energy=state.maxEnergy; else state.energy=Math.max(0, Math.min(state.maxEnergy, Math.round(state.energy))); }
 /* Bonus text shown on the card, scaled by the companion's own level
    (L1 matches the catalog text; L10 ≈ 1.9x). */
@@ -1778,7 +1793,7 @@ function compBonusText(c, lvl){
   const s = 1 + 0.10*(Math.max(1, Math.round(num(lvl, 1)))-1);
   const m = compEventMult(); /* v94 — the card shows the doubled bonus on companions day, matching compEffect */
   const d = hideoutDenMult(); /* v125-fix — MEDIUM-1: the den multiplies the real bonus (compRoleMult), so the card must show it too — a gold companion at den 10 is +12%, not +10% */
-  return { gold: '+'+Math.round(10*s*m*d)+'% ذهب', xp: '+'+Math.round(10*s*m*d)+'% خبرة', attack: '+'+Math.round(8*s*m*d)+' هجوم', defense: '+'+Math.round(8*s*m*d)+' دفاع', crit: '+'+Math.round(5*s*m*d)+'% فرصة ضربة حاسمة', energy: '+'+Math.round(5*s*m*d)+' طاقة قصوى' }[c.role] || c.bonus;
+  return { gold: '+'+Math.round(10*s*m*d)+'% ذهب', xp: '+'+Math.round(10*s*m*d)+'% خبرة', attack: '+'+Math.round(8*s*m*d)+' هجوم', defense: '+'+Math.round(8*s*m*d)+' دفاع', crit: '+'+Math.round(5*s*m*d)+'% فرصة ضربة حاسمة', energy: '+'+Math.round(5*s*m*d)+' طاقة قصوى', stones: '+'+Math.round(Math.min(35, 15+(Math.max(1, Math.round(num(lvl, 1)))-1)*(20/9)))+'% فرصة سقوط أحجار الظل' }[c.role] || c.bonus;
 }
 function compDesc(c){ return c.desc || c.bonus; } /* v110 — desc lives on the data entry now (24 companions) */
 /* Daily event card (rotates by weekday) + 48h flash-event countdown. */
@@ -1892,20 +1907,9 @@ function eventCardsHtml(){
      companion); only the genuine daily event banner stays here. */
   return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p>${ml?`<p class="event-mult">${ml}</p>`:''}</div></div></div>` + frostEventCardHtml(); /* v129.10 — Frost Week banner + quests, only while the event is live */
 }
-/* v94 — «أحداث الأسبوع»: one honest calendar card for all 7 days.
-   After v94 every day is WIRED (Sun XP, Mon gold, Tue war, Wed
-   hunting, Thu companions, Fri clan, Sat bosses) — the calendar lists
-   each day with its real multiplier (eventMultText, the same source
-   as the banner) and marks today + the live one. */
-const WEEK_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-function weekCalendarHtml(){
-  const today = new Date().getDay();
-  const rows = DAILY_EVENTS.map((ev, i)=>{
-    const isToday = i===today;
-    return `<div class="week-cal-row${isToday?' today':''}"><span class="week-cal-day">${WEEK_DAYS[i]}</span><div class="week-cal-txt"><b>${ev.title}</b><span class="muted"> — ${eventMultText(ev)}</span></div>${isToday?'<span class="week-cal-now">اليوم · مفعّل الآن</span>':''}</div>`;
-  }).join('');
-  return `<div class="card week-cal-card"><h3>أحداث الأسبوع</h3><div class="week-cal-rows">${rows}</div><p class="muted">كل يوم له مضاعفة ×2 حقيقية — ارجع في يومك المفضل.</p></div>`;
-}
+/* v129.22 — Mina (2026-12-12): the full «أحداث الأسبوع» listing is
+   REMOVED; only today's active event shows (banner + one line in
+   «يومك» with a one-line «غداً» preview). Multiplier logic unchanged. */
 /* v94 — activity feed + online count, from Supabase data ONLY.
    RLS decides what is visible, so the feed never invents rows:
    - public-select (real global events): district_owners (bought_at),
@@ -2283,7 +2287,9 @@ function dailyChecklistHtml(){
   const left = items.filter(i=>i.status==='todo').length;
   const chip = i=> i.status==='done' ? '<span class="day-chip done">تم</span>' : i.status==='locked' ? '<span class="day-chip locked">جارٍ</span>' : '<span class="day-chip todo">متاح</span>';
   const rows = items.map(i=>`<button class="day-row${i.status==='done'?' done':''}" onclick="window.__dayGo('${i.screen}','${i.tab||''}','${i.warTab||''}')"><span class="day-label">${i.label}${i.note?' <small class="muted">'+i.note+'</small>':''}</span>${chip(i)}</button>`).join('');
-  return `<div class="card day-card"><h3>يومك ${left>0?'<span class="day-badge">'+left+' متبقية</span>':'<span class="day-badge done">اكتمل اليوم</span>'}</h3>${rows}</div>`;
+  const ev = dailyEvent(); const evTomorrow = DAILY_EVENTS[(new Date().getDay()+1)%7];
+  const evLine = `<p class="day-event">حدث اليوم: <b>${ev.title}</b> — ${eventMultText(ev)}<br><small class="muted">غداً: ${evTomorrow.title}</small></p>`;
+  return `<div class="card day-card"><h3>يومك ${left>0?'<span class="day-badge">'+left+' متبقية</span>':'<span class="day-badge done">اكتمل اليوم</span>'}</h3>${evLine}${rows}</div>`;
 }
 window.__dayGo = (screen, tab, warTab)=>{
   if(screen==='quests' && tab){ window.__goQuestsTab(tab); return; }
@@ -3094,7 +3100,6 @@ function renderCharacter(){
   <canvas id="ember-canvas" class="ember-canvas" aria-hidden="true"></canvas>
   ${dailyChecklistHtml()}
   ${eventCardsHtml()}
-  ${weekCalendarHtml()}
   ${activityFeedHtml()}
   ${journeyCardHtml()}`;
   if(tab==='card'){
@@ -3218,7 +3223,7 @@ window.__confirmEnhance = async (id, fromPanel)=>{ const it=findItem(id); if(!it
    shard/exclusive items still cannot be listed (__listItem blocks
    them); this is only the direct «بيع» button. */
 function sellInfo(it){ if(!it) return null; /* v129.14 (playtest 2026-12-10 #4) — هدايا الشحنة الأولى (kind 'first-topup') لا تُباع: سعرها 0 فكانت تُباع بذهب مجاني (السيف 1,250 + الدرع 500) رغم أنها هدية بلا سعر. */
-  if(it.kind==='first-topup'||it.kind==='exclusive'||it.kind==='nemesis') return null; /* v129.17 (E-3) — exclusive/nemesis reward weapons (w13, w14, w17, w20-tournament, w-worldsend-bow, w-first-king-blade) are free gifts like first-topup: selling w17 for 1,650 gold and re-claiming it weekly from __claimClanChampionSword was an infinite gold loop. */ const isShard = it.kind==='shard' || (it.kind==='trader' && it.cur==='shard'); const p=Math.round(num(it.price,0)); if(p>0) return { amount: Math.max(1, Math.floor(p/2)), cur: isShard?'shard':'gold' }; /* v129.14 (L-8) — المصنوعات (c1–c4): نصف تكلفة الصنع الكاملة (ذهب + أحجار×50): c1/c2 → 700، c3 → 1000، c4 → 1300. */ if(it.kind==='craft') return { amount: Math.max(1, Math.floor((Math.round(num(it.gold,0)) + Math.round(num(it.scrap,0))*50)/2)), cur: 'gold' }; /* v112 — price:0 ALWAYS pays gold (market audit #7): the old branch paid shards for a price:0 shard item (none exists today, but the rule is gold-only). */ return { amount: Math.floor(num(it.power,0)*50), cur: 'gold' }; }
+  if(it.kind==='first-topup'||it.kind==='exclusive'||it.kind==='nemesis') return null; /* v129.17 (E-3) — exclusive/nemesis reward weapons (w13, w14, w17, w20-tournament, w-worldsend-bow, w-first-king-blade) are free gifts like first-topup: selling w17 for 1,650 gold and re-claiming it weekly from __claimClanChampionSword was an infinite gold loop. */ /* v129.22 — trader exclusives (tx*): sell-back = half the GOLD part only; the stones paid are never refunded (spec §6), so no buy-sell loop even at deal price. */ if(it.exclusive && num(it.goldPrice,0)>0) return { amount: Math.max(1, Math.floor(num(it.goldPrice,0)/2)), cur:'gold' }; const isShard = it.kind==='shard' || (it.kind==='trader' && it.cur==='shard'); const p=Math.round(num(it.price,0)); if(p>0) return { amount: Math.max(1, Math.floor(p/2)), cur: isShard?'shard':'gold' }; /* v129.14 (L-8) — المصنوعات (c1–c4): نصف تكلفة الصنع الكاملة (ذهب + أحجار×50): c1/c2 → 700، c3 → 1000، c4 → 1300. */ if(it.kind==='craft') return { amount: Math.max(1, Math.floor((Math.round(num(it.gold,0)) + Math.round(num(it.scrap,0))*50)/2)), cur: 'gold' }; /* v112 — price:0 ALWAYS pays gold (market audit #7): the old branch paid shards for a price:0 shard item (none exists today, but the rule is gold-only). */ return { amount: Math.floor(num(it.power,0)*50), cur: 'gold' }; }
 function sellLabel(it){ const sv=sellInfo(it); if(!sv) return ''; const el2=Math.max(0, Math.round(num((state.enhance||{})[it.id], 0))); const er=enhanceRefund(it, el2); return 'بيع ('+sv.amount.toLocaleString('en-US')+' '+(sv.cur==='shard'?SHARD_GEM:goldIcon())+(er>0?' + استرداد تطوير '+er.toLocaleString('en-US')+' ذهب':'')+')'; } /* fix pass 2 — enhance refund was toast-only */
 window.__sell = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); const sv=sellInfo(it); if(!sv || sv.amount<=0) return toast('لا يمكن بيعه');   let sellShown=sv.amount; if(sv.cur==='shard') state.shards+=sv.amount; else { state.gold+=sv.amount; sellShown=sv.amount+trackGold(sv.amount, true); } /* v92 — selling for gold now counts toward the gold counters · v129.14 (L-8) — noBonus: البيع يدفع 50% صافية بلا مكافأة مرافق/VIP (كانت تصل ~74%). */
   /* v129.19 — استرداد 50% من ذهب صيغة التطوير حتى الدرجة الحالية، الأحجار لا تُسترد، ويُمسح مستوى التطوير مع البيع. */
@@ -3400,46 +3405,276 @@ function renderContracts(){
    so a weapon at pool index p with r = (p - day) mod 30 is buyable TODAY
    when r <= 2 and first becomes buyable in (r - 2) days otherwise. The
    label uses that days-until-buyable, so "يظهر غداً" really means tomorrow. */
+/* v129.22 — wandering trader EXCLUSIVES rework (Mina 2026-12-12
+   «عاوز تطورو بالحصرية», spec trader-exclusives-2026-12-12): four
+   shelves — daily deal (−45%, 1/day, Cairo midnight) · exclusives
+   (tx1–tx10 + بومة القافلة, 3-day rotation, once per lifetime) ·
+   materials (shadow-stone bundles, cap 10 stones/cycle) · legacy wt*
+   shelf (3 rotating, 1/day each). The old global 1-buy/day cap is
+   gone; limits are per shelf. Mixed prices pay gold+stones atomically;
+   sell-back is half the gold part only (stones never refunded), so
+   even the −45% deal cannot loop (pay 55% → sell 50%). */
+function traderCycleNow(){ return Math.floor(Math.floor(Date.now()/864e5)/3); }
+function traderEnsureState(){
+  const cycle = traderCycleNow();
+  if(state.traderCycle!==cycle){ state.traderCycle=cycle; state.traderStonesBought=0; }
+  const today = frostCairoDateStr();
+  if(state.traderDealDate!==today){ state.traderDealDate=today; state.traderDealBought=false; }
+  const day = Math.floor(Date.now()/864e5);
+  if(state.traderDay!==day){ state.traderDay=day; state.traderBought=[]; }
+  return cycle;
+}
+/* Casual daily gold income (§2.6 yardstick, same curve the market
+   equation harness uses) — stone-bundle prices are days of this. */
+function casualGoldIncome(L){ L=Math.max(1, Math.min(100, Math.round(num(L,1)))); return Math.min(180, 80+L)*57*Math.min(3, 1+0.02*L) + Math.min(1825, 850+50*L); }
+function stoneBundlePrice(n, L){ const days = n>=10 ? 0.9 : 0.5; return Math.round(casualGoldIncome(L)*days/10)*10; }
+function traderExclusives(){ return (D.weapons||[]).filter(w=>w.exclusive); }
+/* Rotation display (spec §2): nearest band ≤ level, next band above
+   (locked aspiration), one deterministic-random from the rest. */
+function traderShownExclusives(level, cycle){
+  const all = traderExclusives().slice().sort((a,b)=>a.minLevel-b.minLevel);
+  if(!all.length) return [];
+  let band = all[0], next = null;
+  for(const w of all){ if(w.minLevel<=level) band=w; else { next=w; break; } }
+  const shown = [band];
+  if(next && next.id!==band.id) shown.push(next);
+  const rest = all.filter(w=>!shown.includes(w));
+  if(rest.length){
+    let h = (Math.round(num(cycle,0))*2654435761) >>> 0;
+    shown.push(rest[h % rest.length]);
+  }
+  return shown;
+}
+function traderNextBand(level){
+  const all = traderExclusives().slice().sort((a,b)=>a.minLevel-b.minLevel);
+  return all.find(w=>w.minLevel>level) || null;
+}
+/* Daily deal (spec §5): deterministic from Cairo date + level band,
+   rotating type stones → wt → exclusive → potions; falls back when the
+   type is unavailable (owned / cap full) so a deal always exists.
+   Pay 55% of the gold part; stones part (exclusives) paid in full. */
+function traderDealFor(dateStr, level){
+  const owned = id => (state.inventory||[]).includes(id);
+  const parts = String(dateStr||frostCairoDateStr()).split('-').map(Number);
+  const dayNum = Math.floor(Date.UTC(parts[0], parts[1]-1, parts[2]) / 864e5);
+  const band = traderExclusives().filter(w=>w.minLevel<=level).length;
+  const types = ['stones','wt','exclusive','potions'];
+  const start = ((dayNum + band) % 4 + 4) % 4;
+  for(let k=0;k<4;k++){
+    const type = types[(start+k)%4];
+    if(type==='stones'){
+      if(Math.max(0, Math.round(num(state.traderStonesBought,0))) + 10 > 10) continue;
+      const nominal = stoneBundlePrice(10, level);
+      return { type, stones:10, nominal, gold:Math.round(nominal*0.55), stonePrice:0, name:'حزمة كبيرة — 10 أحجار ظل' };
+    }
+    if(type==='wt'){
+      const pool = (D.weapons||[]).filter(w=>w.kind==='trader' && !w.exclusive && !owned(w.id) && marketReqLevel(w)<=level+3)
+        .sort((a,b)=>Math.abs(marketReqLevel(a)-level)-Math.abs(marketReqLevel(b)-level));
+      if(!pool.length) continue;
+      const it = pool[((dayNum%pool.length)+pool.length)%pool.length];
+      return { type, id:it.id, nominal:it.price, gold:Math.round(it.price*0.55), cur:it.cur, stonePrice:0, name:it.name };
+    }
+    if(type==='exclusive'){
+      const nb = traderNextBand(level);
+      const it = (nb && !owned(nb.id)) ? nb : traderExclusives().find(w=>w.minLevel<=level && !owned(w.id));
+      if(!it) continue;
+      return { type, id:it.id, nominal:it.goldPrice, gold:Math.round(it.goldPrice*0.55), stonePrice:it.stonePrice, name:it.name };
+    }
+    if(type==='potions'){
+      const nominal = 3*1200; /* 3× جرعة البرق الكبير list price */
+      return { type, refills:3, nominal, gold:Math.round(nominal*0.55), stonePrice:0, name:'3 جرعات ملء طاقة كاملة' };
+    }
+  }
+  return null;
+}
+function traderCountdownText(ms){
+  const s = Math.max(0, Math.floor(ms/1000));
+  const d = Math.floor(s/86400), h = Math.floor((s%86400)/3600), m = Math.floor((s%3600)/60);
+  if(d>0) return 'بعد '+d+' يوم و '+h+' ساعة';
+  if(h>0) return 'بعد '+h+' ساعة و '+m+' دقيقة';
+  return 'بعد '+m+' دقيقة';
+}
+window.__traderHelp = ()=>{
+  showModal('<h3>التاجر المتجول</h3><p>حصريات لا توجد في السوق: أسلحة قوية تُدفع بالذهب وأحجار الظل، كل واحدة مرة واحدة في العمر، وتتغير كل 3 أيام. بومة القافلة تزيد فرصة سقوط أحجار الظل. حزم الأحجار محدودة بـ10 أحجار في الدورة حتى تبقى الأحجار عملة لعب. صفقة اليوم خصم 45% على عنصر واحد وتتجدد عند منتصف ليل القاهرة. أسلحة التاجر لا تُباع في سوق اللاعبين، وبيعها للمتجر بنصف الجزء الذهبي فقط — الأحجار لا تُسترد.</p>');
+};
 window.__merchant = ()=>{
-  const pool = [...D.weapons].filter(w=>w.kind==='trader').map(w=>w.id);
-  if(!pool.length) return toast('التاجر لا يحمل سلعاً اليوم');
+  const cycle = traderEnsureState();
+  const owned = id => (state.inventory||[]).includes(id);
+  const fmtN = n => Math.round(num(n,0)).toLocaleString('en-US');
+  const priceTxt = (gold, stones) => fmtN(gold)+' ذهب'+(stones?' + '+stones+' أحجار ظل':'');
+  const cycleEndMs = (cycle+1)*3*864e5 - Date.now();
+  const dealEndMs = Date.parse(frostCairoDateStr()+'T00:00:00+02:00') + 864e5 - Date.now();
+
+  /* — صفقة اليوم — */
+  const deal = traderDealFor(state.traderDealDate, state.level);
+  let dealHtml = '';
+  if(deal){
+    const dealImg = deal.id ? imgTag(findItem(deal.id).img,'trader-thumb',deal.name)
+      : `<span class="trader-thumb frost-shop-ic">${deal.type==='stones'?stoneIcon():energyIcon()}</span>`;
+    const dealBtn = state.traderDealBought
+      ? '<button class="btn small" disabled>اشتريت صفقة اليوم</button>'
+      : `<button class="btn small primary" onclick="window.__buyTraderDeal()">شراء · ${deal.cur==='shard' ? fmtN(deal.gold)+' شظية' : priceTxt(deal.gold, deal.stonePrice)}</button>`;
+    dealHtml = `<p class="trader-section">صفقة اليوم <span class="exclusive-badge">−45%</span> <span class="muted">تتجدد ${traderCountdownText(dealEndMs)}</span></p>
+      <div class="card trader-row gear-row deal-row">${dealImg}<div class="trader-row-info"><b>${deal.name}</b><span class="muted"><s>${deal.cur==='shard'?fmtN(deal.nominal)+' شظية':fmtN(deal.nominal)+' ذهب'}</s> ← ${deal.cur==='shard'?fmtN(deal.gold)+' شظية':priceTxt(deal.gold, deal.stonePrice)}</span></div>${dealBtn}</div>`;
+  }
+
+  /* — الحصريات — */
+  const exCard = it=>{
+    const isOwned = owned(it.id);
+    const locked = !isOwned && state.level < it.minLevel;
+    const btn = isOwned ? '<p><b>تملكه ✓</b></p>'
+      : locked ? `<button class="btn" disabled>مستوى ${it.minLevel}</button>`
+      : `<button class="btn primary" onclick="window.__buyTraderExclusive('${it.id}')">شراء · ${priceTxt(it.goldPrice, it.stonePrice)}</button>`;
+    return `<div class="card trader-item"><h3>${it.name} <span class="exclusive-badge">حصري</span></h3><span class="wimg-wrap">${imgTag(it.img,'item-img',it.name)}</span><p>${itemStatLine(it)}</p><p class="muted">قوة ${Math.round(num(it.power,0))} · ${it.tier||''} · مستوى ${it.minLevel}</p>${btn}</div>`;
+  };
+  const owl = (D.companions||[]).find(c=>c.id==='cp-trader-owl');
+  let owlHtml = '';
+  if(owl && !(state.companions||[]).includes(owl.id)){
+    const locked = state.level < owl.minLevel;
+    owlHtml = `<div class="card trader-item"><h3>${owl.name} <span class="exclusive-badge">حصري</span></h3><span class="wimg-wrap">${imgTag(owl.img,'item-img',owl.name)}</span><p>${compBonusText(owl, 1)}</p><p class="muted">مرافق · مستوى ${owl.minLevel} · ترقية حتى +35%</p>${locked?`<button class="btn" disabled>مستوى ${owl.minLevel}</button>`:`<button class="btn primary" onclick="window.__buyTraderOwl()">شراء · ${priceTxt(owl.goldPrice, owl.stonePrice)}</button>`}</div>`;
+  }
+  const exHtml = `<p class="trader-section">حصريات <span class="muted">يغادر ${traderCountdownText(cycleEndMs)}</span></p>`
+    + traderShownExclusives(state.level, cycle).map(exCard).join('') + owlHtml;
+
+  /* — المواد — */
+  const stonesLeft = Math.max(0, 10 - Math.max(0, Math.round(num(state.traderStonesBought,0))));
+  const bundleRow = n=>{
+    const price = stoneBundlePrice(n, state.level);
+    const btn = stonesLeft < n
+      ? '<button class="btn small" disabled>اكتمل حد الدورة</button>'
+      : `<button class="btn small primary" onclick="window.__buyStoneBundle(${n})">شراء · ${fmtN(price)} ذهب</button>`;
+    return `<div class="card trader-row gear-row"><span class="trader-thumb frost-shop-ic">${stoneIcon()}</span><div class="trader-row-info"><b>${n===10?'حزمة كبيرة':'حزمة صغيرة'} — ${n} أحجار ظل</b><span class="muted">متبقي من حد الدورة: ${stonesLeft}/10</span></div>${btn}</div>`;
+  };
+  const refills = Math.max(0, Math.round(num(state.energyRefills,0)));
+  const matHtml = `<p class="trader-section">مواد</p>` + bundleRow(5) + bundleRow(10)
+    + (refills>0 ? `<div class="card trader-row gear-row"><span class="trader-thumb frost-shop-ic">${energyIcon()}</span><div class="trader-row-info"><b>ملء طاقة كاملة ×${refills}</b><span class="muted">من صفقات التاجر — ضمن حد 5 جرعات طاقة/يوم</span></div><button class="btn small primary" onclick="window.__useEnergyRefill()">استخدم</button></div>` : '');
+
+  /* — أسلحة التاجر القديمة (wt*) — */
+  const pool = (D.weapons||[]).filter(w=>w.kind==='trader' && !w.exclusive).map(w=>w.id);
   const day = Math.floor(Date.now()/864e5);
   const n = pool.length;
-  const rOf = p => ((p - day) % n + n) % n;
   const todayIdx = [0,1,2].map(i=>(day+i)%n);
-  /* v112 — ONE day basis (trader audit #5): the rotation day above is
-     the UTC day number, but the bought-reset used the LOCAL date — a
-     player active 01:30→02:30 Cairo could buy 4 items in one local day
-     (3 from the old window + the 1 new item). traderDay is now the UTC
-     day number itself, so rotation and bought-reset flip together. */
-  if(state.traderDay!==day){ state.traderDay=day; state.traderBought=[]; }
   const bought = state.traderBought||[];
-  const owned = id => (state.inventory||[]).includes(id);
-  const fullCard = it=>{
+  const wtCard = it=>{
     const done = bought.includes(it.id) || owned(it.id);
     const isShard = it.cur==='shard';
     const cur = isShard ? SHARD_GEM : goldIcon();
-    const req = marketReqLevel(it); /* v129.14 (HIGH-4) — التاجر مقفول بالمستوى مثل المتجر */
+    const req = marketReqLevel(it);
     const locked = !done && state.level < req;
-    const priceLine = isShard ? `<p class="shard-price">السعر: ${it.price} ${SHARD_GEM}</p>` : `<p class="gold">السعر: ${it.price} ${goldIcon()}</p>`;
-    /* v129.15 — trader item image in the gradient wimg-wrap (black baked-in bg recedes) */
-    return `<div class="card trader-item"><h3>${it.name}</h3><span class="wimg-wrap">${imgTag(it.img,'item-img',it.name)}</span><p>${itemStatLine(it)}</p><p class="muted">قوة ${Math.round(num(it.power,0))} · ${it.tier||''} · مستوى ${req}</p>${it.quote?`<p class="item-quote">«${it.quote}»</p>`:''}${priceLine}${done?'<p><b>تملكه ✓</b></p>':(locked?`<button class="btn" disabled>يتطلب مستوى ${req}</button>`:`<button class="btn primary" onclick="window.__buyTrader('${it.id}',${it.price},'${it.cur}')">اشترِ · ${it.price} ${cur}</button>`)}</div>`; /* v129.17 (market audit نصوص-م2) — سطر البطاقة يقول «مستوى X» دائماً؛ «يتطلب مستوى X» يبقى على الزر المعطّل وحده عند القفل */
+    return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${itemStatLine(it)} · قوة ${Math.round(num(it.power,0))} · مستوى ${req}</span></div>${done?'<span class="trader-when">تملكه ✓</span>':(locked?`<button class="btn small" disabled>مستوى ${req}</button>`:`<button class="btn small primary" onclick="window.__buyTrader('${it.id}',${it.price},'${it.cur}')">شراء · ${fmtN(it.price)} ${cur}</button>`)}</div>`;
   };
-  const whenLabel = d => d===1 ? 'يظهر غداً' : d===2 ? 'يظهر بعد يومين' : 'يظهر بعد '+d+' أيام';
-  const restRows = pool.map((id,idx)=>({ id, r: rOf(idx) }))
-    .filter(x=>x.r>2)
-    .sort((a,b)=>a.r-b.r)
-    .map(x=>{
-      const it = findItem(x.id); if(!it) return '';
-      const d = x.r - 2;
-      const isShard = it.cur==='shard';
-      /* v129.3 — the «القادم» rows showed a bare price with an icon
-         only; the currency WORD now rides along so it reads clearly. */
-      const cur = (isShard ? 'شظايا' : 'ذهب') + ' ' + (isShard ? SHARD_GEM : goldIcon());
-      const label = owned(it.id) ? 'تملكه ✓' : whenLabel(d);
-      return `<div class="card trader-row trader-row-locked">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">قوة ${Math.round(num(it.power,0))} · ${it.price} ${cur} · مستوى ${marketReqLevel(it)}</span></div><span class="trader-when">${label}</span></div>`;
-    }).join('');
-  showModal('<h3>التاجر المتجول السري</h3><p class="muted">3 سلع كل يوم — واحدة جديدة · كل سلعة مرة واحدة في اليوم · تبقى 3 أيام.</p>' + todayIdx.map(i=>findItem(pool[i])).filter(Boolean).map(fullCard).join('') + '<p class="trader-section">قادم في الأيام التالية</p>' + restRows);
+  const wtHtml = `<p class="trader-section">أسلحة التاجر <span class="muted">3 كل يوم · واحدة من كل سلعة في اليوم</span></p>`
+    + todayIdx.map(i=>findItem(pool[i])).filter(Boolean).map(wtCard).join('');
+
+  showModal('<h3>التاجر المتجول <button class="help-btn" onclick="window.__traderHelp()" aria-label="مساعدة">؟</button></h3><p class="muted">حصريات تتغير كل 3 أيام — وصفقة جديدة كل يوم.</p>'
+    + dealHtml + exHtml + matHtml + wtHtml);
+};
+function traderPayMixed(gold, stones){
+  /* Atomic mixed payment: any shortage = nothing deducted (spec §6). */
+  if(Math.round(num(state.gold,0)) < gold) return 'ذهب غير كافٍ';
+  if(Math.round(num(state.scrap,0)) < stones) return 'أحجار الظل غير كافية (لديك '+Math.round(num(state.scrap,0))+')';
+  state.gold = Math.round(num(state.gold,0)) - gold;
+  state.scrap = Math.round(num(state.scrap,0)) - stones;
+  return '';
+}
+window.__buyTraderExclusive = async (id, dealGold)=>{
+  const it = findItem(id);
+  if(!it || !it.exclusive) return toast('غير موجود');
+  if((state.inventory||[]).includes(id)) return toast('تملكه بالفعل ✓');
+  if(dealGold==null && state.level < it.minLevel) return toast('تحتاج مستوى '+it.minLevel+' لهذا السلاح');
+  const err = traderPayMixed(dealGold!=null ? dealGold : it.goldPrice, it.stonePrice);
+  if(err) return toast(err);
+  state.inventory.push(id);
+  state.boughtWeapon = true;
+  logActivity('اشتريت من التاجر الحصري «'+it.name+'»');
+  await saveCloud(); renderTop(); window.__merchant();
+  toast('اشتريت «'+it.name+'»!');
+};
+window.__buyTraderOwl = async ()=>{
+  const owl = (D.companions||[]).find(c=>c.id==='cp-trader-owl');
+  if(!owl) return toast('غير موجود');
+  if((state.companions||[]).includes(owl.id)) return toast('لديك «'+owl.name+'» بالفعل ✓');
+  if(state.level < owl.minLevel) return toast('تحتاج مستوى '+owl.minLevel+' لهذه البومة');
+  const err = traderPayMixed(owl.goldPrice, owl.stonePrice);
+  if(err) return toast(err);
+  state.companions.push(owl.id);
+  state.companionLevels[owl.id] = 1;
+  state.activeCompanion = owl.id;
+  refreshMaxEnergy();
+  logActivity('اشتريت «'+owl.name+'» من التاجر المتجول');
+  await saveCloud(); renderTop(); window.__merchant();
+  toast('«'+owl.name+'» ترافقك الآن — +15% فرصة سقوط أحجار الظل');
+};
+window.__buyStoneBundle = async (n, dealGold)=>{
+  traderEnsureState();
+  n = n>=10 ? 10 : 5;
+  if(Math.max(0, Math.round(num(state.traderStonesBought,0))) + n > 10) return toast('اكتمل حد الدورة — 10 أحجار كل 3 أيام');
+  const price = dealGold!=null ? dealGold : stoneBundlePrice(n, state.level);
+  if(Math.round(num(state.gold,0)) < price) return toast('ذهب غير كافٍ');
+  state.gold = Math.round(num(state.gold,0)) - price;
+  state.scrap = Math.round(num(state.scrap,0)) + n;
+  state.traderStonesBought = Math.max(0, Math.round(num(state.traderStonesBought,0))) + n;
+  logActivity('اشتريت '+n+' أحجار ظل من التاجر المتجول');
+  await saveCloud(); renderTop(); window.__merchant();
+  toast('+'+n+' أحجار ظل');
+};
+window.__buyTraderDeal = async ()=>{
+  traderEnsureState();
+  if(state.traderDealBought) return toast('اشتريت صفقة اليوم بالفعل');
+  const deal = traderDealFor(state.traderDealDate, state.level);
+  if(!deal) return toast('لا صفقة اليوم');
+  if(deal.type==='stones'){
+    if(Math.max(0, Math.round(num(state.traderStonesBought,0))) + 10 > 10) return toast('اكتمل حد أحجار الدورة');
+    if(Math.round(num(state.gold,0)) < deal.gold) return toast('ذهب غير كافٍ');
+    state.traderDealBought = true;
+    await window.__buyStoneBundle(10, deal.gold);
+    return;
+  }
+  if(deal.type==='exclusive'){
+    const it = findItem(deal.id);
+    if(!it || (state.inventory||[]).includes(deal.id)) return toast('تملكه بالفعل ✓');
+    const err = traderPayMixed(deal.gold, deal.stonePrice);
+    if(err) return toast(err);
+    state.traderDealBought = true;
+    state.inventory.push(deal.id);
+    state.boughtWeapon = true;
+    logActivity('صفقة اليوم: اشتريت «'+it.name+'» بخصم 45%');
+    await saveCloud(); renderTop(); window.__merchant();
+    toast('صفقة اليوم! اشتريت «'+it.name+'»');
+    return;
+  }
+  if(deal.type==='wt'){
+    const it = findItem(deal.id);
+    if(!it || (state.inventory||[]).includes(deal.id)) return toast('تملكه بالفعل ✓');
+    if(deal.cur==='shard'){ if(state.shards<deal.gold) return toast('شظايا غير كافية'); state.shards-=deal.gold; }
+    else { if(Math.round(num(state.gold,0))<deal.gold) return toast('ذهب غير كافٍ'); state.gold=Math.round(num(state.gold,0))-deal.gold; }
+    state.traderDealBought = true;
+    state.inventory.push(deal.id);
+    state.boughtWeapon = true;
+    logActivity('صفقة اليوم: اشتريت «'+it.name+'» بخصم 45%');
+    await saveCloud(); renderTop(); window.__merchant();
+    toast('صفقة اليوم! اشتريت «'+it.name+'»');
+    return;
+  }
+  /* potions: stored full refills, used from the materials shelf */
+  if(Math.round(num(state.gold,0)) < deal.gold) return toast('ذهب غير كافٍ');
+  state.gold = Math.round(num(state.gold,0)) - deal.gold;
+  state.energyRefills = Math.max(0, Math.round(num(state.energyRefills,0))) + 3;
+  state.traderDealBought = true;
+  logActivity('صفقة اليوم: 3 جرعات ملء طاقة كاملة');
+  await saveCloud(); renderTop(); window.__merchant();
+  toast('صفقة اليوم! +3 ملء طاقة كاملة في رف المواد');
+};
+window.__useEnergyRefill = async ()=>{
+  if(Math.max(0, Math.round(num(state.energyRefills,0))) <= 0) return toast('لا ملء طاقة لديك');
+  const maxE = Math.max(1, Math.round(num(state.maxEnergy, 20)));
+  if(Math.round(num(state.energy,0)) >= maxE) return toast('طاقتك ممتلئة — لا تحتاج ملءاً');
+  if(potionEnergyLeft() <= 0) return toast('وصلت للحد اليومي — 5 جرعات طاقة في اليوم');
+  state.energyRefills = Math.max(0, Math.round(num(state.energyRefills,0))) - 1;
+  state.energy = maxE;
+  potionEnergyDayBump();
+  await saveCloud(); renderTop(); window.__merchant();
+  toast('طاقتك الآن كاملة '+maxE+'/'+maxE);
 };
 window.__buyTrader = async (id,price,cur)=>{
   if((state.inventory||[]).includes(id)) return toast('تملكه بالفعل ✓');
@@ -3487,7 +3722,7 @@ window.__moonBoss = async ()=>{
   }
 };
 window.__mission = async (id,reward,energy,durMs,xp,drop)=>{ if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<energy) return toast('طاقة غير كافية'); state.energy-=energy; state.activeContract={ id, reward, endsAt:Date.now()+(durMs||30000), xp:Math.max(0, Math.round(num(xp, 30))), drop:Math.max(0, Math.min(100, Math.round(num(drop, 15)))) }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد! عُد عند انتهاء المؤقت لاستلام المكافأة'); };
-window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); /* v87 — gold day ×2 on the claim (Full Moon ×2 is applied at ACCEPT time, and gold day is Monday while Full Moon is Friday evening, so they never stack). v119 (M-07) — contractGoldBase, shared with the card preview; plaza +5% XP when your faction controls the plaza (H-08). */ const reward=contractGoldBase(ac.reward); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)*huntEventMult()))); /* v94 — hunting day ×2 on the contract drop chance */ state.activeContract=null; state.gold+=reward; const contractBonus=trackGold(reward); const rewardTotal=reward+contractBonus; const xpGot=gainXp(Math.round(xp*districtControlMult('contractXp'))); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; state.contractsWeek=Math.max(0, Math.round(num(state.contractsWeek, 0)))+1; /* v129 — weekly counter for wq1. */ addClanWarPoints(5*warEventMult(),'contract'); addClanQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; frostCount('contracts'); /* v129.10 — event quest q2 counts contracts completed during the event only */ if(Math.random()*100<drop){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } logActivity('أكملت عقداً +'+rewardTotal+' ذهب'); /* v129.6 (#2) — the UI updates FIRST (topbar + contracts + toasts) and the cloud save runs in the background: on a slow connection the awaited saveCloud() delayed renderTop(), so the loot toast said «+1 أحجار الظل» while the stone count in the header still showed the old number — the grant had already landed in state, but the player never saw it move. The grant itself is unchanged and still saved (saveCloud retries internally). */ renderTop(); renderContracts(); toast('أكملت العقد! +'+rewardTotal+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); saveCloud(); };
+window.__claimContract = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()<ac.endsAt) return toast('العقد لم ينتهِ بعد'); /* v87 — gold day ×2 on the claim (Full Moon ×2 is applied at ACCEPT time, and gold day is Monday while Full Moon is Friday evening, so they never stack). v119 (M-07) — contractGoldBase, shared with the card preview; plaza +5% XP when your faction controls the plaza (H-08). */ const reward=contractGoldBase(ac.reward); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)*huntEventMult()))); /* v94 — hunting day ×2 on the contract drop chance */ state.activeContract=null; state.gold+=reward; const contractBonus=trackGold(reward); const rewardTotal=reward+contractBonus; const xpGot=gainXp(Math.round(xp*districtControlMult('contractXp'))); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; state.contractsWeek=Math.max(0, Math.round(num(state.contractsWeek, 0)))+1; /* v129 — weekly counter for wq1. */ addClanWarPoints(5*warEventMult(),'contract'); addClanQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; frostCount('contracts'); /* v129.10 — event quest q2 counts contracts completed during the event only */ if(Math.random()*100<drop*(1+stoneBonusRate())){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } /* v129.22 — owl scales contract stone-drop chance */ logActivity('أكملت عقداً +'+rewardTotal+' ذهب'); /* v129.6 (#2) — the UI updates FIRST (topbar + contracts + toasts) and the cloud save runs in the background: on a slow connection the awaited saveCloud() delayed renderTop(), so the loot toast said «+1 أحجار الظل» while the stone count in the header still showed the old number — the grant had already landed in state, but the player never saw it move. The grant itself is unchanged and still saved (saveCloud retries internally). */ renderTop(); renderContracts(); toast('أكملت العقد! +'+rewardTotal+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); saveCloud(); };
 window.__finishContractNow = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()>=ac.endsAt){ renderContracts(); return toast('انتهى العقد بالفعل — استلم المكافأة مجاناً'); } /* fix pass 2 — never charge shards for an already-finished contract */ const fday=todayStr(); if(state.finishDay!==fday){ state.finishDay=fday; state.finishUsed=0; } if(Math.max(0, Math.round(num(state.finishUsed, 0)))>=3) return toast('وصلت للحد اليومي (3) — عُد غداً'); const cost=vipFinishCost(); if(state.shards<cost) return toast('شظايا غير كافية (تحتاج '+cost+')'); state.shards-=cost; state.finishUsed=Math.max(0, Math.round(num(state.finishUsed, 0)))+1; ac.endsAt=Date.now(); await window.__claimContract(); };
 /* ---------- Raids (were called but never defined — fixed) ---------- */
 /* Raid a named arena rival (original: 5 energy, steals their gold). */
@@ -3565,7 +3800,7 @@ window.__attackWeeklyBoss = async ()=>{
   const dmg=Math.max(5, Math.round((totalPower()*0.8 + 10 + Math.random()*25)*1.25));
   wb.hp=Math.max(0, wb.hp-dmg);
   const hitGold=15*bossEventMult(), hitScrap=1*bossEventMult(); /* v94 — bosses day ×2 on boss loot */
-  state.gold+=hitGold; const hitBonus=trackGold(hitGold); const hitTotal=hitGold+hitBonus; state.scrap=(state.scrap||0)+hitScrap; state.weeklyBossHits=Math.max(0, Math.round(num(state.weeklyBossHits, 0)))+1;
+  state.gold+=hitGold; const hitBonus=trackGold(hitGold); const hitTotal=hitGold+hitBonus; state.scrap=(state.scrap||0)+hitScrap+rollStoneBonus(); state.weeklyBossHits=Math.max(0, Math.round(num(state.weeklyBossHits, 0)))+1;
   if(wb.hp<=0){
     const killGold=300*bossEventMult(), killShards=15*bossEventMult(), killScrap=10*bossEventMult();
     wb.dead=true; state.gold+=killGold; const killBonus=trackGold(killGold); const killTotal=killGold+killBonus; state.shards+=killShards; state.scrap=(state.scrap||0)+killScrap; const xpGot=gainXp(100);
@@ -3824,9 +4059,12 @@ function frostShopHtml(){
     const soldOut = n>=it.limit;
     const btn = soldOut ? '<button class="btn small" disabled>اكتمل الحد</button>'
       : `<button class="btn small${tokens>=it.price?' primary':''}" onclick="window.__frostShopBuy('${it.id}')">اشترِ · ${it.price} ${ic('snowflake')}</button>`;
+    /* v129.22 — proper drawn icon per item, sized to its box (Mina
+       screenshot 2026-12-12: tiny snowflake glyph lost in a big box). */
+    const FROST_SHOP_ICONS = { title:ic('crown'), namecard:ic('idcard'), shards20:SHARD_GEM, stones5:stoneIcon(), energy:energyIcon(), gold5k:goldIcon() };
     const thumb = it.id==='blade' ? imgTag('w-frost-king-blade','trader-thumb',it.name)
       : it.id==='avatar' ? imgTag('event-frost-king','trader-thumb',it.name)
-      : `<span class="trader-thumb frost-shop-ic">${ic('snowflake')}</span>`;
+      : `<span class="trader-thumb frost-shop-ic">${FROST_SHOP_ICONS[it.id]||ic('snowflake')}</span>`;
     return `<div class="card trader-row gear-row">${thumb}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${it.desc} · اشتريت ${n}/${it.limit}</span></div>${btn}</div>`;
   }).join('');
   return `<div class="frost-shop"><h3>متجر حدث الصقيع</h3><p>${frostTokensHtml()}</p><p class="muted">العملات المتبقية بعد نهاية الأحد 20 ديسمبر تتحول تلقائياً: كل عملة = 10 ذهب.</p>${rows}</div>`;
@@ -6094,7 +6332,7 @@ function tierBtnCls(it){ return TIER_CLS[itemTier(it)] || 't-common'; }
    the progression): gold items stay floor(power/5)+1 (weakest L1, top gold
    weapon L7); shard items need floor(power/3)+1 (top shard weapon L13,
    weakest shard L3). Owned items stay grandfathered (shopCard/__buy). */
-function marketReqLevel(it){ if(!it) return 1; const p=Math.max(0, Math.round(num(it.power, 0))); const isShard = it.kind==='shard' || (it.kind==='trader' && it.cur==='shard'); return Math.max(Math.floor(p/(isShard?3:5))+1, Math.max(1, Math.round(num(it.minLevel, 1)))); } /* v129.13 — مستوى أدنى صريح minLevel: القوة تنمو ببطء (42→76) والمستوى هو البوابة (20→100) · v129.14 (HIGH-4) — التاجر يستخدم حقل cur: شظايا التاجر /3 مثل الشظايا (wt21 قوة 20 → مستوى 7 لا 5)، ذهب التاجر /5. */
+function marketReqLevel(it){ if(!it) return 1; if(it.exclusive && it.minLevel) return Math.max(1, Math.round(num(it.minLevel,1))); /* v129.22 — trader exclusives gate exactly at their band level (tx1 p25 formula would say 6, band is 5) */ const p=Math.max(0, Math.round(num(it.power, 0))); const isShard = it.kind==='shard' || (it.kind==='trader' && it.cur==='shard'); return Math.max(Math.floor(p/(isShard?3:5))+1, Math.max(1, Math.round(num(it.minLevel, 1)))); } /* v129.13 — مستوى أدنى صريح minLevel: القوة تنمو ببطء (42→76) والمستوى هو البوابة (20→100) · v129.14 (HIGH-4) — التاجر يستخدم حقل cur: شظايا التاجر /3 مثل الشظايا (wt21 قوة 20 → مستوى 7 لا 5)، ذهب التاجر /5. */
 function shopCard(it, btnHtml){
   if(!it) return '';
   const isShard = it.kind==='shard';
@@ -6246,7 +6484,7 @@ function renderMarket(){
   const paneHtml = panes[marketTab] || panes.weapons;
   $('#screen-market').innerHTML = `<div class="deal-banner">عرض اليوم −40%</div>
   ${dealHtml}
-  <div class="card"><h3>التاجر المتجول السري</h3>${imgTag('trader','item-img','التاجر المتجول السري')}<p>30 سلاحاً حصرياً — 3 سلع كل يوم — واحدة جديدة · كل سلعة مرة واحدة في اليوم · تبقى 3 أيام.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>
+  <div class="card"><h3>التاجر المتجول</h3>${imgTag('trader','item-img','التاجر المتجول')}<p>حصريات تتغير كل 3 أيام — وصفقة جديدة كل يوم.</p><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>
   ${tabRow}
   <div class="market-pane">${paneHtml}</div>`;
   loadPlayerMarket();
@@ -6401,7 +6639,7 @@ function renderCompanions(){
   const flashOwned = (state.companions||[]).includes(fc.id);
   $('#screen-companions').innerHTML = screenHead('companions') + hubTabsHtml('maqarr','companions') + `<div class="card event-card event-flash"><div class="flash-head"><h3>عرض المرافق</h3></div><div class="flash-body">${imgTag(fc.img,'flash-thumb',fc.name)}<div class="flash-text"><p>«${fc.name}» (${ic('swords')} +8 قوة هجوم)</p><p class="flash-price">${flashOwned?'لديك هذا المرافق بالفعل ✓':'باللعب فقط: 600 '+goldIcon()+' + 4 '+stoneIcon()}</p></div></div>${flashOwned?'':'<button class="btn" onclick="window.__flash()">احصل على العرض</button>'}</div>
   <div class="companion-list">` +
-    D.companions.filter(c=>c.faction===state.faction).map(c=>{ const owned=state.companions.includes(c.id); const lvl=state.companionLevels[c.id]||1; const power=companionPower(c, lvl);
+    D.companions.filter(c=>c.faction===state.faction || (c.faction==='trader' && (state.companions||[]).includes(c.id))).map(c=>{ /* v129.22 — owned بومة القافلة shows in مقرّي too (faction-neutral) */ const owned=state.companions.includes(c.id); const lvl=state.companionLevels[c.id]||1; const power=companionPower(c, lvl);
       /* v112 — the «حصري للشحن» badge is gone: the price in gems is now
          shown on the button itself, which already conveys it (Mina:
          the word «اشحن» must not appear on anything). */
@@ -9086,7 +9324,7 @@ window.__fightDungeonRoom = async (roomIdx, kind)=>{
   dg.roomHp = Math.max(0, hp - dmg);
   if(dg.roomHp<=0){
     const gold = Math.round((40 + (roomIdx+1)*20) * legacyMult() * (dg.extra?0.6:1)); /* v129.14 (L-15) — الدخول الإضافي: ذهب الغرف ×0.6 (المجموع 300 لا 500)، فلا يبقى محوّل شظايا→ذهب بـ25/◆. */
-    state.gold+=gold; const dgBonus=trackGold(gold); const dgTotal=gold+dgBonus; state.scrap=(state.scrap||0)+1; gainXp(15);
+    state.gold+=gold; const dgBonus=trackGold(gold); const dgTotal=gold+dgBonus; state.scrap=(state.scrap||0)+1+rollStoneBonus(); gainXp(15);
     dg.rooms = roomIdx+1;
     if(typeof frostDailyCount==='function') frostDailyCount('d6', 1); /* v129.18 — daily quest d6: dungeon rooms */
     dg.roomHp=0; dg.roomMaxHp=0;

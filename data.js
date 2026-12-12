@@ -209,6 +209,25 @@ window.NIGHTFALL_DATA = {
     { id:'wt28', name:'مطرقة قلب البركان', power:27, price:225, kind:'trader', cur:'shard', img:'w-t28-volcano-hammer', tier:'ملحمي', stats:[['attack',22],['crit',5]], quote:'في قلبها جمرة بركانٍ حي.' },
     { id:'wt29', name:'سيف سيد العاصفة', power:28, price:230 /* v129.17 (E-8) — 240→230: p28/240 tied market p1 (p34/240◆) while weaker; now below p1, tail stays monotonic 225→230→235 */, kind:'trader', cur:'shard', img:'w-t29-storm-lord-sword', tier:'أسطوري', stats:[['attack',23],['crit',5]], quote:'البرق يركع لصاحبه.' },
     { id:'wt30', name:'عصا تاج الظلال', power:29, price:235 /* v129.17 (E-8) — 255→235: p29/255 cost 15◆ MORE than market p1 (p34/240◆) while weaker; now below p1 */, kind:'trader', cur:'shard', img:'w-t30-shadow-crown-staff', tier:'أسطوري', stats:[['attack',24],['crit',5]], quote:'تاجٌ من ظلالٍ على رأس سيدها.' },
+    /* v129.22 — trader EXCLUSIVES tx1–tx10 (Mina 2026-12-12 «عاوز تطورو
+       بالحصرية», spec trader-exclusives-2026-12-12 §2): one per level
+       band 5–100, power = gold weapon of the band +2 (always below the
+       shard weapon), nominal price P = §2.6 equation ×1.25 exclusivity
+       premium, paid mixed: goldPrice = round(0.85P) gold + stonePrice
+       shadow stones. Once per lifetime (ownership read from inventory;
+       selling allows a later full-price rebuy, no loop — sell-back is
+       half the GOLD part only, stones never refunded). kind stays
+       'trader' so the player-market ban and enhance base (= P) hold. */
+    { id:'tx1', name:'خنجر تاجر الرمال', power:25, price:6300, goldPrice:5355, stonePrice:3, kind:'trader', cur:'gold', exclusive:true, minLevel:5, img:'w-tx1-sand-trader-dagger', tier:'ملحمي', stats:[['attack',20],['speed',5]], quote:'خنجر من يبيع كل شيء — إلا نفسه.' },
+    { id:'tx2', name:'سيف قافلة الليل', power:38, price:26400, goldPrice:22440, stonePrice:3, kind:'trader', cur:'gold', exclusive:true, minLevel:12, img:'w-tx2-night-caravan-sword', tier:'أسطوري', stats:[['attack',31],['crit',7]], quote:'حارس القافلة لا ينام.' },
+    { id:'tx3', name:'رمح حارس القافلة', power:44, price:131000, goldPrice:111350, stonePrice:4, kind:'trader', cur:'gold', exclusive:true, minLevel:20, img:'w-tx3-caravan-guard-spear', tier:'أسطوري', stats:[['attack',36],['stamina',8]], quote:'رايته تعني: هذه البضاعة محمية.' },
+    { id:'tx4', name:'فأس سيد الطرق', power:50, price:195000, goldPrice:165750, stonePrice:5, kind:'trader', cur:'gold', exclusive:true, minLevel:30, img:'w-tx4-road-lord-axe', tier:'خرافي', stats:[['attack',41],['stamina',9]], quote:'كل الطرق تدفع له ضريبة.' },
+    { id:'tx5', name:'قوس عين الصحراء', power:54, price:275000, goldPrice:233750, stonePrice:5, kind:'trader', cur:'gold', exclusive:true, minLevel:40, img:'w-tx5-desert-eye-bow', tier:'خرافي', stats:[['attack',44],['speed',10]], quote:'عينه ترى الهدف قبل أن تراه أنت.' },
+    { id:'tx6', name:'مطرقة بوابة الملح', power:58, price:388000, goldPrice:329800, stonePrice:6, kind:'trader', cur:'gold', exclusive:true, minLevel:50, img:'w-tx6-salt-gate-hammer', tier:'خرافي', stats:[['attack',47],['stamina',11]], quote:'بوابة الملح لا تُفتح — تُكسر.' },
+    { id:'tx7', name:'نصل مرآة السراب', power:61, price:466000, goldPrice:396100, stonePrice:7, kind:'trader', cur:'gold', exclusive:true, minLevel:60, img:'w-tx7-mirage-mirror-blade', tier:'خرافي', stats:[['attack',50],['crit',11]], quote:'آخر ما يراه العدو: وجهه.' },
+    { id:'tx8', name:'عصا نجم القوافل', power:66, price:645000, goldPrice:548250, stonePrice:8, kind:'trader', cur:'gold', exclusive:true, minLevel:75, img:'w-tx8-caravan-star-staff', tier:'خرافي', stats:[['attack',54],['crit',12]], quote:'به تهتدي القوافل في أحلك الليالي.' },
+    { id:'tx9', name:'سيف خزنة التاجر', power:69, price:818000, goldPrice:695300, stonePrice:8, kind:'trader', cur:'gold', exclusive:true, minLevel:85, img:'w-tx9-merchant-vault-sword', tier:'خرافي', stats:[['attack',56],['crit',13]], quote:'مفتاح الخزنة وسيفها في قطعة واحدة.' },
+    { id:'tx10', name:'منجل ليل القوافل', power:74, price:1156000, goldPrice:982600, stonePrice:9, kind:'trader', cur:'gold', exclusive:true, minLevel:100, img:'w-tx10-night-harvest-scythe', tier:'خرافي', stats:[['attack',60],['crit',14]], quote:'يحصد ما زرعه الظلام.' },
   ],
   armors: [
     /* v45 — from the original's screenshots: 3 armors only. بدلة نسيج
@@ -369,6 +388,13 @@ window.NIGHTFALL_DATA = {
     { id:'cp-void-4', name:'عين العدم', bonus:'+8 دفاع', price:1200, kind:'gold', img:'cp-void-eye', faction:'void', role:'defense', desc:'عين عملاقة تراقب كل شيء — لا يمرّ منها أي هجوم.' },
     { id:'cp-void-5', name:'شيطان العدم', bonus:'<svg class="ic ic-target" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#16233F"/><circle cx="12" cy="12" r="6.5" fill="#F7F1E3"/><path d="M15.5 5.5a6.5 6.5 0 1 0 0 13 5.2 5.2 0 0 1 0-13Z" fill="#D4AF37"/><circle cx="12" cy="12" r="3.2" fill="#C0392B"/><circle cx="12" cy="12" r="1.2" fill="#F5D76E"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="#D4AF37" stroke-width="2"/></svg> +5% فرصة ضربة حاسمة', price:220, kind:'shard', img:'cp-void-fiend', faction:'void', role:'crit', desc:'شيطان صغير بقرون بنفسجية — يعرف أضعف نقطة في العدو.' },
     { id:'cp-void-6', name:'ليفياثان العدم', bonus:'+5 طاقة قصوى', price:300, kind:'shard', img:'cp-void-leviathan', faction:'void', role:'energy', desc:'ليفياثان عملاق من أعماق العدم — طاقته بلا حدود.' },
+    /* v129.22 — trader-exclusive companion (spec §3): faction-neutral,
+       sold ONLY by the wandering trader for 50,000 gold + 10 shadow
+       stones at level 15, once per lifetime. Role 'stones': +15% shadow
+       stone drop chance, +2%/upgrade level to +35% at level 10 (only
+       while ACTIVE, like every companion). faction:'trader' keeps it out
+       of the per-faction shop list; owned owls still render in مقرّي. */
+    { id:'cp-trader-owl', name:'بومة القافلة', bonus:'+15% فرصة سقوط أحجار الظل', price:50000, goldPrice:50000, stonePrice:10, kind:'gold', img:'cp-trader-owl', faction:'trader', role:'stones', minLevel:15, exclusive:true, desc:'بومة القوافل تعرف أين تسقط أحجار الظل — تتبعها واجمع أكثر.' },
   ],
   hideoutBuildings: [
     { id:'vault', name:'الخزنة الرئيسية', img:'hideout-vault' },
