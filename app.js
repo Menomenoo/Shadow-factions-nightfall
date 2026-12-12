@@ -2824,12 +2824,14 @@ window.__dayGo = (screen, tab, warTab)=>{
 /* v93 — the sheet rows use the drawn icon set (assets/ic-*.webp,
    gold on navy), same set as the bottom nav. */
 /* v129.21 — «المزيد» reorganized around hubs (Mina: too many places).
-   مقرّي = المخبأ + المرافقون (tabs), المدينة = حرب المدينة + الأحياء +
-   العشائر (tabs). الترتيب/دوري النقاط moved into the arena hub and
-   الإعدادات keeps its single door (top-bar gear) — duplicate doors gone. */
+   مقرّي = المخبأ + المرافقون (tabs). الترتيب/دوري النقاط moved into
+   the arena hub and الإعدادات keeps its single door (top-bar gear) —
+   duplicate doors gone.
+   v129.33.1 — «المدينة» row removed (Mina): it opened citywar, the
+   same place as the الحرب bottom-nav button — duplicate door. The
+   remaining rows (مقرّي/الشحن/المجتمع) have no bottom-nav button. */
 const MORE_SHEET_ROWS = [
   { screen:'hideout', icon:'assets/ic-hideout.webp', label:'مقرّي' },
-  { screen:'citywar', icon:'assets/ic-war.webp', label:'المدينة' },
   { screen:'topup', icon:'assets/ic-topup.webp', label:'الشحن' },
   { screen:'community', icon:'assets/ic-community.webp', label:'المجتمع' },
 ];
