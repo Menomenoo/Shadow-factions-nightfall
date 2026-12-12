@@ -171,11 +171,8 @@ window.NIGHTFALL_DATA = {
     { id:'w-first-topup', name:'سيف الشحنة الأولى', power:25, price:0, kind:'first-topup', img:'w-first-topup', tier:'ملحمي', stats:[['attack',25],['crit',8]], quote:'أول شحنة تستحق سلاحاً يليق بها.' } /* v129.17 (playtest #2) — stats now equal the granted bonuses (attack = power 25, crit = floor(25/3) = 8): the old [20,5] was never granted, so the card understated the sword by +132 total power. */,
     /* v55 — trader-exclusive weapons (kind 'trader'): sold ONLY by the
        wandering trader, never in the Market (market sections filter on
-       kind gold/shard/exclusive). 5 gold + 5 shard, each with its own new
-       image. Powers sit inside the existing curve: gold 1200→12 / 1600→13
-       / 2000→14 / 2800→16 / 3000→17 (market: 1500→12, 2000→14, 3950→19);
-       shard 120→20 / 150→22 / 180→24 / 220→27 / 260→29 — all cheaper AND
-       weaker than p1 (300 ◆ → 34), so no shard trap. `cur` is the trader
+       kind). Gold power 12-19, shard power 20-29 — all cheaper AND
+       weaker than p1 (240 ◆ → 34), so no shard trap. `cur` is the trader
        currency (gold/shard). */
     { id:'wt1', name:'سيف رمال الصحراء', power:12, price:1200, kind:'trader', cur:'gold', img:'w-t1-sand-blade', tier:'نادر', stats:[['attack',10],['speed',2]], quote:'شُحذ في رمالٍ لا تعرف الليل.' },
     { id:'wt2', name:'رمح عاصفة الشرق', power:14, price:1700, kind:'trader', cur:'gold', img:'w-t2-storm-spear', tier:'نادر', stats:[['attack',12],['crit',2]], quote:'يضرب قبل أن يُسمع صوته.' },
@@ -189,10 +186,9 @@ window.NIGHTFALL_DATA = {
     { id:'wt10', name:'سيف القمر الفضي', power:27, price:225, kind:'trader', cur:'shard', img:'w-t10-moon-blade', tier:'ملحمي', stats:[['attack',22],['crit',5]], quote:'يقطع في ضوء القمر كما في الظلام.' },
     /* v56 — trader weapon LIBRARY: 20 more exclusive weapons (wt11–wt30,
        10 gold + 10 shard) so the trader library totals 30 (15 gold +
-       15 shard) = a month of different daily weapons, 3/day rotating
-       over a 30-day cycle. Same bands as v55: gold power 12–19 at
-       1200–3000 🪙, shard power 20–29 at 120–260 ◆ — all cheaper AND
-       weaker than p1 (300 ◆ → 34), so no shard trap. */
+       15 shard), rotating 3/day over a 30-day cycle. Same bands as v55:
+       gold power 12–19 at 1200–3000, shard power 20–29 at 120–260 —
+       all cheaper AND weaker than p1, so no shard trap. */
     { id:'wt11', name:'سيف لهب العنقاء', power:12, price:1200, kind:'trader', cur:'gold', img:'w-t11-phoenix-blade', tier:'نادر', stats:[['attack',10],['crit',2]], quote:'من رماد عنقاءٍ لا تموت.' },
     { id:'wt12', name:'خنجر ظلال الليل', power:13, price:1400, kind:'trader', cur:'gold', img:'w-t12-night-dagger', tier:'نادر', stats:[['attack',11],['speed',2]], quote:'يضرب من حيث لا تنظر.' },
     { id:'wt13', name:'رمح برق الصحراء', power:14, price:1700, kind:'trader', cur:'gold', img:'w-t13-desert-spear', tier:'نادر', stats:[['attack',12],['speed',2]], quote:'برقٌ محبوس في رمح.' },
