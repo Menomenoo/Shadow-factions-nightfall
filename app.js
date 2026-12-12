@@ -1910,66 +1910,10 @@ function eventCardsHtml(){
 /* v129.22 — Mina (2026-12-12): the full «أحداث الأسبوع» listing is
    REMOVED; only today's active event shows (banner + one line in
    «يومك» with a one-line «غداً» preview). Multiplier logic unchanged. */
-/* v94 — activity feed + online count, from Supabase data ONLY.
-   RLS decides what is visible, so the feed never invents rows:
-   - public-select (real global events): district_owners (bought_at),
-     hall_of_legends (created_at), clans (created_at),
-     clan_treasury_ledger (created_at, donations), bounties (active,
-     created_at), raid_contributions (created_at), market_listings
-     (created_at).
-   - pvp_matches is own-only (winner_id OR loser_id), so PvP entries
-     are YOUR matches only — the text says «فزتَ / خسرتَ» on purpose.
-   - founder_slots has NO select policy on purpose (v71: only the RPC
-     touches it), so founder claims cannot appear in the feed at all.
-   An empty feed says so honestly instead of inventing activity. */
-let activityFeedCache = { entries: null, online: null, at: 0 };
-function timeAgo(ts, nowMs){
-  const t = new Date(ts).getTime(); if(!t || isNaN(t)) return '';
-  const s = Math.max(0, Math.floor((nowMs - t)/1000));
-  if(s < 60) return 'الآن';
-  const m = Math.floor(s/60); if(m < 60) return 'منذ '+m+' دقيقة';
-  const h = Math.floor(m/60); if(h < 24) return 'منذ '+h+' ساعة';
-  const d = Math.floor(h/24); if(d===1) return 'أمس'; return 'منذ '+d+' يوم';
-}
+/* v129.22.1 — Mina (2026-12-12): city activity feed REMOVED entirely
+   (card, online count, feed queries). Announcements (event banner,
+   frost tier-death banner, war results) never depended on it. */
 function districtNameById(id){ const d=(D.districts||[]).find(x=>x.id===id); return d?d.name:(id||'حي'); }
-function buildFeedEntries(src, me, nowMs, sinceMs){
-  const out = [];
-  /* v129.14 (playtest 2026-12-10 #1) — سجل «نشاط المدينة» عام (من جداول خادمية مشتركة)؛ بلا فلتر كان حساب جديد يرى أحداثاً قبل إنشائه (ضربة زعيم من 8 ديسمبر، تبرعات قديمة مكررة) فيبدو مزيفاً. أخفِ كل ما سبق إنشاء الحساب. */
-  const push = (ts, text)=>{ const t=new Date(ts).getTime(); if(!t || isNaN(t)) return; if(sinceMs && t < sinceMs) return; out.push({ ts:t, text }); };
-  for(const r of (src.districts||[])) push(r.bought_at, cleanStr(r.owner_name,'لاعب')+' اشترى حي «'+districtNameById(r.district_id)+'»');
-  for(const r of (src.legends||[])) push(r.created_at, cleanStr(r.player_name,'لاعب')+' أصبح أسطورة المدينة — «'+cleanStr(r.title,'أسطورة')+'»');
-  for(const r of (src.clans||[])) push(r.created_at, 'تأسست عشيرة «'+cleanStr(r.name,'عشيرة')+'»');
-  const seenLedger = new Set();
-  for(const r of (src.ledger||[])){
-    if(r.kind!=='gold' && r.kind!=='shards') continue;
-    const lkey = [r.player_name, r.amount, r.kind, r.clan_id, r.created_at].join('|');
-    if(seenLedger.has(lkey)) continue; seenLedger.add(lkey);
-    const clan = (src.clanMap||{})[r.clan_id];
-    push(r.created_at, cleanStr(r.player_name,'لاعب')+' تبرع بـ '+Math.max(0, Math.round(num(r.amount,0)))+' '+(r.kind==='gold'?goldIcon():SHARD_GEM)+' لخزينة '+(clan?'«'+clan+'»':'عشيرته'));
-  }
-  for(const r of (src.bounties||[])) push(r.created_at, cleanStr(r.placer_name,'لاعب')+' وضع مكافأة '+Math.max(0, Math.round(num(r.amount,0)))+' '+goldIcon()+' على '+cleanStr(r.target_name,'لاعب'));
-  const seenRaid = new Set();
-  for(const r of (src.raids||[])){
-    const key = String(r.player_id||r.player_name||'');
-    if(seenRaid.has(key)) continue; seenRaid.add(key);
-    push(r.created_at, cleanStr(r.player_name,'لاعب')+' ضرب زعيم الغارة ('+Math.max(0, Math.round(num(r.damage,0)))+' ضرر)');
-  }
-  for(const r of (src.pvp||[])){
-    const iWon = me && r.winner_id && String(r.winner_id)===String(me);
-    if(iWon) push(r.created_at, 'فزتَ على '+cleanStr(r.loser_name,'لاعب')+' (+'+Math.max(0, Math.round(num(r.winner_gold,0)))+' '+goldIcon()+')');
-    else push(r.created_at, 'خسرتَ أمام '+cleanStr(r.winner_name,'لاعب'));
-  }
-  for(const r of (src.listings||[])){ const it=findItem(r.item_id); push(r.created_at, cleanStr(r.seller_name,'لاعب')+' عرض «'+(it?it.name:r.item_id)+'» للبيع بـ '+Math.max(0, Math.round(num(r.price,0)))+' '+goldIcon()); }
-  out.sort((a,b)=>b.ts-a.ts);
-  return out.slice(0, 8);
-}
-function countOnlineNow(profiles, members, nowMs){
-  const ids = new Set(); const win = 10*60*1000;
-  for(const p of (profiles||[])){ const t=new Date(p.updated_at).getTime(); if(t && nowMs-t>=0 && nowMs-t<win) ids.add(String(p.id)); }
-  for(const m of (members||[])){ const t=new Date(m.last_seen).getTime(); if(t && nowMs-t>=0 && nowMs-t<win) ids.add(String(m.player_id)); }
-  return ids.size;
-}
-async function feedQuery(fn){ try{ const r = await fn(); return (r && r.data) || []; }catch(e){ return []; } }
 /* v129.11 (playtest #1) — كل طلب شبكة بمهلة: postgrest-js بلا مهلة
    افتراضية، فطلب متعثّر على 4G كان يعلّق الهيكل إلى الأبد. withTimeout
    يرفض بعد ms (لا يلغي الطلب تحته — بل يحرّر الـ await ليصل إلى
@@ -2038,46 +1982,6 @@ function scheduleWarRerender(){
   if(_warRerenderTimer) clearTimeout(_warRerenderTimer);
   _warRerenderTimer = setTimeout(()=>{ _warRerenderTimer = null; if(currentScreen==='citywar') renderCityWar(); }, 300);
 }
-async function loadActivityFeed(force){
-  const nowMs = Date.now();
-  if(!force && activityFeedCache.at && nowMs - activityFeedCache.at < 60000 && activityFeedCache.entries){ renderActivityFeedCard(); return; }
-  if(!sb){ activityFeedCache = { entries: [], online: null, at: nowMs }; renderActivityFeedCard(); return; }
-  const q = (table, cols)=>feedQuery(()=>sb.from(table).select(cols).order('created_at',{ascending:false}).limit(5));
-  const [districts, legends, clans, ledger, bounties, raids, pvp, listings, prof, mem] = await Promise.all([
-    q('district_owners','district_id, owner_name, faction_id, bought_at'),
-    q('hall_of_legends','player_name, title, created_at'),
-    q('clans','id, name, created_at'),
-    q('clan_treasury_ledger','clan_id, player_name, kind, amount, created_at'),
-    feedQuery(()=>sb.from('bounties').select('placer_name, target_name, amount, status, created_at').eq('status','active').order('created_at',{ascending:false}).limit(5)),
-    q('raid_contributions','player_id, player_name, damage, week_key, created_at'),
-    feedQuery(()=>sb.from('pvp_matches').select('winner_id, loser_id, winner_name, loser_name, winner_gold, loser_gold, created_at').order('created_at',{ascending:false}).limit(5)),
-    q('market_listings','seller_name, item_id, price, created_at'),
-    feedQuery(()=>sb.from('profiles').select('id, updated_at').limit(500)),
-    feedQuery(()=>sb.from('clan_members').select('player_id, last_seen').limit(500)),
-  ]);
-  const clanMap = {}; for(const c of clans) clanMap[c.id]=c.name;
-  const createdMs = (user && user.created_at) ? new Date(user.created_at).getTime() : 0; /* v129.14 (playtest #1) — أحداث ما قبل إنشاء الحساب تُخفى */
-  const entries = buildFeedEntries({ districts, legends, clans, ledger, bounties, raids, pvp, listings, clanMap }, user && user.id, nowMs, createdMs);
-  const online = countOnlineNow(prof, mem, nowMs);
-  activityFeedCache = { entries, online, at: nowMs };
-  renderActivityFeedCard();
-}
-function activityFeedInnerHtml(){
-  const c = activityFeedCache;
-  let onlineLine;
-  if(c.online===null) onlineLine = '<p class="muted">متصل الآن: …</p>';
-  else if(c.online>0) onlineLine = '<p class="activity-online">متصل الآن: <b>'+c.online+'</b>'+(c.online===1?' لاعب':c.online===2?' لاعبان':' لاعبين')+'</p>';
-  else onlineLine = '<p class="muted">لا أحد متصل الآن</p>';
-  let body;
-  if(!c.entries) body = '<p class="muted">جارٍ تحميل النشاط…</p>';
-  else if(c.entries.length===0) body = '<p class="muted">لا نشاط بعد — كن أول من يصنع خبراً في المدينة!</p>';
-  else body = '<div class="activity-rows">'+c.entries.map(e=>'<div class="activity-row"><span class="activity-txt">'+e.text+'</span><span class="activity-time">'+timeAgo(e.ts, Date.now())+'</span></div>').join('')+'</div>';
-  return '<h3>نشاط المدينة</h3>'+onlineLine+body;
-}
-function activityFeedHtml(){
-  return '<div class="card activity-card" id="activity-feed-card">'+activityFeedInnerHtml()+'</div>';
-}
-function renderActivityFeedCard(){ const el = byId('activity-feed-card'); if(el) el.innerHTML = activityFeedInnerHtml(); }
 /* v94 — living background: slow ember/ash particles behind the home
    cards. The canvas lives inside the character screen template, so it
    is destroyed with the screen's innerHTML on every render and
@@ -3053,7 +2957,7 @@ window.__nextGoalGo = (screen, tab)=>{
    Same model as the v98 Leaderboard / v100 Quests tabs:
    state.charTab sanitized on load, go() resets to the hero tab on every
    open, only the active pane renders. The home widgets (event banner,
-   next goal, week calendar, activity feed, journey) stay above the tabs
+   next goal, journey) stay above the tabs
    — they are the home screen, not character sections. */
 window.__setCharTab = t => { state.charTab = CHAR_TABS.indexOf(t)>=0 ? t : 'hero'; saveSoon(); renderCharacter(); };
 function renderCharacter(){
@@ -3100,13 +3004,12 @@ function renderCharacter(){
   <canvas id="ember-canvas" class="ember-canvas" aria-hidden="true"></canvas>
   ${dailyChecklistHtml()}
   ${eventCardsHtml()}
-  ${activityFeedHtml()}
   ${journeyCardHtml()}`;
   if(tab==='card'){
     $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>بطاقة اللاعب</h3>
   <div class="info-lines"><span>انتصارات المبارزات <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> • هزائم <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> • سلسلة <b>${state.streak}</b></span></div></div>
   <div class="card"><h3>ألقابي</h3>${titlesHtml()}</div>`;
-    /* v125-fix (Issue 1 + 2) — the widget stack (topHtml) renders on the HERO tab only, and the codes card moved to Settings ONLY. loadActivityFeed/startEmbers serve topHtml, so they are not called here. */
+    /* v125-fix (Issue 1 + 2) — the widget stack (topHtml) renders on the HERO tab only, and the codes card moved to Settings ONLY. startEmbers serves topHtml, so it is not called here. */
     return;
   }
   /* default tab: hero — frame + training + equipped gear. */
@@ -3131,7 +3034,6 @@ function renderCharacter(){
     return `<button class="card equip-open-btn" onclick="window.__openEquipment()"><span class="equip-open-ic">${ic('swords')}${eqCount<slots.length?'<i class="equip-warn-dot"></i>':''}</span><span class="equip-open-txt"><b>المعدات</b><span class="muted">مجهّز ${eqCount}/${slots.length}${wit?' · سلاحك: '+namedItemName(wit)+' (قوة '+effPower(wit)+')':' · لا سلاح مجهّز'}${eqCount<slots.length?' · خانات فارغة':''}</span></span><span class="equip-open-arrow">➜</span></button>`; })()}
   ${/* v62 — the activity card is gone (Mina: it was useless — 7 identical training lines in one minute). logActivity() itself stays; other code still calls it. */''}
   ` + topHtml; /* v129.17 fix pass 2 — Legacy (prestige) removed entirely per Mina 2026-12-12 «شيل الإرث خالص»: no entry card, no reset path. An already-earned state.legacy gold bonus keeps applying via legacyMult (not stripped). */
-  loadActivityFeed(); /* v94 — refresh the real activity feed + online count on every home visit (throttled to 60s inside) */
   startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
 }
 /* v129.18 — equipment panel: the equipped-gear rows that used to sit
@@ -4375,8 +4277,9 @@ window.__claimFrostQuest = async (id)=>{
   const hasGoldPart = q.reward.gold?true:false;
   let rw={ gold:q.reward.gold, shards:q.reward.shards||0, scrap:q.reward.scrap||0 };
   if(sb){
+    await saveCloud(); /* v129.22.1 — flush first (like dailies): the server verifies from the snapshot, so a lagging save must not reject a quest the UI shows done (q4 tierQualified / q1 hits) */
     try{
-      const { data, error } = await sb.rpc('frost_claim', { p_quest_id:id, p_contracts:Math.max(0, Math.round(num(ef.contracts, 0))), p_pvp_wins:Math.max(0, Math.round(num(ef.pvpWins, 0))), p_boss_hits:Math.max(0, Math.round(num(ef.bossHits, 0))) /* v129.17 (F-5) — the server now takes the client's boss-hit count as a minimum fallback, like contracts/PvP wins (SQL 06) */ });
+      const { data, error } = await sb.rpc('frost_claim', { p_quest_id:id, p_contracts:Math.max(0, Math.round(num(ef.contracts, 0))), p_pvp_wins:Math.max(0, Math.round(num(ef.pvpWins, 0))), p_boss_hits:Math.max(0, Math.round(num(ef.bossHits, 0))), p_hits:Math.max(0, Math.round(num(ef.hits, 0))) /* v129.22.1 (SQL 09) — q1 client-counter fallback like q2/q3/q5; q4 server condition = tierQualified/claimable tiers, same as UI */ });
       if(error) throw error;
       if(data && data.ok){ rw={ gold:Math.max(0, Math.round(num(data.gold, 0))), shards:Math.max(0, Math.round(num(data.shards, 0))), scrap:Math.max(0, Math.round(num(data.scrap, 0))) }; }
       else if(data && data.error==='already_claimed'){ ef.claimed=ef.claimed||{}; ef.claimed[id]=true; await saveCloud(); renderTop(); renderCharacter(); return toast('استلمت هذه المهمة من قبل'); }
