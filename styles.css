@@ -2026,6 +2026,11 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .event-frost-card .btn.primary{margin-top:8px}
 .frost-quests{margin-top:12px;border-top:1px solid #7FB3D555;padding-top:10px}
 .frost-quests h3{margin:0 0 8px;font-size:1em;color:#D6EAF8}
+/* v129.22.2 — compact link row to the Quests frost tab (banner + boss
+   card); readable on the dark frost cards and the light quest card. */
+.frost-quests-link{margin-top:8px}
+.event-frost-card .frost-quests-link,.frost-boss-card .frost-quests-link{color:#EAF2F8;border-top:1px solid #7FB3D555}
+.event-frost-card .frost-quests-link .muted,.frost-boss-card .frost-quests-link .muted{color:#A9CCE3}
 .frost-boss-card{border-color:#7FB3D5!important;box-shadow:0 8px 32px #0009,0 0 28px #2E86C144!important}
 .frost-boss-tag{color:#7FB3D5!important}
 

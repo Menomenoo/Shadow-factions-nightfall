@@ -257,7 +257,7 @@ let user = null, profile = null, state = null, currentScreen = 'character';
 /* v100 — Quests tabs (same model as the v98 Leaderboard tabs): 8 tabs,
    daily first. pendingQuestTab is a deep-link tab consumed by one
    navigation (set by __goQuestsTab from a notification). */
-const QUEST_TABS = ['daily','personal','weekly','legend','rewards','achievements','story','moon'];
+const QUEST_TABS = ['daily','frost','personal','weekly','legend','rewards','achievements','story','moon']; /* v129.22.2 — 'frost' tab only renders while the event/claim window is open (Mina: «مهام أسبوع الصقيع تكون مع المهمات») */
 let pendingQuestTab = null;
 let pendingLbTab = null; /* v129.21 — arena-hub deep link (الترتيب / دوري النقاط) */
 let pendingWarTab = null; /* v129.21 — city-hub deep link (حرب المدينة / الأحياء / العشائر) */
@@ -2123,7 +2123,7 @@ const SCREEN_HELP = {
   hideout:{ title:'مقرّي — المخبأ', hint:'بنّاء واحد: رقِّ غرفة في المرة.', body:'كل غرفة تمنح فائدة دائمة وتُرقّى بالذهب مع وقت بناء يكبر مع المستوى، وبنّاء واحد للمخبأ كله. التسريع بالشظايا اختياري. مستويات الغرف العالية تتطلب مستوى لاعب أعلى. الخزنة تجمع فائدة تُستلم منها، والمصهر يفتح درجات تطوير الأسلحة الأعلى. منجم الذهب يجمع ذهباً بمرور الوقت.' },
   topup:{ title:'الشحن', hint:'باقات وبطاقات وتخصيص — تجريبي حالياً.', body:'الشحن تجريبي في هذه النسخة: لا دفع حقيقي، وكل باقة مرة واحدة. حجر التحول يغيّر فصيلك مرة في الموسم ويصفّر نقاط حرب الفصيل القديم، وبطاقة تغيير الاسم مرة في الموسم. تذكرة الموسم وVIP يمنحان مكافآت إضافية.' },
   leaderboard:{ title:'الترتيب', hint:'ترتيب اللاعبين والعشائر ودوري النقاط.', body:'ترتيب اللاعبين بالتقييم من القتال الحقيقي، والعشائر بنقاط النشاط. دوري النقاط الأسبوعي: النقاط من فوز في مبارزة حقيقية (+10) وقتل زعيم الغارة (+3) فقط، وتتصفّر كل يوم اثنين والجوائز لأول 3 مراكز. بقية الأسماء منافسون من المدينة (تدريبي) — ليسوا لاعبين حقيقيين. الدوري مستقل عن بطولة خروج المغلوب في الساحة. قاعة الأساطير تعرض أبطال المواسم السابقة ويمكن تحديهم.' },
-  quests:{ title:'المهام', hint:'مهام يومية وأسبوعية ومكافآت دخول.', body:'أكمل المهام واستلم مكافآتها قبل تصفيرها. تبويب المكافآت فيه هدية الدخول اليومية وعجلة الحظ. مهام الأسلحة الأسطورية سلاسل طويلة جائزتها سلاح أسطوري.' },
+  quests:{ title:'المهام', hint:'مهام يومية وأسبوعية ومكافآت دخول.', body:'أكمل المهام واستلم مكافآتها قبل تصفيرها. تبويب المكافآت فيه هدية الدخول اليومية وعجلة الحظ. مهام الأسلحة الأسطورية سلاسل طويلة جائزتها سلاح أسطوري. أثناء أسبوع الصقيع يظهر تبويب «أسبوع الصقيع» بمهام الحدث والمهام اليومية الدوّارة.' },
   settings:{ title:'الإعدادات', hint:'الاسم والصورة والأكواد والإشعارات.', body:'غيّر اسمك وصورتك، واستبدل أكواد الهدايا وصناع المحتوى، وشارك كود دعوتك: صديقك يأخذ مكافأة عند التسجيل بكودك وأنت تأخذ مكافأة عن كل صديق. تقدّمك محفوظ في السحابة دائماً.' },
   tower:{ title:'برج الظل', hint:'اصعد الطوابق وقاتل حراسها.', body:'كل طابق قتال ضد حارس أقوى، وطوابق الزعماء مكافآتها مضاعفة. تقدّمك يُحفظ أسبوعياً وأعلى طابق يمنح مكافآت أكبر.' },
   dungeon:{ title:'الزنزانة اليومية', hint:'5 غرف كل يوم — اختر طريقك.', body:'طهّر الغرف الخمس يومياً لغنائم وأحجار ظل. في كل غرفة خيارات قتال مختلفة: اضرب بقوة، أو راوغ، أو استخدم فخاً. إكمالها كلها يمنح مكافأة إضافية.' },
@@ -2175,6 +2175,14 @@ function dailyChecklistItems(){
     const daily = ef.daily||{};
     const hitToday = daily.date===frostCairoDateStr() && Math.max(0, Math.round(num((daily.prog||{}).d1, 0)))>0;
     items.push({ id:'frost', label:'ملك الصقيع', status: hitToday ? 'done' : 'todo', screen:'arena' });
+  }
+  /* v129.22.2 — frost quests live in the Quests screen tab now;
+     يومك points there (also during the claim grace). */
+  if(typeof frostQuestsVisible==='function' && frostQuestsVisible()){
+    const fn = frostClaimableCount();
+    const efq = state.eventFrost||{};
+    const allClaimed = (EVENT_FROST.quests||[]).every(q=> !!((efq.claimed||{})[q.id]));
+    items.push({ id:'frostquests', label:'مهام أسبوع الصقيع', status: (fn===0 && allClaimed) ? 'done' : 'todo', note: fn>0 ? (fn+' جاهزة للاستلام') : '', screen:'quests', tab:'frost' });
   }
   const dq = D.dailyQuests||[];
   const claimable = dq.filter(q=> Math.max(0, Math.round(num((state.quests||{})[q.id], 0)))>=dailyQuestTarget(q) && !((state.dailyClaimed||{})[q.id])).length;
@@ -2237,6 +2245,8 @@ function questsDotNeeded(){
   if(!state) return false;
   const t = todayStr();
   if(state.wheelDate!==t) return true;
+  /* v129.22.2 — frost quests moved into المهام: claimable ones light the dot. */
+  if(typeof frostClaimableCount==='function' && frostClaimableCount()>0) return true;
   return (D.dailyQuests||[]).some(q=>{
     const qv = Math.max(0, Math.round(num((state.quests||{})[q.id], 0)));
     return qv>=dailyQuestTarget(q) && !((state.dailyClaimed||{})[q.id]);
@@ -3006,9 +3016,12 @@ function renderCharacter(){
   ${eventCardsHtml()}
   ${journeyCardHtml()}`;
   if(tab==='card'){
+    /* v129.22.2 — Mina: «ليه الألقاب موجودة فى الانجازات وشاشة
+       الشخصية» — titles collection/selection lives in Achievements
+       only (where they're earned); the chosen title still displays in
+       the header. No duplicate management here. */
     $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>بطاقة اللاعب</h3>
-  <div class="info-lines"><span>انتصارات المبارزات <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> • هزائم <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> • سلسلة <b>${state.streak}</b></span></div></div>
-  <div class="card"><h3>ألقابي</h3>${titlesHtml()}</div>`;
+  <div class="info-lines"><span>انتصارات المبارزات <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> • هزائم <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> • سلسلة <b>${state.streak}</b></span></div></div>`;
     /* v125-fix (Issue 1 + 2) — the widget stack (topHtml) renders on the HERO tab only, and the codes card moved to Settings ONLY. startEmbers serves topHtml, so it is not called here. */
     return;
   }
@@ -3848,6 +3861,59 @@ function frostQuestProgress(id){
     default: return 0;
   }
 }
+/* v129.22.2 — Mina: «مفروض مهام أسبوع الصقيع تكون مع المهمات». The
+   event quests (q1–q5 + daily rotating) live in ONE place now: the
+   «أسبوع الصقيع» tab of the Quests screen. The character banner and
+   the arena boss card keep only a compact link row (no duplicate
+   list). The tab exists only while the event or its claim grace is
+   open; after claimEnd (Dec 21 00:00 Cairo) it disappears cleanly.
+   Friday stays hidden like all frost UI. */
+function frostQuestsVisible(){ return isFrostEventNow() || isFrostClaimGrace(); }
+function frostClaimableCount(){
+  if(!state || !frostQuestsVisible()) return 0;
+  const ef = state.eventFrost||{};
+  let n = (EVENT_FROST.quests||[]).filter(q=> frostQuestProgress(q.id)>=q.target && !((ef.claimed||{})[q.id])).length;
+  const daily = frostEnsureDaily();
+  if(daily){
+    n += frostDailyIds(daily.date || frostCairoDateStr()).filter(id=>{
+      const q = (EVENT_FROST.dailyQuests||[]).find(x=>x.id===id);
+      return q && Math.max(0, Math.round(num((daily.prog||{})[id], 0)))>=q.target && !((daily.claimed||{})[id]);
+    }).length;
+  }
+  return n;
+}
+function frostQuestRowsHtml(){
+  const ef = state.eventFrost||{};
+  const claimed = (ef.claimed||{});
+  return (EVENT_FROST.quests||[]).map(q=>{
+    const prog = frostQuestProgress(q.id);
+    const isClaimed = !!claimed[q.id];
+    const done = prog>=q.target;
+    const rewardTxt = (q.reward.gold? previewGold(q.reward.gold,'plain')+' '+goldIcon():'') + ((q.reward.gold&&q.reward.shards)?' · ':'') + (q.reward.shards? q.reward.shards+' '+SHARD_GEM:'') + (q.reward.scrap?((q.reward.gold||q.reward.shards)?' · ':'')+q.reward.scrap+' '+stoneIcon():'') + (q.id==='q4'?' · لقب «قاهر الصقيع»':'');
+    const chip = isClaimed ? '<span class="quest-chip claimed">استُلمت</span>'
+      : done ? '<button class="btn small quest-claim-btn" onclick="window.__claimFrostQuest(\''+q.id+'\')">استلم</button>'
+      : (isFrostClaimGrace() ? '<span class="quest-chip">لم تكتمل</span>' : '<span class="quest-chip ongoing">جارية...</span>');
+    const pct = Math.max(0, Math.min(100, Math.round((prog/q.target)*100)));
+    return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">المكافأة: ${rewardTxt} · ${Math.min(prog,q.target)}/${q.target}</p></div>`;
+  }).join('');
+}
+function frostQuestsLinkHtml(){
+  const n = frostClaimableCount();
+  return `<button class="day-row frost-quests-link" onclick="window.__goQuestsTab('frost')"><span class="day-label">مهام أسبوع الصقيع${n>0?' <small class="muted">'+n+' جاهزة للاستلام</small>':''}</span><span class="day-chip todo">افتح</span></button>`;
+}
+function frostQuestsPaneHtml(){
+  if(!frostQuestsVisible()) return '';
+  const grace = isFrostClaimGrace();
+  return `<div class="card quest-card"><h3 class="quest-head">أسبوع الصقيع</h3><p class="muted">${grace?'انتهى اللعب — استلم مكافآتك قبل نهاية الأحد 20 ديسمبر.':'يتبقى للعب: '+frostCountdown()+' · الاستلام حتى الأحد 20 ديسمبر.'} ${frostTokensHtml()}</p>${frostQuestRowsHtml()}${frostDailyHtml()}<button class="day-row frost-quests-link" onclick="window.__goScreen('arena')"><span class="day-label">ملك الصقيع والمتجر والترتيب</span><span class="day-chip todo">افتح</span></button></div>`;
+}
+/* Claim handlers refresh whichever screen the player claimed from —
+   the quests tab is the door now, arena/character keep link rows. */
+function refreshFrostQuestViews(){
+  renderTop();
+  if(currentScreen==='quests') renderQuests();
+  else if(currentScreen==='arena') renderArena();
+  else if(currentScreen==='character') renderCharacter();
+}
 /* v129.18 — shared-boss HP equation, mirror of frost_shared_hp in
    SQL 08 (spec §1): target hits/player × avg hit × participants ÷ 1.2
    (the shield adds 20% effective HP), rounded to the nearest 100. */
@@ -3874,20 +3940,9 @@ function frostTokensHtml(){
 }
 function frostEventCardHtml(){
   if(!isFrostEventNow() && !isFrostClaimGrace()) return '';
-  const ef = state.eventFrost||{};
-  const claimed = (ef.claimed||{});
-  const rows = (EVENT_FROST.quests||[]).map(q=>{
-    const prog = frostQuestProgress(q.id);
-    const isClaimed = !!claimed[q.id];
-    const done = prog>=q.target;
-    const rewardTxt = (q.reward.gold? previewGold(q.reward.gold,'plain')+' '+goldIcon():'') + ((q.reward.gold&&q.reward.shards)?' · ':'') + (q.reward.shards? q.reward.shards+' '+SHARD_GEM:'') + (q.reward.scrap?((q.reward.gold||q.reward.shards)?' · ':'')+q.reward.scrap+' '+stoneIcon():'') + (q.id==='q4'?' · لقب «قاهر الصقيع»':'');
-    const chip = isClaimed ? '<span class="quest-chip claimed">استُلمت</span>'
-      : done ? '<button class="btn small quest-claim-btn" onclick="window.__claimFrostQuest(\''+q.id+'\')">استلم</button>'
-      : (isFrostClaimGrace() ? '<span class="quest-chip">لم تكتمل</span>' : '<span class="quest-chip ongoing">جارية...</span>');
-    const pct = Math.max(0, Math.min(100, Math.round((prog/q.target)*100)));
-    return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">المكافأة: ${rewardTxt} · ${Math.min(prog,q.target)}/${q.target}</p></div>`;
-  }).join('');
-  return `<div class="card event-card event-frost-card"><div class="event-strip"><div class="event-txt"><h3>أسبوع الصقيع — ملك الصقيع</h3><p>زعيم مشترك بثلاث درجات — كل اللاعبين على صحة واحدة.</p><p class="event-mult">${isFrostClaimGrace()?'انتهى اللعب — فترة استلام فقط: استلم مكافآتك قبل نهاية الأحد 20 ديسمبر':'يتبقى للعب: '+frostCountdown()}</p><p>${frostTokensHtml()}</p>${isFrostClaimGrace()?'<button class="btn primary" onclick="window.__goScreen(\'arena\')">إلى الحدث — الاستلام والمتجر</button>':'<p class="muted">اللعب حتى الخميس 17 ديسمبر · الاستلام حتى الأحد 20 ديسمبر.</p><button class="btn primary" onclick="window.__goScreen(\'arena\')">إلى الحدث — اهزم ملك الصقيع</button>'}</div></div><div class="frost-quests"><h3>مهام أسبوع الصقيع</h3>${rows}</div></div>`;
+  /* v129.22.2 — banner only: the quest list lives in the Quests
+     screen «أسبوع الصقيع» tab; here a compact link row (one door). */
+  return `<div class="card event-card event-frost-card"><div class="event-strip"><div class="event-txt"><h3>أسبوع الصقيع — ملك الصقيع</h3><p>زعيم مشترك بثلاث درجات — كل اللاعبين على صحة واحدة.</p><p class="event-mult">${isFrostClaimGrace()?'انتهى اللعب — فترة استلام فقط: استلم مكافآتك قبل نهاية الأحد 20 ديسمبر':'يتبقى للعب: '+frostCountdown()}</p><p>${frostTokensHtml()}</p>${isFrostClaimGrace()?'<button class="btn primary" onclick="window.__goScreen(\'arena\')">إلى الحدث — الاستلام والمتجر</button>':'<p class="muted">اللعب حتى الخميس 17 ديسمبر · الاستلام حتى الأحد 20 ديسمبر.</p><button class="btn primary" onclick="window.__goScreen(\'arena\')">إلى الحدث — اهزم ملك الصقيع</button>'}${frostQuestsLinkHtml()}</div></div></div>`;
 }
 /* v129.18 — shared boss state cache. The server is the only truth for
    the global pool; ef.bossCache keeps the last known state for display
@@ -3913,6 +3968,7 @@ async function loadFrostBossState(){
       if((data.claimable_tiers||[]).length) ef.tierQualified = true;
       if(data.finished) ef.killed = true;
       if(stableSig(data)!==before && currentScreen==='arena') renderArena();
+      else if(stableSig(data)!==before && currentScreen==='quests') renderQuests(); /* v129.22.2 — q4 claimable state on the frost quests tab */
     }
   }catch(e){
     frostBossOffline = true; /* SQL 08 not run yet or no connection */
@@ -4018,7 +4074,7 @@ function frostBossCardHtml(){
     : finished ? '<p><b>سقط ملك الصقيع بدرجاته الثلاث — أحسنتم يا أبطال المدينة!</b></p>'
     : frostBossOffline ? `<button class="btn primary" onclick="window.__frostOfflineRetry()">${ic('swords')} اهجم على ملك الصقيع (${cost} ${energyIcon()})</button><p class="muted">تعذر الاتصال بالخادم — آخر حالة معروفة معروضة، والهجوم متوقف حتى يعود الاتصال.</p>`
     : `<button class="btn primary" onclick="window.__attackFrostBoss()">${ic('swords')} اهجم على ملك الصقيع (${cost} ${energyIcon()})</button>`;
-  return `<div class="card boss-card frost-boss-card"><p class="boss-weekly-tag frost-boss-tag">حدث موسمي · أسبوع الصقيع · الدرجة ${tier} من 3</p><h3>${tierDef.name}</h3>${imgTag('event-frost-king','item-img','ملك الصقيع')}<p>${EVENT_FROST.boss.desc}</p>${banner}<p><b>زعيم مشترك — كل اللاعبين يضربون نفس ملك الصقيع</b></p><p>مساهمتك في هذه الدرجة: <b>${num(c.my_pct, 0)}%</b> (ضرر ${fmt(c.my_damage||0)}، ضربات ${fmt(c.my_hits||0)})</p>${finished||grace?'':`<p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${dmgMin}-${dmgMax}</span></b> · الضربة الثالثة: انفجار صقيع ×2 ضرر</p><p>الضربات حتى انفجار الصقيع: <b>${novaN}/3</b></p>`}<p>كل ضربة: <b>+${previewGold(enraged?25:15,'plain')} ${goldIcon()} +2 ${ic('snowflake')}</b> (النوفا +1 عملة${enraged?'، والغضب +1 عملة':'، والغضب +عملة إضافية و+25 ذهب'})</p><p>مكافأة سقوط الدرجة بحسب نسبة مساهمتك — الحصة العادلة تمنح الأساسي كاملاً: <b>+${previewGold(tierDef.gold,'plain')} ${goldIcon()} +${tierDef.shards} ${SHARD_GEM} +${tierDef.scrap} ${stoneIcon()} +${previewXp(tierDef.xp)} خبرة +${tierDef.tokens} ${ic('snowflake')} + لقب «${tierDef.title}»</b> (يلزم 3 ضربات على الأقل وخُمس الحصة العادلة)</p>${enraged&&!finished?'<p class="frost-enrage">الغضب: الضربة 4 طاقة · +25 ذهب · +عملة إضافية</p>':''}${claimBtns}${attackBtn}${shield>0?`<div class="bar-track frost-shield-track"><i class="bar-fill frost-shield-fill" style="width:${shieldPct}%"></i></div><p class="boss-hp-num">الدرع الجليدي: ${fmt(shield)}/${fmt(shieldMax)}</p>`:''}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${pct}%"></i></div>${hpLine}<p>${frostTokensHtml()}</p>${frostDailyHtml()}${frostShopHtml()}${frostLeaderboardHtml()}</div>`;
+  return `<div class="card boss-card frost-boss-card"><p class="boss-weekly-tag frost-boss-tag">حدث موسمي · أسبوع الصقيع · الدرجة ${tier} من 3</p><h3>${tierDef.name}</h3>${imgTag('event-frost-king','item-img','ملك الصقيع')}<p>${EVENT_FROST.boss.desc}</p>${banner}<p><b>زعيم مشترك — كل اللاعبين يضربون نفس ملك الصقيع</b></p><p>مساهمتك في هذه الدرجة: <b>${num(c.my_pct, 0)}%</b> (ضرر ${fmt(c.my_damage||0)}، ضربات ${fmt(c.my_hits||0)})</p>${finished||grace?'':`<p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${dmgMin}-${dmgMax}</span></b> · الضربة الثالثة: انفجار صقيع ×2 ضرر</p><p>الضربات حتى انفجار الصقيع: <b>${novaN}/3</b></p>`}<p>كل ضربة: <b>+${previewGold(enraged?25:15,'plain')} ${goldIcon()} +2 ${ic('snowflake')}</b> (النوفا +1 عملة${enraged?'، والغضب +1 عملة':'، والغضب +عملة إضافية و+25 ذهب'})</p><p>مكافأة سقوط الدرجة بحسب نسبة مساهمتك — الحصة العادلة تمنح الأساسي كاملاً: <b>+${previewGold(tierDef.gold,'plain')} ${goldIcon()} +${tierDef.shards} ${SHARD_GEM} +${tierDef.scrap} ${stoneIcon()} +${previewXp(tierDef.xp)} خبرة +${tierDef.tokens} ${ic('snowflake')} + لقب «${tierDef.title}»</b> (يلزم 3 ضربات على الأقل وخُمس الحصة العادلة)</p>${enraged&&!finished?'<p class="frost-enrage">الغضب: الضربة 4 طاقة · +25 ذهب · +عملة إضافية</p>':''}${claimBtns}${attackBtn}${shield>0?`<div class="bar-track frost-shield-track"><i class="bar-fill frost-shield-fill" style="width:${shieldPct}%"></i></div><p class="boss-hp-num">الدرع الجليدي: ${fmt(shield)}/${fmt(shieldMax)}</p>`:''}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${pct}%"></i></div>${hpLine}<p>${frostTokensHtml()}</p><div class="frost-quests">${frostQuestsLinkHtml()}</div>${frostShopHtml()}${frostLeaderboardHtml()}</div>`; /* v129.22.2 — daily+event quests moved to the Quests screen tab; link row only here */
 }
 window.__frostSeenDeath = ()=>{
   const ef = state.eventFrost;
@@ -4166,7 +4222,7 @@ window.__claimFrostDaily = async (id)=>{
   }catch(e){ return toast('تعذر الاتصال بالخادم — حاول مجدداً'); }
   if(!data || !data.ok){
     const err = data && data.error;
-    if(err==='already_claimed'){ daily.claimed[id] = true; await saveCloud(); renderArena(); return toast('استلمت هذه المهمة من قبل'); }
+    if(err==='already_claimed'){ daily.claimed[id] = true; await saveCloud(); refreshFrostQuestViews(); return toast('استلمت هذه المهمة من قبل'); }
     if(err==='not_done') return toast('لم تكمل هذه المهمة بعد');
     if(err==='friday') return toast('الحدث متوقف اليوم — الجمعة للبدر الكامل وحرب المدينة');
     if(err==='ended') return toast('انتهى أسبوع الصقيع');
@@ -4180,7 +4236,7 @@ window.__claimFrostDaily = async (id)=>{
   state.shards += Math.max(0, Math.round(num(data.shards, 0)));
   if(data.scrap) state.scrap = (state.scrap||0) + Math.max(0, Math.round(num(data.scrap, 0)));
   logActivity('استلمت مهمة صقيع يومية «'+q.name+'» +10 عملات صقيع');
-  renderTop(); renderArena();
+  refreshFrostQuestViews(); /* v129.22.2 — claimed from the Quests frost tab */
   toast('استلمت المكافأة! +10 عملات صقيع'+(rwGold?'، +'+dTotal+' ذهب':'')+(data.shards?'، +'+Math.round(num(data.shards,0))+' شظايا':'')+(data.scrap?'، +'+Math.round(num(data.scrap,0))+' أحجار ظل':''));
   await saveCloud();
 };
@@ -4282,7 +4338,7 @@ window.__claimFrostQuest = async (id)=>{
       const { data, error } = await sb.rpc('frost_claim', { p_quest_id:id, p_contracts:Math.max(0, Math.round(num(ef.contracts, 0))), p_pvp_wins:Math.max(0, Math.round(num(ef.pvpWins, 0))), p_boss_hits:Math.max(0, Math.round(num(ef.bossHits, 0))), p_hits:Math.max(0, Math.round(num(ef.hits, 0))) /* v129.22.1 (SQL 09) — q1 client-counter fallback like q2/q3/q5; q4 server condition = tierQualified/claimable tiers, same as UI */ });
       if(error) throw error;
       if(data && data.ok){ rw={ gold:Math.max(0, Math.round(num(data.gold, 0))), shards:Math.max(0, Math.round(num(data.shards, 0))), scrap:Math.max(0, Math.round(num(data.scrap, 0))) }; }
-      else if(data && data.error==='already_claimed'){ ef.claimed=ef.claimed||{}; ef.claimed[id]=true; await saveCloud(); renderTop(); renderCharacter(); return toast('استلمت هذه المهمة من قبل'); }
+      else if(data && data.error==='already_claimed'){ ef.claimed=ef.claimed||{}; ef.claimed[id]=true; await saveCloud(); refreshFrostQuestViews(); return toast('استلمت هذه المهمة من قبل'); }
       else if(data && data.error==='not_done'){ return toast('لم تكمل هذه المهمة بعد'); }
       else if(data && data.error==='friday'){ return toast('الحدث متوقف اليوم — الجمعة للبدر الكامل وحرب المدينة'); }
       else if(data && data.error==='ended'){ return toast('انتهى أسبوع الصقيع'); }
@@ -4296,7 +4352,7 @@ window.__claimFrostQuest = async (id)=>{
   let titleTxt='';
   if(id==='q4' && grantTitle('قاهر الصقيع')) titleTxt=' — لقب جديد: قاهر الصقيع';
   logActivity('استلمت مكافأة مهمة حدث الصقيع «'+q.name+'»'+(hasGoldPart?(' +'+fqTotal+' ذهب'):'')+(rw.shards?('، +'+rw.shards+' شظايا'):'')+(rw.scrap?('، +'+rw.scrap+' أحجار ظل'):'')+titleTxt);
-  renderTop(); renderCharacter();
+  refreshFrostQuestViews(); /* v129.22.2 — claimed from the Quests frost tab */
   toast('استلمت المكافأة!'+(hasGoldPart?(' +'+fqTotal+' ذهب'):'')+(rw.shards?('، +'+rw.shards+' شظايا'):'')+(rw.scrap?('، +'+rw.scrap+' أحجار ظل'):'')+titleTxt);
   saveCloud();
 };
@@ -8162,10 +8218,19 @@ function renderQuests(){
   };
   /* v100 — only the active pane renders; the tab lives in state.questTab
      (sanitized on load), so claim handlers that re-render keep the tab. */
-  const tab = (state && QUEST_TABS.indexOf(state.questTab)>=0) ? state.questTab : 'daily';
+  let tab = (state && QUEST_TABS.indexOf(state.questTab)>=0) ? state.questTab : 'daily';
+  /* v129.22.2 — the frost tab exists only while the event/claim window
+     is open; a saved 'frost' tab after Dec 21 lands on daily. */
+  const frostTab = typeof frostQuestsVisible==='function' && frostQuestsVisible();
+  if(tab==='frost' && !frostTab) tab = 'daily';
   if(state) state.questTab = tab;
   const btn = (t,label)=>`<button class="btn${tab===t?' primary':''}" onclick="window.__setQuestTab('${t}')">${label}</button>`;
-  const tabsHtml = screenHead('quests') + `<div class="quest-tabs">${btn('daily','اليومية')}${btn('personal','مهامي')}${btn('weekly','الأسبوعية')}${btn('legend','الأسطورية')}${btn('rewards','مكافآت اليوم')}${btn('achievements','الإنجازات')}${btn('story','القصة')}${btn('moon','البدر')}</div>`;
+  const tabsHtml = screenHead('quests') + `<div class="quest-tabs">${btn('daily','اليومية')}${frostTab?btn('frost','أسبوع الصقيع'):''}${btn('personal','مهامي')}${btn('weekly','الأسبوعية')}${btn('legend','الأسطورية')}${btn('rewards','مكافآت اليوم')}${btn('achievements','الإنجازات')}${btn('story','القصة')}${btn('moon','البدر')}</div>`;
+  if(tab==='frost'){
+    loadFrostBossState(); /* q4 claimable state mirrors the server cache; loaderGate TTL, re-renders quests on change */
+    $('#screen-quests').innerHTML = tabsHtml + frostQuestsPaneHtml();
+    return;
+  }
   if(tab==='personal'){
     $('#screen-quests').innerHTML = tabsHtml + `${(()=>{ const pqs=generatePersonalQuests(); return `<div class="card quest-card"><h3 class="quest-head">مهامك أنت</h3>${pqs.map(q=>{ const prog=q.prog(); const claimed=!!((state.pquests||{}).claimed||{})[q.id]; return qRow(q, prog, claimed, "window.__claimPersonalQuest('"+q.id+"')"); }).join('')}</div>`; })()}`;
     return;
