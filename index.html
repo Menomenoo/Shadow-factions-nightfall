@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F7F1E3">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.50.1">
+<link rel="stylesheet" href="styles.css?v129.51">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -17,7 +17,7 @@
 #splash-screen.fading{opacity:0}
 #splash-screen.hidden{display:none}
 .splash-bg{position:absolute;inset:0;background-size:cover;background-position:center 25%;background-repeat:no-repeat}
-.splash-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,11,46,.28) 0%,rgba(23,11,46,0) 34%,rgba(23,11,46,.55) 62%,rgba(13,6,24,.96) 100%)}
+.splash-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,35,63,.28) 0%,rgba(22,35,63,0) 34%,rgba(22,35,63,.55) 62%,rgba(22,35,63,.96) 100%)}
 .splash-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;max-width:480px;padding:calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));text-align:center}
 .splash-title{font-size:52px;line-height:1.05;font-weight:900;margin:4px 0 0;text-shadow:0 2px 14px rgba(0,0,0,.85)}
 .splash-title .splash-red{color:#E5734D}
@@ -25,7 +25,7 @@
 .splash-nightfall{font-size:28px;font-weight:900;color:#D4AF37;letter-spacing:3px;text-shadow:0 2px 12px rgba(0,0,0,.85)}
 .splash-tag{color:#F5EDD8;font-size:15px;line-height:1.5;margin:0;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 .splash-stage{color:#D4AF37;font-weight:700;font-size:16px;min-height:22px;text-shadow:0 1px 8px rgba(0,0,0,.9)}
-.splash-bar{width:min(260px,78vw);height:12px;border:2px solid #D4AF37;border-radius:7px;overflow:hidden;background:rgba(23,11,46,.78)}
+.splash-bar{width:min(260px,78vw);height:12px;border:2px solid #D4AF37;border-radius:7px;overflow:hidden;background:rgba(22,35,63,.78)}
 .splash-bar i{display:block;height:100%;width:8%;background:linear-gradient(90deg,#C0392B,#D4AF37);transition:width .6s ease}
 .splash-pct{color:#E8DCC0;font-size:13px;margin-top:5px}
 .splash-start{width:min(260px,78vw);min-height:52px;font-size:20px;font-weight:900;margin-top:12px;padding:12px;border:none;border-radius:10px;cursor:pointer;background:linear-gradient(135deg,#C0392B,#7F1D1D);color:#fff;font-family:inherit}
@@ -37,9 +37,9 @@
      slow/blocked mobile networks with no external CDN dependency.
      Google Fonts loads non-blocking; system fonts are the fallback. -->
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.__NF_VERSION="129.50.1";</script>
-<script src="supabase-js.js?v129.50.1"></script>
-<script src="config.js?v129.50.1"></script>
+<script>window.__NF_VERSION="129.51";window.__nfBootArm=Date.now();</script> <!-- v129.51 watchdog armed in head before supabase -->
+<script src="supabase-js.js?v129.51"></script>
+<script src="config.js?v129.51"></script>
 </head>
 <body>
 <div id="app">
@@ -62,7 +62,7 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.50.1</div>
+        <div class="splash-version">الإصدار 129.51</div>
       </div>
     </div>
   </div>
@@ -90,7 +90,7 @@
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
         <button id="btn-repair-auth" class="btn ghost hidden">إصلاح وإعادة التحميل</button>
       </div>
-      <div class="auth-version">الإصدار 129.50.1</div>
+      <div class="auth-version">الإصدار 129.51</div>
     </div>
   </div>
 
@@ -117,7 +117,7 @@
          the browser <title> above). All numbers are live ids
          updated by renderTop(). -->
     <header id="topbar">
-      <!-- v129.50.1 header columns, original theme (Mina): avatar circle +
+      <!-- v129.51 header columns, original theme (Mina): avatar circle +
            name + level under, then 4 resource columns gold/shards/
            energy/health — icon top, number, small label under. -->
       <div class="top-row header-v2">
@@ -216,11 +216,11 @@
   <div id="boot-fail" style="display:none;position:fixed;inset:0;z-index:10001;background:#F7F1E3;color:#16233F;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:inherit">
     <div style="font-size:20px;font-weight:900">تعذّر تحميل اللعبة</div>
     <div style="font-size:15px;line-height:1.6">ملفات اللعبة لم تكتمل — اضغط لإعادة التحميل.</div>
-    <button onclick="location.href=location.pathname+'?cb='+Date.now()" style="min-height:52px;font-size:18px;font-weight:900;padding:12px 28px;border:none;border-radius:10px;cursor:pointer;background:linear-gradient(180deg,#C0392B,#922B21);color:#fff;border:1px solid #8B5CF6;font-family:inherit">إعادة التحميل</button>
+    <button onclick="location.href=location.pathname+'?cb='+Date.now()" style="min-height:52px;font-size:18px;font-weight:900;padding:12px 28px;border:none;border-radius:10px;cursor:pointer;background:linear-gradient(180deg,#C0392B,#922B21);color:#fff;border:1px solid #D4AF37;font-family:inherit">إعادة التحميل</button>
   </div>
 </div>
 <script>
-/* v129.50.1 — boot watchdog BEFORE data/app scripts: previously it sat
+/* v129.51 — boot watchdog BEFORE data/app scripts: previously it sat
    AFTER the blocking script tags, so a hung app.js download (SW
    network-first, no timeout) or a sync init error before splashBoot()
    left splash at 8% forever and the watchdog never even ran. Now it
@@ -244,9 +244,9 @@ setTimeout(function(){
   var el=document.getElementById('boot-fail');
   if(el) el.style.display='flex';
   try{ console.error('[boot] splashBoot did not start within 10s'); }catch(e){}
-}, 10000);
+}, 20000); /* v129.51 slow fresh network */
 </script>
-<script src="data.js?v129.50.1"></script>
-<script src="app.js?v129.50.1"></script>
+<script src="data.js?v129.51"></script>
+<script src="app.js?v129.51"></script>
 </body>
 </html>
