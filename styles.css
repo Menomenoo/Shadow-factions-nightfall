@@ -1955,7 +1955,7 @@ input,select{background:#FFFFFF;border-color:#D9CFAF;color:#16233F}
 .pack-drop .img-fallback{width:64px;height:64px;min-height:0;font-size:2em}
 
 /* v129.8 — combat choices: one shared 2x2 button grid for the daily
-   dungeon and the party rooms. minmax(0,1fr) tracks so long Arabic
+   daily dungeon. minmax(0,1fr) tracks so long Arabic
    labels shrink instead of overflowing the 390px phone (v129.4 grid
    lesson); buttons are min-width:0 with two lines max. */
 .combat-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
@@ -2458,8 +2458,8 @@ button:disabled,.btn:disabled,.train-btn:disabled,.pass-btn:disabled{opacity:.45
    layer only styles post-v129.47 functional additions (loop,
    header resource columns, night-sweep layout) in that palette.
    ============================================================ */
-.quick-contract-card,.again-contract-card,.train-duels-card,.friday-war-card,.day-card,.journey-card,.play-now,.council-card,.district-panel,.living-city-card,.trader-card,.frost-card,.season-card,.achievement-card,.story-card,.tower-card,.party-card,.settings-card,.profile-card,.board-card,.bet-card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#2C3E63;color:#FFFFFF}
-.quick-contract-card .muted,.again-contract-card .muted,.train-duels-card .muted,.friday-war-card .muted,.day-card .muted,.journey-card .muted,.play-now .muted,.council-card .muted,.district-panel .muted,.living-city-card .muted,.trader-card .muted,.frost-card .muted,.season-card .muted,.achievement-card .muted,.story-card .muted,.tower-card .muted,.party-card .muted,.settings-card .muted,.profile-card .muted,.board-card .muted,.bet-card .muted{color:#C9BFA6}
+.quick-contract-card,.again-contract-card,.friday-war-card,.day-card,.journey-card,.play-now,.council-card,.district-panel,.living-city-card,.trader-card,.frost-card,.season-card,.achievement-card,.story-card,.tower-card,.settings-card,.profile-card,.board-card,.bet-card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#2C3E63;color:#FFFFFF}
+.quick-contract-card .muted,.again-contract-card .muted,.friday-war-card .muted,.day-card .muted,.journey-card .muted,.play-now .muted,.council-card .muted,.district-panel .muted,.living-city-card .muted,.trader-card .muted,.frost-card .muted,.season-card .muted,.achievement-card .muted,.story-card .muted,.tower-card .muted,.settings-card .muted,.profile-card .muted,.board-card .muted,.bet-card .muted{color:#C9BFA6}
 .day-badge{background:#D4AF37;color:#16233F}
 .event-card.event-xp{background:linear-gradient(135deg,#1E2C4A,#16233F)!important;border-color:#D4AF37}
 .btn.buy-gold,.buy-gold{background:#D4AF37!important;border-color:#B8912A!important;color:#16233F!important;font-weight:900}
@@ -2472,7 +2472,7 @@ button:disabled,.btn:disabled,.train-btn:disabled,.pass-btn:disabled{opacity:.45
 .council-mini-row>span:first-child{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
 .shop-grid .shop-img{max-height:150px;object-fit:contain}
 .shop-card{padding:10px!important}
-#screen-party .card,#screen-dungeon .card{min-height:120px}
+#screen-dungeon .card{min-height:120px}
 .faction{padding:12px!important}
 input[type="checkbox"]{width:20px;height:20px;accent-color:#C0392B}
 .gear-thumb-empty{background:#1E2C4A!important;border:1px dashed #2C3E63}

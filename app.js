@@ -143,7 +143,6 @@ const ICONS = {
   pack: '<svg class="ic ic-pack" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8a2 2 0 0 1 4 0"/><path d="M7 8a5 5 0 0 1 10 0v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2Z" fill="#16233F"/><rect x="9" y="13" width="6" height="4" rx="1" fill="#D4AF37"/><path d="M12 13v4" stroke="#C0392B" stroke-width="1.4"/></svg>',
   page: '<svg class="ic ic-page" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z" fill="#16233F"/><path d="M10 11h5M10 14h5M10 17h3" stroke="#F5EDD8"/><path d="M14 3v4h4z" fill="#C0392B"/><circle cx="15.5" cy="17.5" r="1.4" fill="#D4AF37"/></svg>',
   palette: '<svg class="ic ic-palette" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.5-2-.5-1 .5-2 2-2h2a3 3 0 0 0 3-3c0-5-4-9-8.5-9z" fill="#16233F"/><circle cx="8.5" cy="10" r="1.3" fill="#C0392B" stroke="none"/><circle cx="12.5" cy="8" r="1.3" fill="#8B5CF6" stroke="none"/><circle cx="16" cy="10.5" r="1.3" fill="#D4AF37" stroke="none"/><circle cx="12" cy="14" r="1.3" fill="#7C6FF0" stroke="none"/></svg>',
-  party: '<svg class="ic ic-party" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 6 8h12Z" fill="#C0392B"/><path d="M12 21 6 8h12Z" stroke="#D4AF37"/><circle cx="7" cy="5" r="1" fill="#D4AF37"/><circle cx="12" cy="3" r="1" fill="#D4AF37"/><circle cx="17" cy="5" r="1" fill="#D4AF37"/><path d="M12 12l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="#F5D76E"/></svg>',
   pause: '<svg class="ic ic-pause" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14" stroke="#C0392B" stroke-width="3.5"/><path d="M9 5v3M15 5v3" stroke="#D4AF37" stroke-width="3.5"/></svg>',
   paw: '<svg class="ic ic-paw" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="15.5" rx="4.5" ry="3.8" fill="#16233F"/><circle cx="6.5" cy="10.5" r="1.8" fill="#C0392B"/><circle cx="10" cy="7.8" r="1.8" fill="#C0392B"/><circle cx="14" cy="7.8" r="1.8" fill="#C0392B"/><circle cx="17.5" cy="10.5" r="1.8" fill="#C0392B"/><path d="M12 13.5l1 1.6-1 1.4-1-1.4z" fill="#D4AF37"/></svg>',
   people: '<svg class="ic ic-people" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="8" r="3" fill="#8B5CF6"/><path d="M13 20c0-3.5 2.5-5 5-5 1.5 0 3 .5 4 1.5" fill="#8B5CF6"/><circle cx="8.5" cy="9" r="3.5" fill="#16233F"/><path d="M2.5 20c0-3.5 2.5-5.5 6-5.5s6 2 6 5.5" fill="#16233F"/><path d="M8.5 5.5a3.5 3.5 0 0 1 2.5 6" stroke="#D4AF37" stroke-width="1.4"/></svg>',
@@ -795,8 +794,7 @@ function sanitizeState(s, row){
   s.guild = cleanStr(s.guild, null); s.guildId = cleanStr(s.guildId, null);
   /* v129.28 — clans cancelled: legacy clan fields are dropped from the
      save; the council is the one door now. */
-  /* v75 — party room I belong to (verified against the server on load). */
-  s.partyRoomId=cleanStr(s.partyRoomId,null);
+  delete s.partyRoomId; delete s.partyTrap; delete s.trainDuels; /* v129.51.3 party rooms + free training duels removed (Mina) */
   s.warTab = s.warTab==='council' ? 'council' : 'city'; /* v129.32 — city|council; legacy saves land on city */
   s.leaderCallDismissed = cleanStr(s.leaderCallDismissed, ''); /* v129.23.2 — key of the leader-call banner this player dismissed; a NEW call has a new key and reappears */
   s.leaderCallSeen = cleanStr(s.leaderCallSeen, ''); /* v129.23.2 — key of the leader-call splash already seen on open; closing it marks seen, a NEW call splashes again */
@@ -1138,7 +1136,7 @@ function defaultState(name, faction){
     vipUntil:0, passPremium:false, passXp:0,
     factionCard:0, nameCard:0, nameChangesThisSeason:0, factionChangesThisSeason:0, freeNameChangeUsed:false,
     elo:1000, wins:0, losses:0, streak:0, warPoints:0, seasonPoints:0, tournamentPoints:0,
-    guild:null, guildId:null, partyRoomId:null, warTab:'city', lbTab:'players', questTab:'today', charTab:'hero', titles:[], activeTitle:'',
+    guild:null, guildId:null, warTab:'city', lbTab:'players', questTab:'today', charTab:'hero', titles:[], activeTitle:'',
     quests:{}, achievements:{}, loginStreak:1, lastLogin:Date.now(), giftCodes:[], inviteCode:'NF-'+Math.random().toString(36).slice(2,7).toUpperCase(),
     inviteRedeemed:false, legacy:0, king:false, season:742,
     nemesis:null, nemesisFightDate:'', voidPath:{level10:false,blade:false,pvp10:false,voidLord:false}, voidJoinedSeason:0, legendQuests:{}, legendClaimed:{}, merchantBought:[], traderDay:0, traderBought:[], traderCycle:0, traderStonesBought:0, traderDealDate:'', traderDealBought:false, energyRefills:0, flashClaimedCycle:-1, wheelDate:'', wheelLastPrize:{date:'',text:''}, starterClaimed:false, firstTopupClaimed:false,
@@ -1688,37 +1686,6 @@ window.__quickContract = async ()=>{
   state.contractsDone=Math.max(0,Math.round(num(state.contractsDone,0)))+1;
   state.quests=state.quests||{}; state.quests.q1=Math.max(0,Math.round(num(state.quests.q1,0)))+1; awardPassXp(20); addFactionContrib(5); /* v129.49 B-M4 advances daily loop */
   renderTop(); renderContracts(); await saveOrWarn('عقد سريع مجاني! +'+(reward+b)+' ذهب، +'+xpGot+' خبرة');
-};
-/* v129.48 — 3 free training duels/day vs labelled training rivals.
-   Never real PvP, no Elo/war points; modest gold/XP, server-capped. */
-const TRAIN_DUELS_PER_DAY = 3;
-function trainDuelsLeft(){
-  const t=todayStr(); const d=(state&&state.trainDuels&&typeof state.trainDuels==='object')?state.trainDuels:{};
-  return d.date===t ? Math.max(0,TRAIN_DUELS_PER_DAY-Math.max(0,Math.round(num(d.count,0)))) : TRAIN_DUELS_PER_DAY;
-}
-function trainingDuelsHtml(){
-  const left=trainDuelsLeft();
-  const rows=ARENA_RIVALS.map((r,i)=>({r,i})).sort((a,b)=>a.r.level-b.r.level).map(({r,i})=>{ /* v129.49 sorted */
-    const pow=calcPowerFromStats(r.stats,r.level);
-    const wp=Math.round(winChanceVs(calcPower(),pow,0)*100);
-    const _lvl=Math.max(1,Math.round(num(state.level,1))); return '<div class="train-duel-row"><span><b>'+r.name+'</b><br><span class="muted">مستوى '+r.level+' · قوة '+fmt(pow)+' · فرصة الفوز '+wp+'% · فوز +'+previewGold(60+10*_lvl,'plain')+' ذهب</span></span>'
-      +'<button class="btn small" '+(left<=0?'disabled':'')+' onclick="window.__trainDuel('+i+')">'+(left<=0?'انتهت اليوم':'مبارزة مجانية')+'</button></div>';
-  }).join('');
-  return '<div class="card train-duels-card"><h3>مبارزات تدريبية مجانية · '+left+'/'+TRAIN_DUELS_PER_DAY+' <span class="training-badge">منافسون تدريبيون — ليسوا لاعبين حقيقيين</span></h3>'+rows+'</div>'; /* v129.49 label once */
-}
-window.__trainDuel = async i=>{
-  const r=ARENA_RIVALS[i]; if(!r) return;
-  if(trainDuelsLeft()<=0) return toast('انتهت مبارزات التدريب المجانية اليوم — عُد غداً');
-  const pow=calcPowerFromStats(r.stats,r.level);
-  const win=Math.random()<winChanceVs(calcPower(),pow,0);
-  const lvl=Math.max(1,Math.round(num(state.level,1)));
-  const gold=win?60+10*lvl:15;
-  const n=TRAIN_DUELS_PER_DAY-trainDuelsLeft()+1;
-  if(!(await nfClaim('training_duel','train:'+todayStr()+':'+n, gold+goldBonusFor(gold), 0, 0, ()=>{ state.trainDuels={date:todayStr(),count:n}; saveCloud(); renderArena(); }))) return; /* v129.49 onAlready */
-  state.trainDuels={date:todayStr(),count:n};
-  state.gold+=gold; const b=trackGold(gold); const xpGot=gainXp(win?15:5);
-  renderTop(); renderArena();
-  await saveOrWarn((win?'فزت في التدريب على ':'خسرت التدريب أمام ')+r.name+'! +'+(gold+b)+' ذهب، +'+xpGot+' خبرة');
 };
 function markWarAction(){ if(!state) return; state.warActionWeek=weekKey(); } /* v129.51.1 proof server-side only (SQL36) */ /* v129.49 participation proof (SQL34) */
 /* v129.48 — Friday City War: participation reward + weekly title */
@@ -2863,9 +2830,9 @@ window.__flash = async ()=>{
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); /* v129.2 — required level in the item modal too (gated gold/shard items only) */ const _gated=(it.kind==='gold'||it.kind==='shard'); const _req=_gated?marketReqLevel(it):0; /* v129.15 — item modal image in the gradient wimg-wrap */ showModal('<h3>'+dn+'</h3><span class="wimg-wrap">'+imgTag(it.img,'item-img',dn)+'</span><p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(_gated?'<p class="'+(state.level<_req?'req-lock':'req-level')+'">'+(state.level<_req?'يتطلب مستوى ':'المستوى المطلوب: ')+_req+'</p>':'')+''); };
 window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
-const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن', leaderboard:'الترتيب', quests:'المهام', tower:'برج الظل', dungeon:'الزنزانة اليومية', party:'الغرف الجماعية', giftcodes:'أكواد الهدايا', story:'قصة الموسم' };
+const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن', leaderboard:'الترتيب', quests:'المهام', tower:'برج الظل', dungeon:'الزنزانة اليومية', giftcodes:'أكواد الهدايا', story:'قصة الموسم' };
 const FACTION_ICONS = { shadow:imgTag('faction-icon-shadow','faction-ic','صيادو الظل'), tech:imgTag('faction-icon-tech','faction-ic','حرّاس التقنية'), blood:imgTag('faction-icon-blood','faction-ic','سحرة الدم'), void:imgTag('faction-icon-void','faction-ic','أسياد العدم') }; /* v129.31 — Mina picked all four faction emblems 2026-12-12 (shadow crossed daggers, tech robot helmet, blood droplet eye, void spiral eye); blood droplet emoji superseded */
-const TITLES = { character:'الشخصية', contracts:'العقود', arena:'الساحة', citywar:'المدينة', market:'السوق', companions:'مقرّي', hideout:'مقرّي', topup:'الشحن', leaderboard:'الترتيب', quests:'المهام', settings:'الإعدادات', tower:'البرج', dungeon:'الزنزانة', party:'الغرف الجماعية', giftcodes:'إدارة أكواد الهدايا', story:'قصة الموسم' };
+const TITLES = { character:'الشخصية', contracts:'العقود', arena:'الساحة', citywar:'المدينة', market:'السوق', companions:'مقرّي', hideout:'مقرّي', topup:'الشحن', leaderboard:'الترتيب', quests:'المهام', settings:'الإعدادات', tower:'البرج', dungeon:'الزنزانة', giftcodes:'إدارة أكواد الهدايا', story:'قصة الموسم' };
 /* v41 — cosmetic frame class for the player avatar (top bar, Character
    king card, leaderboard showcase). Empty string = no frame. */
 function frameClass(){ const fr = state && state.cosmetics ? state.cosmetics.frame : ''; return fr ? ' frame-'+fr : ''; }
@@ -2945,7 +2912,7 @@ function go(screen){
 const SCREEN_HELP = {
   character:{ title:'الشخصية', hint:'بطلُك وقوتك وروتينك اليومي.', body:'درّب إحصائياتك بالذهب لرفع قوتك، وجهّز عتادك من زر «المعدات». بطاقتك تعرض لقبك وفصيلك وإنجازاتك. قائمة «يومك» تجمع روتين اليوم كله في مكان واحد.' },
   contracts:{ title:'العقود', hint:'عقد واحد في المرة — اقبل، انتظر، استلم.', body:'كل عقد مكتمل يمنح +20 نقطة تذكرة موسم. كل عقد يكلّف طاقة ويستغرق وقتاً، ومكافأته ذهب وخبرة مع فرصة سقوط أحجار ظل. ذهب العقود يكبر مع مستواك. الإنهاء الفوري بالشظايا محدود بـ3 مرات في اليوم، وبعد انتهاء الوقت الاستلام مجاني.' },
-  arena:{ title:'الساحة', hint:'الفوز الحقيقي يمنح نقاط حرب ودوري.', body:'تحدَّ لاعباً حقيقياً: الفوز يمنح ذهباً وشظايا وخبرة ونقاط حرب ودوري، والخصم يستلم نتيجته عند فتح اللعبة. الكاردينال الأحمر زعيم أسبوعي، وزعيم اليوم يتجدد يومياً، وزعيم الغارة مشترك بين كل اللاعبين ومكافأته بنسبة مساهمتك. برج الظل والزنزانة اليومية والغرف الجماعية من بطاقات الأعلى. تبويب «الدردشة» فيه الدردشة العالمية والأصدقاء.' },
+  arena:{ title:'الساحة', hint:'الفوز الحقيقي يمنح نقاط حرب ودوري.', body:'تحدَّ لاعباً حقيقياً: الفوز يمنح ذهباً وشظايا وخبرة ونقاط حرب ودوري، والخصم يستلم نتيجته عند فتح اللعبة. الكاردينال الأحمر زعيم أسبوعي، وزعيم اليوم يتجدد يومياً، وزعيم الغارة مشترك بين كل اللاعبين ومكافأته بنسبة مساهمتك. برج الظل والزنزانة اليومية من بطاقات الأعلى. تبويب «الدردشة» فيه الدردشة العالمية والأصدقاء.' },
   citywar:{ title:'المدينة', hint:'حرب الفصائل والأحياء ومجلس فصيلك.', body:'تبويب «المدينة»: السيطرة والأحياء ولوحة العداوة ونصل الملك. تبويب «مجلس الفصيل»: الزعيم والمناصب وصندوق الفصيل والإعلانات والانتخابات. كل النسب اللي شايفها هي حصة كل فصيل من نقاط السيطرة: «سيطرة المدينة» حصته من مجموع المدينة، و«سيطرة الحي» حصته جوه الحي نفسه — النقاط الخام ورا النسب دي من الغارات والعقود والمبارزات الحقيقية، وحرب المدينة الكبرى ليلة الجمعة. مهام الفصيل الأسبوعية في «المهام» تبويب الأسبوع.' },
   companions:{ title:'مقرّي — المرافقون', hint:'مرافق نشط واحد يمنحك تعزيزاً دائماً.', body:'اشترِ مرافقاً وفعّله ليمنحك تعزيزه في كل قتال وعقد. الترقية ترفع التعزيز حتى المستوى 10. مرافقو الشظايا أقوى ويُشترون بشظايا الدم.' },
   hideout:{ title:'مقرّي — المخبأ', hint:'بنّاء واحد: رقِّ غرفة في المرة.', body:'كل غرفة تمنح فائدة دائمة وتُرقّى بالذهب مع وقت بناء يكبر مع المستوى، وبنّاء واحد للمخبأ كله. التسريع بالشظايا اختياري. مستويات الغرف العالية تتطلب مستوى لاعب أعلى. الخزنة تجمع فائدة تُستلم منها، والمصهر يفتح درجات تطوير الأسلحة الأعلى. منجم الذهب يجمع ذهباً بمرور الوقت.' },
@@ -2955,7 +2922,6 @@ const SCREEN_HELP = {
   settings:{ title:'الإعدادات', hint:'تقدّمك محفوظ في السحابة دائماً.', body:'غيّر اسمك وصورتك، واستبدل أكواد الهدايا وصناع المحتوى، وشارك كود دعوتك: صديقك يأخذ مكافأة عند التسجيل بكودك وأنت تأخذ مكافأة عن كل صديق. تقدّمك محفوظ في السحابة دائماً.' },
   tower:{ title:'برج الظل', hint:'اصعد الطوابق وقاتل حراسها.', body:'كل طابق قتال ضد حارس أقوى، وطوابق الزعماء مكافآتها مضاعفة. تقدّمك يُحفظ أسبوعياً وأعلى طابق يمنح مكافآت أكبر.' },
   dungeon:{ title:'الزنزانة اليومية', hint:'5 غرف كل يوم — اختر طريقك.', body:'طهّر الغرف الخمس يومياً لغنائم وأحجار ظل. في كل غرفة خيارات قتال مختلفة: اضرب بقوة، أو راوغ، أو استخدم فخاً. إكمالها كلها يمنح مكافأة إضافية.' },
-  party:{ title:'الغرف الجماعية', hint:'قاتل وحش الغرفة مع فريقك.', body:'أنشئ غرفة أو انضم لغرفة مفتوحة (حتى 4 لاعبين) وقاتلوا وحوشها معاً. الغرفة تبقى مفتوحة 7 أيام حتى تُطهَّر، والمكافآت للجميع.' },
   story:{ title:'قصة الموسم', hint:'اهزم أتباع الكاردينال فصلاً بعد فصل.', body:'كل فصل له شرط وقاتل زعيمه عند تحقيقه. إكمال القصة يمنح لقب «بطل الموسم».' },
   market:{ title:'السوق', hint:'مستواي = الأقرب لمستواك.', body:'فلاتر السوق: «مستواي» يعرض الأقرب لمستواك، «أقدر عليه» ما تملك ثمنه، «الكل» كل القطع. عرض اليوم خصم على قطعة واحدة، والتاجر المتجول حصريات تتغير كل 3 أيام. الشحن التجريبي من تبويب الشحن.' },
   giftcodes:{ title:'أكواد الهدايا', hint:'إدارة الأكواد (للمالك).', body:'أنشئ أكواد هدايا وفعّلها أو عطّلها، وتابع مرات الاستبدال.' },
@@ -3675,7 +3641,7 @@ async function loadKing(){
 /* ---------- Screens ---------- */
 function renderScreen(s){
   if(!state) return;
-  const renderers={ character:renderCharacter, contracts:renderContracts, arena:renderArena, citywar:renderCityWar, market:renderMarket, companions:renderCompanions, hideout:renderHideout, topup:renderTopup, leaderboard:renderLeaderboard, quests:renderQuests, settings:renderSettings, tower:renderTower, dungeon:renderDungeon, party:renderParty, giftcodes:renderGiftCodes, community:renderCommunity, story:renderStory };
+  const renderers={ character:renderCharacter, contracts:renderContracts, arena:renderArena, citywar:renderCityWar, market:renderMarket, companions:renderCompanions, hideout:renderHideout, topup:renderTopup, leaderboard:renderLeaderboard, quests:renderQuests, settings:renderSettings, tower:renderTower, dungeon:renderDungeon, giftcodes:renderGiftCodes, community:renderCommunity, story:renderStory };
   if(!renderers[s]) return;
   /* v129.11 — عزل كل رسمة: رمي عارض في شاشة لا يقتل التنقل. */
   try{ renderers[s](); }
@@ -4553,11 +4519,9 @@ function renderArena(){ /* v129.47 target line in players card below */
   <div class="entry-grid">
     <div class="card entry-card" onclick="window.__goScreen('tower')"><span class="entry-ic">${ic('tower')}</span><b>برج الظل</b><span class="muted">أفضل طابق: ${Math.max(Math.max(0, Math.round(num(tw.best, 0))), Math.max(1, Math.round(num(tw.floor, 1))))}/100</span></div>
     <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">${ic('hole')}</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
-    <div class="card entry-card" onclick="window.__goScreen('party')"><span class="entry-ic">${ic('handshake')}</span><b>الغرف الجماعية</b><span class="muted">${partyOpenText()}</span></div>
   </div>
   ${frostBossCardHtml()}
   <div class="card board-card"><h3>لاعبون حقيقيون</h3><p class="muted">الفوز: +${previewGold(Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)),'plain')} ${goldIcon()} · +2 ${SHARD_GEM} · +${previewXp(50)} خبرة · نقاط حرب ودوري</p><div id="board-players"><p class="muted">جارٍ تحميل اللاعبين…</p></div></div>
-  ${typeof trainingDuelsHtml==='function'?trainingDuelsHtml():''}
   ${revengeCardHtml()}
   ${nemesisCardHtml()}
   <div class="card skill-card"><h3>مهارة الفصيل: ${sk.name}</h3><p class="muted">${sk.desc||'تُستخدم مرة في القتال القادم ثم تحتاج دقيقة للشحن.'}</p>
@@ -4574,7 +4538,6 @@ function renderArena(){ /* v129.47 target line in players card below */
   bgLoad(loadRevenge, 'revenge'); /* v129.29 قائمة الثأر */
   bgLoad(loadRivalry, 'rivalry'); /* v129.29 enemy-of-week mult for PvP wins */
   loadRaidState();
-  loadPartyRooms();
   loadBounties();
   loadFrostBossState(); /* v129.18 — shared frost boss (loaderGate TTL); v129.24 damage board loads in the leaderboard tab */
 }
@@ -9835,11 +9798,9 @@ window.__attackTower = async ()=>{
     toast('ضربت الحارس بـ '+dmg+' ضرر! بقي '+tw.bossHp+' من صحته');
   }
 };
-/* v129.8 — one shared combat-choice unit for the daily dungeon and the
-   party rooms: every choice multiplies the SAME base damage formula, so
-   the choice changes pace and energy, never the reward. No new rewards,
-   no economy change. Trap: once per room per day (dungeon: trapRoom on
-   the day's save; party: partyTrap on the player's save). */
+/* v129.8 — combat-choice unit for the daily dungeon: every choice
+   multiplies the SAME base damage formula, so the choice changes pace
+   and energy, never the reward. Trap: once per room per day. */
 const COMBAT_CHOICES = [
   { kind:'balanced', name:'ضربة متوازنة', mult:1.00, energy:2, xp:5, hint:'ضرر عادي' },
   { kind:'power', name:'ضربة قوية', mult:1.35, energy:3, xp:7, hint:'×1.35 ضرر · تباين أعلى' },
@@ -9851,7 +9812,6 @@ function combatChoiceDmg(kind, baseDmg){ const c=combatChoice(kind); return { dm
 function choiceEnergy(kind){ return combatChoice(kind).energy; }
 function choiceXp(kind){ return combatChoice(kind).xp; }
 function dungeonTrapUsed(roomIdx){ const dg = state && state.dungeon; return !!(dg && Math.round(num(dg.trapRoom, 0)) === Math.round(num(roomIdx, 0))+1); }
-function partyTrapUsed(room){ if(!room || !state || !state.partyTrap) return false; const t=state.partyTrap; return String(t.roomId)===String(room.id) && Math.round(num(t.roomIdx, 0))===Math.max(1, Math.min(5, Math.round(num(room.current_room, 1)))) && t.date===partyDay(); }
 function combatChoicesHtml(trapUsed, callPrefix){
   return `<div class="combat-choices">` + COMBAT_CHOICES.map(c=>{
     if(c.kind==='trap' && trapUsed) return `<button class="btn" disabled><b>فخ الظل</b><br><small>استُخدم اليوم</small></button>`;
@@ -9942,339 +9902,6 @@ window.__fightDungeonRoom = async (roomIdx, kind)=>{
   }
   checkVoidPath();
 };
-/* --- v75 — Party Rooms (غرف جماعية): async co-op dungeon rooms.
-   NOT live real-time: like the weekly co-op raid boss, a monster's HP is
-   shared and every member's damage is recorded server-side whenever they
-   are online; the room advances when the shared HP hits 0. Rewards are
-   split by damage share, like the raid boss. No fake members ever — only
-   real accounts appear. Rooms live 7 days from creation (v121: was
-   "today only, closes at midnight" — the midnight expiry wiped partial
-   progress); unclaimed rewards are lost when the room ages out. Needs
-   the v75 SQL delta. --- */
-const PARTY_MONSTERS = [
-  { name:'ذئب الظلال الأكبر', img:'cp3-shadow-wolf', desc:'ذئب ضخم يحرس مدخل الغرفة — قوّتكم معاً تكسره.' },
-  { name:'ساحرة اللهب', img:'av3-blood-witch', desc:'ساحرة نار تحرق من يقترب وحده — اقتربوا كفريق.' },
-  { name:'حارس النيون', img:'av6-neon-warrior', desc:'حارس مدرّع بدروع النيون — اضربوه من كل الجهات.' },
-  { name:'ملكة الليل', img:'av5-night-queen', desc:'ملكة الليل تتحدى فريقكم كاملاً.' },
-  { name:'سيد العدم الأعظم', img:'av4-void-lord', desc:'الزعيم الأخير — اجمعوا قوتكم.' },
-];
-const PARTY_MAX_MEMBERS = 4;
-const PARTY_FINAL_SHARD_POOL = 30; /* v129.8 — per-hit energy now comes from the combat choice (was a fixed 2-energy const). */
-function partyDay(){ return localISODate(new Date()); }
-/* Monster HP = (500 + room×400) × (1 + 0.5×(members−1)) — v121 (Batch 3,
-   H-11): the old ×members made a full clear cost the same ~128 hits per
-   person whatever the team size, and a mid-power player needed ~8.6 full
-   energy bars. Now a 4-player team pays ~80 hits each (2.5× total HP
-   split 4 ways) instead of ~128, so a small party can clear in a day;
-   solo stays 128 hits. The v118 never-shrink rule still holds: the
-   count comes from partyHpMemberCount (max of live members and distinct
-   hitters), so leaving can never cut the HP. */
-function partyRoomMaxHp(roomIdx, memberCount){ return Math.round((500 + Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))))*400) * (1 + 0.5*(Math.max(1, Math.round(num(memberCount, 1)))-1)))*4; /* v119 (H-18) — ×4 with the one-power rescale. */ }
-/* v118 (Batch 1, H-10) — monster HP must NEVER shrink when members
-   leave: leaving deleted only the party_members row while party_hits
-   persisted, so 3 leavers cut room-5 HP from 10,000 to 2,500 and the
-   leavers rejoined to claim. The HP scale is now the MAX of the live
-   member count and the number of distinct players who have ever hit
-   this room — damage already banked can never be re-scaled downward.
-   (No SQL: party_hits rows are the server-side record, so the snapshot
-   is derived from them, not from a new column.) */
-function partyHpMemberCount(room, idx){
-  const live = (partyCache.members && partyCache.members.length>0) ? partyCache.members.length : Math.max(1, Math.round(num(room.memberCount, 1)));
-  const hitters = new Set((partyCache.hits||[]).filter(h=>h.room_idx===idx).map(h=>String(h.player_id)));
-  return Math.max(1, live, hitters.size);
-}
-/* Gold pool per cleared room: room 1 = 300 … room 5 = 700. */
-function partyGoldPool(roomIdx){ return 200 + Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))))*100; }
-function partyShare(myDmg, totalDmg){ return totalDmg>0 ? Math.min(1, Math.max(0, Math.round(num(myDmg, 0)))/totalDmg) : 0; }
-function partyRewardFor(roomIdx, myDmg, totalDmg){
-  const r = Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))));
-  const share = partyShare(myDmg, totalDmg);
-  return { gold: Math.round(share * partyGoldPool(r)), shards: r===5 ? Math.round(share * PARTY_FINAL_SHARD_POOL) : 0, share };
-}
-let partyCache = { rooms:[], myRoom:null, members:[], hits:[], claims:[], chat:[], loaded:false, tableMissing:false };
-let partyChatLoadedAt = 0;
-function partySig(){ return [partyCache.rooms.map(r=>r.id+':'+r.current_room+':'+r.status+':'+(r.memberCount||0)).join(','), (partyCache.myRoom&&partyCache.myRoom.id)||'', (partyCache.myRoom&&partyCache.myRoom.current_room)||0, (partyCache.myRoom&&partyCache.myRoom.status)||'', partyCache.members.length, partyCache.hits.map(h=>h.player_id+':'+h.room_idx+':'+h.damage).join(','), partyCache.claims.map(c=>c.room_idx+':'+c.player_id).join(','), partyCache.chat.length, partyCache.loaded, partyCache.tableMissing].join('|'); }
-function partyMaybeRerender(before){ if((currentScreen==='arena' || currentScreen==='party') && partySig()!==before){ if(currentScreen==='arena') renderArena(); else renderParty(); } }
-function partyOpenText(){
-  if(partyCache.tableMissing) return 'غير متاحة حالياً';
-  if(state && state.partyRoomId && partyCache.myRoom) return 'أنت في غرفة — الوحش '+Math.max(1, Math.min(5, Math.round(num(partyCache.myRoom.current_room, 1))))+'/5';
-  const n = (partyCache.rooms||[]).length;
-  return n>0 ? n+' غرف مفتوحة' : 'لا غرف مفتوحة — أنشئ أول غرفة';
-}
-async function loadPartyRooms(){
-  const before = partySig();
-  if(!sb){ partyCache.rooms=[]; partyCache.loaded=true; partyCache.tableMissing=false; partyMaybeRerender(before); return; }
-  try{
-    /* v121 (Batch 3, H-11) — rooms live 7 days, not one: the midnight
-       expiry wiped partial progress (a room started late in the day
-       could never be finished, and every hit in it was worth zero).
-       Open rooms from the last 7 days stay listed; abandoned rooms age
-       out by the day filter below. */
-    const weekAgo = localISODate(new Date(Date.now()-7*864e5));
-    const { data } = await sb.from('party_rooms').select('*').eq('status','open').order('created_at',{ascending:true}).limit(50);
-    const rooms = (data||[]).filter(r=>String(r.day||'')>=weekAgo);
-    let counts = {};
-    if(rooms.length){
-      const ids = rooms.map(r=>r.id);
-      const { data:mem } = await sb.from('party_members').select('room_id').in('room_id', ids);
-      (mem||[]).forEach(m=>{ counts[m.room_id]=(counts[m.room_id]||0)+1; });
-    }
-    rooms.forEach(r=>{ r.memberCount = counts[r.id]||0; });
-    partyCache.rooms = rooms; partyCache.loaded=true; partyCache.tableMissing=false;
-    /* My room: fetch by id even if done (rewards stay claimable while
-       the room lives); clear only if it is older than 7 days or gone. */
-    if(state && state.partyRoomId){
-      const open = rooms.find(r=>String(r.id)===String(state.partyRoomId));
-      if(open) partyCache.myRoom = open;
-      else {
-        const { data:mine } = await sb.from('party_rooms').select('*').eq('id', state.partyRoomId).maybeSingle();
-        if(mine && String(mine.day||'')>=weekAgo) partyCache.myRoom = mine;
-        else { state.partyRoomId=null; partyCache.myRoom=null; saveSoon(); }
-      }
-    } else partyCache.myRoom = null;
-  }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); partyCache.tableMissing=true; partyCache.loaded=true; }
-  partyMaybeRerender(before);
-}
-async function loadPartyRoomDetail(){
-  const before = partySig();
-  const room = partyCache.myRoom;
-  if(!sb || !room){ partyCache.members=[]; partyCache.hits=[]; partyCache.claims=[]; partyMaybeRerender(before); return; }
-  try{
-    const [mem, hits, claims] = await Promise.all([
-      sb.from('party_members').select('*').eq('room_id', room.id),
-      sb.from('party_hits').select('*').eq('room_id', room.id),
-      sb.from('party_claims').select('*').eq('room_id', room.id),
-    ]);
-    if(mem.data) partyCache.members = mem.data;
-    if(hits.data) partyCache.hits = hits.data;
-    if(claims.data) partyCache.claims = claims.data;
-    room.memberCount = partyCache.members.length;
-  }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); partyCache.tableMissing=true; }
-  partyMaybeRerender(before);
-}
-async function loadPartyChat(){
-  const room = partyCache.myRoom;
-  const box=$('#party-chat-box');
-  if(!sb || !room){ if(box) box.innerHTML='<p class="muted">انضم إلى غرفة أولاً.</p>'; return; }
-  try{
-    const { data } = await sb.from('party_messages').select('*').eq('room_id', room.id).order('created_at',{ascending:false}).limit(30);
-    partyChatLoadedAt=Date.now();
-    partyCache.chat = (data||[]).reverse();
-    if(box) box.innerHTML = partyCache.chat.map(m=>`<p class="chat-msg"><b>${String(m.author_name||'لاعب').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</p>`).join('') || '<p class="muted">لا رسائل بعد — قل مرحباً لفريقك.</p>';
-  }catch(e){ partyCache.tableMissing=true; console.warn('[v83] party chat table missing — run schema-v75-party-delta.sql:', e && e.message); if(box) box.innerHTML='<p class="muted">الدردشة غير متاحة حالياً.</p>'; }
-}
-window.__createPartyRoom = async ()=>{
-  if(!sb) return toast('الغرف الجماعية تحتاج السحابة');
-  const name=(($('#party-room-name')||{}).value||'').trim();
-  if(!name) return toast('اكتب اسم الغرفة');
-  if(name.length>24) return toast('اسم الغرفة طويل — 24 حرفاً كحد أقصى');
-  if(state.partyRoomId) return toast('أنت في غرفة بالفعل — غادرها أولاً');
-  const id='pr-'+Date.now().toString(36);
-  const row={ id, name, creator_name:state.name, created_by:(user&&user.id)||null, day:partyDay(), status:'open', current_room:1 };
-  try{
-    { const {error:_e1}=await sb.from('party_rooms').insert(row); if(_e1) throw _e1; const {error:_e2}=await sb.from('party_members').insert({ room_id:id, player_id:user.id, player_name:state.name }); if(_e2) throw _e2; }
-    /* verify the room really landed (tables not deployed = silent reject). */
-    const { data:back } = await sb.from('party_rooms').select('id').eq('id', id).maybeSingle();
-    if(!back) throw new Error('room not saved');
-  }catch(e){
-    partyCache.tableMissing=true;
-    console.warn('[v83] party rooms table missing — run schema-v75-party-delta.sql:', e && e.message);
-    renderParty();
-    return toast('تعذّر إنشاء الغرفة — حاول لاحقاً.');
-  }
-  state.partyRoomId=id;
-  partyCache.myRoom=Object.assign({}, row, { memberCount:1 });
-  partyCache.members=[{ room_id:id, player_id:(user&&user.id)||'', player_name:state.name, joined_at:new Date().toISOString() }];
-  partyCache.hits=[]; partyCache.claims=[]; partyCache.chat=[];
-  logActivity('أنشأت غرفة جماعية «'+name+'»');
-  await saveCloud(); renderTop(); renderParty(); toast('أنشأت الغرفة «'+name+'» — ادعُ أصدقاءك للانضمام!');
-};
-async function leavePartyRoom(silent){
-  const id = state.partyRoomId;
-  if(!id) return;
-  state.partyRoomId=null; partyCache.myRoom=null; partyCache.members=[]; partyCache.hits=[]; partyCache.claims=[]; partyCache.chat=[];
-  if(sb && user){ try{ const {error:_le}=await sb.from('party_members').delete().eq('room_id', id).eq('player_id', user.id); if(_le && !silent) toast('تعذّر تأكيد المغادرة خادمياً'); }catch(e){} }
-  await saveCloud(); renderTop();
-  if(!silent){ renderParty(); toast('غادرت الغرفة — ضررك محفوظ ويمكنك العودة اليوم'); }
-}
-window.__leavePartyRoom = ()=>leavePartyRoom(false);
-async function joinPartyRoom(id){
-  if(!sb) return toast('الغرف الجماعية تحتاج السحابة');
-  if(state.partyRoomId && String(state.partyRoomId)===String(id)) return toast('أنت في هذه الغرفة بالفعل');
-  const room=(partyCache.rooms||[]).find(r=>String(r.id)===String(id));
-  if(!room) return toast('الغرفة غير موجودة');
-  if(room.status!=='open') return toast('هذه الغرفة انتهت');
-  const count = Math.max(0, Math.round(num(room.memberCount, 0)));
-  if(count>=PARTY_MAX_MEMBERS) return toast('الغرفة مكتملة (4/4)');
-  const _oldRoom = state.partyRoomId;
-  try{
-    const {error:_je}=await sb.from('party_members').insert({ room_id:id, player_id:user.id, player_name:state.name }); if(_je) throw _je;
-    const { data:back } = await sb.from('party_members').select('room_id').eq('room_id', id).eq('player_id', user.id).maybeSingle();
-    if(!back) throw new Error('member not saved');
-  }catch(e){
-    partyCache.tableMissing=true; console.warn('[v83] party rooms table missing — run schema-v75-party-delta.sql:', e && e.message); renderParty();
-    return toast('تعذّر الانضمام — حاول لاحقاً.');
-  }
-  if(_oldRoom && String(_oldRoom)!==String(id) && sb && user){ try{ await sb.from('party_members').delete().eq('room_id', _oldRoom).eq('player_id', user.id); }catch(e){} }
-  state.partyRoomId=id; partyCache.myRoom=room;
-  room.memberCount = count+1;
-  partyCache.hits=[]; partyCache.claims=[]; partyCache.chat=[];
-  await loadPartyRoomDetail(); await loadPartyChat();
-  logActivity('انضممت إلى الغرفة الجماعية «'+room.name+'»');
-  await saveCloud(); renderTop(); renderParty(); toast('انضممت إلى «'+room.name+'»');
-}
-window.__joinPartyRoom = joinPartyRoom;
-window.__hitPartyMonster = async (kind)=>{
-  const room = partyCache.myRoom;
-  if(!room || room.status!=='open') return toast('لا توجد غرفة مفتوحة');
-  const idx = Math.max(1, Math.min(5, Math.round(num(room.current_room, 1))));
-  const c = combatChoice(kind); /* v129.8 — same combat-choice unit as the daily dungeon. */
-  if(c.kind==='trap' && partyTrapUsed(room)) return toast('استخدمت فخ الظل في هذه الغرفة اليوم');
-  if(state.energy<c.energy) return toast('طاقة غير كافية (تحتاج '+c.energy+')');
-  state.energy-=c.energy;
-  frostCount('bossHits'); /* v129.14 (L-11) — ضربات وحوش الغرف الجماعية تُحسب في مهمة صياد الزعماء q5 */
-  /* v121 (Batch 3, H-11) — per-hit XP: hits are never worth zero, even
-     if the room is never cleared. XP scales with the choice's energy
-     (v129.8: quick 2 / balanced 5 / power 7 / trap 7 ≈ 2.5 XP/energy,
-     in line with contracts at ~4 XP/energy — not a farm). */
-  gainXp(c.xp);
-  /* Same damage formula as the co-op raid boss hit. */
-  const baseDmg = Math.min(Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25)), Math.max(5, Math.round(totalPower()*0.8 + 35)));
-  const dmg = Math.min(combatChoiceDmg(c.kind, baseDmg).dmg, Math.max(1, Math.round((totalPower()*0.8 + 35) * combatChoice(c.kind).mult)));
-  if(c.kind==='trap'){ state.partyTrap = { roomId:room.id, roomIdx:idx, date:partyDay() }; }
-  const myRow = (partyCache.hits||[]).find(h=>h.room_idx===idx && String(h.player_id)===String(user&&user.id));
-  const myTotal = Math.max(0, Math.round(num(myRow&&myRow.damage, 0))) + dmg;
-  const totalBefore = (partyCache.hits||[]).filter(h=>h.room_idx===idx).reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
-  /* v118 (Batch 1, H-10) — HP scale never shrinks on leave: max of live
-     members and distinct hitters of this room (see partyHpMemberCount). */
-  const maxHp = partyRoomMaxHp(idx, partyHpMemberCount(room, idx));
-  if(myRow) myRow.damage = myTotal; else partyCache.hits.push({ room_id:room.id, room_idx:idx, player_id:user&&user.id, player_name:state.name, damage:myTotal });
-  let _partyRpc = null;
-  if(sb && user){
-    _partyRpc = await nfRpcCall('party_hit', { p_room_id:room.id, p_room_idx:idx, p_damage:dmg });
-    if(_partyRpc.missing){
-      try{ const {error:_he}=await sb.from('party_hits').upsert({ room_id:room.id, room_idx:idx, player_id:user.id, player_name:state.name, damage:myTotal }, { onConflict:'room_id,room_idx,player_id' }); if(_he) throw _he; }catch(e){ state.energy+=c.energy; if(myRow) myRow.damage=myTotal-dmg; else partyCache.hits=partyCache.hits.filter(h=>!(h.room_idx===idx&&String(h.player_id)===String(user.id))); renderTop(); renderParty(); return toast('تعذّر تسجيل الضربة — استرددت الطاقة'); }
-      _partyRpc = null;
-    } else if(!_partyRpc.ok){
-      state.energy+=c.energy; if(myRow) myRow.damage=myTotal-dmg; else partyCache.hits=partyCache.hits.filter(h=>!(h.room_idx===idx&&String(h.player_id)===String(user.id)));
-      renderTop(); renderParty(); return toast('تعذّر تسجيل الضربة — استرددت الطاقة');
-    } else if(myRow) myRow.damage = Math.max(0, Math.round(num(_partyRpc.my_total, myTotal)));
-  }
-  /* Re-read the room's hits so a teammate's simultaneous hit is counted
-     before deciding whether the room is cleared. party_hit already
-     advanced the room server-side when cleared. */
-  let totalAfter = _partyRpc ? Math.max(0, Math.round(num(_partyRpc.total_damage, totalBefore + dmg))) : totalBefore + dmg;
-  if(sb && !_partyRpc){ try{ const { data:fresh } = await sb.from('party_hits').select('damage').eq('room_id', room.id).eq('room_idx', idx); if(fresh) totalAfter = fresh.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0); }catch(e){} }
-  logActivity('ضربت وحش الغرفة '+idx+' في غرفتك — '+dmg+' ضرر');
-  if(totalAfter>=maxHp){
-    if(idx>=5){ room.status='done'; }
-    else room.current_room = idx+1;
-    if(sb && !_partyRpc){ try{ const {data:_ad,error:_ae}=await sb.rpc('party_advance_room',{p_room_id:room.id,p_room_idx:idx}); if(_ae && !rpcMissingErr(_ae)) throw _ae; if(_ae){ const {error:_ue}=await sb.from('party_rooms').update({ current_room:room.current_room, status:room.status }).eq('id', room.id); if(_ue) toast('طُهّرت الغرفة — سيتزامن التقدم عند إعادة الفتح'); } }catch(e){ toast('طُهّرت الغرفة — سيتزامن التقدم عند إعادة الفتح'); } }
-    toast(idx>=5 ? 'أكملتم الزنزانة الجماعية! استلموا مكافآتكم.' : 'طهّرتم الغرفة '+idx+'! الغرفة '+(idx+1)+' بانتظاركم.');
-    logActivity('فريقك طهّر الغرفة '+idx+' من الزنزانة الجماعية');
-  } else {
-    toast('ضربت وحش الغرفة بـ '+dmg+' ضرر! بقي '+(maxHp-totalAfter)+' من صحته');
-  }
-  await saveCloud(); renderTop(); renderParty();
-};
-window.__claimPartyReward = async (roomIdx)=>{
-  const room = partyCache.myRoom;
-  if(!room) return toast('لا توجد غرفة جماعية');
-  roomIdx = Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))));
-  const cleared = room.status==='done' ? 5 : Math.max(0, Math.round(num(room.current_room, 1)))-1;
-  if(roomIdx>cleared) return toast('هذه الغرفة لم تُطهَّر بعد');
-  if((partyCache.claims||[]).some(c=>c.room_idx===roomIdx && String(c.player_id)===String(user&&user.id))) return toast('استلمت مكافأة هذه الغرفة بالفعل');
-  const hits = (partyCache.hits||[]).filter(h=>h.room_idx===roomIdx);
-  const total = hits.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
-  const myRow = hits.find(h=>String(h.player_id)===String(user&&user.id));
-  const myDmg = Math.max(0, Math.round(num(myRow&&myRow.damage, 0)));
-  const rw = partyRewardFor(roomIdx, myDmg, total);
-  if(rw.gold<=0 && rw.shards<=0) return toast('لم تساهم في هذه الغرفة — لا مكافأة لك');
-  if(!sb || !user) return toast('استلام المكافأة يحتاج السحابة');
-  let _partyGold = rw.gold, _partyShards = rw.shards;
-  const _pc = await nfRpcCall('party_claim_reward', { p_room_id:room.id, p_room_idx:roomIdx });
-  if(_pc.missing){
-    try{ const { error } = await sb.from('party_claims').insert({ room_id:room.id, room_idx:roomIdx, player_id:user.id }); if(error) throw error; }catch(e){ return toast('تعذّر تسجيل الاستلام — حاول مجدداً'); }
-  } else if(!_pc.ok){
-    if(_pc.error==='already_claimed'){ partyCache.claims.push({ room_id:room.id, room_idx:roomIdx, player_id:user.id }); renderParty(); return toast('استلمت مكافأة هذه الغرفة بالفعل'); }
-    return toast('تعذّر تسجيل الاستلام — حاول مجدداً');
-  } else { _partyGold = Math.max(0, Math.round(num(_pc.gold, rw.gold))); _partyShards = Math.max(0, Math.round(num(_pc.shards, rw.shards))); }
-  partyCache.claims.push({ room_id:room.id, room_idx:roomIdx, player_id:user.id });
-  state.gold=Math.max(0, Math.round(num(state.gold, 0)))+_partyGold; const partyBonus=_partyGold?trackGold(_partyGold):0; const partyTotal=_partyGold+partyBonus;
-  state.shards=Math.max(0, Math.round(num(state.shards, 0)))+_partyShards;
-  gainXp(20);
-  logActivity('استلمت مكافأة غرفة جماعية +'+partyTotal+' ذهب'+(rw.shards?'، +'+rw.shards+' '+SHARD_TXT+'':''));
-  await saveCloud(); renderTop(); renderParty();
-  toast('استلمت مكافأتك: +'+partyTotal+' ذهب'+(_partyShards?' و+'+_partyShards+' شظايا':''));
-};
-window.__postPartyChat = async ()=>{
-  const room = partyCache.myRoom; if(!room) return toast('لست في غرفة جماعية');
-  const inp=$('#party-chat-input'); const text=(inp&&inp.value||'').trim(); if(!text) return toast('اكتب رسالة أولاً');
-  if(!sb || !user) return toast('الدردشة تحتاج السحابة');
-  try{ const { error } = await sb.from('party_messages').insert({ room_id:room.id, author_id:user.id, author_name:state.name, text }); if(error) throw error; }catch(e){ return toast('تعذّر إرسال الرسالة'); }
-  inp.value=''; loadPartyChat();
-};
-function partyRoomHtml(room){
-  const idx = Math.max(1, Math.min(5, Math.round(num(room.current_room, 1))));
-  const done = room.status==='done';
-  const mon = PARTY_MONSTERS[idx-1];
-  const hits = (partyCache.hits||[]).filter(h=>h.room_idx===idx);
-  const total = hits.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
-  /* v118 (Batch 1, H-10) — displayed HP uses the same never-shrinking
-     scale as __hitPartyMonster. */
-  const maxHp = partyRoomMaxHp(idx, partyHpMemberCount(room, idx));
-  const left = Math.max(0, maxHp-total);
-  const pct = Math.max(0, Math.min(100, Math.round((total/maxHp)*100)));
-  const myDmg = Math.max(0, Math.round(num(((hits.find(h=>String(h.player_id)===String(user&&user.id)))||{}).damage, 0)));
-  const membersHtml = (partyCache.members||[]).map(m=>{
-    const dmg = Math.max(0, Math.round(num(((hits.find(h=>String(h.player_id)===String(m.player_id)))||{}).damage, 0)));
-    return `<div class="party-member-row"><span>${String(m.player_name||'لاعب').replace(/</g,'&lt;')}</span><span class="muted">${dmg} ضرر</span></div>`;
-  }).join('') || '<p class="muted">لا أعضاء بعد.</p>';
-  const cleared = done ? 5 : idx-1;
-  let rewardsHtml = '';
-  for(let r=1;r<=cleared;r++){
-    const rh = (partyCache.hits||[]).filter(h=>h.room_idx===r);
-    const rt = rh.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0);
-    const rm = rh.find(h=>String(h.player_id)===String(user&&user.id));
-    const rw = partyRewardFor(r, Math.max(0, Math.round(num(rm&&rm.damage, 0))), rt);
-    const claimed = (partyCache.claims||[]).some(c=>c.room_idx===r && String(c.player_id)===String(user&&user.id));
-    rewardsHtml += `<div class="party-reward-row"><span>الغرفة ${r}: <b>${rw.gold} ${goldIcon()}${rw.shards?' + '+rw.shards+' '+SHARD_GEM+'':''}</b></span>${claimed?'<span class="badge">استلمتها</span>':(rw.gold>0||rw.shards>0)?`<button class="btn small" onclick="window.__claimPartyReward(${r})">استلم مكافأتك</button>`:'<span class="muted">لا مكافأة لك</span>'}</div>`;
-  }
-  const chatHtml = (partyCache.chat||[]).map(m=>`<p class="chat-msg"><b>${String(m.author_name||'لاعب').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</p>`).join('') || '<p class="muted">لا رسائل بعد.</p>';
-  return `<div class="card"><h3>${String(room.name||'غرفة').replace(/</g,'&lt;')}</h3><p class="muted">الغرفة ${done?5:idx} من 5</p><button class="btn ghost" onclick="window.__leavePartyRoom()">مغادرة الغرفة</button></div>
-  <div class="card"><h3>الوحش ${idx}: ${mon.name}</h3>${imgTag(mon.img,'item-img',mon.name)}<p>${mon.desc}</p>
-  <div class="bar-track raid-bar"><i class="bar-fill" style="width:${pct}%"></i></div>
-  <p>ضرر الفريق: ${total}/${maxHp} (${pct}%) · ضررك: ${myDmg}</p>
-  ${done?'<p><b>أكملتم الزنزانة الجماعية!</b></p>':combatChoicesHtml(partyTrapUsed(room), 'window.__hitPartyMonster(')}
-  <p class="muted">المكافأة حسب مساهمتك · الخبرة: سريعة 2 · متوازنة 5 · قوية 7 · فخ 7.</p></div>
-  <div class="card"><h3>أعضاء الفريق</h3>${membersHtml}</div>
-  ${rewardsHtml?`<div class="card"><h3>مكافآت الغرف المطهّرة</h3>${rewardsHtml}</div>`:''}
-  <div class="card"><h3>دردشة الفريق</h3><div id="party-chat-box">${chatHtml}</div>
-  <div class="chat-send"><input id="party-chat-input" placeholder="اكتب رسالتك…" maxlength="200"><button class="btn primary" onclick="window.__postPartyChat()">إرسال</button></div>
-  </div>`;
-}
-function renderParty(){
-  const el = $('#screen-party'); if(!el) return;
-  if(partyCache.tableMissing){
-    el.innerHTML = screenHead('party') + `<div class="card"><h3>الغرف الجماعية غير متاحة حالياً</h3></div>`;
-    return;
-  }
-  const myRoom = partyCache.myRoom;
-  const rooms = partyCache.rooms||[];
-  let html = screenHead('party');
-  if(!myRoom){
-    html += `<div class="card"><h3>أنشئ غرفتك</h3><div class="chat-send"><input id="party-room-name" placeholder="اسم الغرفة" maxlength="24"><button class="btn primary" onclick="window.__createPartyRoom()">إنشاء الغرفة</button></div></div>`;
-    html += `<div class="card"><h3>غرف مفتوحة (${rooms.length})</h3>` + (rooms.length ? rooms.map(r=>{
-      const full = Math.max(0, Math.round(num(r.memberCount, 0)))>=PARTY_MAX_MEMBERS;
-      return `<div class="party-room-row"><span><b>${String(r.name||'غرفة').replace(/</g,'&lt;')}</b> <span class="muted">· بواسطة ${String(r.creator_name||'لاعب').replace(/</g,'&lt;')} · ${Math.max(0, Math.round(num(r.memberCount, 0)))}/4 · الوحش ${Math.max(1, Math.min(5, Math.round(num(r.current_room, 1))))}/5</span></span>${full?'<span class="badge">مكتملة</span>':`<button class="btn small" onclick="window.__joinPartyRoom('${String(r.id).replace(/'/g,'')}')">انضمام</button>`}</div>`;
-    }).join('') : '') + `</div>`;
-  } else {
-    html += partyRoomHtml(myRoom);
-  }
-  el.innerHTML = html;
-  loadPartyRooms();
-  if(myRoom){ loadPartyRoomDetail(); loadPartyChat(); }
-}
 /* --- Global chat + friends. Chat polls every 15s while the Community
    screen is open (see the boot interval); missing table = honest note. --- */
 let chatLoadedAt = 0, chatTableMissing = false;
@@ -10678,7 +10305,7 @@ function renderGiftCodes(){
   const codes = giftCache.codes||[];
   const rows = codes.length ? codes.map(c=>{
     const code=String(c.code||'').replace(/</g,'&lt;');
-    return `<div class="party-room-row gc-row"><span class="gc-row-text"><b dir="ltr" class="gc-code">${code}</b> <span class="muted">· ${giftRewardText(c)} · ${giftUsesText(c)} · ${giftExpiryText(c)} · ${c.active?'مفعّل':'متوقف'}</span></span><span><button class="btn small" onclick="window.__toggleGiftCode('${code}')">${c.active?'إيقاف':'تفعيل'}</button> <button class="btn small" onclick="window.__deleteGiftCode('${code}')">حذف</button></span></div>`;
+    return `<div class="gc-row"><span class="gc-row-text"><b dir="ltr" class="gc-code">${code}</b> <span class="muted">· ${giftRewardText(c)} · ${giftUsesText(c)} · ${giftExpiryText(c)} · ${c.active?'مفعّل':'متوقف'}</span></span><span><button class="btn small" onclick="window.__toggleGiftCode('${code}')">${c.active?'إيقاف':'تفعيل'}</button> <button class="btn small" onclick="window.__deleteGiftCode('${code}')">حذف</button></span></div>`;
   }).join('') : '<p class="muted">لا أكواد بعد.</p>';
   el.innerHTML = screenHead('giftcodes') + `
   <div class="card"><h3>إنشاء كود هدية</h3><p class="muted">يُستبدل مرة واحدة لكل لاعب.</p>
@@ -10780,8 +10407,6 @@ setInterval(()=>{
   const wc=document.querySelector('#war-countdown'); if(wc) wc.textContent=nextFridayCountdown();
   /* v41 — global chat polls every 15s while the Community screen is open. */
   if(currentScreen==='arena' && state && state.arenaTab==='chat' && Date.now()-chatLoadedAt>15000) loadGlobalChat();
-  /* v75 — party chat polls the same way while the Party screen is open. */
-  if(currentScreen==='party' && Date.now()-partyChatLoadedAt>15000) loadPartyChat();
   if(!state || !state.activeContract || currentScreen!=='contracts') return;
   const el=document.querySelector('#contract-timer'); if(!el) return;
   const left=Math.max(0, state.activeContract.endsAt-Date.now());
