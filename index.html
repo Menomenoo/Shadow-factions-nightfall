@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0D0618">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.49.1">
+<link rel="stylesheet" href="styles.css?v129.49.2">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -37,9 +37,9 @@
      slow/blocked mobile networks with no external CDN dependency.
      Google Fonts loads non-blocking; system fonts are the fallback. -->
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.__NF_VERSION="129.49.1";</script>
-<script src="supabase-js.js?v129.49.1"></script>
-<script src="config.js?v129.49.1"></script>
+<script>window.__NF_VERSION="129.49.2";</script>
+<script src="supabase-js.js?v129.49.2"></script>
+<script src="config.js?v129.49.2"></script>
 </head>
 <body>
 <div id="app">
@@ -62,7 +62,7 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.49.1</div>
+        <div class="splash-version">الإصدار 129.49.2</div>
       </div>
     </div>
   </div>
@@ -90,7 +90,7 @@
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
         <button id="btn-repair-auth" class="btn ghost hidden">إصلاح وإعادة التحميل</button>
       </div>
-      <div class="auth-version">الإصدار 129.49.1</div>
+      <div class="auth-version">الإصدار 129.49.2</div>
     </div>
   </div>
 
@@ -117,7 +117,7 @@
          the browser <title> above). All numbers are live ids
          updated by renderTop(). -->
     <header id="topbar">
-      <!-- v129.49.1 header like theme-2 preview (Mina): avatar circle +
+      <!-- v129.49.2 header like theme-2 preview (Mina): avatar circle +
            name + level under, then 4 resource columns gold/shards/
            energy/health — icon top, number, small label under. -->
       <div class="top-row header-v2">
@@ -219,17 +219,16 @@
     <button onclick="location.href=location.pathname+'?cb='+Date.now()" style="min-height:52px;font-size:18px;font-weight:900;padding:12px 28px;border:none;border-radius:10px;cursor:pointer;background:linear-gradient(180deg,#9333EA,#6D28D9);color:#fff;border:1px solid #C084FC;font-family:inherit">إعادة التحميل</button>
   </div>
 </div>
-<script src="data.js?v129.49.1"></script>
-<script src="app.js?v129.49.1"></script>
 <script>
-/* v129.13 (audit HIGH-2c) — boot watchdog: runs even if app.js is dead
-   (parse error / failed download). If the app never signalled boot
-   within 15s, show #boot-fail. When app.js loads fine the flag is set
-   during its first synchronous run, so this never fires. */
+/* v129.49.2 — boot watchdog BEFORE data/app scripts: previously it sat
+   AFTER the blocking script tags, so a hung app.js download (SW
+   network-first, no timeout) or a sync init error before splashBoot()
+   left splash at 8% forever and the watchdog never even ran. Now it
+   arms first: if splashBoot never started within 10s, self-heal once
+   (clear caches + unregister SW + cache-busted reload), then show
+   the retry screen. Never hangs silently. */
 setTimeout(function(){
-  if(window.__nightfallBooted){ try{sessionStorage.removeItem('nf-boot-healed');}catch(e){} return; }
-  /* v129.46 — self-heal once: stale/mixed SW cache is the usual cause;
-     clear caches + unregister SW + reload cache-busted before failing. */
+  if(window.__nfSplashStarted){ try{sessionStorage.removeItem('nf-boot-healed');}catch(e){} return; }
   try{
     if(!sessionStorage.getItem('nf-boot-healed')){
       sessionStorage.setItem('nf-boot-healed','1');
@@ -238,14 +237,16 @@ setTimeout(function(){
       if(window.caches) jobs.push(caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }));
       if(navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ return r.unregister(); })); }));
       Promise.all(jobs).then(done, done);
-      setTimeout(done, 4000);
+      setTimeout(done, 3000);
       return;
     }
   }catch(e){}
-  var el = document.getElementById('boot-fail');
-  if(el) el.style.display = 'flex';
-  try{ console.error('[boot] app.js did not signal boot within 15s'); }catch(e){}
-}, 30000); /* v129.49.1 F-L11 slow 4G */
+  var el=document.getElementById('boot-fail');
+  if(el) el.style.display='flex';
+  try{ console.error('[boot] splashBoot did not start within 10s'); }catch(e){}
+}, 10000);
 </script>
+<script src="data.js?v129.49.2"></script>
+<script src="app.js?v129.49.2"></script>
 </body>
 </html>

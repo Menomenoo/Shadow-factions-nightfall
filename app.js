@@ -1786,7 +1786,7 @@ async function loadStanding(){
   }catch(e){ const el2=byId('standing-line'); if(el2) el2.innerHTML=''; }
 }
 
-function fitHeaderNum(el){ if(!el) return; const n=(el.textContent||'').length; el.style.fontSize = n<=5?'16px':n<=7?'15px':n<=9?'14px':n<=11?'13px':'12px'; } /* v129.49.1 worst-case numbers scale, never truncate/wrap */
+function fitHeaderNum(el){ if(!el) return; const n=(el.textContent||'').length; el.style.fontSize = n<=5?'16px':n<=7?'15px':n<=9?'14px':n<=11?'13px':'12px'; } /* v129.49.2 worst-case numbers scale, never truncate/wrap */
 function renderTop(){
   if(!state) return;
   sanitizeState(state, profile);
@@ -1832,7 +1832,7 @@ function renderTop(){
   pa.classList.remove('frame-gold','frame-blood','frame-neon');
   if(state.cosmetics && state.cosmetics.frame) pa.classList.add('frame-'+state.cosmetics.frame);
   const sa = byId('slim-avatar'); if(sa) sa.innerHTML = avHtml;
-  byId('level-badge').textContent='المستوى: '+lvl; /* v129.49.1 preview header */
+  byId('level-badge').textContent='المستوى: '+lvl; /* v129.49.2 preview header */
   /* v129.46 slim header (Mina): title/blade/faction chips removed —
      they live on character screen + share card; emblem only here. */
   const fe = byId('faction-emblem');
@@ -3239,6 +3239,7 @@ function hideSplash(){
   setTimeout(()=>el.classList.add('hidden'), 500);
 }
 async function splashBoot(){
+  window.__nfSplashStarted = true; /* v129.49.2 watchdog proof */
   splashSetProgress(12, 'جارٍ تجهيز اللعبة…');
   splashWatchdog = setTimeout(splashSlow, 12000);
   await splashPreloadImage();
@@ -10778,7 +10779,7 @@ if('serviceWorker' in navigator){
   /* v40 — auto-reload on update: Mina's phone kept running stale cached
      versions because nothing ever reloaded when a new SW took over.
      Reload once per session when the new worker activates. */
-  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ const v='nf-sw-'+(window.__NF_VERSION||'129.49.1'); if(sessionStorage.getItem(v)) return; sessionStorage.setItem(v,'1'); const wait=()=>{ if(saveTimer||__saveInFlight>0){ setTimeout(wait,1000); return; } location.reload(); }; setTimeout(wait,300); }catch(e){} }); /* v129.49 B-M5/F-M4 version key + never reload mid-save */
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ const v='nf-sw-'+(window.__NF_VERSION||'129.49.2'); if(sessionStorage.getItem(v)) return; sessionStorage.setItem(v,'1'); const wait=()=>{ if(saveTimer||__saveInFlight>0){ setTimeout(wait,1000); return; } location.reload(); }; setTimeout(wait,300); }catch(e){} }); /* v129.49 B-M5/F-M4 version key + never reload mid-save */
 }
 // Energy regen + in-app notifications while open.
 /* v73 — regen is level-aware. The v69 flat 1-per-2-minutes stays for
