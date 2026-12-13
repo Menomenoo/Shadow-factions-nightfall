@@ -197,7 +197,7 @@ const DAY_MILESTONES=[{n:3,gold:100},{n:6,gold:200},{n:10,shards:2},{n:15,gold:4
 function dayMilestoneHtml(){ if(!state) return ''; const d=state.dayActions||{}; const c=(d.date===todayStr())?Math.max(0,Math.round(num(d.count,0))):0;
   const next=DAY_MILESTONES.find(m=>c<m.n);
   const pct=next?Math.min(100,Math.round(c/next.n*100)):100;
-  return '<div class="day-strip"><div class="bar-track"><i class="bar-fill" style="width:'+pct+'%"></i></div><small class="muted">'+(next?('نشاط اليوم '+c+'/'+next.n+' — المكافأة القادمة '+(next.shards?next.shards+' شظايا':next.gold+' ذهب')):'مكافآت نشاط اليوم كاملة ✓')+'</small></div>'; }
+  return '<div class="day-strip"><div class="bar-track"><i class="bar-fill" style="width:'+pct+'%"></i></div><small class="muted">'+(next?(c+'/'+next.n+' · +'+(next.shards?next.shards+' شظايا':next.gold+' ذهب')):'✓')+'</small></div>'; /* v129.46 */ }
 function bumpDayAction(){ if(!state) return; const t=todayStr(); if(!state.dayActions||state.dayActions.date!==t) state.dayActions={date:t,count:0,claimed:{}};
   state.dayActions.count=Math.max(0,Math.round(num(state.dayActions.count,0)))+1;
   DAY_MILESTONES.forEach(m=>{ if(state.dayActions.count>=m.n && !state.dayActions.claimed[m.n]){ state.dayActions.claimed[m.n]=true;
@@ -1691,8 +1691,8 @@ function renderTop(){
      lvl 6) = 4x95 + 72 = 452; Mira Castellan (16/13/14/16/17, lvl 4)
      = 4x76 + 48 = 352; Meno (38/14/25/14/23, lvl 4) = 4x114 + 48
      = 504. The 🏆 chip is war points (76 for Meno). */
-  byId('res-gold').textContent=fmtTop(state.gold); byId('res-gold').title=fmt(state.gold);
-  byId('res-shards').textContent=fmtTop(state.shards); byId('res-shards').title=fmt(state.shards);
+  byId('res-gold').textContent=fmt(state.gold); byId('res-gold').title=fmt(state.gold); /* v129.46 full readable gold */
+  byId('res-shards').textContent=fmt(state.shards); byId('res-shards').title=fmt(state.shards);
   byId('res-scrap').textContent=fmt(state.scrap||state.puzzle||state.pieces||0);
   byId('res-trophies').textContent=fmt(state.warPoints);
   byId('res-energybank').textContent=fmt(calcPower());
@@ -1700,8 +1700,8 @@ function renderTop(){
      other screens (Hall of Legends) can show it instead of a hardcoded
      number. Updated on every render, so it never goes stale. */
   state.powerCache = calcPower();
-  byId('slim-gold').textContent=fmtTop(state.gold); byId('slim-gold').title=fmt(state.gold);
-  byId('slim-shards').textContent=fmtTop(state.shards); byId('slim-shards').title=fmt(state.shards);
+  byId('slim-gold').textContent=fmt(state.gold); byId('slim-gold').title=fmt(state.gold);
+  byId('slim-shards').textContent=fmt(state.shards); byId('slim-shards').title=fmt(state.shards);
   byId('player-name').textContent=cleanStr(state.name, 'لاعب');
   const av = D.avatars.find(a=>a.id===(state.avatar||'av1'));
   const avHtml = av ? avatarImg(av) : ic('moonnew');
@@ -1709,10 +1709,11 @@ function renderTop(){
   pa.classList.remove('frame-gold','frame-blood','frame-neon');
   if(state.cosmetics && state.cosmetics.frame) pa.classList.add('frame-'+state.cosmetics.frame);
   const sa = byId('slim-avatar'); if(sa) sa.innerHTML = avHtml;
-  const tb = byId('title-badge');
-  if(state.activeTitle){ tb.textContent='«'+cleanStr(state.activeTitle, '')+'»'; tb.classList.remove('hidden'); } else tb.classList.add('hidden');
   byId('level-badge').textContent='مستوى '+lvl;
-  byId('faction-line').innerHTML=FACTION_ICONS[f.id]+' '+cleanStr(f.name)+(state.kingsBlade?' <span class="blade-chip">حامل نصل الملك</span>':''); /* v129.30 */
+  /* v129.46 slim header (Mina): title/blade/faction chips removed —
+     they live on character screen + share card; emblem only here. */
+  const fe = byId('faction-emblem');
+  if(fe){ fe.innerHTML=FACTION_ICONS[f.id]; fe.title=cleanStr(f.name)+(state.activeTitle?' · '+cleanStr(state.activeTitle,''):''); }
   /* v43 — compact VIP label in the name row (crown + "VIP" only, NO day
      count — Mina: "مش لازم تحدد كام يوم"). It hides when VIP expires. */
   const vb = byId('vip-badge');
@@ -2578,7 +2579,7 @@ function eventCardsHtml(){
   /* v129.24.1 — Mina: the permanent «أسبوع الصقيع» card is REMOVED
      from the character screen; the event announces itself as a live
      splash on game open once per Cairo day (maybeShowFrostSplash). */
-  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p>${ml?`<p class="event-mult">${ml}</p>`:''}</div></div></div>` + seasonalBossTeaserHtml();
+  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>${ev.title}${ml?' · '+ml:''}</h3></div></div></div>` + seasonalBossTeaserHtml(); /* v129.46 one line */
 }
 /* v129.22 — Mina (2026-12-12): the full «أحداث الأسبوع» listing is
    REMOVED; only today's active event shows (banner + one line in
@@ -2837,18 +2838,18 @@ function dailyChecklistItems(){
   const t = todayStr();
   const items = [];
   const lr = state.loginReward||{};
-  items.push({ id:'gift', label:'هدية الدخول', status: lr.lastDate===t ? 'done' : 'todo', screen:'quests', tab:'today' });
-  items.push({ id:'wheel', label:'عجلة الحظ', status: state.wheelDate===t ? 'done' : 'todo', screen:'quests', tab:'today' });
+  items.push({ id:'gift', label:'الهدية', status: lr.lastDate===t ? 'done' : 'todo', screen:'quests', tab:'today' });
+  items.push({ id:'wheel', label:'العجلة', status: state.wheelDate===t ? 'done' : 'todo', screen:'quests', tab:'today' });
   const ac = state.activeContract;
-  items.push({ id:'contract', label:'العقود', status: !ac ? 'todo' : (Date.now()>=ac.endsAt ? 'todo' : 'locked'), note: !ac ? '' : (Date.now()>=ac.endsAt ? 'جاهز للاستلام' : 'جارٍ'), screen:'contracts' });
+  items.push({ id:'contract', label:'العقود', status: !ac ? 'todo' : (Date.now()>=ac.endsAt ? 'todo' : 'locked'), note: !ac ? '' : (Date.now()>=ac.endsAt ? 'جاهز' : ''), screen:'contracts' });
   const dg = state.dungeon||{};
   const dgToday = dg.date===t;
-  items.push({ id:'dungeon', label:'الزنزانة اليومية', status: (dgToday && dg.done) ? 'done' : 'todo', note: dgToday && !dg.done && dg.rooms>0 ? (dg.rooms+'/5 غرف') : '', screen:'dungeon' });
+  items.push({ id:'dungeon', label:'الزنزانة', status: (dgToday && dg.done) ? 'done' : 'todo', note: dgToday && !dg.done && dg.rooms>0 ? (dg.rooms+'/5 غرف') : '', screen:'dungeon' });
   const wb = state.weeklyBoss||{};
-  items.push({ id:'cardinal', label:'الكاردينال الأحمر (أسبوعي)', status: wb.dead ? 'done' : 'todo', screen:'arena' });
+  items.push({ id:'cardinal', label:'الكاردينال', status: wb.dead ? 'done' : 'todo', screen:'arena' });
   const raid = state.raidContrib||{};
   const raidThisWeek = raid.week===weekKey();
-  items.push({ id:'raid', label:'زعيم الغارة (أسبوعي)', status: (raidThisWeek && raid.claimedWeek===weekKey()) ? 'done' : 'todo', note: raidThisWeek && raid.hits>0 ? (raid.hits+' ضربة') : '', screen:'arena' });
+  items.push({ id:'raid', label:'الغارة', status: (raidThisWeek && raid.claimedWeek===weekKey()) ? 'done' : 'todo', note: raidThisWeek && raid.hits>0 ? (raid.hits+' ضربة') : '', screen:'arena' });
   if(typeof isFrostEventNow==='function' && isFrostEventNow()){
     const ef = state.eventFrost||{};
     const daily = ef.daily||{};
@@ -2861,12 +2862,12 @@ function dailyChecklistItems(){
     const fn = frostClaimableCount();
     const efq = state.eventFrost||{};
     const allClaimed = (EVENT_FROST.quests||[]).every(q=> !!((efq.claimed||{})[q.id]));
-    items.push({ id:'frostquests', label:'مهام أسبوع الصقيع', status: (fn===0 && allClaimed) ? 'done' : 'todo', note: fn>0 ? (fn+' جاهزة للاستلام') : '', screen:'quests', tab:'today' });
+    items.push({ id:'frostquests', label:'مهام الصقيع', status: (fn===0 && allClaimed) ? 'done' : 'todo', note: fn>0 ? (fn+' جاهزة') : '', screen:'quests', tab:'today' });
   }
   const dq = D.dailyQuests||[];
   const claimable = dq.filter(q=> Math.max(0, Math.round(num((state.quests||{})[q.id], 0)))>=dailyQuestTarget(q) && !((state.dailyClaimed||{})[q.id])).length;
   const claimed = dq.filter(q=> !!((state.dailyClaimed||{})[q.id])).length;
-  items.push({ id:'dailyquests', label:'المهام اليومية', status: dq.length && claimed>=dq.length ? 'done' : 'todo', note: claimable>0 ? (claimable+' جاهزة للاستلام') : (claimed+'/'+dq.length), screen:'quests', tab:'today' });
+  items.push({ id:'dailyquests', label:'المهام', status: dq.length && claimed>=dq.length ? 'done' : 'todo', note: claimable>0 ? (claimable+' جاهزة') : (claimed+'/'+dq.length), screen:'quests', tab:'today' });
   /* v129.24.2 — Mina: the standalone «منجم الذهب» card at the very
      bottom was useless duplication; collection lives in the hideout
      (moon room card). «يومك» only signals when the mine is FULL
@@ -2875,10 +2876,10 @@ function dailyChecklistItems(){
   if(typeof minePending==='function' && typeof mineRate==='function'){
     const minePend = minePending();
     if(minePend>0 && minePend>=mineRate()*8){
-      items.push({ id:'mine', label:'منجم الذهب', status:'todo', note:minePend.toLocaleString('en-US')+' ذهب جاهز', screen:'hideout' });
+      items.push({ id:'mine', label:'المنجم', status:'todo', note:minePend.toLocaleString('en-US'), screen:'hideout' });
     }
   }
-  items.push({ id:'fund', label:'تبرع الصندوق', status: state.fundDonateDay===t ? 'done' : 'todo', screen:'citywar', warTab:'council' });
+  items.push({ id:'fund', label:'الصندوق', status: state.fundDonateDay===t ? 'done' : 'todo', screen:'citywar', warTab:'council' });
   return items;
 }
 function dailyChecklistHtml(){
@@ -2887,18 +2888,18 @@ function dailyChecklistHtml(){
   const left = items.filter(i=>i.status==='todo').length;
   const chip = i=> i.status==='done' ? '<span class="day-chip done">تم</span>' : i.status==='locked' ? '<span class="day-chip locked">جارٍ</span>' : '<span class="day-chip todo">➜</span>'; /* v129.41 text: no متاح ×10 */
   const rows = items.map(i=>`<button class="day-row${i.status==='done'?' done':''}" onclick="window.__dayGo('${i.screen}','${i.tab||''}','${i.warTab||''}')"><span class="day-label">${i.label}${i.note?' <small class="muted">'+i.note+'</small>':''}</span>${chip(i)}</button>`).join('');
-  const ev = dailyEvent(); const evTomorrow = DAILY_EVENTS[(new Date().getDay()+1)%7];
-  const evLine = `<p class="day-event"><b>${ev.title}</b> — ${eventMultText(ev)} <small class="muted">· غداً: ${evTomorrow.title}</small></p>`;
+  const evLine = ''; /* v129.46 event card below says it once */
   /* v129.23.2 — leader-call banner line inside «يومك» (Mina: the call
      looked like chat and players could miss it). */
   const callLine = (typeof leaderCallBannerHtml==='function') ? leaderCallBannerHtml('day') : '';
-  const targetLine = targetDistrictId() ? `<button class="day-row target-day-row" onclick="window.__dayGo('citywar','','')"><span class="day-label">الحي المستهدف: ${districtNameSafe(targetDistrictId())} <small class="muted">نقاط الحرب ×2</small></span><span class="day-chip todo">➜</span></button>` : '';
-  return `<div class="card day-card"><h3>يومك ${left>0?'<span class="day-badge">'+left+' متبقية</span>':'<span class="day-badge done">اكتمل اليوم</span>'}</h3>${dayMilestoneHtml()}${callLine}${targetLine}${evLine}${rows}</div>`;
+  const targetLine = targetDistrictId() ? `<button class="day-row target-day-row" onclick="window.__dayGo('citywar','','')"><span class="day-label">${districtNameSafe(targetDistrictId())} <small class="muted">×2</small></span><span class="day-chip todo">➜</span></button>` : '';
+  return `<div class="card day-card"><h3>يومك ${left>0?'<span class="day-badge">'+left+'</span>':'<span class="day-badge done">✓</span>'}</h3>${dayMilestoneHtml()}${callLine}${targetLine}${evLine}${rows}</div>`;
 }
 function playNowHtml(){ const items=dailyChecklistItems().filter(i=>i.status==='todo').slice(0,5);
-  if(!items.length) return '<div class="card play-now"><b>أكملت كل شيء اليوم ✓</b></div>';
+  if(!items.length) return '<div class="card play-now"><b>✓</b></div>';
   const first=items[0];
-  return '<div class="card play-now"><button class="btn primary play-now-btn" onclick="window.__dayGo(\''+first.screen+'\',\''+(first.tab||'')+'\',\''+(first.warTab||'')+'\')">العب الآن — '+first.label+'</button><small class="muted">التالي: '+items.slice(1).map(i=>i.label).join(' · ')+'</small></div>'; }
+  const chips=items.slice(1).map(i=>'<button class="play-chip" onclick="window.__dayGo(\''+i.screen+'\',\''+(i.tab||'')+'\',\''+(i.warTab||'')+'\')">'+i.label+'</button>').join('');
+  return '<div class="card play-now"><button class="btn primary play-now-btn" onclick="window.__dayGo(\''+first.screen+'\',\''+(first.tab||'')+'\',\''+(first.warTab||'')+'\')">العب الآن · '+first.label+'</button>'+(chips?'<div class="play-chips">'+chips+'</div>':'')+'</div>'; } /* v129.46 chips, no sentence */
 window.__dayGo = (screen, tab, warTab)=>{
   if(screen==='quests' && tab){ window.__goQuestsTab(tab); return; }
   if(screen==='citywar' && warTab){ window.__goWarTab(warTab); return; }
@@ -3592,9 +3593,9 @@ function journeyCardHtml(){
   const cur = journeyNextStep();
   const steps = JOURNEY_STEPS.map((s,i)=>{
     const mark = done[i] ? 'تم' : (i===cur ? 'الآن' : '');
-    return `<div class="journey-step ${done[i]?'done':(i===cur?'current':'')}"><span class="journey-mark">${mark}</span><div class="journey-step-txt"><b>${s.title}</b><span class="muted"> — ${s.desc}</span></div></div>`;
+    return `<div class="journey-step ${done[i]?'done':(i===cur?'current':'')}"><span class="journey-mark">${mark}</span><div class="journey-step-txt"><b>${s.title}</b></div></div>`;
   }).join('');
-  return `<div class="card journey-card"><h3>رحلة البداية — خطواتك الأولى</h3>${steps}<p class="muted">المكافأة عند الإكمال: +${JOURNEY_REWARD.gold} ${goldIcon()} +${JOURNEY_REWARD.shards} ${SHARD_GEM}</p><button class="btn primary" onclick="window.__goScreen('${JOURNEY_STEPS[cur].screen}')">ابدأ: ${JOURNEY_STEPS[cur].title} ➜</button></div>`;
+  return `<div class="card journey-card"><h3>رحلة البداية</h3>${steps}<p class="muted">+${JOURNEY_REWARD.gold} ${goldIcon()} +${JOURNEY_REWARD.shards} ${SHARD_GEM}</p><button class="btn primary" onclick="window.__goScreen('${JOURNEY_STEPS[cur].screen}')">ابدأ ➜</button></div>`;
 }
 /* «اعمل إيه دلوقتي؟» — ONE honest next goal on the home screen.
    Priority (first available wins); every branch checks the REAL flag,
@@ -3695,14 +3696,14 @@ function renderCharacter(){
        الشخصية» — titles collection/selection lives in Achievements
        only (where they're earned); the chosen title still displays in
        the header. No duplicate management here. */
-    $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>بطاقة اللاعب</h3>
-  <div class="info-lines"><span>انتصارات المبارزات <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> • هزائم <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> • سلسلة <b>${state.streak}</b></span><span>المستوى <b>${lvl}</b> · القوة <b>${fmt(power)}</b> · نقاط الحرب <b>${fmt(state.warPoints||0)}</b></span><span>الفصيل <b>${f.name}</b>${state.activeTitle?' · اللقب <b>'+state.activeTitle+'</b>':''}</span></div></div>`;
+    $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>بطاقتي</h3>
+  <div class="info-lines"><span>فوز <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> · هزيمة <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> · سلسلة <b>${state.streak}</b></span><span>مستوى <b>${lvl}</b> · قوة <b>${fmt(power)}</b> · حرب <b>${fmt(state.warPoints||0)}</b></span><span><b>${f.name}</b>${state.activeTitle?' · <b>'+state.activeTitle+'</b>':''}${state.kingsBlade?' · <b>حامل نصل الملك</b>':''}</span></div></div>`;
     /* v125-fix (Issue 1 + 2) — the widget stack (topHtml) renders on the HERO tab only, and the codes card moved to Settings ONLY. startEmbers serves topHtml, so it is not called here. */
     return;
   }
   /* default tab: hero — frame + training + equipped gear. */
   $('#screen-character').innerHTML = tabsHtml + playNowHtml() + journeyCardHtml() + `
-  <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name}</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ${ic('swords')} ${power}</div><button class="btn small share-hero-btn" onclick="window.__shareCard()">شارك</button></div>
+  <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-sub">${ic('swords')} <b>${fmt(power)}</b> <button class="btn small share-hero-btn" onclick="window.__shareCard()">شارك</button></div></div>
   ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
   <p class="hero-bonus">${f.bonus}</p>
   ${voidPathPanelHtml()}
@@ -3710,8 +3711,8 @@ function renderCharacter(){
   <h2 class="section-title-center">التدريب</h2>
   <div class="card train-card" id="train-card">
     ${/* v62 — per-level training cap: each level grants 5 points shared across all stats. v92 — the denominator is the real cap (5×level), not a hardcoded 5. */''}
-    ${trainRemaining()>0 ? `<p class="muted">نقاط التدريب: ${trainRemaining()}/${trainAllowed()}</p>` : `<p class="muted">لا نقاط متبقية — ارفع مستواك</p>`}
-    ${statRows.map(r=>`<div class="train-row"><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div><div class="muted">${r.base}+${r.bonus}</div></div><button class="train-btn"${(trainRemaining()<=0||Math.round(num(state.gold,0))<trainCost(r.base))?' disabled':''} onclick="window.__train('${r.k}')">${Math.round(num(state.gold,0))<trainCost(r.base)?'تحتاج '+trainCost(r.base)+' ذهب':trainCost(r.base)+' '+goldIcon()+' · 1+'}</button> /* v129.43 */</div>`).join('')}
+    ${trainRemaining()>0 ? `<p class="muted">${trainRemaining()} نقطة</p>` : `<p class="muted">0 نقطة</p>`}
+    ${statRows.map(r=>`<div class="train-row"><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div></div><button class="train-btn"${(trainRemaining()<=0||Math.round(num(state.gold,0))<trainCost(r.base))?' disabled':''} onclick="window.__train('${r.k}')">${Math.round(num(state.gold,0))<trainCost(r.base)?trainCost(r.base)+' ذهب':trainCost(r.base)+' '+goldIcon()+' · 1+'}</button></div>`).join('')}
   </div>
   ${/* v129.18 (Mina 2026-12-12 «انقل العتاد المجهز لأيقونة المعدات») —
     the equipped list moves behind a «المعدات» button opening a modal
@@ -3719,7 +3720,7 @@ function renderCharacter(){
     equipped count, the weapon, and a warning dot on empty slots. */''}
   ${(()=>{ const eqCount = slots.filter(s=>state.equipped[s.slot]).length;
     const wid = state.equipped.weapon; const wit = wid?findItem(wid):null;
-    return `<button class="card equip-open-btn" onclick="window.__openEquipment()"><span class="equip-open-ic">${ic('swords')}${eqCount<slots.length?'<i class="equip-warn-dot"></i>':''}</span><span class="equip-open-txt"><b>المعدات</b><span class="muted">مجهّز ${eqCount}/${slots.length}${wit?' · سلاحك: '+namedItemName(wit)+' (قوة '+effPower(wit)+')':' · لا سلاح مجهّز'}${eqCount<slots.length?' · خانات فارغة':''}</span></span><span class="equip-open-arrow">➜</span></button>`; })()}
+    return `<button class="card equip-open-btn" onclick="window.__openEquipment()"><span class="equip-open-ic">${ic('swords')}${eqCount<slots.length?'<i class="equip-warn-dot"></i>':''}</span><span class="equip-open-txt"><b>المعدات</b> <span class="muted">${eqCount}/${slots.length}</span></span><span class="equip-open-arrow">➜</span></button>`; })()}
   ${/* v62 — the activity card is gone (Mina: it was useless — 7 identical training lines in one minute). logActivity() itself stays; other code still calls it. */''}
   ` + topHtml; /* v129.17 fix pass 2 — Legacy (prestige) removed entirely per Mina 2026-12-12 «شيل الإرث خالص»: no entry card, no reset path. An already-earned state.legacy gold bonus keeps applying via legacyMult (not stripped). */
   startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
@@ -4127,7 +4128,7 @@ window.__merchant = ()=>{
   let owlHtml = '';
   if(owl && !(state.companions||[]).includes(owl.id)){
     const locked = state.level < owl.minLevel;
-    owlHtml = `<div class="card trader-item"><h3>${owl.name} <span class="exclusive-badge">حصري</span></h3><span class="wimg-wrap">${imgTag(owl.img,'item-img',owl.name)}</span><p>${compBonusText(owl, 1)}</p><p class="muted">مرافق · مستوى ${owl.minLevel} · ترقية حتى +35%</p>${locked?`<button class="btn" disabled>مستوى ${owl.minLevel} · ${priceTxt(owl.goldPrice, owl.stonePrice)}</button>`:(Math.round(num(state.gold,0))<owl.goldPrice||Math.round(num(state.scrap,0))<Math.round(num(owl.stonePrice,0)))?`<button class="btn" disabled>تحتاج ${priceTxt(owl.goldPrice, owl.stonePrice)}</button>`:`<button class="btn primary" onclick="window.__buyTraderOwl()">شراء · ${priceTxt(owl.goldPrice, owl.stonePrice)}</button>`} /* v129.43 */</div>`;
+    owlHtml = `<div class="card trader-item"><h3>${owl.name} <span class="exclusive-badge">حصري</span></h3><span class="wimg-wrap">${imgTag(owl.img,'item-img',owl.name)}</span><p>${compBonusText(owl, 1)}</p><p class="muted">مرافق · مستوى ${owl.minLevel} · ترقية حتى +35%</p>${locked?`<button class="btn" disabled>مستوى ${owl.minLevel} · ${priceTxt(owl.goldPrice, owl.stonePrice)}</button>`:(Math.round(num(state.gold,0))<owl.goldPrice||Math.round(num(state.scrap,0))<Math.round(num(owl.stonePrice,0)))?`<button class="btn" disabled>تحتاج ${priceTxt(owl.goldPrice, owl.stonePrice)}</button>`:`<button class="btn primary" onclick="window.__buyTraderOwl()">شراء · ${priceTxt(owl.goldPrice, owl.stonePrice)}</button>`}</div>`;
   }
   const exHtml = `<p class="trader-section">حصريات <span class="muted">يغادر ${traderCountdownText(cycleEndMs)}</span></p>`
     + traderShownExclusives(state.level, cycle).map(exCard).join('') + owlHtml;
@@ -4157,7 +4158,7 @@ window.__merchant = ()=>{
     const cur = isShard ? SHARD_GEM : goldIcon();
     const req = marketReqLevel(it);
     const locked = !done && state.level < req;
-    return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${itemStatLine(it)} · قوة ${Math.round(num(it.power,0))} · مستوى ${req}</span></div>${done?'<span class="trader-when">تملكه ✓</span>':(locked?`<button class="btn small" disabled>مستوى ${req} · ${fmtN(it.price)} ${cur}</button>`:(isShard?Math.round(num(state.shards,0)):Math.round(num(state.gold,0)))<it.price?`<button class="btn small" disabled>تحتاج ${fmtN(it.price)} ${cur}</button>`:`<button class="btn small primary" onclick="window.__buyTrader('${it.id}')">شراء · ${fmtN(it.price)} ${cur}</button>`)} /* v129.43 */</div>`;
+    return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${itemStatLine(it)} · قوة ${Math.round(num(it.power,0))} · مستوى ${req}</span></div>${done?'<span class="trader-when">تملكه ✓</span>':(locked?`<button class="btn small" disabled>مستوى ${req} · ${fmtN(it.price)} ${cur}</button>`:(isShard?Math.round(num(state.shards,0)):Math.round(num(state.gold,0)))<it.price?`<button class="btn small" disabled>تحتاج ${fmtN(it.price)} ${cur}</button>`:`<button class="btn small primary" onclick="window.__buyTrader('${it.id}')">شراء · ${fmtN(it.price)} ${cur}</button>`)}</div>`;
   };
   const wtHtml = `<p class="trader-section">أسلحة التاجر <span class="muted">3 كل يوم · واحدة من كل سلعة في اليوم</span></p>`
     + todayIdx.map(i=>findItem(pool[i])).filter(Boolean).map(wtCard).join('');
@@ -5502,7 +5503,7 @@ function voidPathPanelHtml(){
   if(!done.length) return '';
   const all = done.length===4;
   const joined = (state.voidJoinedSeason||0)===state.season;
-  return `<div class="card void-path-card"><h3>طريق العدم</h3><p class="muted">طريق خفي… أكملت منه:</p>${done.map(st=>`<p>${st.name}</p>`).join('')}${all ? (joined ? '<p><b>انضممت إلى أسياد العدم هذا الموسم.</b></p>' : `<p>البوابة مفتوحة. انضم إلى أسياد العدم — مرة واحدة في الموسم، مجاناً.</p><button class="btn primary" onclick="window.__joinVoid()">${ic('moonnew')} انضم إلى أسياد العدم</button>`) : '<p class="muted">الطريق لم يكتمل بعد…</p>'}</div>`;
+  return `<div class="card void-path-card"><h3>طريق العدم ${done.length}/4</h3>${all ? (joined ? '<p><b>أسياد العدم ✓</b></p>' : `<button class="btn primary" onclick="window.__joinVoid()">${ic('moonnew')} انضم</button>`) : ''}</div>`; /* v129.46 */
 }
 window.__joinVoid = async ()=>{
   if(!state) return;
