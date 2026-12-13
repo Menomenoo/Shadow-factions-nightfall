@@ -9097,8 +9097,10 @@ window.__buyDistrict = async (districtId, idx)=>{
     let wrote = false;
     try{
       if(curRow){
-        const { data:upd, error:updErr } = await sb.from('district_owners').update({ owner_id:user.id, owner_name:state.name, faction_id:state.faction, owner_power:totalPower(), bought_at:new Date().toISOString(), last_tax:null }).eq('district_id', districtId).is('owner_id', null).select('id');
-        wrote = !updErr && Array.isArray(upd) && upd.length===1;
+        /* v129.46.3 — صف بلا مالك: التحديث المباشر تصفّيه RLS (صفك فقط)
+           إلى 0 صفوف، فالشراء كان يفشل كأنه سبقك مشترٍ. RPC ذري بدلاً. */
+        const { data, error } = await sb.rpc('district_claim_ownerless', { p_district_id:districtId, p_owner_name:state.name, p_faction_id:state.faction, p_owner_power:totalPower() });
+        wrote = !error && !!(data && data.ok===true);
       } else {
         const { error:insErr } = await sb.from('district_owners').insert({ district_id:districtId, owner_id:user.id, owner_name:state.name, faction_id:state.faction, owner_power:totalPower(), bought_at:new Date().toISOString(), last_tax:null });
         wrote = !insErr;
@@ -9211,20 +9213,27 @@ window.__challengeDistrict = async (districtId, idx)=>{
   state.gold-=1000;
   const win = Math.random()<p;
   if(win){
-    /* v129.11 (L-14) — نقل الملكية بشرط أن المالك ما زال المتوقع؛ 0 صفوف
-       تعني أن مالكاً آخر سبق أثناء القتال فيُسترد الـ 1000 كاملة. */
-    let wrote = true;
+    /* v129.46.3 (Mina bug) — نقل الملكية عبر RPC خادمي ذري: التحديث
+       المباشر لصف مالك آخر كانت RLS (SQL17: تحديث صفك فقط) تصفّيه إلى
+       0 صفوف بصمت، فبدا كل فوز كأنه «تغيّر المالك» واستُرد الذهب ولم
+       ينتقل الحي أبداً. الـ RPC يقفل الصف ويتحقق أن المالك ما زال
+       المتوقع؛ owner_changed الحقيقي وحده يسترد، وأي خطأ آخر رسالته
+       صادقة مختلفة. */
+    let wrote = true, ownerChanged = false;
     if(sb && user){
       wrote = false;
       try{
-        const { data:upd, error:updErr } = await sb.from('district_owners').update({ owner_id:user.id, owner_name:state.name, faction_id:state.faction, owner_power:myPower, bought_at:new Date().toISOString(), last_tax:null }).eq('district_id', districtId).eq('owner_id', o.owner_id).select('id');
-        wrote = !updErr && Array.isArray(upd) && upd.length===1;
-      }catch(e){ wrote = false; }
+        const { data, error } = await sb.rpc('district_challenge_transfer', { p_district_id:districtId, p_expected_owner:o.owner_id, p_owner_name:state.name, p_faction_id:state.faction, p_owner_power:myPower });
+        if(error) throw error;
+        wrote = !!(data && data.ok===true);
+        ownerChanged = !!(data && data.error==='owner_changed');
+      }catch(e){ console.error('[district] challenge transfer failed:', e && e.message ? e.message : e); wrote = false; }
     }
     if(!wrote){
       state.gold+=1000;
       await saveCloud(); renderTop(); renderCityWar();
-      return toast('تغيّر مالك الحي أثناء التحدي — استرددت الـ 1000 ذهب');
+      loaderInvalidate('districtOwners');
+      return toast(ownerChanged ? 'تغيّر مالك الحي أثناء التحدي — استرددت الـ 1000 ذهب' : 'تعذّر نقل ملكية الحي — استرددت الـ 1000 ذهب، حاول مجدداً');
     }
     state.districtOwned = state.districtOwned||{};
     state.districtOwned[districtId]={ ownerName:state.name, faction:state.faction, lastTax:'' };
