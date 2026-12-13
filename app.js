@@ -197,7 +197,7 @@ const DAY_MILESTONES=[{n:3,gold:100},{n:6,gold:200},{n:10,shards:2},{n:15,gold:4
 function dayMilestoneHtml(){ if(!state) return ''; const d=state.dayActions||{}; const c=(d.date===todayStr())?Math.max(0,Math.round(num(d.count,0))):0;
   const next=DAY_MILESTONES.find(m=>c<m.n);
   const pct=next?Math.min(100,Math.round(c/next.n*100)):100;
-  return '<div class="day-strip"><div class="bar-track"><i class="bar-fill" style="width:'+pct+'%"></i></div><small class="muted">'+(next?(c+'/'+next.n+' · +'+(next.shards?next.shards+' شظايا':next.gold+' ذهب')):'✓')+'</small></div>'; /* v129.46 */ }
+  return '<div class="day-strip"><small class="muted">نشاط اليوم — حتى 700 ذهب و5 شظايا</small><div class="bar-track"><i class="bar-fill" style="width:'+pct+'%"></i></div><small class="muted">'+(next?(c+'/'+next.n+' · +'+(next.shards?next.shards+' شظايا':next.gold+' ذهب')):'✓')+'</small></div>'; /* v129.46 */ }
 function bumpDayAction(){ if(!state) return; const t=todayStr(); if(!state.dayActions||state.dayActions.date!==t) state.dayActions={date:t,count:0,claimed:{}};
   state.dayActions.count=Math.max(0,Math.round(num(state.dayActions.count,0)))+1;
   DAY_MILESTONES.forEach(m=>{ if(state.dayActions.count>=m.n && !state.dayActions.claimed[m.n]){ state.dayActions.claimed[m.n]=true;
@@ -210,7 +210,7 @@ let serverTimeOffsetMs = 0; /* v129.41 H8 */
 function nowMs(){ return Date.now() + serverTimeOffsetMs; }
 function nowDate(){ return new Date(nowMs()); }
 async function syncServerTime(){ if(!sb) return; try{ const t0=Date.now(); const { data, error } = await sb.rpc('server_now'); if(!error && data){ const srv=Date.parse(data); if(isFinite(srv)) serverTimeOffsetMs = srv + Math.round((Date.now()-t0)/2) - Date.now(); } }catch(e){} }
-function todayStr(){ return (typeof nowDate==='function'?nowDate():new Date()).toDateString(); }
+function todayStr(){ return cairoDateStr(); } /* v129.47: one Cairo day everywhere */
 /* v69 — ONE season number for the whole game (Battle Pass said 742,
    Hall of Legends said 1, Petra was "king of season 741"). The live
    season is 742; the seeded legends' 739–741 are PAST seasons, which
@@ -293,7 +293,8 @@ let kingCache = null;
    the exact same result lines the toast would have shown. The buffer
    only reroutes the message — never the rewards or any math. */
 let battleToastBuffer = null;
-function toast(msg){ if(battleToastBuffer){ battleToastBuffer.push(String(msg)); return; } const t=byId('toast'); if(!t) return; toast._q = toast._q || []; /* v129.17 (playtest 2026-12-10 #3) — a toast queue: the old single-slot toast was overwritten by the next toast, so gainXp's level-up toast («مستوى جديد! +200 ذهب، +2 شظايا») vanished the instant __claimContract toasted the contract completion — the reward landed but the player only ever saw the contract toast. A toast that arrives while one is showing now queues (max 3, oldest dropped) and plays after the current one hides, in call order — every grant toast is actually seen. */ if(!t.classList.contains('hidden')){ if(toast._q.length>=3) toast._q.shift(); toast._q.push(String(msg)); return; } t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>{ t.classList.add('hidden'); const nx=(toast._q||[]).shift(); if(nx) toast(nx); },3200); }
+let __saveFailedAt=0;
+function toast(msg){ if(typeof __saveFailedAt!=='undefined' && __saveFailedAt && Date.now()-__saveFailedAt<5000 && !/تعذّر|لم يُحفظ|غير كاف|بالفعل|لم ت|لا |وصلت|تحتاج/.test(String(msg))){ msg='لم يُحفظ بعد — ابقَ في اللعبة وسيُحاول تلقائياً'; __saveFailedAt=0; } if(battleToastBuffer){ battleToastBuffer.push(String(msg)); return; } /* v129.47 no false success after failed save */ const t=byId('toast'); if(!t) return; toast._q = toast._q || []; /* v129.17 (playtest 2026-12-10 #3) — a toast queue: the old single-slot toast was overwritten by the next toast, so gainXp's level-up toast («مستوى جديد! +200 ذهب، +2 شظايا») vanished the instant __claimContract toasted the contract completion — the reward landed but the player only ever saw the contract toast. A toast that arrives while one is showing now queues (max 3, oldest dropped) and plays after the current one hides, in call order — every grant toast is actually seen. */ if(!t.classList.contains('hidden')){ if(toast._q.length>=3) toast._q.shift(); toast._q.push(String(msg)); return; } t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>{ t.classList.add('hidden'); const nx=(toast._q||[]).shift(); if(nx) toast(nx); },3200); }
 function notify(title, body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} toast(title+' — '+body); }
 function showModal(html){ byId('modal-body').innerHTML=html; byId('modal').classList.remove('hidden'); const mc=document.querySelector('.modal-card'); if(mc) mc.scrollTop=0; const mclose=byId('modal-close'); if(mclose && mclose.style) mclose.style.display = /إلغاء/.test(html) ? 'none' : ''; /* v129.36 no 3-button confirms */ const mb=byId('modal-body'); if(mb) mb.scrollTop=0; } /* v129.36 tester HIGH: modals open at top */
 /* Top-level screens: #auth-screen, #onboarding-screen, #game-screen.
@@ -347,7 +348,7 @@ function cleanStr(v, fb){ return (typeof v==='string' && !isBad(v)) ? v.trim() :
    يثبت ~1.5 يوم عادي في كل المراحل (مع مضاعف الدخل xpLevelMult أدناه).
    مستوى 1 يحتاج 100: عقد m1 واحد (73×2×1.02=149 خبرة) أو عقدا m2 (65+65) يرفعان
    اللاعب — مستوى 1→2 في ~دقيقتين كما في BiteFight. */
-function xpNeedFor(lvl){ const l=Math.max(1, Math.round(num(lvl,1))); if(l===1) return 100; if(l<=10) return 80+10*l; const ramp=Math.min(1, 0.35+0.075*(l-10)); return Math.round(750*(1+0.02*l)*ramp); }
+function xpNeedFor(lvl){ const l=Math.max(1, Math.round(num(lvl,1))); const early=[0,120,180,240,300,320,340,360,380,400,420]; if(l<=10) return early[l]; const ramp=Math.min(1, 0.35+0.075*(l-10)); return Math.round(750*(1+0.02*l)*ramp); } /* v129.47 early pacing: one contract ~= L2 (was L5 on Sunday stacking), L5 ~= 840 XP */
 /* v27 correction (superseded by v68): the original showed Meno at 32/32 WITH VIP active
    (30 days) and altar level 1 — so neither the VIP "+10 طاقة قصوى"
    nor the altar "+2 طاقة قصوى" perk was added to the displayed cap.
@@ -357,7 +358,7 @@ function xpNeedFor(lvl){ const l=Math.max(1, Math.round(num(lvl,1))); if(l===1) 
    is active, +2 per altar level, both computed in calcMaxEnergy like the
    v67 cp6 bonus, so they can never stack or linger. The cap is no longer
    exactly 20 + 3/level when VIP/altar apply. */
-function calcMaxEnergy(s){ const lvl=Math.max(1, Math.round(num(s.level,1))); const vip=(s && num(s.vipUntil,0)>Date.now())?10:0; const altar=2*Math.max(0, Math.round(num(s && s.hideout && s.hideout.altar, 1))); return 20 + lvl*3 + (lvl<=5?20:0) + compEnergyBonusFor(s) /* v129.42 anti-boredom1: no energy wall to L5 */ + vip + altar + ((s && s.faction && districtControls('subway')===s.faction) ? 1 : 0); /* v119 (H-08) — subway +1 max energy when your faction controls it. */ }
+function calcMaxEnergy(s){ const lvl=Math.max(1, Math.round(num(s.level,1))); const vip=(s && num(s.vipUntil,0)>Date.now())?10:0; const altar=2*Math.max(0, Math.round(num(s && s.hideout && s.hideout.altar, 1))); return 20 + lvl*3 + (lvl<=5?20:Math.max(0,20-(lvl-5)*2)) + compEnergyBonusFor(s) /* v129.47 taper */ /* v129.42 anti-boredom1: no energy wall to L5 */ + vip + altar + ((s && s.faction && typeof districtCacheLive!=='undefined' && districtCacheLive && districtControls('subway')===s.faction) ? 1 : 0); /* v119 (H-08) — subway +1 max energy when your faction controls it. */ }
 /* v121 (Batch 3, H-06) — offline energy: the live tick (bottom of the
    file) only runs while the tab is open, so a phone player who closes
    the tab regained 0 — 8 hours closed = 0 ⚡ vs 480 (level ≤5) or 240
@@ -783,7 +784,7 @@ function sanitizeState(s, row){
      Now: a corrupted activeTitle falls back to the first OWNED title
      (or none); a save with no title at all simply has no badge until
      it earns one. Existing saves keep the titles they already own. */
-  const KNOWN_TITLES = (D.titles||[]).map(t=>t.name).concat((D.livingTitles||[]).map(t=>t.name)).concat(['بطل حرب النقابات الموسمي','بطل العشيرة','بطل الفصيل','ملك المدينة','المثابر','صائد الزعماء','أول أسياد العدم','بطل البطولة','قاتل الأساطير','سيد العدم']);
+  const KNOWN_TITLES = (D.titles||[]).map(t=>t.name).concat((D.livingTitles||[]).map(t=>t.name)).concat(['بطل حرب النقابات الموسمي','بطل العشيرة','بطل الفصيل','ملك المدينة','المثابر','صائد الزعماء','أول أسياد العدم','بطل الدوري','قاتل الأساطير','سيد العدم']);
   if(!Array.isArray(s.titles)) s.titles=[];
   s.clanMemorial = cleanStr(s.clanMemorial, ''); /* v129.28 — memorial title seeded by SQL 11 */
   s.titles = s.titles.filter(t=>KNOWN_TITLES.includes(t) || (s.clanMemorial && t===s.clanMemorial));
@@ -1243,14 +1244,14 @@ function weaponEffPower(w, s){
    formula are rescaled ×4 with it (see the rescale table in
    v119-summary.md); hits-to-kill stay within ±1–2 for the solo content. */
 function totalPower(){ return calcPowerFor(state); }
-function gainXp(n){ /* v119 (M-07) — the computation is xpGainFor, shared with previewXp, so displayed XP == granted XP. */ const applied=xpGainFor(n); state.xp += applied; const beforeLvl=Math.max(1, Math.round(num(state.level, 1))); let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); } if(leveled){ /* v129.16 — level-up reward at EVERY level (Mina 2026-12-10 19:58): 100×level gold + 2 shards per level gained, auto-granted once per level (lvlRewardUpTo marker — sanitizeState inits it to the current level, so existing players get nothing retroactive). Total L1→L100: 504,900 gold + 198 shards — modest vs contract income (~11–25 days of active gold income spread over the whole journey). The grant rides the level transition itself, so it can never double-claim: the level only ever moves forward and the marker only moves forward with it. */ const upTo=Math.max(0, Math.round(num(state.lvlRewardUpTo, 0))); const start=Math.max(beforeLvl, upTo); let rg=0, rs=0; for(let L=start+1; L<=state.level; L++){ rg+=100*L; rs+=2; } let lvlTotal=rg; if(rg>0||rs>0){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+rg; const lvlBonus=trackGold(rg); lvlTotal=rg+lvlBonus; /* v129.17 (E-7) — level-reward gold now counts toward daily q4 (5,000 gold) and weekly wq3 via trackGold, like every other gold gain; the companion bonus lands on top like everywhere else. */ state.shards=Math.max(0, Math.round(num(state.shards, 0)))+rs; state.lvlRewardUpTo=state.level; if(typeof logActivity==='function') logActivity('مكافأة المستوى '+state.level+' +'+lvlTotal+' ذهب، +'+rs+' شظايا'); } toast('مستوى جديد! أنت الآن مستوى '+state.level+' — خبرة '+Math.max(0,Math.round(num(state.xp,0)))+'/'+xpNeedFor(state.level)+(rg>0?' — مكافأة المستوى: +'+lvlTotal+' ذهب، +'+rs+' شظايا':'')); /* v129.38 — toast xp/need from same xpNeedFor as header */ /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); state.health = Math.max(1, Math.round(num(state.maxHealth, 100))); /* fix pass 2 — level-up heals HP fully, like energy */ } checkVoidPath(); return applied; }
+function gainXp(n){ /* v119 (M-07) — the computation is xpGainFor, shared with previewXp, so displayed XP == granted XP. */ const applied=xpGainFor(n); state.xp += applied; const beforeLvl=Math.max(1, Math.round(num(state.level, 1))); let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); } if(leveled){ /* v129.16 — level-up reward at EVERY level (Mina 2026-12-10 19:58): 100×level gold + 2 shards per level gained, auto-granted once per level (lvlRewardUpTo marker — sanitizeState inits it to the current level, so existing players get nothing retroactive). Total L1→L100: 504,900 gold + 198 shards — modest vs contract income (~11–25 days of active gold income spread over the whole journey). The grant rides the level transition itself, so it can never double-claim: the level only ever moves forward and the marker only moves forward with it. */ const upTo=Math.max(0, Math.round(num(state.lvlRewardUpTo, 0))); const start=Math.max(beforeLvl, upTo); let rg=0, rs=0; for(let L=start+1; L<=state.level; L++){ rg+=100*L; rs+=2; } let lvlTotal=rg; if(rg>0||rs>0){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+rg; const lvlBonus=trackGold(rg); lvlTotal=rg+lvlBonus; /* v129.17 (E-7) — level-reward gold now counts toward daily q4 (5,000 gold) and weekly wq3 via trackGold, like every other gold gain; the companion bonus lands on top like everywhere else. */ state.shards=Math.max(0, Math.round(num(state.shards, 0)))+rs; state.lvlRewardUpTo=state.level; if(typeof logActivity==='function') logActivity('مكافأة المستوى '+state.level+' +'+lvlTotal+' ذهب، +'+rs+' شظايا'); } if(typeof SYSTEM_GATES!=='undefined')Object.keys(SYSTEM_GATES).forEach(k=>{ const g=SYSTEM_GATES[k]; if(beforeLvl<g.lvl && state.level>=g.lvl) setTimeout(()=>toast('فتح نظام جديد: '+g.name+'!'),600); }); toast('مستوى جديد! أنت الآن مستوى '+state.level+' — خبرة '+Math.max(0,Math.round(num(state.xp,0)))+'/'+xpNeedFor(state.level)+(rg>0?' — مكافأة المستوى: +'+lvlTotal+' ذهب، +'+rs+' شظايا':'')); /* v129.38 — toast xp/need from same xpNeedFor as header */ /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); state.health = Math.max(1, Math.round(num(state.maxHealth, 100))); /* fix pass 2 — level-up heals HP fully, like energy */ } checkVoidPath(); return applied; }
 /* v73 — one place that awards Battle Pass XP. The Top-up card promises
    XP from contracts, raids, challenges and the boss, but only contracts
    and boss kills ever awarded it — raids and daily-quest claims gave 0,
    so the bar sat at 0/100 after a full day of play. */
 function awardPassXp(n){ if(!state) return; state.passXp = Math.max(0, Math.round(num(state.passXp, 0))) + Math.max(0, Math.round(num(n, 0))); }
 /* Earned Legacy gold bonus (+5% per past legacy) — system removed 2026-12-12, but an already-earned bonus is kept, not stripped. */
-function legacyMult(){ return 1 + 0.05*Math.max(0, Math.round(num(state?state.legacy:0, 0))); }
+function legacyMult(){ return 1; } /* v129.47: Legacy removed — snapshot legacy no longer mints */
 /* Crit + combo (deterministic rules, random roll like the rest of combat):
    crit chance = 5% + stats.crit; crit => reward x1.5. Combo: streak>=3 => x1.5 extra, total capped at x2. */
 function combatBonus(base){
@@ -1432,7 +1433,7 @@ window.__claimPersonalQuest = async id=>{
   state.pquests.claimed=state.pquests.claimed||{};
   if(state.pquests.claimed[id]) return toast('استلمت هذه المهمة من قبل');
   if(q.prog()<q.target) return toast('لم تكمل هذه المهمة بعد');
-  if(!(await nfClaim('personal_quest','pq:'+cairoDateStr()+':'+id, Math.max(0,Math.round(num(q.reward.gold,0)))+goldBonusFor(q.reward.gold), q.reward.shards, 0))) return; /* v129.43 */
+  if(!(await nfClaim('personal_quest','pq:'+cairoDateStr()+':'+id, Math.max(0,Math.round(num(q.reward.gold,0)))+goldBonusFor(q.reward.gold), q.reward.shards, 0, ()=>{ state.pquests.claimed[id]=true; saveCloud(); renderQuests(); }))) return; /* v129.43 */
   state.pquests.claimed[id]=true;
   /* v92 — personal-quest gold now counts toward the daily/weekly gold
      counters (it never called trackGold, so the quests screen stayed 0). */
@@ -1456,10 +1457,7 @@ function namedItemName(it){
    is 6 Dec). */
 /* Monday-based week key (weekly quests + weekly boss reset together). */
 function localISODate(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0'); return y+'-'+m+'-'+dd; }
-function weekKey(){
-  const d=(typeof nowDate==='function'?nowDate():new Date()); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day);
-  return localISODate(d);
-}
+function weekKey(){ return cairoWeekKey(); } /* v129.47: server week = Cairo week */
 /* v129.14 (L-6) — Monday-based week key on AFRICA/CAIRO's date, not the
    device's: a player in UTC-8 on Sunday 23:00 is already Monday in
    Cairo, so the device weekKey() disagrees with the server's
@@ -1574,14 +1572,14 @@ function loginRewardHtml(){
   const cells=(D.loginRewards||[]).map(r=>{
     const cls = r.day<=claimedCount ? 'claimed' : (r.day===claimedCount+1 ? 'today' : 'locked');
     const mark = r.day<=claimedCount ? 'تم' : '';
-    return `<div class="reward-cell ${cls}"><b>اليوم ${r.day}</b><span>${mark}</span><span>${r.gold} ${goldIcon()}${r.shards?'<br>'+r.shards+' '+SHARD_GEM+'':''}${r.energy?'<br>'+r.energy+' '+energyIcon():''}</span></div>`;
+    return `<div class="reward-cell ${cls}"><b>اليوم ${r.day}</b><span>${mark}</span><span>${previewGold(r.gold,'plain')} ${goldIcon()}${r.shards?'<br>'+r.shards+' '+SHARD_GEM+'':''}${r.energy?'<br>'+r.energy+' '+energyIcon():''}</span></div>`;
   }).join('');
   /* fix pass 2 — show the streak the player is ABOUT to extend: on the
      morning of day 2 the card read «سلسلة 1 يوم» beside «استلم مكافأة
      اليوم 2» (Dec 12 playtest). */
   const streakNow = Math.max(0, Math.round(num(lr.streak,0)));
   const streakShown = (!claimedToday && lr.lastDate===yest) ? Math.max(streakNow, lr.day||0)+1 : streakNow;
-  return `<div class="card"><h3>مكافآت الدخول اليومية — سلسلة ${streakShown} يوم</h3><div class="reward-grid">${cells}</div>${claimedToday?'<p><b>استلمتها اليوم</b></p>':`<button class="btn primary" onclick="window.__claimLoginReward()">استلم مكافأة اليوم ${nextDay}</button>`}</div>`;
+  return `<div class="card"><h3>مكافآت الدخول — سلسلة ${streakShown} يوم</h3><details><summary>كل أيام الدخول (7)</summary><div class="reward-grid">${cells}</div></details>${claimedToday?'<p><b>استلمتها اليوم</b></p>':`<button class="btn primary" onclick="window.__claimLoginReward()">استلم مكافأة اليوم ${nextDay}</button>`}</div>`;
 }
 /* v63 — the random daily gift is deleted: the 7-day login calendar above
    is the one daily reward system; the gift was a second daily shard
@@ -1590,11 +1588,11 @@ window.__claimLoginReward = async ()=>{
   const lr = state.loginReward;
   const t = todayStr();
   if(lr.lastDate===t) return toast('استلمت مكافأة اليوم بالفعل');
-  const yest = new Date(Date.now()-864e5).toDateString();
+  const yest = new Date(Date.parse(cairoDateStr()+'T12:00:00Z')-864e5).toISOString().slice(0,10); /* v129.47 Cairo yesterday */
   const continued = lr.lastDate===yest;
   const nextDay = continued ? (((lr.day||0)%7)+1) : 1;
   const r = (D.loginRewards||[])[nextDay-1]; if(!r) return toast('تعذّر تحميل المكافأة');
-  if(!(await nfClaim('login','login:'+cairoDateStr(), r.gold+goldBonusFor(r.gold), r.shards, 0))) return; /* v129.43 */
+  if(!(await nfClaim('login','login:'+cairoDateStr(), r.gold+goldBonusFor(r.gold), r.shards, 0, ()=>{ lr.lastDate=t; lr.day=nextDay; saveCloud(); renderQuests(); }))) return; /* v129.43 */
   lr.streak=continued ? Math.max(lr.streak||0, lr.day||0)+1 : 1; /* fix pass 2 — self-heal inconsistent saves (day 1/streak 0) and no 7-day cap on the streak itself; computed BEFORE lr.day moves */ lr.lastDate=t; lr.day=nextDay;
   state.loginStreak=lr.streak;
   /* v92 — the daily login gift is the biggest single daily gold source
@@ -1657,7 +1655,7 @@ function saveCloud(){
   const fail = (e)=>{
     saveCloudFails++;
     console.error('[save] final failure:', e && (e.code||e.message) || e);
-    toast('تعذّر الحفظ — سيُحفظ تلقائياً عند عودة الاتصال'); /* v129.41 L7 */
+    __saveFailedAt=Date.now(); toast('تعذّر الحفظ — سيُحفظ تلقائياً عند عودة الاتصال'); /* v129.41 L7 */
     saveSoon();
     return false;
   };
@@ -1665,6 +1663,13 @@ function saveCloud(){
     .catch(e => n>=3 ? fail(e) : new Promise(res=>setTimeout(res, 1200*n)).then(()=>tryN(n+1)));
   return tryN(1);
 }
+/* v129.47 — false-success guard: success toast only after a real save. */
+async function saveOrWarn(msg){ const ok=await saveCloud(); if(ok){ if(msg) toast(msg); } else toast('لم يُحفظ بعد — ابقَ في اللعبة وسيُحاول تلقائياً'); return ok; }
+let __nfBusy = {};
+function nfBusyStart(key){ if(__nfBusy[key]) return false; __nfBusy[key]=1; return true; }
+function nfBusyEnd(key){ delete __nfBusy[key]; }
+window.__retryLeaderboard=()=>{ if(typeof renderLeaderboard==='function') renderLeaderboard(); };
+window.__retryChat=()=>{ if(typeof loadGlobalChat==='function') loadGlobalChat(); };
 function renderTop(){
   if(!state) return;
   sanitizeState(state, profile);
@@ -1746,7 +1751,7 @@ function hideoutSecLvl(s){ s = (s && typeof s==='object') ? s : state; return Ma
    security term above is genuine and Meno's defense stays 16+1+1=18. */
 /* v129.26 — gadgetDefBonus removed with the gadget slot (Mina, 5 categories). */
 /* v45 — the vault's raid protection (original: "يحمي +500 ذهب من
-   الغارات لكل مستوى. يحمي حالياً 1200 🪙" at level 2 — the 200 base
+   الغارات لكل مستوى. يحمي 1200 🪙" at level 2 — the 200 base
    is the existing formula that reproduces the observed 1200). */
 function vaultProtected(){ return 200 + 500*Math.max(1, Math.round(num(state && state.hideout && state.hideout.vault, 1))); }
 function gearBonus(s){
@@ -2004,7 +2009,7 @@ async function declareWarCommon(){
   if(state.warDeclaredWeek===wk) return toast('أعلنت الحرب هذا الأسبوع بالفعل — عُد الأسبوع القادم');
   state.warDeclaredWeek = wk;
   state.warDeclaredUntil = Date.now() + 2*60*60*1000;
-  logActivity('أعلن حرب الفصائل — نقاط حربك +50% لساعتين');
+  logActivity('أعلن حربك (+50% نقاطك) — نقاط حربك +50% لساعتين');
   if(typeof postWarEvent==='function') postWarEvent('war_declare', {}); /* v129.29 ticker */
   await saveCloud(); renderTop(); if(currentScreen==='citywar') renderCityWar();
   toast('أعلنت حرب الفصائل لمدة ساعتين! نقاط حربك +50%');
@@ -2047,7 +2052,7 @@ function warEventText(ev){
   const f = factionNameById(ev.faction_id);
   let txt = '';
   if(ev.kind==='district_flip') txt = f+' قلب '+districtNameSafe(ev.district_id);
-  else if(ev.kind==='war_declare') txt = ev.actor_name+' أعلن حرب الفصائل'+(ev.target_faction?' على '+factionNameById(ev.target_faction):'');
+  else if(ev.kind==='war_declare') txt = ev.actor_name+' أعلن حربك (+50% نقاطك)'+(ev.target_faction?' على '+factionNameById(ev.target_faction):'');
   else if(ev.kind==='war_call') txt = 'نداء حرب من '+f;
   else if(ev.kind==='upset') txt = ev.actor_name+' هزم '+cleanStr(ev.detail,'خصماً أعلى منه');
   else if(ev.kind==='target') txt = f+' يستهدف '+districtNameSafe(ev.district_id)+' — نقاط الحرب ×2';
@@ -2151,12 +2156,12 @@ function grantRevengeBonus(oppId, oppLevel){
   if(!state || !oppId) return 0;
   const entry = (revengeCache.rows||[]).find(r=>r.id===oppId);
   if(!entry) return 0;
+  const lvl = Math.max(1, Math.round(num(oppLevel, entry.level)));
+  if(Math.max(1, Math.round(num(state.level,1))) - lvl >= 10){ toast('لا مكافأة ثأر ضد أضعف منك بـ10 مستويات'); return 0; }
+  if(revengeBonusTodayLeft() <= 0){ toast('وصلت لحد مكافآت الثأر اليوم'); return 0; }
   state.revengeCleared = (state.revengeCleared && typeof state.revengeCleared==='object') ? state.revengeCleared : {};
   state.revengeCleared[oppId] = Date.now();
   revengeCache.rows = revengeCache.rows.filter(r=>r.id!==oppId);
-  const lvl = Math.max(1, Math.round(num(oppLevel, entry.level)));
-  if(Math.max(1, Math.round(num(state.level,1))) - lvl >= 10) return 0;
-  if(revengeBonusTodayLeft() <= 0) return 0;
   if(state.revengeDay !== todayStr()){ state.revengeDay = todayStr(); state.revengeCount = 0; }
   state.revengeCount = Math.max(0, Math.round(num(state.revengeCount,0))) + 1;
   state.warPoints = Math.max(0, Math.round(num(state.warPoints,0))) + REVENGE_BONUS;
@@ -2166,7 +2171,7 @@ function grantRevengeBonus(oppId, oppLevel){
 }
 function revengeCardHtml(){
   const rows = revengeCache.rows || [];
-  if(!rows.length) return '<div class="card revenge-card"><h3>ثأرك</h3><p class="muted">لا ثأر عليك — من يهزمك من فصيل عدو يظهر هنا 72 ساعة، والفوز عليه يمنحك نقاط حرب إضافية.</p></div>';
+  if(!rows.length) return '<div class="card revenge-card"><h3>ثأرك</h3><p class="muted">لا ثأر عليك الآن.</p></div>';
   const left = revengeBonusTodayLeft();
   return '<div class="card revenge-card"><h3>ثأرك</h3><p class="muted">الفوز على من هزمك: +'+REVENGE_BONUS+' نقطة حرب — باقي اليوم '+left+'/'+REVENGE_DAILY_CAP+'</p>'
     + rows.map(r=>{
@@ -2213,7 +2218,7 @@ function enemyOfWeek(matrix, myFaction){
     if(f.id===myFaction) return;
     const vsMe = Math.max(0, Math.round(num((matrix[f.id]||{})[myFaction], 0)));
     const mine = Math.max(0, Math.round(num((matrix[myFaction]||{})[f.id], 0)));
-    if(vsMe + mine < RIVALRY_MIN_MATCHES || vsMe <= 0) return;
+    if(vsMe + mine < RIVALRY_MIN_MATCHES || vsMe <= mine) return; /* v129.47 enemy must beat you more */
     if(!best || vsMe > best.wins) best = { faction:f.id, wins:vsMe, total:vsMe+mine };
   });
   return best ? best.faction : null;
@@ -2336,14 +2341,13 @@ function syncBladeHolding(){
       since: mine.captured_at ? new Date(mine.captured_at).getTime() : Date.now() };
     const today = cairoDateStr();
     if(state.bladeShardDay !== today){
-      state.bladeShardDay = today; bladeGranted = true;
-      const grantBlade = async ()=>{ if(!(await nfClaim('blade_daily','blade:'+today, 0, BLADE_DAILY_SHARDS, 0))) return; state.shards = Math.max(0, Math.round(num(state.shards, 0))) + BLADE_DAILY_SHARDS; /* v129.43 */
+      const grantBlade = async ()=>{ if(!(await nfClaim('blade_daily','blade:'+today, 0, BLADE_DAILY_SHARDS, 0, ()=>{ state.bladeShardDay=today; saveCloud(); }))) return; state.bladeShardDay=today; bladeGranted=true; /* v129.47 latch after grant */ state.shards = Math.max(0, Math.round(num(state.shards, 0))) + BLADE_DAILY_SHARDS; /* v129.43 */
         logActivity('نصل الملك: +'+BLADE_DAILY_SHARDS+' شظايا عن يوم احتفاظ');
         toast('نصل الملك معك — +'+BLADE_DAILY_SHARDS+' شظايا اليوم'); renderTop(); saveCloud(); };
       if(sb && user){ sb.rpc('kings_blade_daily_claim').then(({data,error})=>{
         if(!error && data && data.ok) grantBlade();
         else if(error) grantBlade(); /* pre-SQL fallback, local latch above */
-        else saveCloud(); /* already claimed server-side */
+        else { state.bladeShardDay=today; saveCloud(); } /* already claimed server-side */
       }).catch(()=>grantBlade()); }
       else grantBlade();
     }
@@ -2411,6 +2415,31 @@ function bladeProtectedLeftMs(row, now){
   if(!row || !row.protected_until) return 0;
   return Math.max(0, new Date(row.protected_until).getTime() - (now || Date.now()));
 }
+window.__attackBladeHolder = async (factionId)=>{
+  const r = bladeRow(factionId);
+  if(!r || !r.holder_id) return toast('لا حامل لهذا النصل الآن');
+  if(user && String(r.holder_id)===String(user.id)) return toast('النصل معك بالفعل');
+  const prot = bladeProtectedLeftMs(r);
+  if(prot>0) return toast('الحامل محمي — تنتهي الحماية بعد '+Math.max(1,Math.ceil(prot/3600000))+' ساعة');
+  if(Math.max(1,Math.round(num(r.holder_level,1))) - Math.max(1,Math.round(num(state.level,1))) > 10) return toast('فرق المستوى كبير — ارفع مستواك أولاً');
+  if(state.energy<4) return toast('طاقة غير كافية (تحتاج 4)');
+  if(!sb || !user) return toast('المبارزة تحتاج السحابة');
+  let opp=null;
+  try{ const {data,error}=await sb.from('profiles').select('id,username,faction,level,snapshot').eq('id',r.holder_id).maybeSingle(); if(error) throw error; opp=data; }catch(e){ return toast('تعذّر تحميل بيانات الحامل — حاول لاحقاً'); }
+  if(!opp) return toast('تعذّر تحميل بيانات الحامل — حاول لاحقاً');
+  if(opp.faction===state.faction) return toast('الحامل من فصيلك — لا انتزاع داخل الفصيل');
+  const snap=(opp.snapshot&&typeof opp.snapshot==='object')?opp.snapshot:{};
+  const today=todayStr();
+  state.boardChallenges=(state.boardChallenges&&typeof state.boardChallenges==='object')?state.boardChallenges:{};
+  const rec=state.boardChallenges[opp.id]||{date:'',count:0};
+  if(rec.date!==today){ rec.date=today; rec.count=0; }
+  if(rec.count>=3) return toast('وصلت للحد اليومي ضد '+cleanStr(opp.username,'لاعب')+' (3 تحديات)');
+  const started=await finishPvp({ player_id:opp.id, player_name:cleanStr(opp.username,'لاعب'), elo:Math.max(100,Math.round(num(snap.elo,1000))), power:Math.max(1,Math.round(num(snap.power, num(r.holder_power,100)))), faction:opp.faction, level:Math.max(1,Math.round(num(opp.level,1))), avatar:cleanStr(snap.avatar,'') });
+  if(!started) return;
+  if(typeof frostDailyCount==='function') frostDailyCount('d8',1);
+  rec.count++; state.boardChallenges[opp.id]=rec;
+  await saveCloud();
+};
 function kingsBladeCardHtml(){
   const rows = kingsBladeCache.rows || [];
   const head = '<h3 class="city-part-title">نصل الملك</h3>';
@@ -2424,10 +2453,13 @@ function kingsBladeCardHtml(){
       const mine = user && String(r.holder_id)===String(user.id);
       const prot = bladeProtectedLeftMs(r);
       const protTxt = prot>0 ? ' · محمي '+Math.max(1, Math.ceil(prot/3600000))+' ساعة' : ' · بلا حماية — اهزمه وانتزعه';
+      const _lvlGap = Math.max(1,Math.round(num(r.holder_level,1))) - Math.max(1,Math.round(num(state.level,1)));
+      const _blocked = mine ? '' : (prot>0 ? 'محمي '+Math.max(1,Math.ceil(prot/3600000))+' ساعة' : (_lvlGap>10 ? 'فرق مستوى كبير' : (Math.round(num(state.energy,0))<4 ? 'تحتاج 4 طاقة' : '')));
+      const _atk = mine ? '' : (_blocked ? '<button class="btn small" disabled>'+_blocked+'</button>' : '<button class="btn small primary" onclick="window.__attackBladeHolder(\''+f.id+'\')">اهجم · 4 '+energyIcon()+'</button>');
       return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
         + '<span class="blade-holder">'+escHtml(cleanStr(r.holder_name,'لاعب'))+(mine?' (أنت)':'')
         + ' <small class="muted">مستوى '+Math.max(1, Math.round(num(r.holder_level,1)))+protTxt+'</small>'
-        + (mine?'':' <span class="blade-bounty">مكافأة الانتزاع '+fmt(BLADE_BOUNTY_GOLD)+' ذهب</span>')+'</span></div>';
+        + (mine?'':' <span class="blade-bounty">مكافأة الانتزاع '+fmt(BLADE_BOUNTY_GOLD)+' ذهب</span>')+'</span>'+_atk+'</div>'; /* v129.47 attack button */
     }
     return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
       + '<span class="blade-holder">نائم في '+escHtml(districtNameSafe(r.dormant_district))+'</span>'
@@ -2521,8 +2553,8 @@ function livingTitlesHtml(){
       + ' <small class="muted">'+escHtml(t.desc)+' · '+fmt(prog)+'/'+fmt(t.target)+rarity+'</small></span>'
       + (has ? '<button class="btn small'+(active?' primary':'')+'" onclick="window.__setTitle(\''+t.name+'\')">'+(active?'معروض':'اعرضه')+'</button>' : '')
       + '</div>';
-  }).join('');
-  return '<p class="muted living-titles-head">الألقاب الحية — من أفعالك الحقيقية، والندرة بعدد حامليها:</p>' + rows;
+  });
+  return '<p class="muted living-titles-head">الألقاب الحية:</p>' + rows.slice(0,5).join('') + (rows.length>5?'<details><summary>كل الألقاب الحية ('+rows.length+')</summary>'+rows.slice(5).join('')+'</details>':'');
 }
 function huntEventMult(){ return isHuntDay()?2:1; }
 function compEventMult(){ return isCompDay()?2:1; }
@@ -2570,16 +2602,11 @@ function playerProfileCardHtml(showEdit){
 
 function eventCardsHtml(){
   const ev = dailyEvent();
-  const ml = eventMultLine(); /* v87 — honest line: only when a multiplier is REALLY applied */
-  /* v44 — mockup look: ornate dark frame, circular gold-ringed
-     medallion for the daily event icon, bold title, one short line,
-     and the real countdown / reward line. Tap behavior unchanged. */
-  /* v53 — the flash-sale card moved to the Companions screen (it sells a
-     companion); only the genuine daily event banner stays here. */
-  /* v129.24.1 — Mina: the permanent «أسبوع الصقيع» card is REMOVED
-     from the character screen; the event announces itself as a live
-     splash on game open once per Cairo day (maybeShowFrostSplash). */
-  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>${ev.title}${ml?' · '+ml:''}</h3></div></div></div>` + seasonalBossTeaserHtml(); /* v129.46 one line */
+  const ml = eventMultLine();
+  const tomorrow = DAILY_EVENTS[(new Date().getDay()+1)%7] || DAILY_EVENTS[0];
+  const frost = (typeof isFrostEventNow==='function' && isFrostEventNow()) ? ' · أسبوع الصقيع جارٍ' : '';
+  const war = isFridayCairo() ? ' · حرب المدينة الليلة 20:00–22:00' : ' · حرب المدينة الجمعة 20:00';
+  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث الأسبوع: ${ev.title}${ml?' · '+ml:''}</h3><p class="muted">غداً: ${tomorrow.title}${war}${frost}</p></div></div></div>`; /* v129.47 ONE weekly event card, no competing cards */
 }
 /* v129.22 — Mina (2026-12-12): the full «أحداث الأسبوع» listing is
    REMOVED; only today's active event shows (banner + one line in
@@ -2735,7 +2762,7 @@ window.__flash = async ()=>{
   state.companions.push(fc.id); state.companionLevels[fc.id]=1; state.activeCompanion=fc.id; refreshMaxEnergy();
   await saveCloud(); renderTop(); renderCompanions(); toast('تم! «'+fc.name+'» انضم إليك');
 };
-window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); /* v129.2 — required level in the item modal too (gated gold/shard items only) */ const _gated=(it.kind==='gold'||it.kind==='shard'); const _req=_gated?marketReqLevel(it):0; /* v129.15 — item modal image in the gradient wimg-wrap */ showModal('<h3>'+dn+'</h3><span class="wimg-wrap">'+imgTag(it.img,'item-img',dn)+'</span><p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(_gated?'<p class="'+(state.level<_req?'req-lock':'req-level')+'">'+(state.level<_req?'يتطلب مستوى ':'المستوى المطلوب: ')+_req+'</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
+window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); /* v129.2 — required level in the item modal too (gated gold/shard items only) */ const _gated=(it.kind==='gold'||it.kind==='shard'); const _req=_gated?marketReqLevel(it):0; /* v129.15 — item modal image in the gradient wimg-wrap */ showModal('<h3>'+dn+'</h3><span class="wimg-wrap">'+imgTag(it.img,'item-img',dn)+'</span><p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(_gated?'<p class="'+(state.level<_req?'req-lock':'req-level')+'">'+(state.level<_req?'يتطلب مستوى ':'المستوى المطلوب: ')+_req+'</p>':'')+''); };
 window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
 const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن', leaderboard:'الترتيب', quests:'المهام', tower:'برج الظل', dungeon:'الزنزانة اليومية', party:'الغرف الجماعية', giftcodes:'أكواد الهدايا', story:'قصة الموسم' };
@@ -2748,6 +2775,29 @@ function frameClass(){ const fr = state && state.cosmetics ? state.cosmetics.fra
    Story → Quests, Community → Leaderboard); Character stays the default. */
 let prevScreen = 'character';
 let pendingArenaTab = null; /* v129.45 */
+
+/* v129.47 progressive locked preview (Mina): everything visible from
+   day 1; below-level systems show locked preview, never hidden.
+   Anyone already using a system keeps access (usage markers). */
+const SYSTEM_GATES = {
+  arena:{ lvl:2, name:'الساحة', desc:'مبارزات حقيقية ضد لاعبين وزعماء وبرج وزنزانة.', used:s=>Math.round(num(s.realPvpWins,0))+Math.round(num(s.realPvpLosses,0))>0 },
+  market:{ lvl:3, name:'السوق', desc:'أسلحة وعتاد وجرعات وتاجر متجول وشحن.', used:s=>(s.inventory||[]).length>0 },
+  dungeon:{ lvl:3, name:'الزنزانة اليومية', desc:'5 غرف كل يوم لغنائم وأحجار ظل.', used:s=>!!(s.dungeon&&s.dungeon.done) },
+  hideout:{ lvl:4, name:'المخبأ', desc:'غرف تمنح فوائد دائمة وتُرقّى بالذهب.', used:s=>Object.values((s.hideout&&s.hideout.rooms)||{}).some(v=>Math.round(num(v,0))>0) },
+  companions:{ lvl:5, name:'المرافقون', desc:'مرافق نشط يمنحك تعزيزاً دائماً.', used:s=>(s.companions||[]).length>0 },
+  citywar:{ lvl:6, name:'حرب الفصائل والمجلس', desc:'سيطرة الأحياء ومجلس فصيلك والانتخابات ونصل الملك.', used:s=>Math.round(num(s.warPoints,0))>0 },
+};
+function systemLocked(screen){
+  const g=SYSTEM_GATES[screen]; if(!g||!state) return null;
+  const lvl=Math.max(1,Math.round(num(state.level,1)));
+  if(lvl>=g.lvl) return null;
+  try{ if(g.used(state)) return null; }catch(e){}
+  return g;
+}
+function showLockedPreview(screen){
+  const g=SYSTEM_GATES[screen]; if(!g) return;
+  showModal('<h3>'+g.name+' — يفتح مستوى '+g.lvl+'</h3><p>'+g.desc+'</p><p class="muted">مستواك الآن '+Math.max(1,Math.round(num(state.level,1)))+' — أكمل العقود والمهام لتصل إلى مستوى '+g.lvl+' ويفتح تلقائياً.</p><button class="btn primary" onclick="document.getElementById(\'modal\').classList.add(\'hidden\');window.__goScreen(\'contracts\')">العب عقوداً للتقدم</button>');
+}
 function go(screen){
   /* v129.45 — deep-link migration: المزيد gone (مقرّي is a nav button),
      المجتمع chat lives in the arena hub, الشحن is a market tab. */
@@ -2756,6 +2806,7 @@ function go(screen){
   if(screen==='topup'){ marketTab='topup'; screen='market'; }
   if(screen==='arena' && state && pendingArenaTab) state.arenaTab = pendingArenaTab;
   pendingArenaTab = null;
+  const _locked=systemLocked(screen); if(_locked){ showLockedPreview(screen); return; } /* v129.47 locked preview, never hidden */
   /* v98 — opening the Leaderboard always lands on the players tab. */
   if(screen==='leaderboard' && state && (pendingLbTab || currentScreen!=='leaderboard')) state.lbTab = (pendingLbTab && ['players','points','hall'].indexOf(pendingLbTab)>=0) ? pendingLbTab : 'players';
   pendingLbTab = null;
@@ -2796,18 +2847,19 @@ function go(screen){
 const SCREEN_HELP = {
   character:{ title:'الشخصية', hint:'بطلُك وقوتك وروتينك اليومي.', body:'درّب إحصائياتك بالذهب لرفع قوتك، وجهّز عتادك من زر «المعدات». بطاقتك تعرض لقبك وفصيلك وإنجازاتك. قائمة «يومك» تجمع روتين اليوم كله في مكان واحد.' },
   contracts:{ title:'العقود', hint:'عقد واحد في المرة — اقبل، انتظر، استلم.', body:'كل عقد يكلّف طاقة ويستغرق وقتاً، ومكافأته ذهب وخبرة مع فرصة سقوط أحجار ظل. ذهب العقود يكبر مع مستواك. الإنهاء الفوري بالشظايا محدود بـ3 مرات في اليوم، وبعد انتهاء الوقت الاستلام مجاني.' },
-  arena:{ title:'الساحة', hint:'قتال حقيقي ضد لاعبين، وزعماء، وبرج وزنزانة.', body:'تحدَّ لاعباً حقيقياً: الفوز يمنح ذهباً وشظايا وخبرة ونقاط حرب ودوري، والخصم يستلم نتيجته عند فتح اللعبة. الكاردينال الأحمر زعيم أسبوعي، وزعيم اليوم يتجدد يومياً، وزعيم الغارة مشترك بين كل اللاعبين ومكافأته بنسبة مساهمتك. برج الظل والزنزانة اليومية والغرف الجماعية من بطاقات الأعلى. تبويب «الدردشة» فيه الدردشة العالمية والأصدقاء.' },
+  arena:{ title:'الساحة', hint:'الفوز الحقيقي يمنح نقاط حرب ودوري.', body:'تحدَّ لاعباً حقيقياً: الفوز يمنح ذهباً وشظايا وخبرة ونقاط حرب ودوري، والخصم يستلم نتيجته عند فتح اللعبة. الكاردينال الأحمر زعيم أسبوعي، وزعيم اليوم يتجدد يومياً، وزعيم الغارة مشترك بين كل اللاعبين ومكافأته بنسبة مساهمتك. برج الظل والزنزانة اليومية والغرف الجماعية من بطاقات الأعلى. تبويب «الدردشة» فيه الدردشة العالمية والأصدقاء.' },
   citywar:{ title:'المدينة', hint:'حرب الفصائل والأحياء ومجلس فصيلك.', body:'تبويب «المدينة»: السيطرة والأحياء ولوحة العداوة ونصل الملك. تبويب «مجلس الفصيل»: الزعيم والمناصب وصندوق الفصيل والإعلانات والانتخابات. كل النسب اللي شايفها هي حصة كل فصيل من نقاط السيطرة: «سيطرة المدينة» حصته من مجموع المدينة، و«سيطرة الحي» حصته جوه الحي نفسه — النقاط الخام ورا النسب دي من الغارات والعقود والمبارزات الحقيقية، وحرب المدينة الكبرى ليلة الجمعة. مهام الفصيل الأسبوعية في «المهام» تبويب الأسبوع.' },
   companions:{ title:'مقرّي — المرافقون', hint:'مرافق نشط واحد يمنحك تعزيزاً دائماً.', body:'اشترِ مرافقاً وفعّله ليمنحك تعزيزه في كل قتال وعقد. الترقية ترفع التعزيز حتى المستوى 10. مرافقو الشظايا أقوى ويُشترون بشظايا الدم.' },
   hideout:{ title:'مقرّي — المخبأ', hint:'بنّاء واحد: رقِّ غرفة في المرة.', body:'كل غرفة تمنح فائدة دائمة وتُرقّى بالذهب مع وقت بناء يكبر مع المستوى، وبنّاء واحد للمخبأ كله. التسريع بالشظايا اختياري. مستويات الغرف العالية تتطلب مستوى لاعب أعلى. الخزنة تجمع فائدة تُستلم منها، والمصهر يفتح درجات تطوير الأسلحة الأعلى. منجم الذهب يجمع ذهباً بمرور الوقت.' },
   topup:{ title:'الشحن', hint:'باقات وبطاقات وتخصيص — تجريبي حالياً.', body:'الشحن تجريبي في هذه النسخة: لا دفع حقيقي، وكل باقة مرة واحدة. حجر التحول يغيّر فصيلك مرة في الموسم ويصفّر نقاط حرب الفصيل القديم، وبطاقة تغيير الاسم مرة في الموسم. تذكرة الموسم وVIP يمنحان مكافآت إضافية.' },
-  leaderboard:{ title:'الترتيب', hint:'ترتيب اللاعبين ودوري النقاط.', body:'ترتيب اللاعبين بالتقييم من القتال الحقيقي، وترتيب أعضاء فصيلك بنقاط النشاط. دوري النقاط الأسبوعي: النقاط من فوز في مبارزة حقيقية (+10) وقتل زعيم الغارة (+3) فقط، وتتصفّر كل يوم اثنين والجوائز لأول 3 مراكز. بقية الأسماء منافسون من المدينة (تدريبي) — ليسوا لاعبين حقيقيين. الدوري مستقل عن بطولة خروج المغلوب في الساحة. قاعة الأساطير تعرض أبطال المواسم السابقة ويمكن تحديهم.' },
-  quests:{ title:'المهام', hint:'اليوم والأسبوع والقصة والإنجازات.', body:'أكمل المهام واستلم مكافآتها قبل تصفيرها. «اليوم» فيه المهام اليومية وهدية الدخول وعجلة الحظ ومهام الحدث الشغال. «الأسبوع» فيه الأسبوعية ومهام الفصيل ومهامك وتذكرة الموسم. «القصة» فيها قصة الموسم وسلاسل الأسلحة الأسطورية. الألقاب في «الإنجازات».' },
-  settings:{ title:'الإعدادات', hint:'الاسم والصورة والأكواد والإشعارات.', body:'غيّر اسمك وصورتك، واستبدل أكواد الهدايا وصناع المحتوى، وشارك كود دعوتك: صديقك يأخذ مكافأة عند التسجيل بكودك وأنت تأخذ مكافأة عن كل صديق. تقدّمك محفوظ في السحابة دائماً.' },
+  leaderboard:{ title:'الترتيب', hint:'نقاط الدوري من مبارزات حقيقية فقط.', body:'ترتيب اللاعبين بالتقييم من القتال الحقيقي، وترتيب أعضاء فصيلك بنقاط النشاط. دوري النقاط الأسبوعي: النقاط من فوز في مبارزة حقيقية (+10) وقتل زعيم الغارة (+3) فقط، وتتصفّر كل يوم اثنين والجوائز لأول 3 مراكز. بقية الأسماء منافسون من المدينة (تدريبي) — ليسوا لاعبين حقيقيين. قاعة الأساطير تعرض أبطال المواسم السابقة ويمكن تحديهم.' },
+  quests:{ title:'المهام', hint:'استلم قبل التصفير — اليومي منتصف ليل القاهرة.', body:'أكمل المهام واستلم مكافآتها قبل تصفيرها. «اليوم» فيه المهام اليومية وهدية الدخول وعجلة الحظ ومهام الحدث الشغال. «الأسبوع» فيه الأسبوعية ومهام الفصيل ومهامك وتذكرة الموسم. «القصة» فيها قصة الموسم وسلاسل الأسلحة الأسطورية. الألقاب في «الإنجازات».' },
+  settings:{ title:'الإعدادات', hint:'تقدّمك محفوظ في السحابة دائماً.', body:'غيّر اسمك وصورتك، واستبدل أكواد الهدايا وصناع المحتوى، وشارك كود دعوتك: صديقك يأخذ مكافأة عند التسجيل بكودك وأنت تأخذ مكافأة عن كل صديق. تقدّمك محفوظ في السحابة دائماً.' },
   tower:{ title:'برج الظل', hint:'اصعد الطوابق وقاتل حراسها.', body:'كل طابق قتال ضد حارس أقوى، وطوابق الزعماء مكافآتها مضاعفة. تقدّمك يُحفظ أسبوعياً وأعلى طابق يمنح مكافآت أكبر.' },
   dungeon:{ title:'الزنزانة اليومية', hint:'5 غرف كل يوم — اختر طريقك.', body:'طهّر الغرف الخمس يومياً لغنائم وأحجار ظل. في كل غرفة خيارات قتال مختلفة: اضرب بقوة، أو راوغ، أو استخدم فخاً. إكمالها كلها يمنح مكافأة إضافية.' },
   party:{ title:'الغرف الجماعية', hint:'قاتل وحش الغرفة مع فريقك.', body:'أنشئ غرفة أو انضم لغرفة مفتوحة (حتى 4 لاعبين) وقاتلوا وحوشها معاً. الغرفة تبقى مفتوحة 7 أيام حتى تُطهَّر، والمكافآت للجميع.' },
   story:{ title:'قصة الموسم', hint:'اهزم أتباع الكاردينال فصلاً بعد فصل.', body:'كل فصل له شرط وقاتل زعيمه عند تحقيقه. إكمال القصة يمنح لقب «بطل الموسم».' },
+  market:{ title:'السوق', hint:'مستواي = الأقرب لمستواك.', body:'فلاتر السوق: «مستواي» يعرض الأقرب لمستواك، «أقدر عليه» ما تملك ثمنه، «الكل» كل القطع. عرض اليوم خصم على قطعة واحدة، والتاجر المتجول حصريات تتغير كل 3 أيام. الشحن التجريبي من تبويب الشحن.' },
   giftcodes:{ title:'أكواد الهدايا', hint:'إدارة الأكواد (للمالك).', body:'أنشئ أكواد هدايا وفعّلها أو عطّلها، وتابع مرات الاستبدال.' },
 };
 function screenHead(key){
@@ -2838,23 +2890,23 @@ function dailyChecklistItems(){
   const t = todayStr();
   const items = [];
   const lr = state.loginReward||{};
-  items.push({ id:'gift', label:'الهدية', status: lr.lastDate===t ? 'done' : 'todo', screen:'quests', tab:'today' });
-  items.push({ id:'wheel', label:'العجلة', status: state.wheelDate===t ? 'done' : 'todo', screen:'quests', tab:'today' });
+  items.push({ id:'gift', label:'الهدية', ready:lr.lastDate!==t, status: lr.lastDate===t ? 'done' : 'todo', screen:'quests', tab:'today' });
+  items.push({ id:'wheel', label:'العجلة', ready:state.wheelDate!==t, status: state.wheelDate===t ? 'done' : 'todo', screen:'quests', tab:'today' });
   const ac = state.activeContract;
-  items.push({ id:'contract', label:'العقود', status: !ac ? 'todo' : (Date.now()>=ac.endsAt ? 'todo' : 'locked'), note: !ac ? '' : (Date.now()>=ac.endsAt ? 'جاهز' : ''), screen:'contracts' });
+  items.push({ id:'contract', label:'العقود', status: !ac ? 'todo' : (Date.now()>=ac.endsAt ? 'todo' : 'locked'), note: !ac ? '' : (Date.now()>=ac.endsAt ? 'جاهز' : ''), ready:!!ac && Date.now()>=ac.endsAt, screen:'contracts' });
   const dg = state.dungeon||{};
   const dgToday = dg.date===t;
-  items.push({ id:'dungeon', label:'الزنزانة', status: (dgToday && dg.done) ? 'done' : 'todo', note: dgToday && !dg.done && dg.rooms>0 ? (dg.rooms+'/5 غرف') : '', screen:'dungeon' });
+  items.push({ id:'dungeon', label:'الزنزانة', energy:1, status: (dgToday && dg.done) ? 'done' : 'todo', note: dgToday && !dg.done && dg.rooms>0 ? (dg.rooms+'/5 غرف') : '', screen:'dungeon' });
   const wb = state.weeklyBoss||{};
-  items.push({ id:'cardinal', label:'الكاردينال', status: wb.dead ? 'done' : 'todo', screen:'arena' });
+  items.push({ id:'cardinal', label:'الكاردينال', energy:5, status: wb.dead ? 'done' : 'todo', screen:'arena' });
   const raid = state.raidContrib||{};
   const raidThisWeek = raid.week===weekKey();
-  items.push({ id:'raid', label:'الغارة', status: (raidThisWeek && raid.claimedWeek===weekKey()) ? 'done' : 'todo', note: raidThisWeek && raid.hits>0 ? (raid.hits+' ضربة') : '', screen:'arena' });
+  items.push({ id:'raid', label:'الغارة', energy:3, status: (raidThisWeek && raid.claimedWeek===weekKey()) ? 'done' : 'todo', note: raidThisWeek && raid.hits>0 ? (raid.hits+' ضربة') : '', screen:'arena' });
   if(typeof isFrostEventNow==='function' && isFrostEventNow()){
     const ef = state.eventFrost||{};
     const daily = ef.daily||{};
     const hitToday = daily.date===frostCairoDateStr() && Math.max(0, Math.round(num((daily.prog||{}).d1, 0)))>0;
-    items.push({ id:'frost', label:'ملك الصقيع', status: hitToday ? 'done' : 'todo', screen:'arena' });
+    items.push({ id:'frost', label:'ملك الصقيع', energy:3, status: hitToday ? 'done' : 'todo', screen:'arena' });
   }
   /* v129.22.2 — frost quests live in the Quests screen tab now;
      يومك points there (also during the claim grace). */
@@ -2862,12 +2914,12 @@ function dailyChecklistItems(){
     const fn = frostClaimableCount();
     const efq = state.eventFrost||{};
     const allClaimed = (EVENT_FROST.quests||[]).every(q=> !!((efq.claimed||{})[q.id]));
-    items.push({ id:'frostquests', label:'مهام الصقيع', status: (fn===0 && allClaimed) ? 'done' : 'todo', note: fn>0 ? (fn+' جاهزة') : '', screen:'quests', tab:'today' });
+    items.push({ id:'frostquests', label:'مهام الصقيع', status: (fn===0 && allClaimed) ? 'done' : 'todo', note: fn>0 ? (fn+' جاهزة') : '', ready:fn>0, screen:'quests', tab:'today' });
   }
   const dq = D.dailyQuests||[];
   const claimable = dq.filter(q=> Math.max(0, Math.round(num((state.quests||{})[q.id], 0)))>=dailyQuestTarget(q) && !((state.dailyClaimed||{})[q.id])).length;
   const claimed = dq.filter(q=> !!((state.dailyClaimed||{})[q.id])).length;
-  items.push({ id:'dailyquests', label:'المهام', status: dq.length && claimed>=dq.length ? 'done' : 'todo', note: claimable>0 ? (claimable+' جاهزة') : (claimed+'/'+dq.length), screen:'quests', tab:'today' });
+  items.push({ id:'dailyquests', label:'المهام', status: dq.length && claimed>=dq.length ? 'done' : 'todo', note: claimable>0 ? (claimable+' جاهزة') : (claimed+'/'+dq.length), ready:claimable>0, screen:'quests', tab:'today' });
   /* v129.24.2 — Mina: the standalone «منجم الذهب» card at the very
      bottom was useless duplication; collection lives in the hideout
      (moon room card). «يومك» only signals when the mine is FULL
@@ -2886,25 +2938,31 @@ function dailyChecklistHtml(){
   const items = dailyChecklistItems();
   if(!items.length) return '';
   const left = items.filter(i=>i.status==='todo').length;
-  const chip = i=> i.status==='done' ? '<span class="day-chip done">تم</span>' : i.status==='locked' ? '<span class="day-chip locked">جارٍ</span>' : '<span class="day-chip todo">➜</span>'; /* v129.41 text: no متاح ×10 */
-  const rows = items.map(i=>`<button class="day-row${i.status==='done'?' done':''}" onclick="window.__dayGo('${i.screen}','${i.tab||''}','${i.warTab||''}')"><span class="day-label">${i.label}${i.note?' <small class="muted">'+i.note+'</small>':''}</span>${chip(i)}</button>`).join('');
+  const chip = i=> i.ready ? '<span class="day-chip ready">استلم</span>' : i.status==='done' ? '<span class="day-chip done">تم</span>' : i.status==='locked' ? '<span class="day-chip locked">جارٍ</span>' : '<span class="day-chip todo">➜</span>'; /* v129.41 text: no متاح ×10 */
+  const _sorted = items.slice().sort((a,b)=>((b.ready?2:0)+(b.status==='todo'?1:0))-((a.ready?2:0)+(a.status==='todo'?1:0)));
+  const _rot = Math.floor(Date.parse(cairoDateStr()+'T12:00:00Z')/864e5) % Math.max(1,_sorted.length);
+  const _mainPool = _sorted.filter(i=>i.ready||i.status==='todo');
+  const _main = (_mainPool.slice(_rot%Math.max(1,_mainPool.length)).concat(_mainPool)).filter((v,ix,arr)=>arr.indexOf(v)===ix).slice(0,3);
+  const _opt = _sorted.filter(i=>!_main.includes(i));
+  const _row = i=>`<button class="day-row${i.status==='done'?' done':''}" onclick="window.__dayGo('${i.screen}','${i.tab||''}','${i.warTab||''}')"><span class="day-label">${i.label}${i.note?' <small class="muted">'+i.note+'</small>':''}</span>${chip(i)}</button>`;
+  const _lr = state.loginReward||{}; const _yest = new Date(Date.parse(cairoDateStr()+'T12:00:00Z')-864e5).toISOString().slice(0,10);
+  const _grace = new Date(Date.parse(cairoDateStr()+'T12:00:00Z')-2*864e5).toISOString().slice(0,10);
+  const _streakAlive = _lr.lastDate===cairoDateStr()||_lr.lastDate===_yest||_lr.lastDate===_grace;
+  const _chainDay = Math.max(0,Math.min(7,Math.round(num(_lr.day,0)))); const _dots = [1,2,3,4,5,6,7].map(d=>d<=_chainDay?'●':'○').join(' '); const _streakLine = '<p class="muted">سلسلة 7 أيام: '+_dots+' اليوم '+Math.max(1,_chainDay||1)+'/7 — مكافآت متصاعدة حتى 1,000 ذهب + 20 شظية'+(_lr.lastDate===_grace?' · يوم سماح أخير':'')+'</p>'; /* v129.47 7-day chain compact, grace day, weekly reset via login cycle */
+  const _allMainDone = _main.length>0 && _main.every(i=>i.status==='done');
+  const rows = (_allMainDone?'<p><b>أنجزت مهام اليوم الرئيسية!</b></p>':'') + _streakLine + _main.map(_row).join('') + (_opt.length?'<details><summary>اختياري ('+_opt.length+')</summary>'+_opt.map(_row).join('')+'</details>':''); /* v129.47 يومك: 3 main rotating + optional folded + streak grace */
   const evLine = ''; /* v129.46 event card below says it once */
   /* v129.23.2 — leader-call banner line inside «يومك» (Mina: the call
      looked like chat and players could miss it). */
-  const callLine = (typeof leaderCallBannerHtml==='function') ? leaderCallBannerHtml('day') : '';
+  const callLine = ''; /* v129.47 dedupe: leader call = splash + city banner only, not يومك */
   const targetLine = targetDistrictId() ? `<button class="day-row target-day-row" onclick="window.__dayGo('citywar','','')"><span class="day-label">${districtNameSafe(targetDistrictId())} <small class="muted">×2</small></span><span class="day-chip todo">➜</span></button>` : '';
   return `<div class="card day-card"><h3>يومك ${left>0?'<span class="day-badge">'+left+'</span>':'<span class="day-badge done">✓</span>'}</h3>${dayMilestoneHtml()}${callLine}${targetLine}${evLine}${rows}</div>`;
 }
-function playNowHtml(){ const items=dailyChecklistItems().filter(i=>i.status==='todo').slice(0,5);
+function playNowHtml(){ const en=Math.round(num(state.energy,0));
+  const items=dailyChecklistItems().filter(i=>i.status==='todo').sort((a,b)=>((b.ready?2:0)+((!b.energy||en>=b.energy)?1:0))-((a.ready?2:0)+((!a.energy||en>=a.energy)?1:0)));
   if(!items.length) return '<div class="card play-now"><b>✓</b></div>';
-  const first=items[0];
-  const chips=items.slice(1).map(i=>'<button class="play-chip" onclick="window.__dayGo(\''+i.screen+'\',\''+(i.tab||'')+'\',\''+(i.warTab||'')+'\')">'+i.label+'</button>').join('');
-  return '<div class="card play-now"><button class="btn primary play-now-btn" onclick="window.__dayGo(\''+first.screen+'\',\''+(first.tab||'')+'\',\''+(first.warTab||'')+'\')">العب الآن · '+first.label+'</button>'+(chips?'<div class="play-chips">'+chips+'</div>':'')+'</div>'; } /* v129.46 chips, no sentence */
-window.__dayGo = (screen, tab, warTab)=>{
-  if(screen==='quests' && tab){ window.__goQuestsTab(tab); return; }
-  if(screen==='citywar' && warTab){ window.__goWarTab(warTab); return; }
-  go(screen);
-};
+  const first=items.find(i=>i.ready||!i.energy||en>=i.energy)||items[0];
+  return '<div class="card play-now"><button class="btn primary play-now-btn" onclick="window.__dayGo(\''+first.screen+'\',\''+(first.tab||'')+'\',\''+(first.warTab||'')+'\')">العب الآن · '+first.label+(first.ready?' — جاهز للاستلام':'')+'</button></div>'; } /* v129.47 ready+energy aware, no duplicate chips */;
 /* v85 — Phase 1 (screen-merge plan §3.1/§3.2, M1/M2, N1): the bottom nav
    has 7 buttons (v105: المهام promoted from the sheet, so الساحة is 4th
    of 7 — dead center, 3 buttons on each side; with 6 buttons there was
@@ -3096,13 +3154,16 @@ async function claimPendingPvpResults(){
       /* v129.11 (M-4) — التعليم الذري أولاً: لا منح قبل أن ينجح التحديث
          الشرطي. عميل/جلسة أخرى علّم الصف في النافذة بين القراءة والتحديث
          يعيد 0 صفوف فيُتخطى الصف بلا منح. */
-      let markOk = false;
-      try{
-        const { data:upd, error:updErr } = await sb.from('pvp_matches').update({ loser_claimed:true }).eq('id', m.id).eq('loser_claimed', false).select('id'); /* fix pass 2 — without .select('id') data is null and the atomic mark always read as failed */
-        markOk = !updErr && Array.isArray(upd) && upd.length===1;
-      }catch(e){ markOk = false; }
+      let markOk = false, rpcGold = null;
+      const _rc = await nfRpcCall('pvp_claim_result', { p_match_id:m.id });
+      if(_rc.missing){
+        try{
+          const { data:upd, error:updErr } = await sb.from('pvp_matches').update({ loser_claimed:true }).eq('id', m.id).eq('loser_claimed', false).select('id');
+          markOk = !updErr && Array.isArray(upd) && upd.length===1;
+        }catch(e){ markOk = false; }
+      } else if(_rc.ok){ markOk = true; rpcGold = Math.max(0, Math.round(num(_rc.gold, 30))); }
       if(!markOk) continue;
-      const lg = Math.max(0, Math.round(num(m.loser_gold, 30)));
+      const lg = rpcGold!==null ? rpcGold : Math.max(0, Math.round(num(m.loser_gold, 30)));
       let lgTotal = lg;
       if(state){ state.elo = num(m.loser_elo_after, state.elo); state.losses = Math.max(0, Math.round(num(state.losses, 0)))+1; state.realPvpLosses = Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; /* fix pass 2 — winner claim incremented realPvpWins but loser claim never touched realPvpLosses */ state.streak = 0; state.gold = Math.max(0, Math.round(num(state.gold, 0))) + lg; lgTotal = lg + trackGold(lg); /* v96 — loser claim now counts the companion bonus too, like the winner claim. */ }
       claimed++;
@@ -3140,13 +3201,16 @@ async function claimPendingPvpWins(){
       /* v129.11 (M-4) — التعليم الذري أولاً (winner_claimed)، قبل أي منح.
          كل الآثار الجانبية الحية داخل الحلقة (نقاط الحرب، نقاط العشيرة،
          نقاط الحي، مهمة q2) لا تعمل إلا بعد نجاح التعليم. */
-      let markOk = false;
-      try{
-        const { data:upd, error:updErr } = await sb.from('pvp_matches').update({ winner_claimed:true }).eq('id', m.id).eq('winner_claimed', false).select('id');
-        markOk = !updErr && Array.isArray(upd) && upd.length===1;
-      }catch(e){ markOk = false; }
+      let markOk = false, rpcGold = null;
+      const _rc = await nfRpcCall('pvp_claim_result', { p_match_id:m.id });
+      if(_rc.missing){
+        try{
+          const { data:upd, error:updErr } = await sb.from('pvp_matches').update({ winner_claimed:true }).eq('id', m.id).eq('winner_claimed', false).select('id');
+          markOk = !updErr && Array.isArray(upd) && upd.length===1;
+        }catch(e){ markOk = false; }
+      } else if(_rc.ok){ markOk = true; rpcGold = Math.max(0, Math.round(num(_rc.gold, 160))); }
       if(!markOk) continue;
-      const g = Math.max(0, Math.round(num(m.winner_gold, 160)*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1))); /* v129.7 — council PvP buff applies to the boot-claimed win gold too (this match was never paid live, so there is no double grant: finishPvp marks its side claimed when it pays) */
+      const g = Math.max(0, Math.round((rpcGold!==null?rpcGold:num(m.winner_gold, 160))*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1))); /* v129.7 — council PvP buff applies to the boot-claimed win gold too (this match was never paid live, so there is no double grant: finishPvp marks its side claimed when it pays) */
       let gTotal = g;
       if(state){
         state.wins = Math.max(0, Math.round(num(state.wins, 0)))+1;
@@ -3206,10 +3270,13 @@ async function claimInviteCredits(){
     for(const c of (data||[])){
       /* v129.11 (M-4) — التعليم الذري أولاً (claimed)، قبل أي منح. */
       let markOk = false;
-      try{
-        const { data:upd, error:updErr } = await sb.from('invite_credits').update({ claimed:true }).eq('id', c.id).eq('claimed', false).select('id');
-        markOk = !updErr && Array.isArray(upd) && upd.length===1;
-      }catch(e){ markOk = false; }
+      const _rc = await nfRpcCall('invite_claim_credit', { p_credit_id:c.id });
+      if(_rc.missing){
+        try{
+          const { data:upd, error:updErr } = await sb.from('invite_credits').update({ claimed:true }).eq('id', c.id).eq('claimed', false).select('id');
+          markOk = !updErr && Array.isArray(upd) && upd.length===1;
+        }catch(e){ markOk = false; }
+      } else markOk = !!_rc.ok;
       if(!markOk) continue;
       state.gold += 100; const invBonus=trackGold(100); const invTotal=100+invBonus; state.shards += 20;
       state.creatorStats = state.creatorStats||{ signups:0, earnedGold:0, earnedShards:0 };
@@ -3232,13 +3299,16 @@ async function claimMarketCredits(){
     const { data } = await sb.from('market_credits').select('*').eq('seller_id', user.id).eq('claimed', false);
     for(const c of (data||[])){
       /* v129.11 (M-4) — التعليم الذري أولاً (claimed)، قبل أي منح. */
-      let markOk = false;
-      try{
-        const { data:upd, error:updErr } = await sb.from('market_credits').update({ claimed:true }).eq('id', c.id).eq('claimed', false).select('id');
-        markOk = !updErr && Array.isArray(upd) && upd.length===1;
-      }catch(e){ markOk = false; }
+      let markOk = false, rpcAmt = null;
+      const _rc = await nfRpcCall('market_claim_credit', { p_credit_id:c.id });
+      if(_rc.missing){
+        try{
+          const { data:upd, error:updErr } = await sb.from('market_credits').update({ claimed:true }).eq('id', c.id).eq('claimed', false).select('id');
+          markOk = !updErr && Array.isArray(upd) && upd.length===1;
+        }catch(e){ markOk = false; }
+      } else if(_rc.ok){ markOk = true; rpcAmt = Math.max(0, Math.round(num(_rc.gold, 0))); }
       if(!markOk) continue;
-      const amt=Math.max(0, Math.round(num(c.amount, 0)));
+      const amt=rpcAmt!==null?rpcAmt:Math.max(0, Math.round(num(c.amount, 0)));
       state.gold+=amt; const mc2Bonus=trackGold(amt);
       toast('بعت «'+(findItem(c.item_id)?findItem(c.item_id).name:c.item_id)+'» في سوق اللاعبين: +'+(amt+mc2Bonus)+' ذهب (بعد عمولة 10%)');
     }
@@ -3445,13 +3515,16 @@ function buildFactions(){
   $$('#faction-list .faction[data-f]').forEach(el=> el.onclick=()=>{ selectedFaction=el.dataset.f; buildFactions(); });
 }
 const _b_btn_create_char=$('#btn-create-char'); if(_b_btn_create_char) _b_btn_create_char.onclick = async ()=>{
-  const name=$('#char-name').value.trim()||'لاعب';
+  if(_b_btn_create_char.disabled) return; _b_btn_create_char.disabled=true;
+  const name=$('#char-name').value.trim();
+  if(!name){ _b_btn_create_char.disabled=false; return toast('اكتب اسم بطلك أولاً'); }
+  if(sb && user){ try{ const {data:_dup}=await sb.from('profiles').select('id').eq('username',name).neq('id',user.id).limit(1); if(_dup && _dup.length){ _b_btn_create_char.disabled=false; return toast('هذا الاسم مستخدم — اختر اسماً آخر'); } }catch(e){} }
   state = defaultState(name, selectedFaction);
   /* v71 — founder reward: stamp the account creation time HERE ONLY.
      Never in defaultState() — a default would stamp every old save at
      load time and make every old account look newly created. */
   state.createdAt = new Date().toISOString();
-  await saveCloud(); showGame(); toast('أهلاً بك في نايتفل، '+name+'!');
+  const _saved=await saveCloud(); if(!_saved){ _b_btn_create_char.disabled=false; return toast('تعذّر حفظ بطلك — تحقق من الاتصال وحاول مجدداً'); } showGame(); toast('أهلاً بك في نايتفل، '+name+'!');
 };
 
 /* ---------- Banners / events / King ---------- */
@@ -3508,7 +3581,7 @@ function renderScreen(s){
   catch(e){
     console.error('[v129.11] render failed:', s, e);
     const el = $('#screen-'+s);
-    if(el) el.innerHTML = '<div class="card"><h3>تعذّر عرض هذه الشاشة</h3><p class="muted">حدث خطأ غير متوقع — جرّب إعادة فتحها.</p><button class="btn small" onclick="renderScreen(\''+s+'\')">حاول مجدداً</button></div>';
+    if(el) el.innerHTML = '<div class="card"><h3>تعذّر عرض هذه الشاشة</h3><p class="muted">حدث خطأ غير متوقع — جرّب إعادة فتحها.</p><button class="btn small" onclick="window.__goScreen(\''+s+'\')">حاول مجدداً</button></div>';
   }
 }
 function cardRow(title, body, btnLabel, onClick){
@@ -3595,7 +3668,7 @@ function journeyCardHtml(){
     const mark = done[i] ? 'تم' : (i===cur ? 'الآن' : '');
     return `<div class="journey-step ${done[i]?'done':(i===cur?'current':'')}"><span class="journey-mark">${mark}</span><div class="journey-step-txt"><b>${s.title}</b></div></div>`;
   }).join('');
-  return `<div class="card journey-card"><h3>رحلة البداية</h3>${steps}<p class="muted">+${JOURNEY_REWARD.gold} ${goldIcon()} +${JOURNEY_REWARD.shards} ${SHARD_GEM}</p><button class="btn primary" onclick="window.__goScreen('${JOURNEY_STEPS[cur].screen}')">ابدأ ➜</button></div>`;
+  return `<div class="card journey-card play-now"><h3>رحلة البداية</h3>${steps}<p class="muted">+${JOURNEY_REWARD.gold} ${goldIcon()} +${JOURNEY_REWARD.shards} ${SHARD_GEM}</p><button class="btn primary play-now-btn" onclick="window.__goScreen('${JOURNEY_STEPS[cur].screen}')">العب · ${JOURNEY_STEPS[cur].title}</button></div>`; /* v129.47 merged guidance */
 }
 /* «اعمل إيه دلوقتي؟» — ONE honest next goal on the home screen.
    Priority (first available wins); every branch checks the REAL flag,
@@ -3696,13 +3769,14 @@ function renderCharacter(){
        الشخصية» — titles collection/selection lives in Achievements
        only (where they're earned); the chosen title still displays in
        the header. No duplicate management here. */
-    $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>بطاقتي</h3>
-  <div class="info-lines"><span>فوز <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> · هزيمة <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> · سلسلة <b>${state.streak}</b></span><span>مستوى <b>${lvl}</b> · قوة <b>${fmt(power)}</b> · حرب <b>${fmt(state.warPoints||0)}</b></span><span><b>${f.name}</b>${state.activeTitle?' · <b>'+state.activeTitle+'</b>':''}${state.kingsBlade?' · <b>حامل نصل الملك</b>':''}</span></div></div>`;
+    $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>بطاقتي</h3><div class="hero-img-wrap">${imgTag(heroStem,'hero-img',state.name)}</div><p class="muted">${f.desc||f.bonus||''}</p>
+  <div class="info-lines"><span>فوز <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> · هزيمة <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> · سلسلة <b>${state.streak}</b></span><span>مستوى <b>${lvl}</b> · قوة <b>${fmt(power)}</b> · حرب <b>${fmt(state.warPoints||0)}</b></span><span><b>${f.name}</b>${state.activeTitle?' · <b>'+state.activeTitle+'</b>':''}${state.kingsBlade?' · <b>حامل نصل الملك</b>':''}</span></div><button class="btn primary" onclick="window.__shareCard()">شارك بطاقتي</button></div>`;
     /* v125-fix (Issue 1 + 2) — the widget stack (topHtml) renders on the HERO tab only, and the codes card moved to Settings ONLY. startEmbers serves topHtml, so it is not called here. */
     return;
   }
   /* default tab: hero — frame + training + equipped gear. */
-  $('#screen-character').innerHTML = tabsHtml + playNowHtml() + journeyCardHtml() + `
+  /* v129.47 journey XOR play-now, never both */
+  $('#screen-character').innerHTML = tabsHtml + ((state.newPlayerJourney && !state.newPlayerJourney.done) ? journeyCardHtml() : playNowHtml()) + `
   <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-sub">${ic('swords')} <b>${fmt(power)}</b> <button class="btn small share-hero-btn" onclick="window.__shareCard()">شارك</button></div></div>
   ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
   <p class="hero-bonus">${f.bonus}</p>
@@ -3712,7 +3786,7 @@ function renderCharacter(){
   <div class="card train-card" id="train-card">
     ${/* v62 — per-level training cap: each level grants 5 points shared across all stats. v92 — the denominator is the real cap (5×level), not a hardcoded 5. */''}
     ${trainRemaining()>0 ? `<p class="muted">${trainRemaining()} نقطة</p>` : `<p class="muted">0 نقطة</p>`}
-    ${statRows.map(r=>`<div class="train-row"><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div></div><button class="train-btn"${(trainRemaining()<=0||Math.round(num(state.gold,0))<trainCost(r.base))?' disabled':''} onclick="window.__train('${r.k}')">${Math.round(num(state.gold,0))<trainCost(r.base)?trainCost(r.base)+' ذهب':trainCost(r.base)+' '+goldIcon()+' · 1+'}</button></div>`).join('')}
+    ${statRows.map(r=>`<div class="train-row"><div class="train-info"><div class="train-name">${r.name} <b class="train-num">${r.total}</b></div></div><button class="train-btn"${(trainRemaining()<=0||Math.round(num(state.gold,0))<trainCost(r.base))?' disabled':''} onclick="window.__train('${r.k}')">${Math.round(num(state.gold,0))<trainCost(r.base)?fmt(trainCost(r.base))+' ذهب':fmt(trainCost(r.base))+' '+goldIcon()+' · 1+'}</button></div>`).join('')}
   </div>
   ${/* v129.18 (Mina 2026-12-12 «انقل العتاد المجهز لأيقونة المعدات») —
     the equipped list moves behind a «المعدات» button opening a modal
@@ -3736,14 +3810,14 @@ const EQUIP_SLOTS = [
 ];
 function equippedPanelHtml(){
   const rows = EQUIP_SLOTS.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
-    return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button>${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}`:`<div class="trader-thumb gear-thumb-empty"></div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="document.getElementById('modal').classList.add('hidden');window.__goScreen('market')">السوق</button>`}</div>`; }).join('');
+    return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button>${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}`:`<div class="trader-thumb gear-thumb-empty"></div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="document.getElementById('modal').classList.add('hidden');window.__goScreen('market')">السوق</button>`}</div>`; }).join('');
   /* v129.19 (Mina 2026-12-12 14:28) — the panel holds BOTH sections:
      «المجهّز» above and «الحقيبة» (owned, unequipped) below, so gear
      management lives in one place. Equip/unequip refresh in place. */
   const eqIds = Object.values(state.equipped||{}).filter(Boolean);
   const bag = (state.inventory||[]).filter(id=>!eqIds.includes(id));
   const bagRows = bag.length ? bag.map(id=>{ const it=findItem(id); if(!it) return '';
-    return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''} · الفئة ${itemTier(it)}</span></div><button class="btn small" onclick="window.__equip('${id}')">جهّز</button>${enhanceBtnHtml(it, id, 1)}${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}</div>`; }).join('')
+    return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''}</span></div><button class="btn small" onclick="window.__equip('${id}')">جهّز</button>${enhanceBtnHtml(it, id, 1)}${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}</div>`; }).join('')
     : '<p class="muted">الحقيبة فارغة — اشترِ من السوق.</p>';
   return '<h3>المعدات</h3><h4>المجهّز</h4><div class="gear-rows">'+rows+'</div><h4>الحقيبة</h4><div class="gear-rows">'+bagRows+'</div>';
 }
@@ -3774,7 +3848,7 @@ function refreshEquipmentPanel(){
   }
 }
 window.__train = async k=>{ if(trainRemaining()<=0) return toast('لا نقاط متبقية — ارفع مستواك'); const cost=trainCost(state.stats[k]); if(state.gold<cost) return toast('ذهب غير كافٍ'); state.gold-=cost; state.stats[k]++; state.quests.q3=(state.quests.q3||0)+1; logActivity('درّبت إحصائية — '+({attack:'هجوم',defense:'دفاع',speed:'الرشاقة',crit:'حرجة',stamina:'تحمّل'}[k]||k)+' أصبح '+state.stats[k]); await saveCloud(); renderTop(); renderCharacter(); toast('تم التدريب!'); };
-window.__equip = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); if(!(state.inventory||[]).includes(id)) return toast('لا تملك هذا العنصر'); /* v129.41 C3 */ if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.gloves.find(a=>a.id===id)) state.equipped.gloves=id; else if(D.boots.find(a=>a.id===id)) state.equipped.boots=id; else if(D.helmets.find(a=>a.id===id)) state.equipped.helmet=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('جهّزت «'+it.name+'»'); };
+window.__equip = async id=>{ const it=findItem(id); if(!it) return toast('غير موجود'); if(!(state.inventory||[]).includes(id)) return toast('لا تملك هذا العنصر'); if(Object.values(state.equipped||{}).includes(id)) return toast('مجهّز بالفعل'); /* v129.41 C3 */ if(D.weapons.find(w=>w.id===id)) state.equipped.weapon=id; else if(D.armors.find(a=>a.id===id)) state.equipped.armor=id; else if(D.gloves.find(a=>a.id===id)) state.equipped.gloves=id; else if(D.boots.find(a=>a.id===id)) state.equipped.boots=id; else if(D.helmets.find(a=>a.id===id)) state.equipped.helmet=id; else if(D.crafted.find(a=>a.id===id)) state.equipped[(D.crafted.find(a=>a.id===id).slot)||'weapon']=id; else return toast('لا يمكن تجهيز هذا العنصر'); await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('جهّزت «'+it.name+'»'); };
 /* v129.14 (M-7) — سقف التطوير مربوط بالمستوى: +1 + كل 5 مستويات (1–4: +1، 5–9: +2 … 21+: +5)، فلا يقفز لاعب مستوى 1 بعتاد +5 فوق السلم. */
 function maxEnhLevel(lvl){ return Math.min(5, 1+Math.floor(Math.max(1, Math.round(num(lvl, 1)))/5)); }
 /* v129.19 — enhance rework (Mina 2026-12-12, spec enhance-rework-2026-12-12):
@@ -3846,6 +3920,7 @@ window.__gift = async ()=>{
        if the save fails, roll the grant BACK so the code can be redeemed
        again after reconnect instead of being silently lost (local codes
        have no server-side record to recover from). */
+    const _ctrBefore = JSON.stringify({g:state.goldToday,gw:state.goldWeek,q:state.quests});
     const goldBefore = Math.max(0, Math.round(num(state.gold, 0)));
     const shardsBefore = Math.max(0, Math.round(num(state.shards, 0)));
     state.giftCodes.push(code);
@@ -3853,7 +3928,7 @@ window.__gift = async ()=>{
     state.shards+=r.shards;
     const savedLocal = await saveCloud(); renderTop(); renderSettings();
     if(!savedLocal){
-      state.gold=goldBefore; state.shards=shardsBefore;
+      state.gold=goldBefore; state.shards=shardsBefore; try{ const _c=JSON.parse(_ctrBefore); state.goldToday=_c.g; state.goldWeek=_c.gw; state.quests=_c.q; }catch(e){}
       state.giftCodes=state.giftCodes.filter(c=>c!==code);
       saveSoon(); renderTop(); renderSettings();
       return toast('تعذّر حفظ المكافأة — لم يُستهلك الكود، حاول لاحقاً عند عودة الاتصال');
@@ -3923,7 +3998,8 @@ window.__redeemInvite = async ()=>{
      كاملاً بدل ابتلاعه في catch فارغ — منح بلا سجل كان يضيع حق صاحب الكود. */
   let invErr=null;
   try{ const { data:invData, error:invRpcErr } = await sb.rpc('invite_redeem_credit', { p_inviter_id:inv.id });
-    if(invRpcErr){ const { error:invInsErr } = await sb.from('invite_credits').insert({ inviter_id:inv.id, redeemer_name:state.name }); invErr=invInsErr||null; }
+    if(invRpcErr && rpcMissingErr(invRpcErr)){ const { error:invInsErr } = await sb.from('invite_credits').insert({ inviter_id:inv.id, redeemer_name:state.name }); invErr=invInsErr||null; }
+    else if(invRpcErr) invErr = invRpcErr;
     else if(!invData || !invData.ok) invErr = new Error((invData&&invData.error)||'invite_rejected');
   }catch(e){ invErr=e; }
   if(invErr){
@@ -3982,9 +4058,8 @@ function renderContracts(){
      original's order (duration / energy / gold / XP), drop chance as
      its own line. */
   $('#screen-contracts').innerHTML = screenHead('contracts') + `
-  <div class="contracts-pills"><span class="contracts-board-label">على اللوحة (${CONTRACT_DEFS.length})</span></div>
-  ${activeHtml}
-  ${[...CONTRACT_DEFS].sort((a,b)=>a.energy-b.energy).map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>${ic('stopwatch')} ${c.dur}</span><span class="cyan">${energyIcon()} ${c.energy}</span><span class="gold">${previewGold(c.reward*mult,'contract')} ${goldIcon()}</span><span class="purple">${ic('star')} ${previewXp(c.xp,'contract')}</span><span class="muted">+20 نقاط تذكرة الموسم</span></div><p class="contract-drop">غنيمة ${c.drop}%</p><button class="btn primary accept-btn" ${(ac||Math.round(num(state.energy,0))<c.energy)?'disabled':''} onclick="window.__mission('${c.id}')">${ac?'لديك عقد نشط':(Math.round(num(state.energy,0))<c.energy?'تحتاج '+c.energy+' طاقة (لديك '+Math.round(num(state.energy,0))+')':'اقبل')}</button></div>`).join('')}`;
+    ${activeHtml}
+  ${[...CONTRACT_DEFS].sort((a,b)=>a.energy-b.energy).map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>${ic('stopwatch')} ${c.dur}</span><span class="cyan">${energyIcon()} ${c.energy}</span><span class="gold">${previewGold(c.reward*mult,'contract')} ${goldIcon()}</span><span class="purple">${ic('star')} ${previewXp(c.xp,'contract')}</span></div><p class="contract-drop">غنيمة ${c.drop}%</p><button class="btn primary accept-btn" ${(ac||Math.round(num(state.energy,0))<c.energy)?'disabled':''} onclick="window.__mission('${c.id}')">${ac?'لديك عقد نشط':(Math.round(num(state.energy,0))<c.energy?'تحتاج '+c.energy+' طاقة (لديك '+Math.round(num(state.energy,0))+')':'اقبل')}</button></div>`).join('')}`;
 }
 /* v55 — the wandering trader: 6 EXCLUSIVE weapons (kind 'trader' in
    data.js — never sold in the Market), 3 gold + 3 shard, rotating 3/day
@@ -4122,7 +4197,7 @@ window.__merchant = ()=>{
       : locked ? `<button class="btn" disabled>مستوى ${it.minLevel} · ${priceTxt(it.goldPrice, it.stonePrice)}</button>`
       : (Math.round(num(state.gold,0))<it.goldPrice || Math.round(num(state.scrap,0))<Math.round(num(it.stonePrice,0))) ? `<button class="btn" disabled>تحتاج ${priceTxt(it.goldPrice, it.stonePrice)}</button>`
       : `<button class="btn primary" onclick="window.__buyTraderExclusive('${it.id}')">شراء · ${priceTxt(it.goldPrice, it.stonePrice)}</button>`; /* v129.43 */
-    return `<div class="card trader-item"><h3>${it.name} <span class="exclusive-badge">حصري</span></h3><span class="wimg-wrap">${imgTag(it.img,'item-img',it.name)}</span><p>${itemStatLine(it)}</p><p class="muted">قوة ${Math.round(num(it.power,0))} · ${it.tier||''} · مستوى ${it.minLevel}</p>${btn}</div>`;
+    return `<div class="card trader-item"><h3>${it.name} <span class="exclusive-badge">حصري — صفقة تاجر</span></h3><span class="wimg-wrap">${imgTag(it.img,'item-img',it.name)}</span><p>${itemStatLine(it)}</p><p class="muted">قوة ${Math.round(num(it.power,0))} · ${it.tier||''} · مستوى ${it.minLevel}</p>${btn}</div>`;
   };
   const owl = (D.companions||[]).find(c=>c.id==='cp-trader-owl');
   let owlHtml = '';
@@ -4325,9 +4400,9 @@ window.__moonBoss = async ()=>{
   }
 };
 window.__mission = async (id)=>{ const def=CONTRACT_DEFS.find(c=>c.id===id); if(!def) return toast('عقد غير موجود'); if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<def.energy) return toast('طاقة غير كافية'); state.energy-=def.energy; state.activeContract={ id:def.id, reward:def.reward*(isFullMoonNow()?2:1), endsAt:Date.now()+def.durMs, xp:def.xp, drop:def.drop }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد!'); }; /* v129.41 C2 */
-window.__claimContract = async ()=>{ const ac0=state.activeContract; if(!ac0) return toast('لا يوجد عقد نشط'); if(Date.now()<ac0.endsAt) return toast('العقد لم ينتهِ بعد'); const _def=CONTRACT_DEFS.find(c=>c.id===ac0.id); const ac=_def?{id:_def.id,reward:_def.reward*(isFullMoonNow()?2:1),xp:_def.xp,drop:_def.drop,endsAt:ac0.endsAt}:ac0; /* v129.41 C2 re-derive */ /* v87 — gold day ×2 on the claim (Full Moon ×2 is applied at ACCEPT time, and gold day is Monday while Full Moon is Friday evening, so they never stack). v119 (M-07) — contractGoldBase, shared with the card preview; plaza +5% XP when your faction controls the plaza (H-08). */ const reward=contractGoldBase(ac.reward); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)*huntEventMult())));
-  if(!(await nfClaim('contract','contract:'+ac.id+':'+ac0.endsAt, reward+goldBonusFor(reward), 0, 0))) return; /* v129.43 */ /* v94 — hunting day ×2 on the contract drop chance */ state.activeContract=null; state.gold+=reward; const contractBonus=trackGold(reward); const rewardTotal=reward+contractBonus; const xpGot=gainXp(Math.round(xp*districtControlMult('contractXp'))); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; state.contractsWeek=Math.max(0, Math.round(num(state.contractsWeek, 0)))+1; /* v129 — weekly counter for wq1. */ addFactionContrib(5); addFactionQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; frostCount('contracts'); /* v129.10 — event quest q2 counts contracts completed during the event only */ if(Math.random()*100<drop*(1+stoneBonusRate())){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } /* v129.22 — owl scales contract stone-drop chance */ logActivity('أكملت عقداً +'+rewardTotal+' ذهب'); /* v129.6 (#2) — the UI updates FIRST (topbar + contracts + toasts) and the cloud save runs in the background: on a slow connection the awaited saveCloud() delayed renderTop(), so the loot toast said «+1 أحجار الظل» while the stone count in the header still showed the old number — the grant had already landed in state, but the player never saw it move. The grant itself is unchanged and still saved (saveCloud retries internally). */ renderTop(); renderContracts(); toast('أكملت العقد! +'+rewardTotal+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); saveCloud(); };
-window.__finishContractNow = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()>=ac.endsAt){ renderContracts(); return toast('انتهى العقد بالفعل — استلم المكافأة مجاناً'); } /* fix pass 2 — never charge shards for an already-finished contract */ const fday=todayStr(); if(state.finishDay!==fday){ state.finishDay=fday; state.finishUsed=0; } if(Math.max(0, Math.round(num(state.finishUsed, 0)))>=3) return toast('وصلت للحد اليومي (3) — عُد غداً'); const cost=vipFinishCost(); if(state.shards<cost) return toast('شظايا غير كافية (تحتاج '+cost+')'); state.shards-=cost; state.finishUsed=Math.max(0, Math.round(num(state.finishUsed, 0)))+1; ac.endsAt=Date.now(); await window.__claimContract(); };
+window.__claimContract = async ()=>{ const ac0=state.activeContract; if(!ac0) return toast('لا يوجد عقد نشط'); if(Date.now()<ac0.endsAt) return toast('العقد لم ينتهِ بعد'); const _def=CONTRACT_DEFS.find(c=>c.id===ac0.id); const ac=_def?{id:_def.id,reward:Math.max(0,Math.round(num(ac0.reward,_def.reward))),xp:_def.xp,drop:_def.drop,endsAt:ac0.endsAt}:ac0; /* v129.47 stored reward: preview=grant (Full Moon at accept) */ /* v87 — gold day ×2 on the claim (Full Moon ×2 is applied at ACCEPT time, and gold day is Monday while Full Moon is Friday evening, so they never stack). v119 (M-07) — contractGoldBase, shared with the card preview; plaza +5% XP when your faction controls the plaza (H-08). */ const reward=contractGoldBase(ac.reward); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)*huntEventMult())));
+  if(!(await nfClaim('contract','contract:'+ac.id+':'+ac0.endsAt, reward+goldBonusFor(reward), 0, 0, ()=>{ state.activeContract=null; saveCloud(); renderContracts(); }))) return; /* v129.43 */ /* v94 — hunting day ×2 on the contract drop chance */ state.activeContract=null; state.gold+=reward; const contractBonus=trackGold(reward); const rewardTotal=reward+contractBonus; const xpGot=gainXp(Math.round(xp*districtControlMult('contractXp'))); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; state.contractsWeek=Math.max(0, Math.round(num(state.contractsWeek, 0)))+1; /* v129 — weekly counter for wq1. */ addFactionContrib(5); addFactionQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; frostCount('contracts'); /* v129.10 — event quest q2 counts contracts completed during the event only */ if(Math.random()*100<drop*(1+stoneBonusRate())){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } /* v129.22 — owl scales contract stone-drop chance */ logActivity('أكملت عقداً +'+rewardTotal+' ذهب'); /* v129.6 (#2) — the UI updates FIRST (topbar + contracts + toasts) and the cloud save runs in the background: on a slow connection the awaited saveCloud() delayed renderTop(), so the loot toast said «+1 أحجار الظل» while the stone count in the header still showed the old number — the grant had already landed in state, but the player never saw it move. The grant itself is unchanged and still saved (saveCloud retries internally). */ renderTop(); renderContracts(); toast('أكملت العقد! +'+rewardTotal+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); saveCloud(); };
+window.__finishContractNow = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()>=ac.endsAt){ renderContracts(); return toast('انتهى العقد بالفعل — استلم المكافأة مجاناً'); } /* fix pass 2 — never charge shards for an already-finished contract */ const fday=todayStr(); if(state.finishDay!==fday){ state.finishDay=fday; state.finishUsed=0; } if(Math.max(0, Math.round(num(state.finishUsed, 0)))>=3) return toast('وصلت للحد اليومي (3) — عُد غداً'); const cost=vipFinishCost(); if(state.shards<cost) return toast('شظايا غير كافية (تحتاج '+cost+')'); state.shards-=cost; state.finishUsed=Math.max(0, Math.round(num(state.finishUsed, 0)))+1; const _ends=ac.endsAt; ac.endsAt=Date.now(); await window.__claimContract(); if(state.activeContract===ac){ state.shards+=cost; state.finishUsed=Math.max(0,state.finishUsed-1); ac.endsAt=_ends; renderTop(); renderContracts(); toast('لم يكتمل الإنهاء — استرددت الشظايا'); } }; /* v129.47 refund on failed claim */
 /* ---------- Raids (were called but never defined — fixed) ---------- */
 /* Raid a named arena rival (original: 5 energy, steals their gold). */
 /* v69 — the win chance now uses the RIVAL's real power (passed from the
@@ -4357,7 +4432,7 @@ function nextFridayCountdown(){
   const h=Math.floor(s/3600), m=String(Math.floor((s%3600)/60)).padStart(2,'0'), ss=String(s%60).padStart(2,'0');
   return (h>=24?Math.floor(h/24)+' يوم و'+(h%24)+' ساعة':h+' ساعة و'+m+' دقيقة'); /* v129.36 no 142:52:23 */
 }
-function renderArena(){
+function renderArena(){ /* v129.47 target line in players card below */
   if(state && state.arenaTab==='chat'){ $('#screen-arena').innerHTML = screenHead('arena') + hubTabsHtml('arena','chat') + communityHtml(); loadGlobalChat(); syncIncomingFriends(); return; } /* v129.45 */
   const sk=D.factionSkills[state.faction]||D.factionSkills.shadow;
   const wb=state.weeklyBoss||{hp:8500,maxHp:8500}; /* v120: base 8500 (was 10400 in v119). */
@@ -4385,9 +4460,9 @@ function renderArena(){
   <div class="card boss-weekly-card"><p class="boss-weekly-tag">الزعيم الأسبوعي · ضررك +25% دائماً</p><h3>الكاردينال الأحمر</h3>${imgTag('boss-cardinal','item-img','الكاردينال الأحمر')}<p>كل ضربة: <b>+${previewGold(15*bossEventMult(),'plain')} ${goldIcon()} +${1*bossEventMult()} ${stoneIcon()}</b> · القتل: <b>+${previewGold(300*bossEventMult(),'plain')} ${goldIcon()} +${15*bossEventMult()} ${SHARD_GEM} +${10*bossEventMult()} ${stoneIcon()} +${previewXp(100)} خبرة</b></p><p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${Math.round((totalPower()*0.8+10)*1.25)}-${Math.round((totalPower()*0.8+10+25)*1.25)}</span></b></p>${wb.dead?'<p><b>هزمت الكاردينال الأحمر هذا الأسبوع!</b></p>':`<button class="btn boss-attack-btn" onclick="window.__attackWeeklyBoss()">${ic('swords')} هاجم · 5 طاقة</button>`}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${wbPct}%"></i></div><p class="boss-hp-num">الصحة: ${wb.hp}/${wb.maxHp}</p></div>
   ${frostBossCardHtml()}
   ${raidCardHtml()}
-  ${(()=>{ const boss=bossOfToday(); const b=ensureBossToday(); const pct=Math.max(0, Math.round((b.hp/b.maxHp)*100)); const dmgMin=Math.round(totalPower()*0.8+10), dmgMax=dmgMin+25; return `<div class="card boss-card"><h3>تحدي الزعيم اليومي — ${boss.name}</h3>${imgTag(boss.img,'item-img',boss.name)}<p>صحة الزعيم: <b>${b.hp}/${b.maxHp}</b> (تزداد مع مستواك)</p><p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${dmgMin}-${dmgMax}</span></b></p><div class="stat-bar boss-hp"><i style="width:${pct}%"></i></div><p>${previewGold(boss.gold,'boss')} ${goldIcon()} + ${Math.round(boss.shards*bossEventMult())} ${SHARD_GEM} + ${previewXp(40)} خبرة · الضربة 3 ${energyIcon()}</p>${b.done?'<p><b>هزمت زعيم اليوم!</b></p>':`<button class="btn primary" onclick="window.__attackBoss()">${ic('swords')} اهجم على الزعيم (3 ${energyIcon()})</button>`}</div>`; })()}
+  ${(()=>{ const boss=bossOfToday(); const b=ensureBossToday(); const pct=Math.max(0, Math.round((b.hp/b.maxHp)*100)); const dmgMin=Math.round(totalPower()*0.8+10), dmgMax=dmgMin+25; return `<div class="card boss-card"><h3>تحدي الزعيم اليومي — ${boss.name}</h3>${imgTag(boss.img,'item-img',boss.name)}<p>صحة الزعيم: <b>${b.hp}/${b.maxHp}</b> (تزداد مع مستواك)</p><p>الضرر المتوقع: <b><span dir="ltr" style="white-space:nowrap">${dmgMin}-${dmgMax}</span></b></p><div class="stat-bar boss-hp"><i style="width:${pct}%"></i></div><p>${previewGold(boss.gold,'boss')} ${goldIcon()} + ${Math.round(boss.shards*bossEventMult())} ${SHARD_GEM} + ${previewXp(40)} خبرة · الضربة 3 ${energyIcon()}</p>${b.done?'<p><b>هزمت زعيم اليوم!</b></p>':`<button class="btn primary" ${Math.round(num(state.energy,0))<3?'disabled':''} onclick="window.__attackBoss()">${Math.round(num(state.energy,0))<3?'تحتاج 3 طاقة':'اهجم على الزعيم (3 '+energyIcon()+')'}</button>`}</div>`; })()}
   ${bountyBoardHtml()}
-  ${(()=>{ if(!isFullMoonNow()) return ''; const done = state.moonBossDate===todayStr() && !!state.moonBossDone; const hp = (state.moonBossDate===todayStr() && state.moonBossHp!=null) ? Math.max(0, Math.round(num(state.moonBossHp,0))) : null; const mb=(D.dailyBosses||[]).find(b=>b.img==='moon-boss')||{baseHp:320}; const mbMax=4*(mb.baseHp + Math.max(1, Math.round(num(state.level,1)))*20); /* v119 (H-18) — ×4 like the stored moonBossHp. */ return `<div class="card"><h3>زعيم القمر النادر</h3>${imgTag('moon-boss','item-img','زعيم القمر')}${hp!=null?'<p>صحة الزعيم: <b>'+hp+'/'+mbMax+'</b></p>':''}${done?'<p><b>هزمت زعيم القمر الليلة!</b></p>':`<button class="btn primary" onclick="window.__moonBoss()">اهجم على زعيم القمر (3 ${energyIcon()})</button>`}</div>`; })()}
+  ${(()=>{ if(!isFullMoonNow()) return ''; const done = state.moonBossDate===todayStr() && !!state.moonBossDone; const hp = (state.moonBossDate===todayStr() && state.moonBossHp!=null) ? Math.max(0, Math.round(num(state.moonBossHp,0))) : null; const mb=(D.dailyBosses||[]).find(b=>b.img==='moon-boss')||{baseHp:320}; const mbMax=4*(mb.baseHp + Math.max(1, Math.round(num(state.level,1)))*20); /* v119 (H-18) — ×4 like the stored moonBossHp. */ return `<div class="card"><h3>زعيم القمر النادر</h3>${imgTag('moon-boss','item-img','زعيم القمر')}${hp!=null?'<p>صحة الزعيم: <b>'+hp+'/'+mbMax+'</b></p>':''}${done?'<p><b>هزمت زعيم القمر الليلة!</b></p>':`<button class="btn primary" ${Math.round(num(state.energy,0))<3?'disabled':''} onclick="window.__moonBoss()">${Math.round(num(state.energy,0))<3?'تحتاج 3 طاقة':'اهجم على زعيم القمر (3 '+energyIcon()+')'}</button>`}</div>`; })()}
   ${tournamentCardHtml()}
   ${selfBetCardHtml()}`;
   loadBoardPlayers();
@@ -4786,7 +4861,7 @@ function frostDailyHtml(){
     const pct = Math.max(0, Math.min(100, Math.round((prog/q.target)*100)));
     return `<div class="quest-item"><div class="quest-top"><b>${q.name}</b>${chip}</div><div class="quest-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">${rewardTxt} · ${fmt(Math.min(prog,q.target))}/${fmt(q.target)}</p></div>`;
   }).join('');
-  return `<div class="frost-quests"><h3>مهام الصقيع اليومية</h3><p class="muted">ثلاث مهام جديدة كل يوم — تُصفَّر عند منتصف ليل القاهرة.</p>${rows}</div>`;
+  return `<div class="frost-quests"><h3>مهام الصقيع اليومية</h3>${rows}</div>`;
 }
 function frostShopHtml(){
   const ef = state.eventFrost||{};
@@ -4804,7 +4879,7 @@ function frostShopHtml(){
     const thumb = it.id==='blade' ? imgTag('w-frost-king-blade','trader-thumb',it.name)
       : it.id==='avatar' ? imgTag('event-frost-king','trader-thumb',it.name)
       : `<span class="trader-thumb frost-shop-ic">${FROST_SHOP_ICONS[it.id]||ic('snowflake')}</span>`;
-    return `<div class="card trader-row gear-row">${thumb}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${it.desc} · اشتريت ${n}/${it.limit}</span></div>${btn}</div>`;
+    return `<div class="card trader-row gear-row">${thumb}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${it.desc}${n>0?' · اشتريت '+n+'/'+it.limit:''}</span></div>${btn}</div>`;
   }).join('');
   /* v129.24 — shop lives in the Market «متجر الصقيع» tab now. */
   return `<div class="frost-shop"><div class="card frost-shop-head"><h3>متجر الصقيع</h3><p>${frostTokensHtml()}</p><p class="muted">اكسب العملات من ضرب ملك الصقيع ومهام الحدث اليومية. العملات المتبقية بعد نهاية الأحد 20 ديسمبر تتحول تلقائياً: كل عملة = 10 ذهب.</p></div>${rows}</div>`;
@@ -4855,7 +4930,7 @@ function frostBossCardHtml(){
   const attackBtn = grace ? '<p><b>انتهى اللعب — فترة استلام فقط.</b></p>'
     : finished ? '<p><b>سقط ملك الصقيع بدرجاته الثلاث — أحسنتم يا أبطال المدينة!</b></p>'
     : frostBossOffline ? `<button class="btn primary" onclick="window.__frostOfflineRetry()">${ic('swords')} اهجم على ملك الصقيع (${cost} ${energyIcon()})</button><p class="muted">لا اتصال بالخادم — الهجوم متوقف مؤقتاً.</p>`
-    : `<button class="btn primary" onclick="window.__attackFrostBoss()">${ic('swords')} اهجم على ملك الصقيع (${cost} ${energyIcon()})</button>`;
+    : `<button class="btn primary" ${Math.round(num(state.energy,0))<cost?'disabled':''} onclick="window.__attackFrostBoss()">${Math.round(num(state.energy,0))<cost?'تحتاج '+cost+' طاقة':'اهجم على ملك الصقيع ('+cost+' '+energyIcon()+')'}</button>`;
   /* v129.24 — slim card (Mina: «بطاقة ملك صقيع فيها كلام كتير»):
      image, shared HP, tier, my contribution %, attack, token chip.
      Shop → Market tab, damage board → leaderboard tab, quests →
@@ -5015,7 +5090,7 @@ window.__claimFrostDaily = async (id)=>{
   if((daily.claimed||{})[id]) return toast('استلمت هذه المهمة من قبل');
   if(Math.max(0, Math.round(num(daily.prog[id], 0))) < q.target) return toast('لم تكمل هذه المهمة بعد');
   if(!sb) return toast('تعذر الاتصال بالخادم — حاول مجدداً');
-  await saveCloud(); /* flush daily progress: the server verifies from the snapshot */
+  if(!(await saveCloud())) return toast('تعذّر الحفظ — حاول مجدداً');
   let data;
   try{
     const res = await sb.rpc('frost_claim_daily', { p_quest_id: id });
@@ -5049,8 +5124,10 @@ window.__frostShopBuy = async (itemId)=>{
   const ef = state.eventFrost;
   if(Math.max(0, Math.round(num((ef.shopBought||{})[itemId], 0))) >= it.limit) return toast('وصلت لحد شراء هذا الصنف');
   if(Math.max(0, Math.round(num(ef.tokens, 0))) < it.price) return toast('عملات صقيع غير كافية (تحتاج '+it.price+')');
+  if(itemId==='energy' && Math.round(num(state.energy,0))>=Math.max(1,Math.round(num(state.maxEnergy,20)))) return toast('طاقتك ممتلئة — لا تحتاجها');
+  if(itemId==='title' && (state.titles||[]).includes('قاهر الصقيع')) return toast('تملك هذا اللقب بالفعل');
   if(!sb) return toast('تعذر الاتصال بالخادم — حاول مجدداً');
-  await saveCloud(); /* flush token balance: the server deducts from the snapshot */
+  if(!(await saveCloud())) return toast('تعذّر الحفظ — حاول مجدداً');
   let data;
   try{
     const res = await sb.rpc('frost_shop_buy', { p_item: itemId });
@@ -5135,7 +5212,7 @@ window.__claimFrostQuest = async (id)=>{
   const hasGoldPart = q.reward.gold?true:false;
   let rw={ gold:q.reward.gold, shards:q.reward.shards||0, scrap:q.reward.scrap||0 };
   if(sb){
-    await saveCloud(); /* v129.22.1 — flush first (like dailies): the server verifies from the snapshot, so a lagging save must not reject a quest the UI shows done (q4 tierQualified / q1 hits) */
+    if(!(await saveCloud())) return toast('تعذّر الحفظ — حاول مجدداً');
     try{
       const { data, error } = await sb.rpc('frost_claim', { p_quest_id:id, p_contracts:Math.max(0, Math.round(num(ef.contracts, 0))), p_pvp_wins:Math.max(0, Math.round(num(ef.pvpWins, 0))), p_boss_hits:Math.max(0, Math.round(num(ef.bossHits, 0))), p_hits:Math.max(0, Math.round(num(ef.hits, 0))) /* v129.22.1 (SQL 09) — q1 client-counter fallback like q2/q3/q5; q4 server condition = tierQualified/claimable tiers, same as UI */ });
       if(error) throw error;
@@ -5196,7 +5273,7 @@ async function finishPvp(opponent){
   const win = Math.random() < p;
   const chanceTxt = ' · فرصة الفوز كانت '+Math.round(p*100)+'%';
   const res = eloAfter(win?state.elo:oppElo, win?oppElo:state.elo);
-  const myEloAfter = win?res.w:res.l, oppEloAfter = win?res.l:res.w;
+  let myEloAfter = win?res.w:res.l; const oppEloAfter = win?res.l:res.w;
   /* v80 — record the match in pvp_matches so the OTHER side can claim
      it. The old insert policy required auth.uid() = winner_id, so a
      match the searcher LOST was rejected by RLS and the winner never
@@ -5221,8 +5298,13 @@ async function finishPvp(opponent){
        match never fails over the new columns. */
     try{ const { data:rpcData, error:rpcErr } = await sb.rpc('pvp_record_match', { p_winner_id:baseRow.winner_id, p_loser_id:baseRow.loser_id, p_winner_name:baseRow.winner_name, p_loser_name:baseRow.loser_name, p_winner_elo_after:baseRow.winner_elo_after, p_loser_elo_after:baseRow.loser_elo_after, p_winner_gold:baseRow.winner_gold, p_loser_gold:baseRow.loser_gold });
       if(rpcErr) throw rpcErr;
-      if(rpcData && rpcData.ok) matchId = rpcData.id;
-    }catch(e){ try{ const { data:insRows } = await sb.from('pvp_matches').insert({ ...baseRow, winner_faction: win?state.faction:(opponent.faction||null), loser_faction: win?(opponent.faction||null):state.faction, winner_level: win?myLevel:oppLevel, loser_level: win?oppLevel:myLevel }).select('id'); matchId = insRows && insRows[0] && insRows[0].id; }catch(e2){} } }
+      if(rpcData && rpcData.ok){ matchId = rpcData.id;
+        /* v129.47 SQL31 derives Elo/gold server-side: adopt its Elo so
+           toast, snapshot and the other side's claim all agree. */
+        const _srvElo = win ? rpcData.winner_elo_after : rpcData.loser_elo_after;
+        if(_srvElo!=null && isFinite(num(_srvElo, NaN))) myEloAfter = Math.round(num(_srvElo, myEloAfter));
+      }
+    }catch(e){ if(rpcMissingErr(e)){ try{ const { data:insRows } = await sb.from('pvp_matches').insert({ ...baseRow, winner_faction: win?state.faction:(opponent.faction||null), loser_faction: win?(opponent.faction||null):state.faction, winner_level: win?myLevel:oppLevel, loser_level: win?oppLevel:myLevel }).select('id'); matchId = insRows && insRows[0] && insRows[0].id; }catch(e2){} } } }
   /* v129.11 (L-20) — رسم الدخول 4 طاقة يُخصم هنا فقط، بعد نجاح إدخال صف
      المباراة. فشل الإدخال (بلا اتصال/RLS) يُجهض المباراة قبل المشهد
      وقبل أي خصم، فلا تُفقد طاقة على مباراة غير مسجلة. */
@@ -5253,7 +5335,7 @@ async function finishPvp(opponent){
     if(win){
       state.tournament.wins = Math.max(0, Math.round(num(state.tournament.wins, 0)))+1;
       const tr = Math.max(0, Math.min(2, Math.round(num(state.tournament.round, 0))));
-      if(tr>=2){ state.tournament.champion=true; grantTournamentChampion(); toast('بطل البطولة! فزت بالنهائي ضد لاعب حقيقي — اللقب وسيف بطل البطولة لك!'); }
+      if(tr>=2){ state.tournament.champion=true; grantTournamentChampion(); toast('بطل البطولة! فزت بالنهائي ضد لاعب حقيقي — اللقب وسيف بطل الدوري لك!'); }
       else { state.tournament.round = tr+1; toast('فزت بجولة البطولة ضد لاعب حقيقي! تقدّمت للجولة التالية'); }
     } else {
       state.tournament.lost = true;
@@ -5263,7 +5345,12 @@ async function finishPvp(opponent){
     /* v129.6 (#8) — my side is marked claimed only now that the rewards
        actually landed; if this client closed mid-animation, the boot
        claim paths pay this side instead, so the rewards are never lost. */
-    if(matchId && sb){ try{ await sb.from('pvp_matches').update(win?{winner_claimed:true}:{loser_claimed:true}).eq('id', matchId).eq(win?'winner_claimed':'loser_claimed', false); }catch(e){} }
+    if(matchId && sb){ const _rc = await nfRpcCall('pvp_claim_result', { p_match_id:matchId });
+      /* RPC credits the base gold to the server snapshot; the local
+         grant above already mirrors it (+buff/bonus), and saveCloud
+         below overwrites with that same total — never added twice.
+         Direct mark only while the RPC is missing (pre-SQL30). */
+      if(_rc.missing){ try{ await sb.from('pvp_matches').update(win?{winner_claimed:true}:{loser_claimed:true}).eq('id', matchId).eq(win?'winner_claimed':'loser_claimed', false); }catch(e){} } }
     saveCloud(); renderTop(); renderArena();
   };
   if(useScene){
@@ -5370,7 +5457,7 @@ function nemesisCardHtml(){
   const foughtToday = state.nemesisFightDate === todayStr();
   const learned = (state.nemesisMemory && state.nemesisMemory.learned) || '';
   const r = nemesisRival();
-  return `<div class="card nemesis-card"><h3>خصمك الشخصي — ${r.name}</h3><p class="muted">خصم قصصي من اللعبة — تدريبي.</p><div class="legend-top"><div class="legend-avatar">${imgTag(r.img,'avatar-img',r.name)}</div><div><p>${r.icon} ${r.faction} · مستوى ${lvl}</p><p>${ic('swords')} قوة ${nemesisPower()}</p><p>فرصة الفوز: <b>${Math.round(nemesisWinChance()*100)}%</b></p><p>سجلّك ضده: <b>${d} فوز لك</b>/<b>${b} فوز له</b></p></div></div><p>«${nemesisTaunt()}»</p>${learned?`<p class="muted">آخر ما تعلّمه: ${learned}</p>`:''}<p class="muted">الفوز: +${previewGold(Math.round(300*nemesisRewardMult()),'plain')} ${goldIcon()} +${Math.round(10*nemesisRewardMult())} ${SHARD_GEM} +${previewXp(50)} خبرة · مرة واحدة في اليوم · 5 ${energyIcon()}</p>${foughtToday?'<p><b>قاتلت خصمك اليوم — عُد غداً.</b></p>':`<button class="btn primary" onclick="window.__fightNemesis()">${ic('swords')} قاتل خصمك (5 ${energyIcon()})</button>`}</div>`;
+  return `<div class="card nemesis-card"><h3>خصمك الشخصي — ${r.name}</h3><p class="muted">خصم قصصي من اللعبة — تدريبي.</p><div class="legend-top"><div class="legend-avatar">${imgTag(r.img,'avatar-img',r.name)}</div><div><p>${r.icon} ${r.faction} · مستوى ${lvl}</p><p>${ic('swords')} قوة ${nemesisPower()}</p><p>فرصة الفوز: <b>${Math.round(nemesisWinChance()*100)}%</b></p><p>سجلّك ضده: <b>${d} فوز لك</b>/<b>${b} فوز له</b></p></div></div>${learned?`<p class="muted">آخر ما تعلّمه: ${learned}</p>`:''}<p class="muted">الفوز: +${previewGold(Math.round(300*nemesisRewardMult()),'plain')} ${goldIcon()} +${Math.round(10*nemesisRewardMult())} ${SHARD_GEM} +${previewXp(50)} خبرة · مرة واحدة في اليوم · 5 ${energyIcon()}</p>${foughtToday?'<p><b>قاتلت خصمك اليوم — عُد غداً.</b></p>':`<button class="btn primary" ${Math.round(num(state.energy,0))<5?'disabled':''} onclick="window.__fightNemesis()">${Math.round(num(state.energy,0))<5?'تحتاج 5 طاقة':'قاتل خصمك (5 '+energyIcon()+')'}</button>`}</div>`;
 }
 window.__fightNemesis = async ()=>{
   const n = ensureNemesis(); if(!n) return toast('تعذّر تحميل خصمك الشخصي');
@@ -5515,6 +5602,9 @@ window.__joinVoid = async ()=>{
   /* v58 — unequip a faction skin that belongs to the old faction
      (ownership stays; it can be re-equipped if the player returns). */
   const hadFactionSkin = state.cosmetics && state.cosmetics.skin && state.cosmetics.skin.indexOf('faction-')===0 && state.cosmetics.skin.slice(8).split('-')[0]!=='void';
+  const _idRes = await nfChangeIdentity(null, 'void');
+  if(_idRes==='fail') return;
+  if(_idRes==='ok') state.factionChangesThisSeason=(state.factionChangesThisSeason||0)+1; /* mirror server snapshot */
   state.faction='void'; state.warPoints=0; /* v121 (Batch 3, M-13) — ONLY the war points reset: the old code also zeroed seasonPoints (season-long score) and tournamentPoints (weekly-league score) while the confirm promised «نقاط حرب فصيلك القديم فقط» — a weekly-league contender could silently lose a top-3 prize. Season + tournament points are personal scores and survive the join. */
   state.voidJoinedSeason=state.season;
   convertCompanionsToFaction(state, 'void');
@@ -5863,7 +5953,7 @@ function tournamentCardHtml(){
   if(t.week!==wk){
     return `<div class="card tournament-card"><h3>بطولة خروج المغلوب</h3><p>الفائز: لقب «بطل البطولة» + سيف (قوة 37).</p><p class="muted">تصفيات تدريبية — الخصوم أسماء من المدينة.</p>${distinct}<button class="btn primary" onclick="window.__signupTournament()">سجّل في بطولة خروج المغلوب (مجاني)</button></div>`;
   }
-  if(t.champion) return `<div class="card tournament-card"><h3>بطولة خروج المغلوب — بطل البطولة!</h3><p>فزت بالبطولة هذا الأسبوع! لقب «بطل البطولة» وسيف بطل البطولة في حوزتك.</p>${distinct}</div>`;
+  if(t.champion) return `<div class="card tournament-card"><h3>بطولة خروج المغلوب — بطل البطولة!</h3><p>فزت بالبطولة هذا الأسبوع! لقب «بطل البطولة» وسيف بطل الدوري في حوزتك.</p>${distinct}</div>`;
   if(t.lost) return `<div class="card tournament-card"><h3>بطولة خروج المغلوب</h3><p>خرجت من البطولة هذا الأسبوع — سجّل من جديد الأسبوع القادم.</p>${distinct}</div>`;
   const round = Math.max(0, Math.min(2, Math.round(num(t.round, 0))));
   const opp = tournamentOpponent(round);
@@ -5871,9 +5961,9 @@ function tournamentCardHtml(){
 }
 function grantTournamentChampion(){
   if(!(state.inventory||[]).includes('w20-tournament')) state.inventory.push('w20-tournament');
-  const got = grantTitle('بطل البطولة');
-  if(got) state.activeTitle='بطل البطولة';
-  logActivity('توِّج بطلاً لبطولة خروج المغلوب — سيف بطل البطولة + لقب «بطل البطولة»');
+  const got = grantTitle('بطل الدوري');
+  if(got) state.activeTitle='بطل الدوري';
+  logActivity('توِّج بطلاً لبطولة خروج المغلوب — سيف بطل الدوري + لقب «بطل البطولة»');
 }
 window.__signupTournament = async ()=>{
   const wk = weekKey();
@@ -5907,7 +5997,7 @@ window.__fightTournamentRound = async ()=>{
     state.gold+=50; const roundBonus=trackGold(50); const roundTotal=50+roundBonus;
     logActivity('فزت في جولة بطولة خروج المغلوب ('+TOURNAMENT_ROUNDS[round]+')');
     await saveCloud(); renderTop(); renderArena();
-    toast(state.tournament.champion?'بطل البطولة! فزت بالنهائي — اللقب وسيف بطل البطولة لك!':'فزت في جولة البطولة! تقدّمت للجولة التالية (+'+roundTotal+' ذهب)');
+    toast(state.tournament.champion?'بطل البطولة! فزت بالنهائي — اللقب وسيف بطل الدوري لك!':'فزت في جولة البطولة! تقدّمت للجولة التالية (+'+roundTotal+' ذهب)');
   } else {
     state.tournament.lost = true;
     await saveCloud(); renderTop(); renderArena();
@@ -5926,13 +6016,22 @@ async function settleSelfBet(won){
   if(!bet) return;
   const amt = Math.max(0, Math.round(num(bet.amount, 0)));
   if(!amt){ state.pendingBet=null; return; }
+  /* v129.47 SQL30: server settles from the first recorded match after
+     placement and credits 2x stake; mirror that base locally. If the
+     server has no match row yet, keep the bet open (do not settle). */
+  let _betRpc = null;
+  if(sb && user && bet.betId){
+    _betRpc = await nfRpcCall('match_bet_settle', { p_bet_id:bet.betId });
+    if(_betRpc && !_betRpc.missing && !_betRpc.ok && _betRpc.error==='no_match_yet') return;
+    if(_betRpc && _betRpc.ok) won = !!_betRpc.won;
+  }
   /* v96 — record the outcome so the Arena bet card can show it (the
      v95 playtest found the bet section was text-only with no outcome
      anywhere); the win log now shows the TRUE total incl. companion
      bonus, like the toast (v92 rule). */
   if(won){ state.gold+=amt*2; const betBonus=trackGold(amt*2); const payout=(amt*2)+betBonus; state.lastBetResult={ amount:amt, won:true, payout, at:Date.now() }; toast('رهانك على نفسك ربح! +'+payout+' ذهب (ضعف الرهان'+(betBonus>0?'، شامل مكافأة المرافق +'+betBonus:'')+')'); logActivity('ربحت رهاناً على نفسك في مبارزة حقيقية +'+payout+' ذهب'); }
   else { state.lastBetResult={ amount:amt, won:false, payout:0, at:Date.now() }; toast('خسرت رهانك على نفسك — خسرت '+amt+' ذهب'); logActivity('خسرت رهاناً على نفسك في مبارزة حقيقية −'+amt+' ذهب'); }
-  if(sb && bet.betId){ try{ await sb.from('match_bets').update({ status: won?'won':'lost' }).eq('id', bet.betId); }catch(e){} }
+  if(sb && bet.betId && (!_betRpc || _betRpc.missing)){ try{ await sb.from('match_bets').update({ status: won?'won':'lost' }).eq('id', bet.betId); }catch(e){} }
   if(Array.isArray(state.betsLocal)){ state.betsLocal.forEach(b=>{ if(b && Math.max(0, Math.round(num(b.at, 0)))===Math.max(0, Math.round(num(bet.at, 0)))) b.settled=true; }); }
   state.pendingBet = null;
 }
@@ -5972,9 +6071,16 @@ window.__placeBet = async amt=>{
   if(!(t.week===weekKey() && !t.lost && !t.champion)) return toast('الرهان متاح وأنت مشارك في بطولة خروج المغلوب');
   if(state.pendingBet) return toast('لديك رهان مفتوح بالفعل — انتظر تسويته بعد قتالك القادم');
   if(state.gold<amt) return toast('ذهب غير كافٍ للرهان');
-  state.gold-=amt;
   const bet = { amount:amt, at:Date.now(), betId:'' };
-  if(sb && user){ try{ const { data } = await sb.from('match_bets').insert({ bettor_id:user.id, target_elo:Math.max(1000, Math.round(num(state.elo, 1000))), target_level:Math.max(1, Math.round(num(state.level, 1))), amount:amt, status:'open' }).select('id').single(); if(data && data.id) bet.betId=String(data.id); }catch(e){} }
+  if(sb && user){
+    await saveCloud(); /* server debit reads the snapshot balance */
+    const _bp = await nfRpcCall('match_bet_place', { p_amount:amt });
+    if(_bp.missing){
+      try{ const { data } = await sb.from('match_bets').insert({ bettor_id:user.id, target_elo:Math.max(1000, Math.round(num(state.elo, 1000))), target_level:Math.max(1, Math.round(num(state.level, 1))), amount:amt, status:'open' }).select('id').single(); if(data && data.id) bet.betId=String(data.id); }catch(e){}
+    } else if(!_bp.ok) return toast(_bp.error==='insufficient' ? 'ذهب غير كافٍ للرهان' : 'تعذّر وضع الرهان — حاول لاحقاً');
+    else bet.betId = String(_bp.bet_id||'');
+  }
+  state.gold-=amt;
   state.pendingBet = bet;
   state.betsLocal = Array.isArray(state.betsLocal) ? state.betsLocal : [];
   state.betsLocal.push({ amount:amt, at:bet.at, settled:false });
@@ -6113,7 +6219,7 @@ function livingCityHtml(){
   const legend = D.factions.map(f=>`<span class="living-legend-item"><i style="background:${fColor[f.id]}"></i>${f.name}</span>`).join('');
   const openIdx = D.districts.findIndex(d=>d.id===warDistrictOpen);
   const panel = (ready && openIdx>=0) ? districtPanelHtml(D.districts[openIdx], openIdx) : '';
-  return `<div class="card city-card living-city-card" data-city-part="living"><h3 class="living-city-title">المدينة الحية</h3><p class="living-city-sub">خريطة المدينة • تحكم الفصائل • 5 مناطق</p><div class="living-city-map">${imgTag('living-city-map','living-city-img','المدينة الحية')}<svg class="living-city-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zones}</svg>${ready?chips:'<p class="living-city-loading muted">جارٍ تحميل السيطرة…</p>'}</div><div class="living-legend">${legend}</div><p class="muted living-city-hint">اضغط حياً على الخريطة لعرض مالكه وأفعاله.</p><p class="muted district-rule living-district-rule">نقاط حرب الغارات في الأحياء +25%.</p>${panel}</div>`;
+  return `<div class="card city-card living-city-card" data-city-part="living"><h3 class="living-city-title">المدينة الحية</h3><p class="living-city-sub">خريطة المدينة • تحكم الفصائل • 5 مناطق</p><div class="living-city-map">${imgTag('living-city-map','living-city-img','المدينة الحية')}<svg class="living-city-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zones}</svg>${ready?chips:'<p class="living-city-loading muted">جارٍ تحميل السيطرة…</p>'}</div><div class="living-legend">${legend}</div><p class="muted living-city-hint">اضغط حياً على الخريطة لعرض مالكه وأفعاله.</p><p class="muted district-rule living-district-rule">.</p>${panel}</div>`;
 }
 function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12 screenshot: «كله بطاقة واحدة شكلها وحش… نفصل بطاقات»): السيطرة على المدينة → خريطة الحرب المباشرة → الأحياء, same order/data/actions, no logic change */
 
@@ -6146,11 +6252,10 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   <div class="card city-card" data-city-part="control"><h3 class="city-part-title">سيطرة المدينة — ${leader.name} في المقدمة</h3>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
   return `<div class="war-factions-row">${warFactions.map(f=>`<div class="war-faction${f.id===state.faction?' mine':''}">${imgTag(f.img,'war-faction-img',f.name)}<span>${f.name}</span>${f.id===state.faction?'<b class="war-faction-you">فصيلك</b>':''}</div>`).join('')}</div>`; })()}${standings}${Math.max(1,Math.round(num(state.level,1)))<5?'<p class="muted">سيطرة المدينة تتغير بنقاط حرب الأحياء: العب عقوداً ومبارزات لترفع فصيلك.</p>':''}</div>
-  <div class="card city-card" data-city-part="map">${liveWarMapHtml()}</div>
   ${livingCityHtml()}
   ${kingsBladeCardHtml()}
   ${rivalryCardHtml()}
-  <div class="card war-declare-card"><p>حرب فصائل · ساعتان +50%${warDeclaredActive()?' — معلنة! '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''}${state.king?' · أنت الملك':''}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن الحرب</button>`:''}</div>
+  <div class="card war-declare-card"><p>حربك الشخصية · ساعتان +50% نقاطك${warDeclaredActive()?' — معلنة! '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''}${state.king?' · أنت الملك':''}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن الحرب</button>`:''}</div>
 `;
 }
 /* --- v47 — تبويبات شاشة الحرب: حرب المدينة / حروب العشائر / التحالفات.
@@ -6194,6 +6299,41 @@ let electionRpcProbed = false;
    files (Supabase/PostgREST reports a missing function as 42883/PGRST202
    or a 'does not exist' message). Network errors are NOT missing. */
 function rpcMissingErr(e){ const m=String((e && e.message)||e||''); return m.indexOf('does not exist')>=0 || m.indexOf('42883')>=0 || m.indexOf('PGRST202')>=0; }
+/* v129.47 phase-2 RPC migration: narrow RPCs (SQL 30-32) are the ONLY
+   write path once they exist; direct table writes remain ONLY as a
+   pre-SQL fallback while the RPC is missing (parent runs 29-32, then
+   pushes). Returns the RPC jsonb, {missing:true} pre-SQL, or
+   {ok:false,error:'rpc_error'} on transport failure. Server RPCs
+   credit/debit the snapshot themselves; callers mirror the identical
+   base amount locally and saveCloud() overwrites with the same total
+   (companion/VIP bonus is local-only, added on top). */
+/* v129.47 SQL31 identity: username/faction change ONLY via
+   profile_change_identity once it exists (clamp reverts direct saves).
+   Flush first so the server snapshot holds the card/free-change the
+   RPC consumes. Returns 'ok' | 'missing' (caller applies locally,
+   pre-SQL) | 'fail' (toast already shown, apply nothing). */
+async function nfChangeIdentity(newName, newFaction){
+  if(!sb || !user) return 'missing';
+  await saveCloud();
+  const r = await nfRpcCall('profile_change_identity', { p_username:newName||null, p_faction:newFaction||null });
+  if(r.missing) return 'missing';
+  if(r.ok) return 'ok';
+  const errs = { name_taken:'هذا الاسم مستخدم — اختر اسماً آخر', cooldown:'غيّرت مؤخراً — انتظر انتهاء فترة الانتظار', no_name_card:'تحتاج بطاقة تغيير اسم من متجر الشحن', no_faction_card:'لا تملك حجر التحول', bad_name:'هذا الاسم غير مقبول', bad_faction:'فصيل غير متاح' };
+  toast(errs[r.error] || 'تعذّر التغيير — حاول لاحقاً');
+  return 'fail';
+}
+async function nfRpcCall(name, args){
+  if(!sb || !user) return { ok:false, error:'not_signed_in' };
+  try{
+    const { data, error } = await sb.rpc(name, args||{});
+    if(error) throw error;
+    return (data && typeof data==='object') ? data : { ok:false, error:'bad_reply' };
+  }catch(e){
+    if(rpcMissingErr(e)) return { missing:true };
+    console.error('[rpc] '+name+' failed:', e && e.message ? e.message : e);
+    return { ok:false, error:'rpc_error' };
+  }
+}
 /* v129.43 — server-authoritative credits (SQL 22-24). nfClaim asks the
    server BEFORE the local grant: nf_credit validates source caps, daily
    caps and claim-key uniqueness and increments the server snapshot; the
@@ -6201,7 +6341,7 @@ function rpcMissingErr(e){ const m=String((e && e.message)||e||''); return m.ind
    Fallback to local grant ONLY while the RPC is missing (pre-SQL parent
    run); removed next version. Rejection = no grant. */
 let nfRpcMissing = false;
-async function nfClaim(source, claimKey, gold, shards, scrap){
+async function nfClaim(source, claimKey, gold, shards, scrap, onAlready){
   gold=Math.max(0,Math.round(num(gold,0))); shards=Math.max(0,Math.round(num(shards,0))); scrap=Math.max(0,Math.round(num(scrap,0)));
   if(gold===0 && shards===0 && scrap===0) return true;
   if(!sb || !user || nfRpcMissing) return true;
@@ -6209,7 +6349,7 @@ async function nfClaim(source, claimKey, gold, shards, scrap){
     const { data, error } = await sb.rpc('nf_credit', { p_source:source, p_claim_key:claimKey||null, p_gold:gold, p_shards:shards, p_scrap:scrap });
     if(error) throw error;
     if(data && data.ok) return true;
-    if(data && data.error==='already_claimed') toast('استلمتها من قبل');
+    if(data && data.error==='already_claimed'){ if(onAlready){ try{ onAlready(); }catch(e){} } toast('استلمتها من قبل'); }
     else if(data && data.error==='daily_cap') toast('وصلت لحد مكافآت اليوم من هذا المصدر');
     else toast('تعذّر التحقق من المكافأة — حاول لاحقاً');
     return false;
@@ -6281,9 +6421,9 @@ function electionCandidates(){
      push a real player out of the top 4. */
   const real = [{ name:cleanStr(state.name, 'لاعب'), war:Math.max(0, Math.round(num(state.warPoints, 0))), me:true, id:(user&&user.id)||null, real:true }];
   (electionRealCache||[]).forEach(p=>{ real.push({ name:p.name, war:p.war, me:false, id:p.id||null, real:true, avatar:p.avatar||'' }); });
-  const byName = {};
-  real.forEach(c=>{ if(!byName[c.name] || byName[c.name].war < c.war) byName[c.name]=c; });
-  const list = Object.values(byName).sort((a,b)=>b.war-a.war).slice(0,4);
+  const byId = {};
+  real.forEach(c=>{ const k=String(c.id||c.name); if(!byId[k] || byId[k].war < c.war) byId[k]=c; });
+  const list = Object.values(byId).sort((a,b)=>b.war-a.war); /* v129.47 all faction members votable */
   if(false && list.length < 4){ /* v129.36 tester HIGH: seeds never candidates/leader */
     const seeds = [];
     ARENA_RIVALS.forEach(r=>{ if(r.faction===f.name) seeds.push({ name:r.name, war:Math.max(0, Math.round(num(r.war, 0))), me:false }); });
@@ -6335,16 +6475,16 @@ function electionCardHtml(){
   const candRow = c=>{
     const isLeader = leader.name===c.name;
     const cv = c.id ? Math.max(0, Math.round(num((leaderCache.counts||{})[String(c.id)], 0))) : 0;
-    const votesTxt = leaderCache.live ? ' · '+cv+' صوت' : ''; /* v129.44 counts for every candidate */
+    const votesTxt = ' · '+cv+' صوت'; /* v129.47 counts always */ /* v129.44 counts for every candidate */
     const votedMark = voted===c.name ? ' · صوتك' : '';
-    const btn = (!voted && !electionRpcMissing) ? `<button class="btn small" onclick="window.__voteLeader('${c.name.replace(/'/g,'')}')">صوّت</button>` : ''; /* v129.44 self-vote allowed, never instant */
+    const btn = (!voted && !electionRpcMissing) ? `<button class="btn small" onclick="window.__voteLeader('${c.id||''}')">صوّت</button>` : ''; /* v129.44 self-vote allowed, never instant */
     return `<div class="election-row"><span><b>${c.name}</b>${c.me?' (أنت)':''}${(!c.me && c.real)?' · لاعب حقيقي':''} — ${fmt(c.war)} نقطة حرب${votesTxt}${votedMark}</span>${btn}</div>`;
   };
   const candsHtml = cands.length
     ? candRow(cands[0]) + (cands.length>1 ? `<details class="notices-old"><summary>المرشحون (${cands.length})</summary>${cands.slice(1).map(candRow).join('')}</details>` : '')
     : '';
   const actionsHtml = (amLeader && !electionRpcMissing)
-    ? `${(!isPlayerLeader())?'<p class="muted council-note">النائب يتصرّف الآن.</p>':''}<div class="equip-actions leader-actions"><button class="btn small primary" onclick="window.__leaderDeclareWar()">${ic('swords')} أعلن حرب الفصائل</button>${bonusDone?'':`<button class="btn small primary" onclick="window.__leaderBonus()">وزّع مكافآت الأسبوع</button>`}<span class="leader-reward-chip">+${previewGold(300,'plain')} ${goldIcon()} و+10 ${SHARD_GEM}/أسبوع${bonusDone?' · تم':''}</span></div>`
+    ? `${(!isPlayerLeader())?'<p class="muted council-note">النائب يتصرّف الآن.</p>':''}<div class="equip-actions leader-actions"><button class="btn small primary" onclick="window.__leaderDeclareWar()">${ic('swords')} أعلن حربك (+50% نقاطك)</button>${bonusDone?'':`<button class="btn small primary" onclick="window.__leaderBonus()">وزّع مكافآت الأسبوع</button>`}<span class="leader-reward-chip">+${previewGold(300,'plain')} ${goldIcon()} و+10 ${SHARD_GEM}/أسبوع${bonusDone?' · تم':''}</span></div>`
     : '';
   return `<div class="council-leader">
   <div class="leader-card-head">
@@ -6371,7 +6511,7 @@ async function _loadFactionLeadersBody(){
      with a live cloud it re-rendered forever. Re-render only when the
      displayed leader state actually changed (same guard style as
      loadDistrictOwners / loadFactionLeaders). */
-  const sig = ()=> [leaderCache.week, leaderCache.faction, leaderCache.leaderName||'', leaderCache.votes||0, leaderCache.live, leaderCache.tableMissing, electionRpcMissing].join('|');
+  const sig = ()=> [leaderCache.week, leaderCache.faction, leaderCache.leaderName||'', leaderCache.votes||0, leaderCache.live, leaderCache.tableMissing, electionRpcMissing, JSON.stringify(leaderCache.counts||{}), leaderCache.threshold||0].join('|');
   const before = sig();
   if(!sb){ leaderCache.live=false; leaderCache.loaded=true; }
   else {
@@ -6417,14 +6557,15 @@ async function _loadFactionLeadersBody(){
   }
   if(currentScreen==='citywar' && sig()!==before) scheduleWarRerender();
 }
-window.__voteLeader = async (name)=>{
+window.__voteLeader = async (candId)=>{
   const wk = weekKey();
   if(electionRpcMissing) return toast('الانتخابات متوقفة مؤقتاً — نظام التصويت الجديد يُفعَّل قريباً');
   if(state.electionVote && state.electionVote.week===wk) return toast('صوّت بالفعل هذا الأسبوع — لا يمكن تغيير الصوت');
   const cands = electionCandidates();
-  const cand = cands.find(c=>c.name===name);
+  const cand = cands.find(c=>String(c.id||'')===String(candId)) || cands.find(c=>c.name===candId);
   if(!cand) return toast('مرشح غير موجود في هذه الانتخابات');
-  const isMe = name===cleanStr(state.name, 'لاعب');
+  const name = cand.name;
+  const isMe = !!cand.me;
   /* v89 — voting for a real player stores their profile id as leader_id
      (before: leader_id was set only when voting for yourself). */
   const votedId = isMe ? ((user&&user.id)||null) : (cand.id || null);
@@ -6810,7 +6951,7 @@ function councilCardHtml(){
     return councilCardHtmlLoaded();
   }
   if(!leaderCache.live || !leader.name){
-    return '<p class="muted council-note">لم يُنتخب زعيم هذا الأسبوع بعد — صوّت أولاً.</p>';
+    return '<p class="muted council-note">لم يُنتخب زعيم بعد — صوّت، وباقي المجلس يعمل.</p>' + councilCardHtmlLoaded(); /* v129.47 leaderless council visible */
   }
   return councilCardHtmlLoaded();
 }
@@ -6872,13 +7013,13 @@ function councilCardHtmlLoaded(){
   const deputyHtml = (myRole==='نائب') ? `<div class="council-row"><span class="council-sec">مكافأة النائب</span><button class="btn small primary council-mini-btn" onclick="window.__councilClaimDeputy()"${state.deputyRewardWeek===wk?' disabled':''}>استلم (+${previewGold(150,'plain')} ${goldIcon()} و+5 ${SHARD_GEM})${state.deputyRewardWeek===wk?' · تم الاستلام':''}</button></div>` : '';
   /* --- war target: one compact row --- */
   const targetName = councilCache.warTarget ? districtNameById(councilCache.warTarget) : 'لم يُحدد بعد';
-  const targetHtml = `<div class="council-row"><span class="council-sec">الحي المستهدف</span><b class="council-row-val">${targetName}</b>` + (((canAct || myRole==='وزير الحرب') && !councilRpcMissing) ? `<select class="council-pick" id="council-target-district" onchange="window.__councilTargetPick(this.value)">${D.districts.map(d=>`<option value="${d.id}"${((typeof councilTargetPick!=='undefined'&&councilTargetPick)||councilCache.warTarget)===d.id?' selected':''}>${d.name}</option>`).join('')}</select><button class="btn small council-mini-btn" onclick="window.__councilSetTarget()">حدّد</button>` : '') + `</div><p class="council-note target-bonus-line">${councilCache.warTarget ? 'نقاط الحرب في هذا الحي ×2 — الأعلى فقط، بلا تراكم.' : 'حدّد حياً لتفعيل نقاط حرب ×2 فيه.'} تغيير واحد/يوم.</p>`;
+  const targetHtml = `<div class="council-row"><span class="council-sec">الحي المستهدف</span><b class="council-row-val">${targetName}</b>` + (((canAct || myRole==='وزير الحرب') && !councilRpcMissing) ? `<select class="council-pick" id="council-target-district" onchange="window.__councilTargetPick(this.value)">${D.districts.map(d=>`<option value="${d.id}"${((typeof councilTargetPick!=='undefined'&&councilTargetPick)||councilCache.warTarget)===d.id?' selected':''}>${d.name}</option>`).join('')}</select><button class="btn small council-mini-btn" onclick="window.__councilSetTarget()">حدّد</button>` : '') + `</div><p class="council-note target-bonus-line">${councilCache.warTarget ? 'نقاط الحرب في هذا الحي ×2 — الأعلى بين تعزيزات المبارزة، ويتضاعف مع يوم الحرب.' : 'حدّد حياً لتفعيل نقاط حرب ×2 فيه.'} تغيير واحد/يوم.</p>`;
   /* --- notices --- */
   /* v129.23.2 — no chat-like announcement list: latest call only, the
      previous two collapsed. The live call itself is the banner at the
      top of المدينة + inside «يومك». */
   const noticeRows = councilCache.notices||[];
-  const noticeLine = n=>`<p class="council-note">• <b>${n.kind==='war'?'نداء حرب':'نداء الزعيم'}</b> — ${cleanStr(n.author_name,'لاعب')}: ${cleanStr(n.text,'')}</p>`;
+  const noticeLine = n=>{ const ageH=Math.max(0,Math.floor((Date.now()-new Date(n.created_at||Date.now()).getTime())/3600e3)); const age=ageH<1?'الآن':ageH<24?'قبل '+ageH+' ساعة':ageH<48?'أمس':'قبل '+Math.floor(ageH/24)+' يوم'; const mine=!!(user&&n.author_id&&String(n.author_id)===String(user.id)); return `<p class="council-note">• <b>${n.kind==='war'?'نداء حرب':'نداء الزعيم'}</b> — ${cleanStr(n.author_name,'لاعب')}${mine?' <span class="badge">إعلانك</span>':''} <small class="muted">${age}</small>: ${cleanStr(n.text,'')}</p>`; };
   const noticesHtml = noticeRows.length
     ? noticeLine(noticeRows[0]) + (noticeRows.length>1 ? `<details class="notices-old"><summary>إعلانات سابقة (${Math.min(2, noticeRows.length-1)})</summary>${noticeRows.slice(1,3).map(noticeLine).join('')}</details>` : '')
     : '<p class="muted council-note">لا إعلانات بعد.</p>';
@@ -6889,7 +7030,7 @@ function councilCardHtmlLoaded(){
      no «مجلس الفصيل» heading, no second leader line. */
   const donateBtn = amt=>`<button class="btn small council-mini-btn" ${Math.round(num(state.gold,0))<amt?'disabled':''} onclick="window.__councilDonate(${amt})">تبرع ${amt}</button>`;
   return `<div class="card council-card"><h3 class="council-card-title">بركة الزعيم</h3>${buffHtml.replace('<span class="council-sec">بركة الزعيم</span>','')}${proposalsHtml}</div>
-  <div class="card council-card"><h3 class="council-card-title">المناصب</h3>${seatsHtml}${deputyHtml}</div>
+  <div class="card council-card"><h3 class="council-card-title">المناصب</h3><p class="muted council-note">النائب يتصرّف بعد غياب الزعيم 3 أيام · وزير الحرب: الحي المستهدف ونداء الحرب و+10% قوة تحدي الحي · أمين الخزينة يقترح المنح.</p>${seatsHtml}${deputyHtml}</div>
   <div class="card council-card"><h3 class="council-card-title">صندوق الفصيل</h3><div class="council-row council-treasury-row"><b class="council-balance">${fmt(bal)} ${goldIcon()}</b>${donateBtn(100)}${donateBtn(500)}</div>
   ${logHtml}${grantForm}${pendingHtml}${myGrantsHtml}</div>
   <div class="card council-card"><h3 class="council-card-title">الحي المستهدف وبطل الفصيل</h3>${targetHtml}${factionChampionHtml()}</div>
@@ -7220,7 +7361,7 @@ function factionQuestsHtml(){
     const claimed = factionQuestClaimed(q.id);
     const pct = Math.max(0, Math.min(100, Math.round((prog/Math.max(1,q.target))*100)));
     const btn = claimed ? '<span class="muted">تم الاستلام</span>'
-      : done ? `<button class="btn small primary" onclick="window.__claimFactionQuest('${q.id}')">استلم ${q.rewardGold} ${goldIcon()} + ${q.rewardShards} ${SHARD_GEM}</button>`
+      : done ? `<button class="btn small primary" onclick="window.__claimFactionQuest('${q.id}')">استلم ${previewGold(q.rewardGold,'plain')} ${goldIcon()} + ${q.rewardShards} ${SHARD_GEM}</button>`
       : `<span class="muted quest-num">${fmt(prog)}/${fmt(q.target)}</span>`;
     return `<div class="election-row"><span><b>${escHtml(q.name)}</b> — ${escHtml(q.desc)}<span class="faction-quest-bar"><i style="width:${pct}%"></i></span></span>${btn}</div>`;
   }).join('');
@@ -7248,7 +7389,7 @@ function factionChampionHtml(){
   const btn = claimed ? '<span class="muted">تم الاستلام</span>'
     : pts>=150 ? `<button class="btn small primary council-mini-btn" onclick="window.__claimFactionChampion()">استلم السيف واللقب</button>`
     : '';
-  return `<div class="council-row"><span class="council-sec">بطل الفصيل</span><span class="council-row-val"><b>${fmt(pts)}/150</b> <small class="muted">للسيف واللقب</small></span>${btn}</div>`; /* v129.38 */
+  return `<div class="council-row"><span class="council-sec">بطل الفصيل</span><span class="council-row-val"><b>${fmt(pts)}/150</b> <small class="muted">للسيف واللقب · عقد +5، فوز +15، تبرع ÷10 (حتى 100)</small></span>${btn}</div>`; /* v129.38 */
 }
 window.__claimFactionChampion = async ()=>{
   if(factionWeekContribPts()<150) return toast('تحتاج 150 نقطة مساهمة أسبوعية — تقدمك الآن '+factionWeekContribPts()+'/150');
@@ -7397,9 +7538,9 @@ function potionPrice(p){ if(!p) return 0; if(p.scaleBase){ /* v129.26.1 economy 
 function potionTabHtml(){
   const cats = [
     { id:'energy', label:'طاقة — فورية', desc:'تمنح طاقتها فوراً، بحد أقصى طاقتك القصوى.' },
-    { id:'combat', label:'قتال — 4 ساعات', desc:'جرعة واحدة نشطة من هذه الفئة في نفس الوقت — شراء جرعة أخرى منها يستبدل النشطة.' },
-    { id:'wealth', label:'ثروة — 4 ساعات', desc:'جرعة واحدة نشطة من هذه الفئة في نفس الوقت — شراء جرعة أخرى منها يستبدل النشطة.' },
-    { id:'war', label:'حرب — 4 ساعات', desc:'جرعة واحدة نشطة من هذه الفئة في نفس الوقت.' },
+    { id:'combat', label:'قتال — 4 ساعات', desc:'جرعة نشطة واحدة — الجديدة تستبدلها.' },
+    { id:'wealth', label:'ثروة — 4 ساعات', desc:'جرعة نشطة واحدة — الجديدة تستبدلها.' },
+    { id:'war', label:'حرب — 4 ساعات', desc:'جرعة نشطة واحدة.' },
   ];
   return cats.map(c=>{
     const list = (D.potions||[]).filter(p=>p.cat===c.id);
@@ -7414,7 +7555,7 @@ function potionTabHtml(){
       else if(p.cat==='energy' && potionEnergyLeft()<=0) action=`<button class="btn" disabled>وصلت للحد اليومي — 5/5</button>`; /* v129.1 — daily cap reached */
       else if(p.kind==='shard' ? Math.round(num(state.shards,0))<potionPrice(p) : Math.round(num(state.gold,0))<potionPrice(p)) action=`<button class="btn" disabled>تحتاج ${priceHtml} (لديك ${p.kind==='shard'?Math.round(num(state.shards,0)):fmt(Math.round(num(state.gold,0)))})</button>`;
       else action=`<button class="btn primary buy-btn" onclick="window.__buyPotion('${p.id}')">شراء · ${priceHtml}</button>`;
-      return `<div class="item shop-card potion-card"><div class="shop-img-wrap"><span class="shop-img-click">${imgTag(p.img,'shop-img',p.name)}</span><span class="tier-badge t-common">جرعة</span></div><h4>${p.name}</h4><p class="shop-power">${p.effect}</p><p class="item-rank">${p.cat==='energy'?'فورية':'مدة 4 ساعات'} · مستوى ${p.level}</p>${p.cat==='energy'?'<p class="muted">متبقٍ '+potionEnergyLeft()+'/5 اليوم</p>':''}${action}</div>`;
+      return `<div class="item shop-card potion-card"><div class="shop-img-wrap"><span class="shop-img-click">${imgTag(p.img,'shop-img',p.name)}</span></div><h4>${p.name}</h4><p class="shop-power">${p.effect}</p>${state.level<p.level?'<p class="item-rank">مستوى '+p.level+'</p>':''}${p.cat==='energy'?'<p class="muted">متبقٍ '+potionEnergyLeft()+'/5 اليوم</p>':''}${action}</div>`;
     }).join('')}</div>`;
   }).join('');
 }
@@ -7441,13 +7582,13 @@ function renderMarket(){
      button. Weapons keep their two separate sections.
      v81 — the same sections now live in icon-tab panes (one category
      visible at a time); order inside each pane is unchanged. */
-  const catCards = list=>{ const g=[...list].filter(a=>(!a.kind||a.kind==='gold')&&marketFilterPass(a)).sort(byPower), s=[...list].filter(a=>a.kind==='shard'&&marketFilterPass(a)).sort(byPower); const all0=g.concat(s); const all=marketShowAll?all0:all0.slice(0,15); if(!all.length) return '<p class="muted">لا شيء يطابق الفلتر — جرّب «الكل».</p>'; return all.map(a=>shopCard(a, a.kind==='shard' ? `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}')">${fmt(a.price)} ${SHARD_GEM}</button>` : `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}')">${fmt(a.price)} ${goldIcon()}</button>`)).join('') + (!marketShowAll&&all0.length>15?'<button class="btn market-more" onclick="window.__marketMore()">اعرض المزيد ('+(all0.length-15)+')</button>':''); };
-  const goldW0 = D.weapons.filter(w=>w.kind==='gold'&&marketFilterPass(w)).sort(byPower); const goldW = marketShowAll?goldW0:goldW0.slice(0,12);
-  const shardW0 = D.weapons.filter(w=>w.kind==='shard'&&marketFilterPass(w)).sort(byPower); const shardW = marketShowAll?shardW0:shardW0.slice(0,6);
+  const catCards = list=>{ const g=[...list].filter(a=>(!a.kind||a.kind==='gold')&&marketFilterPass(a)).sort(byPower), s=[...list].filter(a=>a.kind==='shard'&&marketFilterPass(a)).sort(byPower); const all0=g.concat(s); const all=marketShowAll?all0:(marketFilter==='level'?all0.slice(-15):all0.slice(0,15)); /* v129.47 near-level window */ if(!all.length) return '<p class="muted">لا شيء يطابق الفلتر — جرّب «الكل».</p>'; return all.map(a=>shopCard(a, a.kind==='shard' ? `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}')">${fmt(a.price)} ${SHARD_GEM}</button>` : `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}')">${fmt(a.price)} ${goldIcon()}</button>`)).join('') + (!marketShowAll&&all0.length>15?'<button class="btn market-more" onclick="window.__marketMore()">اعرض المزيد ('+(all0.length-15)+')</button>':''); };
+  const goldW0 = D.weapons.filter(w=>w.kind==='gold'&&marketFilterPass(w)).sort(byPower); const goldW = marketShowAll?goldW0:(marketFilter==='level'?goldW0.slice(-12):goldW0.slice(0,12));
+  const shardW0 = D.weapons.filter(w=>w.kind==='shard'&&marketFilterPass(w)).sort(byPower); const shardW = marketShowAll?shardW0:(marketFilter==='level'?shardW0.slice(-6):shardW0.slice(0,6));
   const exclusive = D.weapons.filter(w=>(w.kind==='exclusive'||w.kind==='nemesis')&&marketFilterPass(w)).sort(byPower);
   /* v45 — the deal rotates daily among the 3 original deals (D.deals):
      the day number picks the deal, so it changes every day. */
-  const dealDef = (D.deals||[])[Math.floor(Date.now()/864e5)%Math.max(1,(D.deals||[]).length)] || null;
+  const dealDef = (D.deals||[])[Math.floor(Date.parse(cairoDateStr()+'T12:00:00Z')/864e5)%Math.max(1,(D.deals||[]).length)] || null;
   const deal = dealDef ? findItem(dealDef.itemId) : null;
   /* v129.2 — deal card shows the required level too (same rule as shopCard);
      a locked deal shows the red line + a disabled button instead of a live
@@ -7458,7 +7599,7 @@ function renderMarket(){
   const dealOwned = !!(deal && (state.inventory||[]).includes(deal.id));
   const dealLocked = dealGated && !dealOwned && state.level < dealReq;
   const dealLevelLine = dealGated ? `<p class="${dealLocked?'req-lock':'req-level'}">${dealLocked?'يتطلب مستوى ':'مستوى '}${dealReq}</p>` : '';
-  const dealHtml = (deal && dealDef) ? `<div class="card deal-card"><div class="deal-img-wrap"><span class="shop-img-click" onclick="window.__viewItem('${deal.id}')">${imgTag(deal.img,'deal-img',deal.name)}</span><span class="deal-off">-40%</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${dealDef.oldPrice} ${goldIcon()}</s></p>${dealLevelLine}${dealOwned?'<p><b>تملكه ✓</b></p>':(dealLocked?`<button class="btn" disabled>اشترِ الآن · ${dealDef.price} ${goldIcon()}</button>`:(Math.round(num(state.gold,0))<dealDef.price?`<button class="btn" disabled>تحتاج ${fmt(dealDef.price)} ذهب (لديك ${fmt(Math.round(num(state.gold,0)))})</button>`:`<button class="btn buy-gold" onclick="window.__buy('${deal.id}')">اشترِ الآن · ${fmt(dealDef.price)} ${goldIcon()}</button>`))}</div>` : '';
+  const dealHtml = (deal && dealDef) ? `<div class="card deal-card"><div class="deal-img-wrap"><span class="shop-img-click" onclick="window.__viewItem('${deal.id}')">${imgTag(deal.img,'deal-img',deal.name)}</span><span class="deal-off">-40%</span></div><h3 class="deal-name">${deal.name}</h3><p class="shop-power">${itemStatLine(deal)}</p><p class="muted deal-old">السعر الأصلي: <s>${dealDef.oldPrice} ${goldIcon()}</s></p>${dealLevelLine}${dealOwned?'<p><b>تملكه ✓</b></p>':(dealLocked?`<button class="btn" disabled>اشترِ · ${dealDef.price} ${goldIcon()}</button>`:(Math.round(num(state.gold,0))<dealDef.price?`<button class="btn" disabled>تحتاج ${fmt(dealDef.price)} ذهب (لديك ${fmt(Math.round(num(state.gold,0)))})</button>`:`<button class="btn buy-gold" onclick="window.__buy('${deal.id}')">اشترِ · ${fmt(dealDef.price)} ${goldIcon()}</button>`))}</div>` : '';
   /* v81 — panes: only the active tab's section(s) render; the deal
      banner + deal card + trader card stay visible above the tabs at
      all times. Every section's HTML is identical to the v80 stack —
@@ -7475,7 +7616,7 @@ function renderMarket(){
     boots:`<div class="grid shop-grid">${catCards(D.boots)}</div>`,
     helmets:`<div class="grid shop-grid">${catCards(D.helmets)}</div>`,
     potions: potionTabHtml(),
-    craft:`  <h3 class="shop-section">صناعة — أحجار الظل + ذهب</h3><div class="grid shop-grid">${[ ...D.crafted].filter(marketFilterPass).sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}')">اصنع · (${a.scrap} ${stoneIcon()} + ${forgeGoldCost(a.gold)} ${goldIcon()})</button>`)).join('')}</div>
+    craft:`  <h3 class="shop-section">صناعة — أحجار الظل + ذهب</h3>${[...D.crafted].filter(marketFilterPass).length?'':'<p class="muted">قطع الصناعة تُفتح من مستوى 4 — بدّل إلى «الكل» للمعاينة.</p>'}<div class="grid shop-grid">${[ ...D.crafted].filter(marketFilterPass).sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}')">اصنع · (${a.scrap} ${stoneIcon()} + ${forgeGoldCost(a.gold)} ${goldIcon()})</button>`)).join('')}</div>
   <div class="card"><h3>صرف أحجار الظل</h3><p class="muted">لديك ${Math.round(num(state.scrap,0))} ${stoneIcon()}</p><button class="btn" ${Math.round(num(state.scrap,0))<10?'disabled':''} onclick="window.__exchangeStones()">استبدل 10 ${stoneIcon()} بـ ${previewGold(500,'plain')} ${goldIcon()}</button></div>`,
     players:`<div class="card"><h3>سوق اللاعبين</h3><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`,
     frost: frostShopHtml(),
@@ -7483,10 +7624,11 @@ function renderMarket(){
   };
   const paneHtml = panes[marketTab] || panes.weapons;
   const filterRow = ['potions','players','frost','topup'].includes(marketTab) ? '' : `<div class="market-filter">${[['all','الكل'],['level','مستواي'],['afford','أقدر عليه']].map(([id,label])=>`<button class="market-filter-btn${marketFilter===id?' active':''}" onclick="window.__setMarketFilter('${id}')">${label}</button>`).join('')}</div>`;
+  const _strip = marketTab==='weapons' ? '<div class="card trader-compact deal-strip"><div class="trader-row-info"><b>عرض اليوم −40%'+(deal?': '+deal.name+' · '+fmt(dealDef.price)+' ذهب':'')+'</b></div>'+(deal&&!dealOwned&&!dealLocked&&Math.round(num(state.gold,0))>=dealDef.price?'<button class="btn small primary" onclick="window.__buy(\''+deal.id+'\')">اشترِ</button>':'')+'<button class="btn small" onclick="window.__merchant()">التاجر</button></div>' : '';
   $('#screen-market').innerHTML = `${tabRow}
   ${filterRow}
-  <div class="market-pane">${paneHtml}</div>
-  ${marketTab==='weapons'?'<div class="deal-banner">عرض اليوم −40%</div>'+dealHtml+'<div class="card trader-compact"><div class="trader-row-info"><b>التاجر المتجول</b></div><button class="btn" onclick="window.__merchant()">تفقّد التاجر</button></div>':''}`; /* v129.36 tester HIGH: tab content first, deal/trader no longer bury it */
+  ${_strip}
+  <div class="market-pane">${paneHtml}</div>`; /* v129.47 deal/trader strip on top */
   loadPlayerMarket();
 }
 let marketTableMissing = false;
@@ -7505,9 +7647,11 @@ window.__buy = async (id)=>{ /* v129.41 C2: price/kind from catalog, deal recomp
   if((state.inventory||[]).includes(id)) return toast('تملكه بالفعل ✓');
   if(state.level < marketReqLevel(it)) return toast('تحتاج مستوى '+marketReqLevel(it)+' لشراء هذا');
   let price = Math.max(0, Math.round(num(it.price, 0)));
-  const _deal = (D.deals&&D.deals.length) ? D.deals[Math.floor(Date.now()/864e5)%D.deals.length] : null;
+  const _deal = (D.deals&&D.deals.length) ? D.deals[Math.floor(Date.parse(cairoDateStr()+'T12:00:00Z')/864e5)%D.deals.length] : null; /* v129.47 Cairo deal day */
   if(_deal && _deal.itemId===id) price = Math.max(0, Math.round(num(_deal.price, price)));
   if(price<=0) return toast('غير موجود');
+  if(it.kind==='gold' && Math.round(num(state.gold,0))<price) return toast('ذهب غير كافٍ');
+  if(it.kind==='shard' && Math.round(num(state.shards,0))<price) return toast('شظايا غير كافية');
   const _txn = await nfItemTxn('buy', id); if(!_txn) return; if(!_txn.fallback && _txn.price>0) price=_txn.price; /* v129.43 */
   if(it.kind==='gold'){ if(Math.round(num(state.gold,0))<price) return toast('ذهب غير كافٍ'); state.gold=Math.round(num(state.gold,0))-price; }
   else { if(Math.round(num(state.shards,0))<price) return toast('شظايا غير كافية'); state.shards=Math.round(num(state.shards,0))-price; }
@@ -7577,19 +7721,33 @@ window.__confirmListItem = async ()=>{ const id=window.__pendingListId; if(!id) 
   /* v129.11 (L-19) — سجل معلّق قبل إفراغ المخزون: إن أُغلق التبويب قبل
      الـ insert يعيد الإقلاع العنصر. */
   state.pendingMarket = { kind:'list', itemId:id, price, at:Date.now() };
-  await saveCloud();
+  await saveCloud(); /* flush: market_list_item escrows from the SERVER snapshot inventory */
   const wasEquipped = Object.keys(state.equipped||{}).filter(k=>state.equipped[k]===id);
-  wasEquipped.forEach(k=>{ state.equipped[k]=null; });
-  state.inventory=state.inventory.filter(x=>x!==id);
-  await saveCloud();
-  try{ const { error } = await sb.from('market_listings').insert({ seller_id:user.id, seller_name:state.name, item_id:id, price }); if(error) throw error; }
-  catch(e){ state.pendingMarket=null; if(!(state.inventory||[]).includes(id)) state.inventory.push(id); wasEquipped.forEach(k=>{ state.equipped[k]=id; }); await saveCloud(); loadPlayerMarket(); return toast('تعذّر العرض — عاد العنصر إلى مخزونك'); } /* v129.41 broken H1 */
+  const _lr = await nfRpcCall('market_list_item', { p_item_id:id, p_price:price });
+  if(_lr.missing){
+    /* pre-SQL30 fallback: direct insert, item removed locally first */
+    wasEquipped.forEach(k=>{ state.equipped[k]=null; });
+    state.inventory=state.inventory.filter(x=>x!==id);
+    await saveCloud();
+    try{ const { error:_ie } = await sb.from('market_listings').insert({ seller_id:user.id, seller_name:state.name, item_id:id, price }); if(_ie) throw _ie; }
+    catch(e){ state.pendingMarket=null; if(!(state.inventory||[]).includes(id)) state.inventory.push(id); wasEquipped.forEach(k=>{ state.equipped[k]=id; }); await saveCloud(); loadPlayerMarket(); return toast('تعذّر العرض — عاد العنصر إلى مخزونك'); }
+  } else if(!_lr.ok){
+    state.pendingMarket=null; await saveCloud(); loadPlayerMarket();
+    return toast(_lr.error==='already_listed' ? 'هذا العنصر معروض بالفعل' : 'تعذّر العرض — العنصر ما زال في مخزونك');
+  } else {
+    wasEquipped.forEach(k=>{ state.equipped[k]=null; });
+    state.inventory=state.inventory.filter(x=>x!==id);
+  }
   state.pendingMarket = null;
   await saveCloud();
   loadPlayerMarket(); toast('تم عرض السلعة في سوق اللاعبين بـ '+price+' ذهب'); };
 /* v69 (playtest #2) — cancel my own listing: the row is deleted and the
    item returns to my inventory. */
-window.__cancelListing = async (lid)=>{ if(!sb || !user) return toast('إلغاء العرض يحتاج اتصالاً بالسحابة'); let row=null; try{ const { data, error } = await sb.from('market_listings').select('seller_id,item_id').eq('id', lid).maybeSingle(); if(error) throw error; row=data; }catch(e){ return toast('تعذّر إلغاء العرض'); } if(!row) return toast('العرض غير موجود — ربما بِيع بالفعل'); if(String(row.seller_id)!==String(user.id)) return toast('هذا ليس عرضك'); state.pendingMarket = { kind:'cancel', itemId:row.item_id, listingId:String(lid), at:Date.now() }; await saveCloud(); const { data:del, error:delErr } = await sb.from('market_listings').delete().eq('id', lid).eq('seller_id', user.id).select('id'); if(delErr || !del || del.length!==1){ state.pendingMarket=null; await saveCloud(); return toast('تعذّر إلغاء العرض'); } if(row.item_id && !(state.inventory||[]).includes(row.item_id)) state.inventory.push(row.item_id); state.pendingMarket = null; await saveCloud(); loadPlayerMarket(); toast('أُلغي العرض وعاد العنصر إلى مخزونك'); };
+window.__cancelListing = async (lid)=>{ if(!sb || !user) return toast('إلغاء العرض يحتاج اتصالاً بالسحابة'); let row=null; try{ const { data, error } = await sb.from('market_listings').select('seller_id,item_id').eq('id', lid).maybeSingle(); if(error) throw error; row=data; }catch(e){ return toast('تعذّر إلغاء العرض'); } if(!row) return toast('العرض غير موجود — ربما بِيع بالفعل'); if(String(row.seller_id)!==String(user.id)) return toast('هذا ليس عرضك'); state.pendingMarket = { kind:'cancel', itemId:row.item_id, listingId:String(lid), at:Date.now() }; await saveCloud();
+  const _cr = await nfRpcCall('market_cancel_listing', { p_listing_id:lid });
+  let _cancelOk = !!_cr.ok;
+  if(_cr.missing){ const { data:del, error:delErr } = await sb.from('market_listings').delete().eq('id', lid).eq('seller_id', user.id).select('id'); _cancelOk = !delErr && !!del && del.length===1; }
+  if(!_cancelOk){ state.pendingMarket=null; await saveCloud(); loadPlayerMarket(); return toast(_cr.error==='already_sold' ? 'بِيع هذا العرض بالفعل' : 'تعذّر إلغاء العرض'); } if(row.item_id && !(state.inventory||[]).includes(row.item_id)) state.inventory.push(row.item_id); state.pendingMarket = null; await saveCloud(); loadPlayerMarket(); toast('أُلغي العرض وعاد العنصر إلى مخزونك'); };
 window.__buyListing = async (lid)=>{ /* v129.41 C2/M6: everything from server row */
   if(!sb || !user) return toast('سوق اللاعبين يحتاج اتصالاً بالسحابة');
   let row=null;
@@ -7609,13 +7767,7 @@ window.__buyListing = async (lid)=>{ /* v129.41 C2/M6: everything from server ro
     if(rpcErr) throw rpcErr;
     if(rpcData && rpcData.ok && rpcData.item_id===row.item_id && Math.round(num(rpcData.price,0))===price) bought=true;
     else { state.pendingMarket=null; await saveCloud(); loadPlayerMarket(); return toast('بِيع هذا العرض بالفعل — جرّب عرضاً آخر'); }
-  }catch(e){
-    const { data:del, error:delErr } = await sb.from('market_listings').delete().eq('id',lid).select('id');
-    if(delErr || !del || !del.length){ state.pendingMarket=null; await saveCloud(); loadPlayerMarket(); return toast('بِيع هذا العرض بالفعل — جرّب عرضاً آخر'); }
-    bought=true;
-    const sellerCut = Math.max(0, Math.round(price*0.9));
-    try{ const { error:e2 } = await sb.from('market_credits').insert({ seller_id:row.seller_id, buyer_name:state.name, item_id:row.item_id, amount:sellerCut }); if(e2) console.warn('seller credit failed', e2.message); }catch(e3){ console.warn('seller credit failed'); }
-  }
+  }catch(e){ state.pendingMarket=null; await saveCloud(); loadPlayerMarket(); return toast('تعذّر إتمام الشراء — حاول لاحقاً'); } /* v129.47 no direct-delete fallback */
   if(!bought) return toast('تعذّر إتمام الشراء — حاول لاحقاً');
   state.gold=Math.round(num(state.gold,0))-price;
   if(!(state.inventory||[]).includes(row.item_id)) state.inventory.push(row.item_id);
@@ -7631,7 +7783,7 @@ function renderCompanions(){
      the v109 skins filter). */
   const fc = compByRole(state.faction, 'attack') || D.companions[2];
   const flashOwned = (state.companions||[]).includes(fc.id);
-  $('#screen-companions').innerHTML = screenHead('companions') + hubTabsHtml('maqarr','companions') + (flashOwned?'':`<div class="card event-card event-flash"><div class="flash-head"><h3>عرض المرافق</h3></div><div class="flash-body">${imgTag(fc.img,'flash-thumb',fc.name)}<div class="flash-text"><p>«${fc.name}» (${ic('swords')} +8 قوة هجوم)</p><p class="flash-price">${flashOwned?'لديك هذا المرافق بالفعل ✓':'باللعب فقط: 600 '+goldIcon()+' + 4 '+stoneIcon()}</p></div></div>${flashOwned?'':((Math.round(num(state.gold,0))<600||Math.round(num(state.scrap,0))<4)?'<button class="btn" disabled>تحتاج 600 ذهب + 4 أحجار</button>':'<button class="btn" onclick="window.__flash()">احصل على العرض</button>')}</div>`) + `
+  $('#screen-companions').innerHTML = screenHead('companions') + hubTabsHtml('maqarr','companions') + (flashOwned?'':`<div class="card event-card event-flash"><div class="flash-head"><h3>عرض المرافق</h3></div><div class="flash-body">${imgTag(fc.img,'flash-thumb',fc.name)}<div class="flash-text"><p>«${fc.name}» (${ic('swords')} +8 قوة هجوم)</p><p class="flash-price">${flashOwned?'لديك هذا المرافق بالفعل ✓':'عرض — بدل <s>900</s>: 600 '+goldIcon()+' + 4 '+stoneIcon()}</p></div></div>${flashOwned?'':((Math.round(num(state.gold,0))<600||Math.round(num(state.scrap,0))<4)?'<button class="btn" disabled>تحتاج 600 ذهب + 4 أحجار</button>':'<button class="btn" onclick="window.__flash()">احصل على العرض</button>')}</div>`) + `
   <div class="companion-list">` +
     D.companions.filter(c=>c.faction===state.faction || (c.faction==='trader' && (state.companions||[]).includes(c.id))).map(c=>{ /* v129.22 — owned بومة القافلة shows in مقرّي too (faction-neutral) */ const owned=state.companions.includes(c.id); const lvl=state.companionLevels[c.id]||1; const power=c.faction==='trader'?0:companionPower(c, lvl);
       /* v112 — the «حصري للشحن» badge is gone: the price in gems is now
@@ -7643,7 +7795,8 @@ function renderCompanions(){
          prices on buttons); gate-locked = disabled + one small line. */
       if(owned){ const upCost = lvl>=10 ? null : compUpgradeCost(lvl+1); const gateLocked = !!upCost && Math.max(1, Math.round(num(state.level, 1))) < upCost.reqLevel;
         action=`<div class="equip-actions"><button class="btn" ${state.activeCompanion===c.id?'disabled':''} onclick="window.__activateComp('${c.id}')">${state.activeCompanion===c.id?'نشط':'تفعيل'}</button>${lvl>=10?'<button class="btn small" disabled>الحد الأقصى</button>':`<button class="btn small" ${gateLocked?'disabled ':''}onclick="window.__upgradeComp('${c.id}')">ترقية</button>`}</div>${gateLocked?`<p class="req-level comp-gate">يتطلب مستوى لاعب ${upCost.reqLevel}</p>`:''}`; }
-      else { const bal=c.kind==='shard'?Math.round(num(state.shards,0)):Math.round(num(state.gold,0)); action= bal<c.price ? `<button class="btn" disabled>تحتاج ${fmt(c.price)} ${c.kind==='shard'?'شظية':'ذهب'} (لديك ${fmt(bal)})</button>` : `<button class="btn primary buy-btn" onclick="window.__recruit('${c.id}')">تجنيد · ${fmt(c.price)} ${c.kind==='shard'?SHARD_GEM:goldIcon()}</button>`; }
+      else if(c.id===fc.id && !flashOwned){ action=(Math.round(num(state.gold,0))<600||Math.round(num(state.scrap,0))<4)?'<button class="btn" disabled>عرض: تحتاج 600 ذهب + 4 أحجار</button>':'<button class="btn primary buy-btn" onclick="window.__flash()">عرض · <s>900</s> 600 '+goldIcon()+' + 4 أحجار</button>'; }
+      else { const bal=c.kind==='shard'?Math.round(num(state.shards,0)):Math.round(num(state.gold,0)); action= bal<c.price ? `<button class="btn" disabled>تحتاج ${fmt(c.price)} ${c.kind==='shard'?'شظية':'ذهب'}</button>` : `<button class="btn primary buy-btn" onclick="window.__recruit('${c.id}')">تجنيد · ${fmt(c.price)} ${c.kind==='shard'?SHARD_GEM:goldIcon()}</button>`; }
       return `<div class="card comp-card${c.kind==='shard'?' legendary':''}"><div class="comp-img-wrap">${imgTag(c.img,'comp-img',c.name)}${badges}${power>0?`<span class="power-chip">${ic('swords')} قوة ${power}</span>`:'<span class="power-chip">+'+Math.round(stoneBonusRate()*100)+'% أحجار</span>'}</div>
       <h3 class="comp-name">${c.name}</h3><p class="comp-bonus">${compBonusText(c, lvl)}${owned?' · مستوى '+lvl:''}</p>
       ${action}</div>`; }).join('') + `</div>`;
@@ -7652,8 +7805,8 @@ window.__recruit = async (id)=>{ const def=(D.companions||[]).find(c=>c.id===id)
 window.__activateComp = async id=>{ if(!(state.companions||[]).includes(id)) return toast('لا تملك هذا المرافق'); if(state.activeCompanion===id) return toast('هذا المرافق نشط بالفعل'); state.activeCompanion=id; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); toast('فعّلت المرافق'); };
 /* v129.25 — upgrade opens a one-line confirm (same pattern as
    __enhance): displayed = deducted, both from compUpgradeCost. */
-window.__upgradeComp = id=>{ const c=D.companions.find(x=>x.id===id); if(!c) return toast('غير موجود'); const lvl=compLevel(id); if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=compUpgradeCost(lvl+1); if(Math.max(1, Math.round(num(state.level, 1)))<cost.reqLevel) return toast('يتطلب مستوى لاعب '+cost.reqLevel); const goldOk=Math.round(num(state.gold,0))>=cost.gold; const stonesOk=Math.round(num(state.scrap,0))>=cost.stones; const warn=!goldOk?'ذهب غير كافٍ':(!stonesOk?'أحجار الظل غير كافية (لديك '+Math.round(num(state.scrap,0))+')':''); showModal('<h3>ترقية «'+c.name+'»</h3><p>الترقية إلى مستوى '+(lvl+1)+': <b'+(goldOk?'':' class="req-lock"')+'>'+cost.gold.toLocaleString('en-US')+' ذهب</b>'+(cost.stones>0?' + <b'+(stonesOk?'':' class="req-lock"')+'>'+cost.stones+' أحجار ظل</b>':'')+' — '+compBonusText(c, lvl+1)+'</p>'+(warn?'<p class="req-lock">'+warn+'</p>':'')+'<button class="btn primary" '+(goldOk&&stonesOk?'':'disabled ')+'onclick="window.__confirmUpgradeComp(\''+id+'\')">رقِّ</button> <button class="btn" onclick="document.getElementById(\'modal\').classList.add(\'hidden\')">إلغاء</button>'); };
-window.__confirmUpgradeComp = async id=>{ const c=D.companions.find(x=>x.id===id); if(!c) return toast('غير موجود'); const lvl=compLevel(id); if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=compUpgradeCost(lvl+1); if(Math.max(1, Math.round(num(state.level, 1)))<cost.reqLevel) return toast('يتطلب مستوى لاعب '+cost.reqLevel); if(Math.round(num(state.gold,0))<cost.gold) return toast('ذهب غير كافٍ'); if(Math.round(num(state.scrap,0))<cost.stones) return toast('أحجار الظل غير كافية (لديك '+Math.round(num(state.scrap,0))+')'); /* atomic: both checks passed before any deduction */ state.gold=Math.round(num(state.gold,0))-cost.gold; state.scrap=Math.round(num(state.scrap,0))-cost.stones; state.companionLevels[id]=lvl+1; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); document.getElementById('modal').classList.add('hidden'); toast('تمت ترقية المرافق إلى مستوى '+(lvl+1)+' — القوة الآن '+companionPower(c, lvl+1)); };
+window.__upgradeComp = id=>{ const c=D.companions.find(x=>x.id===id); if(!c) return toast('غير موجود'); if(!(state.companions||[]).includes(id)) return toast('لا تملك هذا المرافق'); const lvl=compLevel(id); if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=compUpgradeCost(lvl+1); if(Math.max(1, Math.round(num(state.level, 1)))<cost.reqLevel) return toast('يتطلب مستوى لاعب '+cost.reqLevel); const goldOk=Math.round(num(state.gold,0))>=cost.gold; const stonesOk=Math.round(num(state.scrap,0))>=cost.stones; const warn=!goldOk?'ذهب غير كافٍ':(!stonesOk?'أحجار الظل غير كافية (لديك '+Math.round(num(state.scrap,0))+')':''); showModal('<h3>ترقية «'+c.name+'»</h3><p>الترقية إلى مستوى '+(lvl+1)+': <b'+(goldOk?'':' class="req-lock"')+'>'+cost.gold.toLocaleString('en-US')+' ذهب</b>'+(cost.stones>0?' + <b'+(stonesOk?'':' class="req-lock"')+'>'+cost.stones+' أحجار ظل</b>':'')+' — '+compBonusText(c, lvl+1)+'</p>'+(warn?'<p class="req-lock">'+warn+'</p>':'')+'<button class="btn primary" '+(goldOk&&stonesOk?'':'disabled ')+'onclick="window.__confirmUpgradeComp(\''+id+'\')">رقِّ</button> <button class="btn" onclick="document.getElementById(\'modal\').classList.add(\'hidden\')">إلغاء</button>'); };
+window.__confirmUpgradeComp = async id=>{ const c=D.companions.find(x=>x.id===id); if(!c) return toast('غير موجود'); if(!(state.companions||[]).includes(id)) return toast('لا تملك هذا المرافق'); const lvl=compLevel(id); if(lvl>=10) return toast('وصل للحد الأقصى 10'); const cost=compUpgradeCost(lvl+1); if(Math.max(1, Math.round(num(state.level, 1)))<cost.reqLevel) return toast('يتطلب مستوى لاعب '+cost.reqLevel); if(Math.round(num(state.gold,0))<cost.gold) return toast('ذهب غير كافٍ'); if(Math.round(num(state.scrap,0))<cost.stones) return toast('أحجار الظل غير كافية (لديك '+Math.round(num(state.scrap,0))+')'); /* atomic: both checks passed before any deduction */ state.gold=Math.round(num(state.gold,0))-cost.gold; state.scrap=Math.round(num(state.scrap,0))-cost.stones; state.companionLevels[id]=lvl+1; refreshMaxEnergy(); await saveCloud(); renderTop(); renderCompanions(); document.getElementById('modal').classList.add('hidden'); toast('تمت ترقية المرافق إلى مستوى '+(lvl+1)+' — القوة الآن '+companionPower(c, lvl+1)); };
 /* v129.20 — hideout rework (Mina 2026-12-12 «تطوير في المخبأ بيزيد
    بسرعة», spec hideout-rework-2026-12-12): ONE equation on the §2.6
    yardstick — cost to REACH building level n = D(n) days of casual
@@ -7829,7 +7982,7 @@ function activeBuffChipsHtml(compact){
     const all = act.map(x=>x.label).join('، ');
     return '<span class="buff-chip" title="'+all+'">'+imgTag(first.a.img,'buff-ic',first.a.name)+(act.length>1?'<b>×'+act.length+'</b>':'')+'</span>';
   }
-  return act.map(x=>'<span class="buff-chip">'+imgTag(x.a.img,'buff-ic',x.a.name)+'<b>'+x.label+'</b></span>').join('');
+  return act.map(x=>'<span class="buff-chip" title="'+x.a.name+'">'+imgTag(x.a.img,'buff-ic',x.a.name)+'<b>'+potionRemainText(x.until)+'</b></span>').join(''); /* v129.47 icon+time */
 }
 function sanctumWarMult(){ return 1 + 0.02*hideoutRoomLvl('sanctum'); } /* sanctum: war points +2%/level, cap +20% */
 function nemesisRewardMult(){ const m=(1 + 0.05*hideoutRoomLvl('nemesis')) * (isFullMoonNow() ? (1 + 0.05*hideoutRoomLvl('moon')) : 1); return Math.min(2, m); } /* nemesis chamber +5%/level (cap +50%); moon altar adds +5%/level on Full Moon Friday; combined cap x2 */
@@ -7837,14 +7990,14 @@ function vaultInterestRate(){ return 30*hideoutRoomLvl('vault') /* v129.20 — 1
 function vaultInterestPending(){ const last=Math.max(0, Math.round(num(state && state.hideout && state.hideout.vaultAt, 0))); if(!last) return 0; const hrs=Math.min(8, Math.max(0, (Date.now()-last)/3600e3)); return Math.floor(hrs*vaultInterestRate()); } /* 8h accumulation cap */
 function hideoutRoomCur(id){
   const lvl=hideoutRoomLvl(id);
-  if(id==='vault') return 'يحمي حالياً '+vaultProtected()+' '+goldIcon()+' من الغارات · فائدة '+Math.round(vaultInterestRate())+' '+goldIcon()+'/ساعة';
-  if(id==='den') return 'مرافقك النشط أقوى +'+Math.round((hideoutDenMult()-1)*100)+'% الآن';
-  if(id==='forge') return 'تخفيض تكلفة ذهب الصناعة '+(5*lvl)+'% الآن · يفتح تطوير العتاد حتى +'+(lvl>=8?5:lvl>=6?4:lvl>=4?3:lvl>=2?2:1)+' · الأحجار كما هي';
+  if(id==='vault') return 'يحمي '+vaultProtected()+' '+goldIcon()+' من الغارات · فائدة '+Math.round(vaultInterestRate())+' '+goldIcon()+'/ساعة';
+  if(id==='den') return 'مرافقك النشط أقوى +'+Math.round((hideoutDenMult()-1)*100)+'%';
+  if(id==='forge') return 'تخفيض تكلفة ذهب الصناعة '+(5*lvl)+'% · يفتح تطوير العتاد حتى +'+(lvl>=8?5:lvl>=6?4:lvl>=4?3:lvl>=2?2:1)+' · الأحجار كما هي';
   if(id==='watch') return lvl>0 ? 'يكشف قوة مالك الحي وفرصة فوزك في تفاصيل الأحياء' : 'ابنِه ليكشف قوة مالك الحي وفرصة فوزك قبل التحدي';
-  if(id==='nemesis') return 'مكافآت خصمك الشخصي +'+Math.round((nemesisRewardMult()-1)*100)+'% الآن';
+  if(id==='nemesis') return 'مكافآت خصمك الشخصي +'+Math.round((nemesisRewardMult()-1)*100)+'%';
   if(id==='moon') return '+'+(2*lvl)+' طاقة قصوى · المنجم يولّد '+(30*Math.max(1, lvl))+' '+goldIcon()+'/ساعة · ليلة البدر: فائدة الخزنة ومكافآت خصمك +'+(5*lvl)+'%';
-  if(id==='library') return 'ذهب العقود +'+(2*lvl)+'% الآن';
-  if(id==='sanctum') return 'نقاط حرب فصيلك +'+(2*lvl)+'% الآن';
+  if(id==='library') return 'ذهب العقود +'+(2*lvl)+'%';
+  if(id==='sanctum') return 'نقاط حرب فصيلك +'+(2*lvl)+'%';
   return ''; }
 /* v43 — hideout boosts + gold mine. Boosts are permanent, 3 levels each,
    bought with gold: gold +10% contract gold/level, xp +10% XP/level,
@@ -7890,7 +8043,7 @@ function renderHideout(){
     if(building && building.kind===kind && building.id===id){
       const total = Math.max(1, building.endsAt-building.startedAt);
       const pct = Math.max(0, Math.min(100, Math.round((1-(building.endsAt-Date.now())/total)*100)));
-      return '<div class="build-progress"><i style="width:'+pct+'%"></i></div><p class="building-cur">يُبنى… متبقي '+hideoutRemainText(building.endsAt)+'</p><button class="btn upgrade-btn" onclick="window.__speedupHideout()">تسريع · '+hideoutSpeedupPrice(building)+' '+SHARD_GEM+'</button>';
+      return '<div class="build-progress"><i style="width:'+pct+'%"></i></div><p class="building-cur">يُبنى… متبقي '+hideoutRemainText(building.endsAt)+'</p><button class="btn upgrade-btn" '+(Math.round(num(state.shards,0))<hideoutSpeedupPrice(building)?'disabled':'')+' onclick="window.__speedupHideout()">'+(Math.round(num(state.shards,0))<hideoutSpeedupPrice(building)?'تحتاج '+hideoutSpeedupPrice(building)+' شظية':'تسريع · '+hideoutSpeedupPrice(building)+' '+SHARD_GEM)+'</button>';
     }
     if(building) return '<button class="btn upgrade-btn" disabled>ترقية · '+def.cost.toLocaleString('en-US')+' '+goldIcon()+' · '+hideoutDurationText(def.mins)+'</button><p class="building-cur">بنّاء مشغول بـ'+hideoutBuildName(building, state)+'</p>';
     if(playerLvl<def.gate) return '<button class="btn upgrade-btn" disabled>ترقية · '+def.cost.toLocaleString('en-US')+' '+goldIcon()+' · '+hideoutDurationText(def.mins)+'</button><p class="building-cur">يُفتح عند مستوى لاعب '+def.gate+'</p>';
@@ -7902,7 +8055,7 @@ function renderHideout(){
     { k:'xp', name:'خبرة مضاعفة' },
     { k:'train', name:'تدريب أرخص' },
   ].map(b=>{ const lvl=hideoutBoost(b.k); const def=hideoutBoostDef(lvl+1);
-    return `<div class="train-row"><div class="train-info"><div class="train-name">${b.name} <b class="train-num">المستوى ${lvl}/3 · ${b.k==='train'?'خصم '+(10*lvl)+'% الآن':'+'+(10*lvl)+'% الآن'}</b></div></div>${buildStateHtml('boost', b.k, lvl, 3, def, "window.__buyBoost('"+b.k+"')")}</div>`; }).join('');
+    return `<div class="train-row"><div class="train-info"><div class="train-name">${b.name} <b class="train-num">المستوى ${lvl}/3 · ${b.k==='train'?'خصم '+(10*lvl)+'%':'+'+(10*lvl)+'%'}</b></div></div>${buildStateHtml('boost', b.k, lvl, 3, def, "window.__buyBoost('"+b.k+"')")}</div>`; }).join('');
   const pending = vaultInterestPending();
   const minePend = minePending();
   const room = (id)=>{ const lvl=hideoutRoomLvl(id); const def=hideoutLevelDef(lvl+1);
@@ -7994,7 +8147,7 @@ function passCardHtml(){
 <div class="card pass-card"><h3 class="pass-title">تذكرة الموسم — الموسم ${currentSeason()}</h3>
 <p class="muted pass-sub">المستوى ${passLvl}/20 · ${passInLevel}/100</p>
 <div class="stat-bar pass-bar"><i style="width:${passInLevel}%"></i></div>
-<button class="btn pass-premium-btn" ${passPremium?'disabled':''} onclick="window.__pass()">${passPremium?'المدفوع مفعّل ✓':'المدفوع · 6.99$ (تجريبي)'}</button>
+${(()=>{const n=Array.from({length:20},(_,i)=>i+1).filter(l=>l<=passLvl&&(!passClaimed.includes(l)||(passPremium&&!passPaidClaimed.includes(l)))).length;return n>=2?'<button class="btn primary" onclick="window.__claimPassAll()">استلم الكل ('+n+')</button>':'';})()}<button class="btn pass-premium-btn" ${passPremium?'disabled':''} onclick="window.__pass()">${passPremium?'المدفوع مفعّل ✓':'المدفوع · 6.99$'}</button>
 <div class="pass-level-row pass-header"><span class="pass-lvl"></span><div class="pass-rewards"><span>مجاني</span><span>مدفوع</span></div><div class="pass-btns"></div></div>
 ${(()=>{ const row=l=>{ const reached=l<=passLvl; const fc=passClaimed.includes(l); const pc=passPaidClaimed.includes(l); return `<div class="pass-level-row"><span class="pass-lvl">م${l}</span><div class="pass-rewards"><span>${passRewardText(l,false)}</span><span>${passRewardText(l,true)}</span></div><div class="pass-btns"><button class="pass-btn${fc?' claimed':(reached?' ready':' locked')}" ${reached&&!fc?'':'disabled'} onclick="window.__claimPassFree(${l})">${fc?'✓ تم':(reached?'استلم':'مقفل')}</button><button class="pass-btn${pc?' claimed':((passPremium&&reached)?' ready':' locked')}" ${passPremium&&reached&&!pc?'':'disabled'} onclick="window.__claimPassPaid(${l})">${pc?'✓ تم':((passPremium&&reached)?'استلم':'مقفل')}</button></div></div>`; };
   const lvls=Array.from({length:20},(_,i)=>i+1);
@@ -8022,9 +8175,9 @@ function topupHtml(){
      always match data.js. */
   const firstTopupW = findItem('w-first-topup'), firstTopupA = findItem('a-first-topup');
   const firstTopupCard = state.firstTopupClaimed
-    ? `<div class="card"><div class="card-row"><div class="text"><h3>عرض الشحنة الأولى</h3><p>تم الحصول عليها ✓ (تجريبي)</p></div></div></div>`
-    : `<div class="card"><div class="card-row"><div class="text"><h3>عرض الشحنة الأولى — مرة واحدة</h3><p>عند شراء أول باقة شظايا احصل مجاناً على سلاح قوي + درع قوي — مرة واحدة فقط للحساب.</p></div></div><div class="gear-rows">${[firstTopupW,firstTopupA].map(it=>it?`<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${itemStatLine(it)} · الفئة ${itemTier(it)}</span></div></div>`:'').join('')}</div></div>`;
-  return `${firstTopupCard}` + `  ${/* v125-fix (Issue 2) — the «كود هدية» card + the owner-only «إدارة أكواد الهدايا» button moved to Settings ONLY. */''}
+    ? `<div class="card"><div class="card-row"><div class="text"><h3>عرض الشحنة الأولى</h3><p>تم الحصول عليها ✓</p></div></div></div>`
+    : `<div class="card"><div class="card-row"><div class="text"><h3>عرض الشحنة الأولى — مرة واحدة</h3><p>عند شراء أول باقة شظايا احصل مجاناً على سلاح قوي + درع قوي — مرة واحدة فقط للحساب.</p></div></div><div class="gear-rows">${[firstTopupW,firstTopupA].map(it=>it?`<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${itemStatLine(it)}</span></div></div>`:'').join('')}</div></div>`;
+  return `<p class="muted topup-trial-line">الشحن تجريبي — لا دفع حقيقي · كل باقة مرة واحدة.</p>${firstTopupCard}` + `  ${/* v125-fix (Issue 2) — the «كود هدية» card + the owner-only «إدارة أكواد الهدايا» button moved to Settings ONLY. */''}
   <div class="card topup-faction-card transform-stone-card"><div class="transform-stone-art">${TRANSFORM_STONE}</div><div class="topup-head"><h3>حجر التحول</h3></div>
     <p class="transform-lore">حجر من العدم… يهمس باسم فصيلك الجديد</p>
     <p>مرة واحدة في الموسم · يُصفّر نقاط حرب فصيلك القديم.</p>
@@ -8035,16 +8188,15 @@ function topupHtml(){
   ${state.factionCard?`<div class="card"><h3>استخدم حجر التحول (لديك 1 — يُستهلك عند الاستخدام)</h3>${((state.factionChangesThisSeason||0)>=1||isWarOngoing())?`<p class="muted">${(state.factionChangesThisSeason||0)>=1?'غيّرت فصيلك هذا الموسم بالفعل — انتظر الموسم القادم':'لا يمكن تغيير الفصيل أثناء حرب جارية'}</p>`:''}${D.factions.filter(f=>!f.secret && f.id!==state.faction).map(f=>`<button class="btn small" ${((state.factionChangesThisSeason||0)>=1||isWarOngoing())?'disabled':''} onclick="window.__useFactionCard('${f.id}')">${f.name}</button>`).join(' ')}</div>`:''}
   <div class="card topup-name-card"><div class="topup-head"><h3>بطاقة تغيير الاسم</h3></div>
     <p>اسمك الحالي: <b>${cleanStr(state.name, 'لاعب')}</b> · التغيير المجاني: ${state.freeNameChangeUsed ? 'مستخدم' : 'متاح'}${state.nameCard?' · لديك بطاقة بالفعل':''}</p>
-    ${!state.freeNameChangeUsed ? `<button class="btn topup-name-btn" disabled>لديك تغيير مجاني — لا تحتاج بطاقة الآن (من الإعدادات)</button>` : state.nameCard ? `<button class="btn topup-name-btn" disabled>لديك بطاقة بالفعل</button>` : (state.nameChangesThisSeason||0)>=1 ? `<button class="btn topup-name-btn" disabled>غيّرت اسمك هذا الموسم — البطاقة لن تعمل الآن</button>` : shards<80 ? `<button class="btn topup-name-btn" disabled>تحتاج 80 ${SHARD_GEM} (لديك ${shards})</button>` : `<button class="btn topup-name-btn" onclick="window.__buyCard('name')">اشترِ البطاقة · 80 ${SHARD_GEM}</button>`}
+    ${!state.freeNameChangeUsed ? `<button class="btn topup-name-btn" disabled>تغيير مجاني متاح</button><p class="muted">من الإعدادات — لا تحتاج بطاقة</p>` : state.nameCard ? `<button class="btn topup-name-btn" disabled>لديك بطاقة بالفعل</button>` : (state.nameChangesThisSeason||0)>=1 ? `<button class="btn topup-name-btn" disabled>غيّرت اسمك هذا الموسم — البطاقة لن تعمل الآن</button>` : shards<80 ? `<button class="btn topup-name-btn" disabled>تحتاج 80 ${SHARD_GEM} (لديك ${shards})</button>` : `<button class="btn topup-name-btn" onclick="window.__buyCard('name')">اشترِ البطاقة · 80 ${SHARD_GEM}</button>`}
   </div>
   <div class="card vip-card"><div class="topup-head"><h3>اشتراك VIP الشهري</h3></div>
     <p class="vip-status">${vipActive ? 'مفعّل — تبقّى '+vipDays+' يوم' : (state.vipFreeClaimed ? 'انتهت الفترة المجانية — يعود مع الدفع الحقيقي' : 'غير مفعّل — أول 30 يوماً مجاناً (مرة واحدة)')}</p>
     <p>${energyIcon()} +10 طاقة قصوى<br>${goldIcon()} +25% ذهب من العقود والمكافآت<br>إنهاء فوري بـ 2 شظايا بدل 5</p> <!-- v129.17 (market audit نصوص-م4/م5) — VIP يدفع 2 لا 2.5 (40% لا النصف)؛ والبيع مستثنى من +25% --> 
     <button class="btn vip-renew-btn" ${(vipActive||state.vipFreeClaimed)?'disabled':''} onclick="window.__vip()">${vipActive ? 'VIP مفعّل ✓' : (state.vipFreeClaimed ? 'انتهى — يعود مع الدفع الحقيقي' : 'فعّل VIP المجاني · 30 يوماً')}</button>
   </div>
-  <h3 class="shop-section">باقات شظايا الدم — تُضاف فوراً</h3>
-  <p class="muted">الشحن تجريبي — بدون دفع حقيقي · كل باقة مرة واحدة.</p>
-  <div class="pack-grid">${D.shardPacks.map(p=>{ const claimed=(state.topupPacksClaimed||[]).includes(p.id); return `<div class="pack-card${p.best?' popular':''}">${p.best?'<span class="popular-badge">الأكثر شعبية</span>':''}<span class="pack-drop">${SHARD_GEM}</span><b class="pack-num">${p.shards} شظية</b><button class="btn pack-price-btn" ${claimed?'disabled':''} onclick="window.__topup('${p.id}')">${claimed?'تم الحصول عليها ✓ (تجريبي)':'$'+p.usd.toFixed(2)+' (تجريبي)'}</button></div>`; }).join('')}</div>
+  <h3 class="shop-section">باقات شظايا الدم</h3>
+  <div class="pack-grid">${D.shardPacks.map(p=>{ const claimed=(state.topupPacksClaimed||[]).includes(p.id); return `<div class="pack-card${p.best?' popular':''}"><span class="pack-drop">${SHARD_GEM}</span><b class="pack-num">${p.shards} شظية</b><button class="btn pack-price-btn" ${claimed?'disabled':''} onclick="window.__topup('${p.id}')">${claimed?'تم الحصول عليها ✓':'$'+p.usd.toFixed(2)}</button></div>`; }).join('')}</div>
   <h3 class="shop-section">تخصيص — إطارات وسكنات وثيمات</h3>
   ${cosmeticsHtml()}
   ${/* v69 — the shard→gold exchange was REMOVED (it was a trap: 200 ◆ = 3000 🪙
@@ -8067,9 +8219,9 @@ window.__vip = async ()=>{
      لا إعادة تفعيل حتى إطلاق الدفع الحقيقي. */
   if(state.vipUntil && state.vipUntil>Date.now()) return toast('VIP مفعّل بالفعل');
   if(state.vipFreeClaimed) return toast('انتهت فترة VIP المجانية — سيعود الاشتراك مع إطلاق الدفع الحقيقي');
-  state.vipFreeClaimed=true; state.vipUntil=Date.now()+30*864e5; refreshMaxEnergy(); await saveCloud(); renderTop(); toast('تم تفعيل VIP المجاني لمدة 30 يوماً (مرة واحدة للحساب) — +10 طاقة قصوى، +25% ذهب من العقود والمكافآت، إنهاء فوري بـ 2 شظايا بدل 5'); /* v129.17 (market audit نصوص-م4/م5) */
+  state.vipFreeClaimed=true; state.vipUntil=Date.now()+30*864e5; refreshMaxEnergy(); await saveCloud(); renderTop(); if(currentScreen==='market') renderMarket(); toast('تم تفعيل VIP المجاني لمدة 30 يوماً (مرة واحدة للحساب) — +10 طاقة قصوى، +25% ذهب من العقود والمكافآت، إنهاء فوري بـ 2 شظايا بدل 5'); /* v129.17 (market audit نصوص-م4/م5) */
 };
-window.__pass = async ()=>{ if(state.passPremium) return toast('المدفوع مفعّل بالفعل'); state.passPremium=true; await saveCloud(); if(currentScreen==='quests') renderQuests(); toast('تم تفعيل تذكرة الموسم المميزة (تجريبي)'); };
+window.__pass = async ()=>{ if(state.passPremium) return toast('المدفوع مفعّل بالفعل'); state.passPremium=true; await saveCloud(); if(currentScreen==='quests') renderQuests(); else if(currentScreen==='market') renderMarket(); toast('تم تفعيل تذكرة الموسم المميزة (تجريبي)'); };
 /* v32 — Battle Pass rewards exactly like the original (seen in Mina's
    2026-12-01 screenshot): free and paid rewards rotate gold/scrap/shards
    across levels, amounts growing every 3 levels. L1 free 100🪙 / paid
@@ -8085,8 +8237,9 @@ function passRewardText(l, paid){ const r=passReward(l,paid); return (r.k==='gol
    gold), so the claim toasts can announce what actually landed. */
 function grantPassReward(r){ if(r.k==='gold'){ state.gold+=r.amt; return r.amt+trackGold(r.amt); } else if(r.k==='shards'){ state.shards+=r.amt; return r.amt; } else { state.scrap=(state.scrap||0)+r.amt; return r.amt; } }
 function passCurLevel(){ return Math.min(20, Math.floor(Math.max(0, Math.round(num(state.passXp, 0)))/100)+1); }
-window.__claimPassFree = async lvl=>{ const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return toast('لم تصل إلى هذا المستوى بعد'); state.passClaimed=state.passClaimed||[]; if(state.passClaimed.includes(lvl)) return toast('استلمت المكافأة المجانية لهذا المستوى من قبل'); const pr=passReward(lvl,false); if(!(await nfClaim('pass_free','pass_free:'+currentSeason()+':'+lvl, pr.k==='gold'?pr.amt+goldBonusFor(pr.amt):0, pr.k==='shards'?pr.amt:0, pr.k==='scrap'?pr.amt:0))) return; state.passClaimed.push(lvl); /* v129.43 */ const got=grantPassReward(pr); /* v129.6 (#2/#3) — UI first, save in the background (same slow-save masking as the contract loot); the toast names the free track explicitly so a free claim is never read as «free + paid combined». */ renderTop(); if(currentScreen==='quests') renderQuests(); else renderTopup(); toast('استلمت مكافأة المستوى '+lvl+' المجانية: '+got+' '+pr.label); saveCloud(); };
-window.__claimPassPaid = async lvl=>{ if(!state.passPremium) return toast('المسار المدفوع مقفل — اشترِ المدفوع أولاً'); const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return toast('لم تصل إلى هذا المستوى بعد'); state.passPaidClaimed=state.passPaidClaimed||[]; if(state.passPaidClaimed.includes(lvl)) return toast('استلمت المكافأة المدفوعة لهذا المستوى من قبل'); const pr=passReward(lvl,true); if(!(await nfClaim('pass_paid','pass_paid:'+currentSeason()+':'+lvl, pr.k==='gold'?pr.amt+goldBonusFor(pr.amt):0, pr.k==='shards'?pr.amt:0, pr.k==='scrap'?pr.amt:0))) return; state.passPaidClaimed.push(lvl); /* v129.43 */ const got=grantPassReward(pr); /* v129.6 (#2/#3) — UI first, save in the background; the toast names the paid track explicitly. */ renderTop(); if(currentScreen==='quests') renderQuests(); else renderTopup(); toast('استلمت مكافأة المستوى '+lvl+' المدفوعة: '+got+' '+pr.label); saveCloud(); };
+window.__claimPassAll = async ()=>{ for(let l=1;l<=20;l++){ try{ await window.__claimPassFree(l,true); }catch(e){} try{ await window.__claimPassPaid(l,true); }catch(e){} } renderQuests(); renderTop(); toast('استلمت مكافآت التذكرة الجاهزة'); }; /* v129.47 */
+window.__claimPassFree = async (lvl,silent)=>{ const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return silent?null:toast('لم تصل إلى هذا المستوى بعد'); state.passClaimed=state.passClaimed||[]; if(state.passClaimed.includes(lvl)) return silent?null:toast('استلمت المكافأة المجانية لهذا المستوى من قبل'); const pr=passReward(lvl,false); if(!(await nfClaim('pass_free','pass_free:'+currentSeason()+':'+lvl, pr.k==='gold'?pr.amt+goldBonusFor(pr.amt):0, pr.k==='shards'?pr.amt:0, pr.k==='scrap'?pr.amt:0, ()=>{ state.passClaimed.push(lvl); saveCloud(); renderQuests(); }))) return; state.passClaimed.push(lvl); /* v129.43 */ const got=grantPassReward(pr); /* v129.6 (#2/#3) — UI first, save in the background (same slow-save masking as the contract loot); the toast names the free track explicitly so a free claim is never read as «free + paid combined». */ renderTop(); if(currentScreen==='quests') renderQuests(); else renderTopup(); if(!silent)toast('استلمت مكافأة المستوى '+lvl+' المجانية: '+got+' '+pr.label); saveCloud(); };
+window.__claimPassPaid = async (lvl,silent)=>{ if(!state.passPremium) return silent?null:toast('المسار المدفوع مقفل — اشترِ المدفوع أولاً'); const cur=passCurLevel(); if(lvl<1||lvl>20||lvl>cur) return silent?null:toast('لم تصل إلى هذا المستوى بعد'); state.passPaidClaimed=state.passPaidClaimed||[]; if(state.passPaidClaimed.includes(lvl)) return silent?null:toast('استلمت المكافأة المدفوعة لهذا المستوى من قبل'); const pr=passReward(lvl,true); if(!(await nfClaim('pass_paid','pass_paid:'+currentSeason()+':'+lvl, pr.k==='gold'?pr.amt+goldBonusFor(pr.amt):0, pr.k==='shards'?pr.amt:0, pr.k==='scrap'?pr.amt:0, ()=>{ state.passPaidClaimed.push(lvl); saveCloud(); renderQuests(); }))) return; state.passPaidClaimed.push(lvl); /* v129.43 */ const got=grantPassReward(pr); /* v129.6 (#2/#3) — UI first, save in the background; the toast names the paid track explicitly. */ renderTop(); if(currentScreen==='quests') renderQuests(); else renderTopup(); if(!silent)toast('استلمت مكافأة المستوى '+lvl+' المدفوعة: '+got+' '+pr.label); saveCloud(); };
 window.__buyCard = async kind=>{ const price=kind==='faction'?150:80; if(state.shards<price) return toast('شظايا غير كافية'); if(kind==='faction' && (state.factionCard||0)>=1) return toast('لديك حجر تحول بالفعل — استخدمه أولاً'); if(kind==='faction' && (state.factionChangesThisSeason||0)>=1) return toast('غيّرت فصيلك هذا الموسم بالفعل'); if(kind==='name' && (state.nameCard||0)>=1) return toast('لديك بطاقة اسم بالفعل'); if(kind==='name' && !state.freeNameChangeUsed) return toast('لديك تغيير اسم مجاني — استخدمه من الإعدادات أولاً'); /* fix pass 2 */ state.shards-=price; if(kind==='faction') state.factionCard=(state.factionCard||0)+1; else state.nameCard=(state.nameCard||0)+1; await saveCloud(); renderTop(); renderTopup(); toast(kind==='faction'?'تم شراء حجر التحول':'تم شراء البطاقة'); };
 /* v127 — Transformation ritual: the native confirm() is gone. Choosing a faction opens a full-screen ritual (darken → stone glows → old sigil dissolves → new sigil forms); the change commits ONLY after the player taps «أكّد التحول» inside the ritual. Cancel closes the overlay with nothing changed. Guards (owns the stone, once/season, war lock) are checked both on open and again on confirm, and the change itself is the old body, moved verbatim into applyFactionChange(). */
 window.__useFactionCard = async (fid)=>{
@@ -8127,6 +8280,8 @@ window.__ritualConfirm = async (fid)=>{
 };
 /* v127 — the old __useFactionCard body, moved verbatim: consume the stone, once/season, ONLY war points reset, companions transform, old-faction skin unequipped. */
 async function applyFactionChange(fid){
+  const _idRes = await nfChangeIdentity(null, fid);
+  if(_idRes==='fail') return;
   state.factionCard--; state.factionChangesThisSeason=(state.factionChangesThisSeason||0)+1;
   state.faction=fid; state.warPoints=0; /* v121 (Batch 3, M-13) — same as the void join: ONLY war points reset (the confirm promises exactly that); season + tournament points survive. */
   /* v112 — companions TRANSFORM to the new faction's role-equivalents
@@ -8179,10 +8334,11 @@ async function settleWeeklyTournament(){
   const rank = weeklyRank(myPts, oldWk);
   const prize = WEEKLY_PRIZES[rank-1] || null;
   let prizeTotal=0; if(prize){ state.gold += prize.gold; prizeTotal = prize.gold + trackGold(prize.gold); state.shards += prize.shards; }
+  let leagueSword=false; if(rank===1 && !(state.inventory||[]).includes('w20-tournament')){ state.inventory=state.inventory||[]; state.inventory.push('w20-tournament'); grantTitle('بطل الدوري'); leagueSword=true; } /* v129.47 sword source = points league #1 (knockout paused) */
   state.tournamentLast = { week: oldWk, rank, gold: prizeTotal, shards: prize?prize.shards:0, pts: myPts };
   state.tournamentPoints = 0; state.tournamentWeek = wk;
   await saveCloud();
-  toast(prize ? 'انتهى دوري النقاط الأسبوعي! ترتيبك #'+rank+' — +'+prizeTotal+' ذهب، +'+prize.shards+' '+SHARD_TXT+'' : 'انتهى دوري النقاط الأسبوعي! ترتيبك #'+rank+' — لم تصل للمراكز الثلاثة الأولى هذه المرة');
+  toast(prize ? 'انتهى دوري النقاط الأسبوعي! ترتيبك #'+rank+' — +'+prizeTotal+' ذهب، +'+prize.shards+' '+SHARD_TXT+(leagueSword?' + سيف بطل الدوري':'') : 'انتهى دوري النقاط الأسبوعي! ترتيبك #'+rank+' — لم تصل للمراكز الثلاثة الأولى هذه المرة');
 }
 /* v98 — Leaderboard tabs (Mina decided 2026-12-06: the Hall of Legends
    becomes a top tab in the Leaderboard screen instead of a card buried
@@ -8209,7 +8365,7 @@ function renderLeaderboard(){
   <p class="muted">فوز مبارزة +10 · قتل زعيم الغارة +3 · تتصفّر الاثنين</p>
   <p class="training-note">الأسماء الموسومة «منافس تدريبي» من المدينة — ليسوا لاعبين حقيقيين.</p>
   ${last && last.pts>0?`<p><b>نتيجة الأسبوع الماضي:</b> ترتيبك #${last.rank} بنقاط ${last.pts}${last.gold?` — +${last.gold} ${goldIcon()}، +${last.shards} ${SHARD_GEM}`:' — لم تصل للمراكز الثلاثة الأولى'}</p>`:''}
-  ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${i+1}</span><span class="lb-name">${r.name}${r.me?'':' <span class="training-badge">منافس تدريبي — تدريبي</span>'}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>`;
+  ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${i+1}</span><span class="lb-name">${r.name}${r.me?'':' <span class="training-badge">تدريبي</span>'}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>`;
     return;
   }
   if(tab==='hall'){
@@ -8226,7 +8382,7 @@ function renderLeaderboard(){
   const frostLb = (typeof frostQuestsVisible==='function' && frostQuestsVisible())
     ? `<div class="card frost-lb-card">${frostLeaderboardHtml()}</div>` : '';
   $('#screen-leaderboard').innerHTML = tabsHtml + `
-  <div class="card"><h3>ترتيب اللاعبين الحقيقيين</h3><div id="lb-list"><p class="muted">جارٍ التحميل…</p><button class="btn small" onclick="renderLeaderboard()">حاول مجدداً</button></div></div>
+  <div class="card"><h3>ترتيب اللاعبين الحقيقيين</h3><div id="lb-list"><p class="muted">جارٍ التحميل…</p><button class="btn small" onclick="window.__retryLeaderboard()">حاول مجدداً</button></div></div>
   ${frostLb}`;
   loadLadderInto('#lb-list');
   if(frostLb) loadFrostLeaderboard();
@@ -8312,7 +8468,7 @@ async function loadLadderInto(sel){
     /* v129.7 — council role badges on the players board (one small query
        per week, cached; a missing council table simply shows no badges). */
     if(typeof loadCouncilRolesAll==='function'){ try{ await withTimeout(loadCouncilRolesAll(), NET_TIMEOUT_MS, 'ladder:roles'); paintRows(kingId); }catch(e){} }
-  }catch(e){ el.innerHTML='<p class="muted">تعذّر تحميل الترتيب. <button class="btn small" onclick="renderLeaderboard()">حاول مجدداً</button></p>'; }
+  }catch(e){ el.innerHTML='<p class="muted">تعذّر تحميل الترتيب. <button class="btn small" onclick="window.__retryLeaderboard()">حاول مجدداً</button></p>'; }
 }
 
 /* ================= v42 — Hall of Legends ================= */
@@ -8342,7 +8498,7 @@ function legendCardHtml(l){
      سابق» while 742 IS the current season, which read as two kings. */
   const seasonLine = (l.title==='أسطورة سابقة' && l.season===currentSeason()) ? 'موسم سابق' : 'الموسم '+l.season;
   const isTrainingLegend = ['petra','rook','lilith','mira','dario'].includes(l.id);
-  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):''+ic('person')+''}</div><div><h3>${l.name}</h3><p>${l.title} · ${seasonLine}</p><p class="muted">${achievement}</p>${isTrainingLegend?'<p><span class="training-badge">أسطورة تدريبية من المدينة — تدريبي</span></p>':''}${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>${ic('swords')} قوة ${Math.round(l.power)}</p>`:''}</div></div>${(l.id==='me'||(l.playerId && user && String(l.playerId)===String(user.id)))?'<p class="muted">هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">${ic('swords')} تحدَّ الأسطورة (5 ${energyIcon()})</button>`)}</div>`;
+  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):''+ic('person')+''}</div><div><h3>${l.name}</h3><p>${l.title} · ${seasonLine}</p><p class="muted">${achievement}</p>${isTrainingLegend?'<p><span class="training-badge">أسطورة تدريبية</span></p>':''}${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>${ic('swords')} قوة ${Math.round(l.power)}</p>`:''}</div></div>${(l.id==='me'||(l.playerId && user && String(l.playerId)===String(user.id)))?'<p class="muted">هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">${ic('swords')} تحدَّ الأسطورة (5 ${energyIcon()})</button>`)}</div>`;
 }
 function hallHtml(){
   const list = dedupeHallLegends(hallCache.legends||[]);
@@ -8415,10 +8571,14 @@ async function loadHallOfLegends(){
             return l;
           });
         if(ownStaleRowIds.length){
-          try{ await timedQuery(sb.from('hall_of_legends').update({ title:'أسطورة سابقة' }).in('id', ownStaleRowIds).eq('player_id', user.id), NET_TIMEOUT_MS, 'hall:heal'); }catch(e){}
-        }
-        if(ownStaleKingRowIds.length){
-          try{ await timedQuery(sb.from('hall_of_legends').update({ achievement:'ملك المدينة في موسم سابق' }).in('id', ownStaleKingRowIds).eq('player_id', user.id), NET_TIMEOUT_MS, 'hall:heal2'); }catch(e){}
+          /* v129.47 SQL30: hall writes only via hall_enshrine (own row,
+             name from profile); direct update only while RPC missing. */
+          const _ownRow = data.find(r=>String(r.player_id)===String(user.id));
+          const _hr = await nfRpcCall('hall_enshrine', { p_season:Math.max(700, Math.round(num(_ownRow&&_ownRow.season, currentSeason()))), p_title:'أسطورة سابقة', p_achievement:ownStaleKingRowIds.length?'ملك المدينة في موسم سابق':((_ownRow&&_ownRow.achievement)||''), p_avatar:(_ownRow&&_ownRow.avatar)||state.avatar||'av1' });
+          if(_hr.missing){
+            try{ await timedQuery(sb.from('hall_of_legends').update({ title:'أسطورة سابقة' }).in('id', ownStaleRowIds).eq('player_id', user.id), NET_TIMEOUT_MS, 'hall:heal'); }catch(e){}
+            if(ownStaleKingRowIds.length){ try{ await timedQuery(sb.from('hall_of_legends').update({ achievement:'ملك المدينة في موسم سابق' }).in('id', ownStaleKingRowIds).eq('player_id', user.id), NET_TIMEOUT_MS, 'hall:heal2'); }catch(e){} }
+          }
         }
         const names = new Set(dbLegends.map(l=>l.name));
         legends = dbLegends.concat(legends.filter(l=>!names.has(l.name)));
@@ -8435,15 +8595,15 @@ async function loadHallOfLegends(){
         try{
           const season = currentSeason();
           const { data:existing } = await timedQuery(sb.from('hall_of_legends').select('id, achievement').eq('player_id', user.id).maybeSingle(), NET_TIMEOUT_MS, 'hall:enshrine');
-          if(!existing){
-            await timedQuery(sb.from('hall_of_legends').insert({ season, player_id:user.id, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar }), NET_TIMEOUT_MS, 'hall:enshrine2');
-            state.legendSavedSeason = season; await saveCloud();
-          } else if(state.legendSavedSeason!==season){
-            /* v80 — never overwrite a succession row: a player who took
-               the legend's place by beating them keeps the achievement
-               «هزم الأسطورة X» for the season (only the season marker
-               is refreshed below). */
-            if(!(existing.achievement||'').startsWith('هزم الأسطورة')) await timedQuery(sb.from('hall_of_legends').update({ season, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar }).eq('id', existing.id), NET_TIMEOUT_MS, 'hall:enshrine3');
+          if(!existing || state.legendSavedSeason!==season){
+            /* v80 — never overwrite a succession row («هزم الأسطورة X»). */
+            if(!(existing && (existing.achievement||'').startsWith('هزم الأسطورة'))){
+              const _hr = await nfRpcCall('hall_enshrine', { p_season:season, p_title:me.title, p_achievement:me.achievement, p_avatar:me.avatar });
+              if(_hr.missing){
+                if(!existing) await timedQuery(sb.from('hall_of_legends').insert({ season, player_id:user.id, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar }), NET_TIMEOUT_MS, 'hall:enshrine2');
+                else await timedQuery(sb.from('hall_of_legends').update({ season, player_name:state.name, title:me.title, achievement:me.achievement, avatar:me.avatar }).eq('id', existing.id), NET_TIMEOUT_MS, 'hall:enshrine3');
+              }
+            }
             state.legendSavedSeason = season; await saveCloud();
           }
         }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); hallCache.tableMissing = true; }
@@ -8555,7 +8715,7 @@ function renderQuests(){
     return;
   }
   if(tab==='achievements'){
-    const rows = byClaimable(D.achievements.map(a=>{ const met=achievementMet(a.id); const claimed=!!(state.achievements||{})[a.id]; const pr=achievementProgress(a.id); return { rank:rankOf(met?1:0,1,claimed), html:`<div class="quest-item"><div class="quest-top"><b>${met||claimed?'تم ':''}${a.name}</b>${claimed?'<span class="quest-chip claimed">استُلمت</span>':(met?`<button class="btn small quest-claim-btn" onclick="window.__claimAchievement('${a.id}')">استلم</button>`:'<span class="quest-chip ongoing"></span>')}</div><p class="quest-meta">${a.desc} · المكافأة ${a.reward.gold} ${goldIcon()}${a.reward.shards?(' + '+a.reward.shards+' '+SHARD_GEM):''}</p>${progressBarHtml(pr.cur, pr.target, 'تقدم الإنجاز')}</div>` }; }));
+    const rows = byClaimable(D.achievements.map(a=>{ const met=achievementMet(a.id); const claimed=!!(state.achievements||{})[a.id]; const pr=achievementProgress(a.id); return { rank:rankOf(met?1:0,1,claimed), html:`<div class="quest-item"><div class="quest-top"><b>${met||claimed?'تم ':''}${a.name}</b>${claimed?'<span class="quest-chip claimed">استُلمت</span>':(met?`<button class="btn small quest-claim-btn" onclick="window.__claimAchievement('${a.id}')">استلم</button>`:'<span class="quest-chip ongoing"></span>')}</div><p class="quest-meta">${a.desc} · ${previewGold(a.reward.gold,'plain')} ${goldIcon()}${a.reward.shards?(' + '+a.reward.shards+' '+SHARD_GEM):''}</p>${progressBarHtml(pr.cur, pr.target, '')}</div>` }; }));
     $('#screen-quests').innerHTML = tabsHtml + `<div class="card"><h3>الإنجازات</h3>${rows}<p class="muted">الألقاب الدائمة — اضغط على لقب مملوك لعرضه:</p>${titlesHtml()}</div>`;
     return;
   }
@@ -8565,14 +8725,14 @@ function renderQuests(){
   if(frostVisible) loadFrostBossState(); /* q4 claimable state mirrors the server cache; loaderGate TTL, re-renders quests on change */
   const daily = byClaimable(D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return { rank:rankOf(qv,dailyQuestTarget(q),claimed), html:qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')", {xp:10, pass:10}) }; }));
   $('#screen-quests').innerHTML = tabsHtml
-    + (frostVisible ? frostQuestsPaneHtml() : '')
+    + ''
     + `<div class="card quest-card"><h3 class="quest-head">المهام اليومية</h3>${daily}</div>`
-    + wheelCardHtml() + loginRewardHtml()
+    + wheelCardHtml() + loginRewardHtml() + (frostVisible ? frostQuestsPaneHtml() : '') /* v129.47 daily first, frost last */
     + (isFullMoonNow() ? `<div class="card"><h3>حدث ليلة البدر</h3><p>الحدث جارٍ الآن! — طوال يوم الجمعة</p></div>` : '');
 }
-window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<dailyQuestTarget(q)) return toast('لم تكمل هذه المهمة بعد'); if(!(await nfClaim('daily_quest','dq:'+cairoDateStr()+':'+id, q.reward.gold+goldBonusFor(q.reward.gold), q.reward.shards, 0))) return; state.dailyClaimed=state.dailyClaimed||{}; /* v129.43 */ state.dailyClaimed[id]=true; state.gold+=q.reward.gold; const dqBonus=trackGold(q.reward.gold); const dqTotal=q.reward.gold+dqBonus; state.shards+=q.reward.shards; /* v121 (Batch 3, M-09) — daily-quest claims paid 0 XP (only +10 pass XP). Now +10 XP per claim, same scale as the pass XP already granted. */ const dqXpGot=gainXp(10); /* v73 — daily challenges are one of the four Battle Pass XP sources the Top-up card lists, but claiming one awarded 0. */ awardPassXp(10); logActivity('استلمت مكافأة مهمة يومية +'+dqTotal+' ذهب، +'+dqXpGot+' خبرة'); renderTop(); renderQuests(); toast('استلمت المكافأة! +'+dqTotal+' ذهب، +'+q.reward.shards+' شظايا، +'+dqXpGot+' خبرة، +10 نقاط تذكرة الموسم'); saveCloud(); };
-window.__claimAchievement = async id=>{ const a=(D.achievements||[]).find(x=>x.id===id); if(!a) return; if((state.achievements||{})[id]) return toast('استلمت هذا الإنجاز من قبل'); if(!achievementMet(id)) return toast('لم تحقق شرط هذا الإنجاز بعد'); if(!(await nfClaim('achievement','ach:'+id, a.reward.gold+goldBonusFor(a.reward.gold), a.reward.shards, 0))) return; state.achievements[id]=true; /* v129.43 */ state.gold+=a.reward.gold; const achBonus=trackGold(a.reward.gold); const achTotal=a.reward.gold+achBonus; state.shards+=a.reward.shards; const tt=(D.titles||[]).find(x=>x.check===id); const gotTitle=tt?grantTitle(tt.name):false; logActivity('إنجاز «'+a.name+'» +'+achTotal+' ذهب'); await saveCloud(); renderTop(); renderQuests(); toast('إنجاز «'+a.name+'»! +'+achTotal+' ذهب'+(a.reward.shards?('، +'+a.reward.shards+' شظايا'):'')+(gotTitle?' — لقب جديد: '+tt.name:'') ); };
-window.__claimWeekly = async id=>{ const q=(D.weeklyQuests||[]).find(x=>x.id===id); if(!q) return; if((state.weeklyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); if(weeklyProgress(id)<q.target) return toast('لم تكمل هذه المهمة بعد'); if(!(await nfClaim('weekly_quest','wq:'+weekKey()+':'+id, q.reward.gold+goldBonusFor(q.reward.gold), q.reward.shards, 0))) return; state.weeklyClaimed[id]=true; /* v129.43 */ state.gold+=q.reward.gold; const wqBonus=trackGold(q.reward.gold); const wqTotal=q.reward.gold+wqBonus; state.shards+=q.reward.shards; /* v121 (Batch 3, M-09) — weekly-quest claims paid 0 XP too. Now +10 XP per claim, like the daily claims. */ const wqXpGot=gainXp(10); await saveCloud(); renderTop(); renderQuests(); toast('استلمت مكافأة المهمة الأسبوعية! +'+wqTotal+' ذهب، +'+q.reward.shards+' شظايا، +'+wqXpGot+' خبرة'); };
+window.__claimQuest = async (id)=>{ const q=(D.dailyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.dailyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); const qv=Math.max(0, Math.round(num(state.quests[id], 0))); if(qv<dailyQuestTarget(q)) return toast('لم تكمل هذه المهمة بعد'); if(!(await nfClaim('daily_quest','dq:'+cairoDateStr()+':'+id, q.reward.gold+goldBonusFor(q.reward.gold), q.reward.shards, 0, ()=>{ state.dailyClaimed=state.dailyClaimed||{}; state.dailyClaimed[id]=true; saveCloud(); renderQuests(); }))) return; state.dailyClaimed=state.dailyClaimed||{}; /* v129.43 */ state.dailyClaimed[id]=true; state.gold+=q.reward.gold; const dqBonus=trackGold(q.reward.gold); const dqTotal=q.reward.gold+dqBonus; state.shards+=q.reward.shards; /* v121 (Batch 3, M-09) — daily-quest claims paid 0 XP (only +10 pass XP). Now +10 XP per claim, same scale as the pass XP already granted. */ const dqXpGot=gainXp(10); /* v73 — daily challenges are one of the four Battle Pass XP sources the Top-up card lists, but claiming one awarded 0. */ awardPassXp(10); logActivity('استلمت مكافأة مهمة يومية +'+dqTotal+' ذهب، +'+dqXpGot+' خبرة'); renderTop(); renderQuests(); toast('استلمت المكافأة! +'+dqTotal+' ذهب، +'+q.reward.shards+' شظايا، +'+dqXpGot+' خبرة، +10 نقاط تذكرة الموسم'); saveCloud(); };
+window.__claimAchievement = async id=>{ const a=(D.achievements||[]).find(x=>x.id===id); if(!a) return toast('إنجاز غير موجود'); if((state.achievements||{})[id]) return toast('استلمت هذا الإنجاز من قبل'); if(!achievementMet(id)) return toast('لم تحقق شرط هذا الإنجاز بعد'); if(!(await nfClaim('achievement','ach:'+id, a.reward.gold+goldBonusFor(a.reward.gold), a.reward.shards, 0, ()=>{ state.achievements[id]=true; saveCloud(); renderQuests(); }))) return; state.achievements[id]=true; /* v129.43 */ state.gold+=a.reward.gold; const achBonus=trackGold(a.reward.gold); const achTotal=a.reward.gold+achBonus; state.shards+=a.reward.shards; const tt=(D.titles||[]).find(x=>x.check===id); const gotTitle=tt?grantTitle(tt.name):false; logActivity('إنجاز «'+a.name+'» +'+achTotal+' ذهب'); await saveCloud(); renderTop(); renderQuests(); toast('إنجاز «'+a.name+'»! +'+achTotal+' ذهب'+(a.reward.shards?('، +'+a.reward.shards+' شظايا'):'')+(gotTitle?' — لقب جديد: '+tt.name:'') ); };
+window.__claimWeekly = async id=>{ const q=(D.weeklyQuests||[]).find(x=>x.id===id); if(!q) return toast('مهمة غير موجودة'); if((state.weeklyClaimed||{})[id]) return toast('استلمت هذه المهمة من قبل'); if(weeklyProgress(id)<q.target) return toast('لم تكمل هذه المهمة بعد'); if(!(await nfClaim('weekly_quest','wq:'+weekKey()+':'+id, q.reward.gold+goldBonusFor(q.reward.gold), q.reward.shards, 0, ()=>{ state.weeklyClaimed[id]=true; saveCloud(); renderQuests(); }))) return; state.weeklyClaimed[id]=true; /* v129.43 */ state.gold+=q.reward.gold; const wqBonus=trackGold(q.reward.gold); const wqTotal=q.reward.gold+wqBonus; state.shards+=q.reward.shards; /* v121 (Batch 3, M-09) — weekly-quest claims paid 0 XP too. Now +10 XP per claim, like the daily claims. */ const wqXpGot=gainXp(10); await saveCloud(); renderTop(); renderQuests(); toast('استلمت مكافأة المهمة الأسبوعية! +'+wqTotal+' ذهب، +'+q.reward.shards+' شظايا، +'+wqXpGot+' خبرة'); };
 /* v62 — wheel rework: 8 segments, weighted (shards are rare — it's
    luck). Shard chance 10% total (was 50%): 5 ◆ at 7.5%, 10 ◆ jackpot
    at 2.5%. Expected shards ~0.6/day (was ~3.75). Prize is still picked
@@ -8638,11 +8798,11 @@ function wheelCardHtml(){
      5◆/10◆ boundary (351°) while the prize text said +300 gold. The
      spun wheel now re-renders at its final angle (wheelRot % 360), so the
      pointer stays on the prize slice; an unspun wheel renders at 0. */
-  const spun = state.wheelDate===new Date().toDateString();
+  const spun = state.wheelDate===cairoDateStr();
   /* v129.3 — show the persisted prize after the rebuild (see #1): the
      v69 refresh wiped the DOM-only prize line. A prize from another day
      never shows. */
-  const lastPrize = (state.wheelLastPrize && state.wheelLastPrize.date===new Date().toDateString()) ? cleanStr(state.wheelLastPrize.text, '') : '';
+  const lastPrize = (state.wheelLastPrize && state.wheelLastPrize.date===cairoDateStr()) ? cleanStr(state.wheelLastPrize.text, '') : '';
   return `<div class="card wheel-card"><h3>عجلة الحظ اليومية</h3>
   <div class="wheel-wrap"><div class="wheel-pointer">▼</div>
   <svg class="wheel-svg" id="wheel-svg" viewBox="0 0 200 200" role="img" aria-label="عجلة الحظ" style="transform:rotate(${spun ? (((wheelRot%360)+360)%360) : 22.5}deg)">${wheelSvgInner()}</svg>
@@ -8651,8 +8811,8 @@ function wheelCardHtml(){
   <button class="btn" id="wheel-btn" ${(spun||wheelSpinning)?'disabled':''} onclick="window.__wheel()">أدر العجلة</button></div>`;
 }
 window.__wheel = async ()=>{
-  if(wheelSpinning) return;
-  if(state.wheelDate===new Date().toDateString()) return toast('أدرتها اليوم بالفعل');
+  if(wheelSpinning) return; wheelSpinning=true; /* v129.47 lock before await */
+  if(state.wheelDate===cairoDateStr()){ wheelSpinning=false; return toast('أدرتها اليوم بالفعل'); }
   wheelRot = 22.5; /* v129.17 (playtest #4) — every spin starts from rest (mid-slice): 5 turns + delta to the prize slice centre. */
   let idx = wheelPickPrize();
   /* v119 (M-06) — an energy prize is re-rolled when energy is already
@@ -8662,10 +8822,10 @@ window.__wheel = async ()=>{
   while(WHEEL_PRIZES[idx].kind==='energy' && Math.max(0, Math.round(num(state.energy, 0)))>=maxE && guard++<10) idx = wheelPickPrize();
   if(WHEEL_PRIZES[idx].kind==='energy' && Math.max(0, Math.round(num(state.energy, 0)))>=maxE) idx = 0; /* still energy after 10 re-rolls: fall back to gold 100, never a 0 prize */
   const p = WHEEL_PRIZES[idx];
-  if(!(await nfClaim('wheel','wheel:'+cairoDateStr(), p.kind==='gold'?p.amt+goldBonusFor(p.amt):0, p.kind==='shard'?p.amt:0, p.kind==='scrap'?p.amt:0))) return; /* v129.43 */
+  if(!(await nfClaim('wheel','wheel:'+cairoDateStr(), p.kind==='gold'?p.amt+goldBonusFor(p.amt):0, p.kind==='shard'?p.amt:0, p.kind==='scrap'?p.amt:0, ()=>{ state.wheelDate=cairoDateStr(); saveCloud(); renderQuests(); }))){ wheelSpinning=false; return; } /* v129.43/47 */
   /* v129.41 L2/L3: grant + date NOW, animation only after */
   const _st = state;
-  state.wheelDate = new Date().toDateString();
+  state.wheelDate = cairoDateStr();
   let wheelGoldTotal=0, wheelEnergyGot=0, wheelXpGot=0;
   if(p.kind==='gold'){ state.gold+=p.amt; wheelGoldTotal=p.amt+trackGold(p.amt); }
   else if(p.kind==='shard') state.shards+=p.amt;
@@ -8673,9 +8833,8 @@ window.__wheel = async ()=>{
   else if(p.kind==='scrap') state.scrap=(state.scrap||0)+p.amt;
   else if(p.kind==='xp') wheelXpGot=gainXp(p.amt);
   const _wheelTxt = p.kind==='gold' ? '+'+wheelGoldTotal+' ذهب' : p.kind==='energy' ? '+'+wheelEnergyGot+' طاقة' : p.kind==='xp' ? '+'+wheelXpGot+' خبرة' : wheelPrizeText(p);
-  state.wheelLastPrize = { date:new Date().toDateString(), text:_wheelTxt };
+  state.wheelLastPrize = { date:cairoDateStr(), text:_wheelTxt };
   saveCloud();
-  wheelSpinning = true;
   const btn = document.getElementById('wheel-btn'); if(btn) btn.disabled = true;
   const svg = document.getElementById('wheel-svg');
   /* Segment idx mid-angle (clockwise from top) = wheelSegMid(idx); the
@@ -8707,7 +8866,7 @@ function renderSettings(){
   <div class="card"><h3>الاسم والصورة</h3>
     <label>اسم العرض<input id="set-name" value="${cleanStr(state.name, 'لاعب').replace(/"/g,'')}" maxlength="16"></label>
     <p class="muted">لديك: ${Math.round(num(state.nameCard, 0))} بطاقة · استخدمت هذا الموسم: ${Math.round(num(state.nameChangesThisSeason, 0))}</p>
-    <div class="avatar-grid">${D.avatars.map(a=>{ const locked = a.frostShop && !(((state.eventFrost||{}).shopBought||{}).avatar>0); return `<div class="avatar-opt ${a.id===av?'selected':''}${locked?' avatar-locked':''}" data-av="${a.id}" title="${a.name}">${avatarImg(a)}<div style="font-size:.8em">${a.name}${locked?' — من متجر حدث الصقيع':''}</div></div>`; }).join('')}</div>
+    <details><summary>غيّر الصورة</summary><div class="avatar-grid">${D.avatars.map(a=>{ const locked = a.frostShop && !(((state.eventFrost||{}).shopBought||{}).avatar>0); return `<div class="avatar-opt ${a.id===av?'selected':''}${locked?' avatar-locked':''}" data-av="${a.id}" title="${a.name}">${avatarImg(a)}<div style="font-size:.8em">${a.name}${locked?' — من متجر حدث الصقيع':''}</div></div>`; }).join('')}</div></details>
     <button class="btn primary" id="btn-save-settings">حفظ</button>
     <label><input type="checkbox" id="set-sound" ${state.sound!==false?'checked':''} style="width:auto"> الصوت والموسيقى</label>
     <label><input type="checkbox" id="set-battle" ${state.battleAnim!==false?'checked':''} style="width:auto"> مشاهد القتال المتحركة</label>
@@ -8731,18 +8890,22 @@ function renderSettings(){
   $$('#screen-settings .avatar-opt').forEach(el=> el.onclick=()=>{ const a=D.avatars.find(x=>x.id===el.dataset.av); if(a && a.frostShop && !(((state.eventFrost||{}).shopBought||{}).avatar>0)) return toast('صورة «ملك الصقيع» تُفتح من متجر حدث أسبوع الصقيع (120 عملة صقيع)'); pendingAvatar=el.dataset.av; $$('#screen-settings .avatar-opt').forEach(x=>x.classList.toggle('selected', x===el)); }); /* v129.18 — frost-shop avatar locked until bought */
   $('#btn-save-settings').onclick = async ()=>{
     const newName=$('#set-name').value.trim();
+    if(!newName) return toast('اكتب اسماً أولاً');
     if(newName && newName!==state.name){
       const offensive=['كلب','غبي']; if(offensive.some(w=>newName.includes(w))) return toast('هذا الاسم غير مقبول');
-      if(!state.freeNameChangeUsed){ state.freeNameChangeUsed=true; }
-      else if((state.nameChangesThisSeason||0)>=1) return toast('غيّرت اسمك هذا الموسم — تحتاج بطاقة تغيير اسم من متجر الشحن');
-      else if(!(state.nameCard||0)) return toast('تحتاج بطاقة تغيير اسم من متجر الشحن (80 '+SHARD_TXT+')');
+      if(sb && user){ try{ const {data:_dup}=await sb.from('profiles').select('id').eq('username',newName).neq('id',user.id).limit(1); if(_dup && _dup.length) return toast('هذا الاسم مستخدم — اختر اسماً آخر'); }catch(e){} }
+      if(state.freeNameChangeUsed && (state.nameChangesThisSeason||0)>=1 && !(state.nameCard||0)) return toast('غيّرت اسمك هذا الموسم — تحتاج بطاقة تغيير اسم من متجر الشحن');
+      if(state.freeNameChangeUsed && !(state.nameCard||0)) return toast('تحتاج بطاقة تغيير اسم من متجر الشحن (80 '+SHARD_TXT+')');
+      const _idRes = await nfChangeIdentity(newName, null);
+      if(_idRes==='fail') return;
+      if(!state.freeNameChangeUsed){ state.freeNameChangeUsed=true; state.nameChangesThisSeason=(state.nameChangesThisSeason||0)+1; }
       else { state.nameCard--; state.nameChangesThisSeason=(state.nameChangesThisSeason||0)+1; }
       state.name=newName;
     }
     if(pendingAvatar) state.avatar=pendingAvatar;
     state.sound=$('#set-sound').checked;
     const bEl=$('#set-battle'); if(bEl) state.battleAnim=bEl.checked;
-    await saveCloud(); renderTop(); toast('✓ تم الحفظ بنجاح!'); renderSettings();
+    const _ss=await saveCloud(); renderTop(); toast(_ss?'✓ تم الحفظ بنجاح!':'تعذّر الحفظ — حاول مجدداً'); renderSettings();
   };
   /* v70 (playtest #3) — logout did nothing: the handler relied on the
      native confirm(), which browsers/automation that suppress native
@@ -8780,7 +8943,7 @@ let hallCache = { legends:[], live:false, loaded:false, tableMissing:false };
    players — the hall labels them by season, never as players online now. */
 const SEEDED_LEGENDS = [
   { id:'petra', name:'بيترا هيل', title:'ملك المدينة', season:741, achievement:'توج ملكاً للمدينة في الموسم 741', avatar:'av5', power:700 },
-  { id:'rook', name:'روك تاناكا', title:'بطل البطولة', season:741, achievement:'بطل البطولة الأسبوعية في الموسم 741', avatar:'av1', power:650 },
+  { id:'rook', name:'روك تاناكا', title:'بطل الدوري', season:741, achievement:'بطل البطولة الأسبوعية في الموسم 741', avatar:'av1', power:650 },
   { id:'lilith', name:'ليليث مورفين', title:'ملكة الظل', season:740, achievement:'ملكة الظل في الموسم 740', avatar:'av3', power:620 },
   { id:'mira', name:'ميرا كاستيلان', title:'صائدة الزعماء', season:740, achievement:'صائدة الزعماء في الموسم 740', avatar:'av2', power:580 },
   { id:'dario', name:'داريو فولت', title:'أسطورة الساحة', season:739, achievement:'أسطورة الساحة في الموسم 739', avatar:'av6', power:500 },
@@ -8833,7 +8996,7 @@ function districtControls(districtId){
   return D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]).id;
 }
 function districtControlMult(kind){
-  if(!state) return 1;
+  if(!state || !districtCacheLive) return 1; /* v129.47 no seed bonus */
   if(kind==='contractGold') return districtControls('downtown')===state.faction ? 1.05 : 1;
   if(kind==='raidGold') return districtControls('docks')===state.faction ? 1.05 : 1;
   if(kind==='contractXp') return (districtControls('plaza')===state.faction || districtControls('cathedral')===state.faction) ? 1.05 : 1; /* v129.14 (M-13) — الكاتدرائية تعطي +5% خبرة عقود مثل الساحة (بلا تراكم إن سيطر فصيلك على الاثنتين). */
@@ -8891,8 +9054,8 @@ function bountyBoardHtml(){
   return `<div class="card bounty-card"><h3>لوحة المطلوبين</h3><p>ضع مكافأة على رأس منافس — الفائز بها من يهزمه.</p>
   <div class="bounty-form"><select id="bounty-target">${targets.map(t=>`<option value="${String(t).replace(/'/g,'')}">${String(t).replace(/</g,'&lt;')}</option>`).join('')||'<option value="">لا يوجد هدف</option>'}</select>
   <input id="bounty-amount" type="number" min="100" max="10000" value="${Math.max(100, Math.min(300, Math.round(num(state.gold,0))))}" placeholder="المبلغ">
-  <span class="bounty-presets"><button class="btn small" onclick="window.__setBountyAmount(100)">100</button><button class="btn small" onclick="window.__setBountyAmount(300)">300</button><button class="btn small" onclick="window.__setBountyAmount(500)">500</button><button class="btn small" onclick="window.__setBountyAmount(1000)">1000</button></span>
-  <button class="btn primary" onclick="window.__placeBounty()">ضع المكافأة</button></div>
+  <span class="bounty-presets">${[100,300,500,1000].map(n=>'<button class="btn small" '+(Math.round(num(state.gold,0))<n?'disabled':'')+' onclick="window.__setBountyAmount('+n+')">'+n+'</button>').join('')}</span>
+  <button class="btn primary" ${Math.round(num(state.gold,0))<100?'disabled':''} onclick="window.__placeBounty()">${Math.round(num(state.gold,0))<100?'تحتاج 100 ذهب':'ضع المكافأة'}</button></div>
   ${note}<div id="bounty-list">${bountyListHtml()}</div></div>`;
 }
 async function loadBounties(){
@@ -8910,18 +9073,22 @@ window.__placeBounty = async ()=>{
   let amount = Math.round(num(inp && inp.value, 0));
   if(!target) return toast('اختر هدفاً للمكافأة');
   if(target===state.name) return toast('لا يمكنك وضع مكافأة على نفسك');
-  amount = Math.max(100, Math.min(10000, amount));
-  if(amount<100) return toast('المكافأة تبدأ من 100 ذهب');
+  if(amount<100 || amount>10000) return toast('المكافأة بين 100 و10,000 ذهب');
   if(state.gold<amount) return toast('ذهب غير كافٍ — المكافأة تُحجز فوراً');
-  state.gold-=amount;
   const entry = { id:'local-'+Date.now(), target, amount, placer:state.name, mine:true, status:'active' };
   let savedServer=false;
   if(sb && user){
-    try{
-      const { data, error } = await sb.from('bounties').insert({ placer_id:user.id, placer_name:state.name, target_name:target, amount, status:'active' }).select('id').single();
-      if(!error && data){ bountyTableMissing=false; savedServer=true; bountyCache.push({ id:data.id, placer_id:user.id, placer_name:state.name, target_name:target, amount, status:'active' }); }
-    }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); bountyTableMissing=true; }
+    await saveCloud(); /* bounty_place debits escrow from server snapshot */
+    const _bp = await nfRpcCall('bounty_place', { p_target_name:target, p_amount:amount });
+    if(_bp.missing){
+      try{
+        const { data, error } = await sb.from('bounties').insert({ placer_id:user.id, placer_name:state.name, target_name:target, amount, status:'active' }).select('id').single();
+        if(!error && data){ bountyTableMissing=false; savedServer=true; bountyCache.push({ id:data.id, placer_id:user.id, placer_name:state.name, target_name:target, amount, status:'active' }); }
+      }catch(e){ bountyTableMissing=true; }
+    } else if(_bp.ok){ bountyTableMissing=false; savedServer=true; bountyCache.push({ id:_bp.bounty_id, placer_id:user.id, placer_name:state.name, target_name:target, amount, status:'active' }); }
+    else return toast(_bp.error==='insufficient' ? 'ذهب غير كافٍ — المكافأة تُحجز فوراً' : _bp.error==='no_target' ? 'الهدف غير موجود' : 'تعذّر وضع المكافأة — حاول لاحقاً');
   }
+  state.gold-=amount;
   if(!savedServer) state.bountiesLocal.push(entry);
   logActivity('وضعت مكافأة '+amount+' ذهب على '+target);
   await saveCloud(); renderTop(); renderArena();
@@ -8947,10 +9114,13 @@ window.__cancelBounty = async (id)=>{
      التحديث 0 صفوف فلا استرداد ولا تغيير حالة. */
   if(sb){
     let cancelled = false;
-    try{
-      const { data:upd, error:updErr } = await sb.from('bounties').update({ status:'cancelled' }).eq('id', id).eq('status','active').select('id');
-      cancelled = !updErr && Array.isArray(upd) && upd.length===1;
-    }catch(e){ return toast('تعذّر الإلغاء — حاول لاحقاً'); }
+    const _bc = await nfRpcCall('bounty_cancel', { p_bounty_id:id });
+    if(_bc.missing){
+      try{
+        const { data:upd, error:updErr } = await sb.from('bounties').update({ status:'cancelled' }).eq('id', id).eq('status','active').select('id');
+        cancelled = !updErr && Array.isArray(upd) && upd.length===1;
+      }catch(e){ return toast('تعذّر الإلغاء — حاول لاحقاً'); }
+    } else cancelled = !!_bc.ok; /* server refunded escrow; local mirror below */
     if(!cancelled) return toast('هذه المكافأة لم تعد نشطة — ربما استلمها شخص للتو');
   }
   const refund = Math.max(0, Math.round(num(row.amount, 0)));
@@ -8984,13 +9154,16 @@ async function claimBountyFor(targetName){
         /* v129.11 (M-5) — الاستلام الذري لكل صف على حدة: لا يُجمع المبلغ
            إلا إن أعاد التحديث الشرطي صفاً واحداً. لاعب آخر استلم الصف
            نفسه في النافذة بين القراءة والتحديث يعيد 0 صفوف فيُتخطى. */
-        let took = false;
-        try{
-          const { data:upd, error:updErr } = await sb.from('bounties').update({ status:'claimed' }).eq('id', row.id).eq('status','active').select('id');
-          took = !updErr && Array.isArray(upd) && upd.length===1;
-        }catch(e){ took = false; }
+        let took = false, tookAmt = Math.max(0, Math.round(num(row.amount, 0)));
+        const _bc = await nfRpcCall('bounty_claim', { p_bounty_id:row.id });
+        if(_bc.missing){
+          try{
+            const { data:upd, error:updErr } = await sb.from('bounties').update({ status:'claimed' }).eq('id', row.id).eq('status','active').select('id');
+            took = !updErr && Array.isArray(upd) && upd.length===1;
+          }catch(e){ took = false; }
+        } else if(_bc.ok){ took = true; tookAmt = Math.max(0, Math.round(num(_bc.gold, tookAmt))); }
         if(!took) continue;
-        claimed += Math.max(0, Math.round(num(row.amount, 0)));
+        claimed += tookAmt;
         claimedIds.push(row.id);
       }
       if(claimedIds.length) bountyCache = bountyCache.filter(b=>!claimedIds.some(id=>String(b.id)===String(id)));
@@ -9027,7 +9200,7 @@ function districtOwnerHtml(d, idx){
   if(mine){
     const lastTax = o.last_tax || ((state.districtOwned||{})[d.id]||{}).lastTax || '';
     const canTax = lastTax!==todayStr();
-    return `<div class="district-own"><p>المالك: <b>${String(o.owner_name||state.name).replace(/</g,'&lt;')} (${fName(o.faction_id)}) — أنت</b></p><p class="muted">ضريبة يومية: ${tax} ${goldIcon()} ${canTax?'— جاهزة للجمع':'— جُمعت اليوم'}</p><button class="btn primary" ${canTax?'':'disabled'} onclick="window.__collectDistrictTax('${d.id}',${idx})">اجمع الضرائب · ${tax} ${goldIcon()}</button>${localNote}</div>`;
+    return `<div class="district-own"><p>المالك: <b>${String(o.owner_name||state.name).replace(/</g,'&lt;')} (${fName(o.faction_id)}) — أنت</b></p><p class="muted">ضريبة يومية: ${tax} ${goldIcon()} ${canTax?'— جاهزة للجمع':'— جُمعت اليوم'}</p><button class="btn primary" ${canTax?'':'disabled'} onclick="window.__collectDistrictTax('${d.id}',${idx})">اجمع الضرائب · ${previewGold(tax,'plain')} ${goldIcon()}</button>${localNote}</div>`;
   }
   /* v125 — watchtower: when built, the open district details show the
      owner's power and the challenge win chance (same formula as the
@@ -9039,7 +9212,7 @@ function districtOwnerHtml(d, idx){
     if(op>0){ const myPowPrev = Math.round(calcPower()*(typeof warCommanderPowerMult==='function'?warCommanderPowerMult():1)); const p = Math.max(0.2, Math.min(0.8, 0.5 + (myPowPrev-op)/2000)); watchLine = `<p class="gold">${hideoutRoomName('watch')}: قوة المالك ${op} · فرصة فوزك ${Math.round(p*100)}%</p>`; }
     else watchLine = `<p class="muted">${hideoutRoomName('watch')}: قوة المالك غير معروفة بعد.</p>`;
   }
-  return `<div class="district-own"><p>المالك: <b>${String(o.owner_name||'لاعب').replace(/</g,'&lt;')} (${fName(o.faction_id)})</b></p><p class="muted">مبارزة تحدٍّ على الحي — ليست مبارزة حقيقية.</p>${watchLine}<button class="btn" onclick="window.__challengeDistrict('${d.id}',${idx})">تحدَّ المالك · 1000 ${goldIcon()}</button></div>`;
+  return `<div class="district-own"><p>المالك: <b>${String(o.owner_name||'لاعب').replace(/</g,'&lt;')} (${fName(o.faction_id)})</b></p><p class="muted">مبارزة تحدٍّ على الحي — ليست مبارزة حقيقية.</p>${watchLine}<button class="btn" ${Math.round(num(state.gold,0))<1000?'disabled':''} onclick="window.__challengeDistrict('${d.id}',${idx})">${Math.round(num(state.gold,0))<1000?'تحتاج 1,000 ذهب':'تحدَّ المالك · 1,000 '+goldIcon()}</button></div>`;
 }
 let districtOwnersLoading = false;
 async function loadDistrictOwners(){ const _done=loaderGate('districtOwners'); if(!_done) return; try{ await _loadDistrictOwnersBody(); } finally{ _done(); } }
@@ -9049,7 +9222,7 @@ async function _loadDistrictOwnersBody(){
   try{
     const { data } = await timedQuery(sb.from('district_owners').select('*'), NET_TIMEOUT_MS, 'district-owners');
     const next = {};
-    (data||[]).forEach(r=>{ if(!r.district_id) return; next[r.district_id]={ owner_id:r.owner_id, owner_name:r.owner_name, faction_id:r.faction_id, owner_power:Math.max(0, Math.round(num(r.owner_power, 0))), last_tax:r.last_tax ? new Date(r.last_tax).toDateString() : '' }; });
+    (data||[]).forEach(r=>{ if(!r.district_id) return; next[r.district_id]={ owner_id:r.owner_id, owner_name:r.owner_name, faction_id:r.faction_id, owner_power:Math.max(0, Math.round(num(r.owner_power, 0))), last_tax:r.last_tax ? String(r.last_tax).slice(0,10) : '' }; });
     const changed = stableSig(next)!==stableSig(districtOwnersCache);
     districtOwnersCache = next; districtOwnersLive = true;
     /* Drop stale local ownership the live table contradicts (someone else
@@ -9064,10 +9237,15 @@ async function _loadDistrictOwnersBody(){
       for(const id of Object.keys(state.districtOwned||{})){
         const row = next[id];
         if(row && row.owner_id) continue;
-        try{
-          await sb.from('district_owners').upsert({ district_id:id, owner_id:user.id, owner_name:state.name, faction_id:state.faction, owner_power:calcPower(), bought_at:new Date().toISOString(), last_tax:null }, { onConflict:'district_id' });
+        const _rr = await nfRpcCall('district_register_offline', { p_district_id:id, p_owner_power:calcPower() });
+        if(_rr.ok){
           districtOwnersCache[id]={ owner_id:user.id, owner_name:state.name, faction_id:state.faction, owner_power:calcPower(), last_tax:'' };
-        }catch(e){}
+        } else if(_rr.missing){
+          try{
+            const { error:_ue } = await sb.from('district_owners').upsert({ district_id:id, owner_id:user.id, owner_name:state.name, faction_id:state.faction, owner_power:calcPower(), bought_at:new Date().toISOString(), last_tax:null }, { onConflict:'district_id' });
+            if(!_ue) districtOwnersCache[id]={ owner_id:user.id, owner_name:state.name, faction_id:state.faction, owner_power:calcPower(), last_tax:'' };
+          }catch(e){}
+        }
       }
     }
     if(changed && currentScreen==='citywar') scheduleWarRerender();
@@ -9093,19 +9271,15 @@ window.__buyDistrict = async (districtId, idx)=>{
       curRow = !!cur; curOwner = cur ? cur.owner_id : null;
     }catch(e){}
     if(curOwner) return toast('هذا الحي مملوك الآن — تحدَّ مالكه بدلاً من الشراء المباشر');
-    /* كتابة شرطية: الصف موجود بلا مالك، أو لا صف أصلاً. */
+    /* v129.47 SQL30: claim_ownerless inserts-or-claims and debits the
+       price server-side; flush first so its balance check sees the
+       real snapshot. Direct insert only while the RPC is missing. */
     let wrote = false;
-    try{
-      if(curRow){
-        /* v129.46.3 — صف بلا مالك: التحديث المباشر تصفّيه RLS (صفك فقط)
-           إلى 0 صفوف، فالشراء كان يفشل كأنه سبقك مشترٍ. RPC ذري بدلاً. */
-        const { data, error } = await sb.rpc('district_claim_ownerless', { p_district_id:districtId, p_owner_name:state.name, p_faction_id:state.faction, p_owner_power:totalPower() });
-        wrote = !error && !!(data && data.ok===true);
-      } else {
-        const { error:insErr } = await sb.from('district_owners').insert({ district_id:districtId, owner_id:user.id, owner_name:state.name, faction_id:state.faction, owner_power:totalPower(), bought_at:new Date().toISOString(), last_tax:null });
-        wrote = !insErr;
-      }
-    }catch(e){ wrote = false; }
+    await saveCloud();
+    const _br = await nfRpcCall('district_claim_ownerless', { p_district_id:districtId, p_owner_name:state.name, p_faction_id:state.faction, p_owner_power:totalPower() });
+    if(_br.missing && !curRow){
+      try{ const { error:insErr } = await sb.from('district_owners').insert({ district_id:districtId, owner_id:user.id, owner_name:state.name, faction_id:state.faction, owner_power:totalPower(), bought_at:new Date().toISOString(), last_tax:null }); wrote = !insErr; }catch(e){ wrote = false; }
+    } else wrote = !!_br.ok;
     if(!wrote){ districtOwnersLive=false; return toast('سبقك مشترٍ آخر لهذا الحي — لم يُخصم منك شيء'); }
     districtOwnersLive=true;
   }
@@ -9386,18 +9560,26 @@ function raidCardHtml(){
   <div class="bar-track raid-bar"><i class="bar-fill" style="width:${pct}%"></i></div>
   <p>ضرر اللاعبين: ${total}/${maxHp}</p>
   <p>ضررك هذا الأسبوع: ${myDmg}</p>
-  ${dead ? (claimed ? '<p><b>استلمت مكافأتك من الغارة.</b></p>' : (Math.round(num(state.raidContrib&&state.raidContrib.dmg,0))<=0 ? '<button class="btn" disabled>لم تساهم في الغارة — لا مكافأة</button>' : `<button class="btn primary" onclick="window.__claimRaidReward()">استلم مكافأة الغارة</button>`)) : `<button class="btn primary" onclick="window.__attackRaid()">${ic('swords')} اهجم على الزعيم (3 ${energyIcon()})</button>`}
+  ${dead ? (claimed ? '<p><b>استلمت مكافأتك من الغارة.</b></p>' : (Math.round(num(state.raidContrib&&state.raidContrib.dmg,0))<=0 ? '<button class="btn" disabled>لم تساهم في الغارة — لا مكافأة</button>' : `<button class="btn primary" onclick="window.__claimRaidReward()">استلم مكافأة الغارة</button>`)) : `<button class="btn primary" ${Math.round(num(state.energy,0))<3?'disabled':''} onclick="window.__attackRaid()">${Math.round(num(state.energy,0))<3?'تحتاج 3 طاقة':'اهجم على الزعيم (3 '+energyIcon()+')'}</button>`}
   <p class="muted">المكافأة حسب مساهمتك. قتل الزعيم يمنح +10 نقاط حرب (قبل المضاعفات) و+3 نقاط دوري و+5 نقاط موسم.</p></div>`;
 }
 window.__attackRaid = async ()=>{
+  if(Math.max(0,Math.round(num(raidCache.total,0)))>=raidMaxHp(raidBossOfWeek())) return toast('سقط زعيم الغارة بالفعل');
   if(state.energy<3) return toast('طاقة غير كافية (تحتاج 3)');
   const _raidWk = weekKey();
   const _raidDmgCap = Math.max(5, Math.round(totalPower()*0.8 + 35));
   const _raidDmg = Math.min(Math.max(5, Math.round(totalPower()*0.8 + 10 + Math.random()*25)), _raidDmgCap);
-  if(sb && user){ try{ const { error } = await sb.from('raid_contributions').insert({ player_id:user.id, player_name:state.name, week_key:_raidWk, damage:_raidDmg }); if(error) throw error; }catch(e){ return toast('تعذّر تسجيل ضربتك — لم تُخصم طاقة'); } } /* v129.41 M2 */
+  let _raidDmgFinal = _raidDmg;
+  if(sb && user){
+    const _rh = await nfRpcCall('raid_hit', { p_damage:_raidDmg });
+    if(_rh.missing){
+      try{ const { error } = await sb.from('raid_contributions').insert({ player_id:user.id, player_name:state.name, week_key:_raidWk, damage:_raidDmg }); if(error) throw error; }catch(e){ return toast('تعذّر تسجيل ضربتك — لم تُخصم طاقة'); }
+    } else if(!_rh.ok) return toast('تعذّر تسجيل ضربتك — لم تُخصم طاقة');
+    else _raidDmgFinal = Math.max(1, Math.round(num(_rh.damage, _raidDmg)));
+  }
   state.energy-=3;
   frostCount('bossHits'); /* v129.10 — event quest q5 counts every boss hit while the event is live */
-  const dmg = _raidDmg;
+  const dmg = _raidDmgFinal;
   /* v121 (Batch 3, H-07) — per-hit rewards (Cardinal parity): a hit is
      never worth zero even if the boss survives the week. +15 gold and
      +1 stone per hit, +5 XP — at 5 gold per energy this is a token, not
@@ -9442,9 +9624,17 @@ window.__claimRaidReward = async ()=>{
      and the «دم الزعيم» legendary material. */
   if(myDmg<=0) return toast('شارك في الهجوم أولاً — اضرب الزعيم قبل استلام المكافأة');
   const share = total>0 ? Math.min(1, myDmg/total) : 0;
-  const gold = Math.round((100 + share*boss.gold)*bossEventMult()*districtControlMult('raidGold')); /* v94 — bosses day ×2 on the raid kill reward · v119 (H-08) — docks +5% raid gold when your faction controls the docks */
+  const gold = Math.round((100 + share*boss.gold)*bossEventMult()*districtControlMult('raidGold'));
   const shards = Math.max(1, Math.round(share*boss.shards*bossEventMult()));
-  state.gold+=gold; const raidClaimBonus=trackGold(gold); const raidClaimTotal=gold+raidClaimBonus; state.shards+=shards; gainXp(60);
+  let _raidGold = gold, _raidShards = shards;
+  const _rcl = (sb && user) ? await nfRpcCall('raid_claim_reward', {}) : { missing:true };
+  if(_rcl.missing){
+    if(!(await nfClaim('raid_claim','raid:'+wk, gold+goldBonusFor(gold), shards, 0, ()=>{ state.raidContrib=state.raidContrib||{week:wk,dmg:myDmg,hits:0}; state.raidContrib.claimedWeek=wk; saveCloud(); renderArena(); }))) return;
+  } else if(!_rcl.ok){
+    if(_rcl.error==='already_claimed'){ state.raidContrib=state.raidContrib||{week:wk,dmg:myDmg,hits:0}; state.raidContrib.claimedWeek=wk; await saveCloud(); renderArena(); return toast('استلمتها من قبل'); }
+    return toast('تعذّر استلام مكافأة الغارة — حاول لاحقاً');
+  } else { _raidGold = Math.max(0, Math.round(num(_rcl.gold, gold))); _raidShards = Math.max(0, Math.round(num(_rcl.shards, shards))); }
+  state.gold+=_raidGold; const raidClaimBonus=trackGold(_raidGold); const raidClaimTotal=_raidGold+raidClaimBonus; state.shards+=_raidShards; gainXp(60);
   /* v129 (audit N-F1) — the co-op raid paid ZERO ranking points while the
      league card (v128) promises +3 per raid-boss kill. Wire the dead
      __raid handler's numbers: +10 war (same declared/sanctum/potion
@@ -9457,9 +9647,9 @@ window.__claimRaidReward = async ()=>{
   state.tournamentPoints = Math.max(0, Math.round(num(state.tournamentPoints, 0))) + 3;
   if(!state.raidContrib) state.raidContrib={ week:wk, dmg:0, hits:0, claimedWeek:'' };
   state.raidContrib.claimedWeek=wk;
-  logActivity('مكافأة الغارة التعاونية +'+raidClaimTotal+' ذهب، +'+shards+' '+SHARD_TXT+'');
+  logActivity('مكافأة الغارة التعاونية +'+raidClaimTotal+' ذهب، +'+_raidShards+' '+SHARD_TXT+'');
   await saveCloud(); renderTop(); renderArena();
-  toast('مكافأة الغارة: +'+raidClaimTotal+' ذهب، +'+shards+' شظايا (مساهمتك '+Math.round(share*100)+'%)، +'+raidWpGain+' نقاط حرب، +3 نقاط دوري');
+  toast('مكافأة الغارة: +'+raidClaimTotal+' ذهب، +'+_raidShards+' شظايا (مساهمتك '+Math.round(share*100)+'%)، +'+raidWpGain+' نقاط حرب، +3 نقاط دوري');
 };
 /* --- Endless Tower: 100 floors, progress persists across weeks (v121), 3 energy per attempt. --- */
 function towerBossHp(floor){
@@ -9490,7 +9680,7 @@ function renderTower(){
   $('#screen-tower').innerHTML = screenHead('tower') + `<h2>الطابق ${floor}/100</h2>
   <div class="card tower-card">${imgTag('tower-guardian','item-img','حارس البرج')}<h3>${towerBossName(floor)}</h3>${isBossFloor?'<p>طابق زعيم — المكافأة مضاعفة!</p>':''}
   <p>صحة الحارس: ${tw.bossHp}/${tw.bossMaxHp}</p>
-  <button class="btn primary" onclick="window.__attackTower()">${ic('swords')} اهجم (3 ${energyIcon()})</button></div>
+  <button class="btn primary" ${Math.round(num(state.energy,0))<3?'disabled':''} onclick="window.__attackTower()">${Math.round(num(state.energy,0))<3?'تحتاج 3 طاقة':'اهجم (3 '+energyIcon()+')'}</button></div>
   <div class="card"><h3>تقدّمك</h3><p>أعلى طابق: <b>${Math.max(Math.max(0, Math.round(num(tw.best, 0))), Math.max(1, Math.round(num(floor, 1))))}/100</b></p></div>`;
 }
 window.__attackTower = async ()=>{
@@ -9601,6 +9791,7 @@ window.__enterDungeon = async (extra)=>{
 };
 window.__fightDungeonRoom = async (roomIdx, kind)=>{
   const dg = state.dungeon;
+  if(!dg.entries || dg.done) return toast('ادخل الزنزانة أولاً');
   if(dg.rooms!==roomIdx) return toast('أكمل الغرف بالترتيب');
   const c = combatChoice(kind); /* v129.8 — combat choices: one shared unit, same base formula. */
   if(c.kind==='trap' && dungeonTrapUsed(roomIdx)) return toast('استخدمت فخ الظل في هذه الغرفة اليوم');
@@ -9760,8 +9951,7 @@ window.__createPartyRoom = async ()=>{
   const id='pr-'+Date.now().toString(36);
   const row={ id, name, creator_name:state.name, created_by:(user&&user.id)||null, day:partyDay(), status:'open', current_room:1 };
   try{
-    await sb.from('party_rooms').insert(row);
-    await sb.from('party_members').insert({ room_id:id, player_id:user.id, player_name:state.name });
+    { const {error:_e1}=await sb.from('party_rooms').insert(row); if(_e1) throw _e1; const {error:_e2}=await sb.from('party_members').insert({ room_id:id, player_id:user.id, player_name:state.name }); if(_e2) throw _e2; }
     /* verify the room really landed (tables not deployed = silent reject). */
     const { data:back } = await sb.from('party_rooms').select('id').eq('id', id).maybeSingle();
     if(!back) throw new Error('room not saved');
@@ -9782,7 +9972,7 @@ async function leavePartyRoom(silent){
   const id = state.partyRoomId;
   if(!id) return;
   state.partyRoomId=null; partyCache.myRoom=null; partyCache.members=[]; partyCache.hits=[]; partyCache.claims=[]; partyCache.chat=[];
-  if(sb && user){ try{ await sb.from('party_members').delete().eq('room_id', id).eq('player_id', user.id); }catch(e){} }
+  if(sb && user){ try{ const {error:_le}=await sb.from('party_members').delete().eq('room_id', id).eq('player_id', user.id); if(_le && !silent) toast('تعذّر تأكيد المغادرة خادمياً'); }catch(e){} }
   await saveCloud(); renderTop();
   if(!silent){ renderParty(); toast('غادرت الغرفة — ضررك محفوظ ويمكنك العودة اليوم'); }
 }
@@ -9795,16 +9985,16 @@ async function joinPartyRoom(id){
   if(room.status!=='open') return toast('هذه الغرفة انتهت');
   const count = Math.max(0, Math.round(num(room.memberCount, 0)));
   if(count>=PARTY_MAX_MEMBERS) return toast('الغرفة مكتملة (4/4)');
-  /* One room at a time: leaving the old room first. */
-  if(state.partyRoomId) await leavePartyRoom(true);
+  const _oldRoom = state.partyRoomId;
   try{
-    await sb.from('party_members').insert({ room_id:id, player_id:user.id, player_name:state.name });
+    const {error:_je}=await sb.from('party_members').insert({ room_id:id, player_id:user.id, player_name:state.name }); if(_je) throw _je;
     const { data:back } = await sb.from('party_members').select('room_id').eq('room_id', id).eq('player_id', user.id).maybeSingle();
     if(!back) throw new Error('member not saved');
   }catch(e){
     partyCache.tableMissing=true; console.warn('[v83] party rooms table missing — run schema-v75-party-delta.sql:', e && e.message); renderParty();
     return toast('تعذّر الانضمام — حاول لاحقاً.');
   }
+  if(_oldRoom && String(_oldRoom)!==String(id) && sb && user){ try{ await sb.from('party_members').delete().eq('room_id', _oldRoom).eq('player_id', user.id); }catch(e){} }
   state.partyRoomId=id; partyCache.myRoom=room;
   room.memberCount = count+1;
   partyCache.hits=[]; partyCache.claims=[]; partyCache.chat=[];
@@ -9838,16 +10028,27 @@ window.__hitPartyMonster = async (kind)=>{
      members and distinct hitters of this room (see partyHpMemberCount). */
   const maxHp = partyRoomMaxHp(idx, partyHpMemberCount(room, idx));
   if(myRow) myRow.damage = myTotal; else partyCache.hits.push({ room_id:room.id, room_idx:idx, player_id:user&&user.id, player_name:state.name, damage:myTotal });
-  if(sb){ try{ await sb.from('party_hits').upsert({ room_id:room.id, room_idx:idx, player_id:user.id, player_name:state.name, damage:myTotal }, { onConflict:'room_id,room_idx,player_id' }); }catch(e){} }
+  let _partyRpc = null;
+  if(sb && user){
+    _partyRpc = await nfRpcCall('party_hit', { p_room_id:room.id, p_room_idx:idx, p_damage:dmg });
+    if(_partyRpc.missing){
+      try{ const {error:_he}=await sb.from('party_hits').upsert({ room_id:room.id, room_idx:idx, player_id:user.id, player_name:state.name, damage:myTotal }, { onConflict:'room_id,room_idx,player_id' }); if(_he) throw _he; }catch(e){ state.energy+=c.energy; if(myRow) myRow.damage=myTotal-dmg; else partyCache.hits=partyCache.hits.filter(h=>!(h.room_idx===idx&&String(h.player_id)===String(user.id))); renderTop(); renderParty(); return toast('تعذّر تسجيل الضربة — استرددت الطاقة'); }
+      _partyRpc = null;
+    } else if(!_partyRpc.ok){
+      state.energy+=c.energy; if(myRow) myRow.damage=myTotal-dmg; else partyCache.hits=partyCache.hits.filter(h=>!(h.room_idx===idx&&String(h.player_id)===String(user.id)));
+      renderTop(); renderParty(); return toast('تعذّر تسجيل الضربة — استرددت الطاقة');
+    } else if(myRow) myRow.damage = Math.max(0, Math.round(num(_partyRpc.my_total, myTotal)));
+  }
   /* Re-read the room's hits so a teammate's simultaneous hit is counted
-     before deciding whether the room is cleared. */
-  let totalAfter = totalBefore + dmg;
-  if(sb){ try{ const { data:fresh } = await sb.from('party_hits').select('damage').eq('room_id', room.id).eq('room_idx', idx); if(fresh) totalAfter = fresh.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0); }catch(e){} }
+     before deciding whether the room is cleared. party_hit already
+     advanced the room server-side when cleared. */
+  let totalAfter = _partyRpc ? Math.max(0, Math.round(num(_partyRpc.total_damage, totalBefore + dmg))) : totalBefore + dmg;
+  if(sb && !_partyRpc){ try{ const { data:fresh } = await sb.from('party_hits').select('damage').eq('room_id', room.id).eq('room_idx', idx); if(fresh) totalAfter = fresh.reduce((a,h)=>a+Math.max(0, Math.round(num(h.damage,0))), 0); }catch(e){} }
   logActivity('ضربت وحش الغرفة '+idx+' في غرفتك — '+dmg+' ضرر');
   if(totalAfter>=maxHp){
     if(idx>=5){ room.status='done'; }
     else room.current_room = idx+1;
-    if(sb){ try{ await sb.from('party_rooms').update({ current_room:room.current_room, status:room.status }).eq('id', room.id); }catch(e){} }
+    if(sb && !_partyRpc){ try{ const {data:_ad,error:_ae}=await sb.rpc('party_advance_room',{p_room_id:room.id,p_room_idx:idx}); if(_ae && !rpcMissingErr(_ae)) throw _ae; if(_ae){ const {error:_ue}=await sb.from('party_rooms').update({ current_room:room.current_room, status:room.status }).eq('id', room.id); if(_ue) toast('طُهّرت الغرفة — سيتزامن التقدم عند إعادة الفتح'); } }catch(e){ toast('طُهّرت الغرفة — سيتزامن التقدم عند إعادة الفتح'); } }
     toast(idx>=5 ? 'أكملتم الزنزانة الجماعية! استلموا مكافآتكم.' : 'طهّرتم الغرفة '+idx+'! الغرفة '+(idx+1)+' بانتظاركم.');
     logActivity('فريقك طهّر الغرفة '+idx+' من الزنزانة الجماعية');
   } else {
@@ -9857,7 +10058,7 @@ window.__hitPartyMonster = async (kind)=>{
 };
 window.__claimPartyReward = async (roomIdx)=>{
   const room = partyCache.myRoom;
-  if(!room) return;
+  if(!room) return toast('لا توجد غرفة جماعية');
   roomIdx = Math.max(1, Math.min(5, Math.round(num(roomIdx, 1))));
   const cleared = room.status==='done' ? 5 : Math.max(0, Math.round(num(room.current_room, 1)))-1;
   if(roomIdx>cleared) return toast('هذه الغرفة لم تُطهَّر بعد');
@@ -9868,14 +10069,22 @@ window.__claimPartyReward = async (roomIdx)=>{
   const myDmg = Math.max(0, Math.round(num(myRow&&myRow.damage, 0)));
   const rw = partyRewardFor(roomIdx, myDmg, total);
   if(rw.gold<=0 && rw.shards<=0) return toast('لم تساهم في هذه الغرفة — لا مكافأة لك');
-  if(!sb || !user) return toast('استلام المكافأة يحتاج السحابة'); try{ const { error } = await sb.from('party_claims').insert({ room_id:room.id, room_idx:roomIdx, player_id:user.id }); if(error) throw error; }catch(e){ return toast('تعذّر تسجيل الاستلام — حاول مجدداً'); }
+  if(!sb || !user) return toast('استلام المكافأة يحتاج السحابة');
+  let _partyGold = rw.gold, _partyShards = rw.shards;
+  const _pc = await nfRpcCall('party_claim_reward', { p_room_id:room.id, p_room_idx:roomIdx });
+  if(_pc.missing){
+    try{ const { error } = await sb.from('party_claims').insert({ room_id:room.id, room_idx:roomIdx, player_id:user.id }); if(error) throw error; }catch(e){ return toast('تعذّر تسجيل الاستلام — حاول مجدداً'); }
+  } else if(!_pc.ok){
+    if(_pc.error==='already_claimed'){ partyCache.claims.push({ room_id:room.id, room_idx:roomIdx, player_id:user.id }); renderParty(); return toast('استلمت مكافأة هذه الغرفة بالفعل'); }
+    return toast('تعذّر تسجيل الاستلام — حاول مجدداً');
+  } else { _partyGold = Math.max(0, Math.round(num(_pc.gold, rw.gold))); _partyShards = Math.max(0, Math.round(num(_pc.shards, rw.shards))); }
   partyCache.claims.push({ room_id:room.id, room_idx:roomIdx, player_id:user.id });
-  state.gold=Math.max(0, Math.round(num(state.gold, 0)))+rw.gold; const partyBonus=rw.gold?trackGold(rw.gold):0; const partyTotal=rw.gold+partyBonus;
-  state.shards=Math.max(0, Math.round(num(state.shards, 0)))+rw.shards;
+  state.gold=Math.max(0, Math.round(num(state.gold, 0)))+_partyGold; const partyBonus=_partyGold?trackGold(_partyGold):0; const partyTotal=_partyGold+partyBonus;
+  state.shards=Math.max(0, Math.round(num(state.shards, 0)))+_partyShards;
   gainXp(20);
   logActivity('استلمت مكافأة غرفة جماعية +'+partyTotal+' ذهب'+(rw.shards?'، +'+rw.shards+' '+SHARD_TXT+'':''));
   await saveCloud(); renderTop(); renderParty();
-  toast('استلمت مكافأتك: +'+partyTotal+' ذهب'+(rw.shards?' و+'+rw.shards+' شظايا':''));
+  toast('استلمت مكافأتك: +'+partyTotal+' ذهب'+(_partyShards?' و+'+_partyShards+' شظايا':''));
 };
 window.__postPartyChat = async ()=>{
   const room = partyCache.myRoom; if(!room) return toast('لست في غرفة جماعية');
@@ -9957,7 +10166,7 @@ async function loadGlobalChat(){
     chatLoadedAt=Date.now();
     const box2=$('#chat-box'); if(!box2) return;
     box2.innerHTML = (data||[]).reverse().map(m=>`<p class="chat-msg"><b>${String(m.author_name||'لاعب').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</p>`).join('') || '<p class="muted">لا رسائل بعد.</p>';
-  }catch(e){ chatTableMissing=true; console.warn('[v83] global chat table missing — run schema.sql:', e && e.message); const box2=$('#chat-box'); if(box2) box2.innerHTML='<p class="muted">تعذّر تحميل الدردشة — حاول لاحقاً.</p><button class="btn small" onclick="loadGlobalChat()">حاول مجدداً</button>'; }
+  }catch(e){ chatTableMissing=true; console.warn('[v83] global chat table missing — run schema.sql:', e && e.message); const box2=$('#chat-box'); if(box2) box2.innerHTML='<p class="muted">تعذّر تحميل الدردشة — حاول لاحقاً.</p><button class="btn small" onclick="window.__retryChat()">حاول مجدداً</button>'; }
 }
 function communityHtml(){
   const friends = state.friends||[];
@@ -10159,7 +10368,7 @@ function renderStory(){
     const bhp = fightable ? ensureStoryBoss(i).bossHp[i] : null;
     const bmax = fightable ? ensureStoryBoss(i).bossMaxHp[i] : null;
     const rp = storyReqProgress(ch);
-    return `<div class="card story-chapter${isDone?' done':''}"><h3>${ch.title}</h3><p>${ch.text}</p><p class="muted">الشرط: ${ch.reqText} ${reqMet?'تم':''}</p>${isDone?progressBarHtml(1,1,'الفصل مكتمل'):progressBarHtml(rp.cur, rp.target, 'تقدم الشرط')}${fightable?'<p>صحة الزعيم: <b>'+bhp+'/'+bmax+'</b></p>'+progressBarHtml(bmax-bhp, bmax, 'ضرر ألحقته بالزعيم'):''}${isDone?'<p><b>أكملت هذا الفصل</b></p>':unlocked?(reqMet?`<button class="btn primary" onclick="window.__fightStoryBoss(${i})">${ic('swords')} قاتل زعيم الفصل (3 ${energyIcon()})</button>`:''):''}</div>`;
+    return `<div class="card story-chapter${isDone?' done':''}"><h3>${ch.title}</h3><p>${ch.text}</p><p class="muted">الشرط: ${ch.reqText} ${reqMet?'تم':''}</p>${isDone?progressBarHtml(1,1,''):progressBarHtml(rp.cur, rp.target, '')}${fightable?'<p>صحة الزعيم: <b>'+bhp+'/'+bmax+'</b></p>'+progressBarHtml(bmax-bhp, bmax, ''):''}${isDone?'<p><b>أكملت هذا الفصل</b></p>':unlocked?(reqMet?`<button class="btn primary" onclick="window.__fightStoryBoss(${i})">${ic('swords')} قاتل زعيم الفصل (3 ${energyIcon()})</button>`:''):''}</div>`;
   }).join('')}
   <div class="card"><h3>فصول مدينتك — 6 فصول</h3><p><b>${(D.chapters[Math.min(6, Math.floor(state.level/2)+1)-1]||{}).title||''}</b> (فصل ${Math.min(6, Math.floor(state.level/2)+1)} من 6)</p><p>${(D.chapters[Math.min(6, Math.floor(state.level/2)+1)-1]||{}).text||''}</p><p class="muted">أكمل العقود والمعارك لفتح الفصول الجديدة.</p>
   ${((state.readChapters||{})[Math.min(6, Math.floor(state.level/2)+1)] ? '<button class="btn" disabled>قرأت هذا الفصل ✓</button>' : '<button class="btn" onclick="window.__readChapter()">اقرأ هذا الفصل</button>')}</div>`;
@@ -10205,14 +10414,14 @@ function cosmeticsHtml(){
      to also pass factionless skins (!s.faction) — none remain, so the
      pass-through is removed. */
   const frameBtn = f=> owned.includes('frame-'+f.id)
-    ? `<button class="btn small" onclick="window.__applyCosmetic('frame','${f.id}')">${cos.frame===f.id?'مفعّل':'تفعيل'}</button>`
-    : `<button class="btn primary small" onclick="window.__buyCosmetic('frame','${f.id}')">شراء · ${f.price} ${SHARD_GEM}</button>`;
+    ? `<button class="btn small" onclick="window.__applyCosmetic('frame','${f.id}')">${cos.frame===f.id?'إلغاء التفعيل':'تفعيل'}</button>`
+    : `<button class="btn primary small" ${Math.round(num(state.shards,0))<f.price?'disabled':''} onclick="window.__buyCosmetic('frame','${f.id}')">${Math.round(num(state.shards,0))<f.price?'تحتاج '+f.price+' شظية':'شراء · '+f.price+' '+SHARD_GEM}</button>`;
   const skinBtn = s=> owned.includes('skin-'+s.id)
-    ? `<button class="btn small" onclick="window.__applyCosmetic('skin','${s.id}')">${cos.skin===s.id?'مفعّل':'تفعيل'}</button>`
-    : `<button class="btn primary small" onclick="window.__buyCosmetic('skin','${s.id}')">شراء · ${s.price} ${SHARD_GEM}</button>`;
+    ? `<button class="btn small" onclick="window.__applyCosmetic('skin','${s.id}')">${cos.skin===s.id?'إلغاء التفعيل':'تفعيل'}</button>`
+    : `<button class="btn primary small" ${Math.round(num(state.shards,0))<s.price?'disabled':''} onclick="window.__buyCosmetic('skin','${s.id}')">${Math.round(num(state.shards,0))<s.price?'تحتاج '+s.price+' شظية':'شراء · '+s.price+' '+SHARD_GEM}</button>`;
   const themeBtn = t=> owned.includes('theme-'+t.id)
-    ? `<button class="btn small" onclick="window.__applyCosmetic('hideoutTheme','${t.id}')">${cos.hideoutTheme===t.id?'مفعّل':'تفعيل'}</button>`
-    : `<button class="btn primary small" onclick="window.__buyCosmetic('hideoutTheme','${t.id}')">شراء · ${t.price} ${SHARD_GEM}</button>`;
+    ? `<button class="btn small" onclick="window.__applyCosmetic('hideoutTheme','${t.id}')">${cos.hideoutTheme===t.id?'إلغاء التفعيل':'تفعيل'}</button>`
+    : `<button class="btn primary small" ${Math.round(num(state.shards,0))<t.price?'disabled':''} onclick="window.__buyCosmetic('hideoutTheme','${t.id}')">${Math.round(num(state.shards,0))<t.price?'تحتاج '+t.price+' شظية':'شراء · '+t.price+' '+SHARD_GEM}</button>`;
   return `<div class="card cosmetic-card"><h3>إطارات الصورة</h3>${D.cosmetics.frames.map(f=>`<div class="cosmetic-row"><span class="frame-demo frame-${f.id}">${ic('person')}</span><span>${f.name}</span>${frameBtn(f)}</div>`).join('')}</div>
   <div class="card cosmetic-card"><h3>سكنات البطل</h3>${D.cosmetics.skins.filter(s=>s.faction===state.faction).map(s=>`<div class="cosmetic-row">${imgTag(s.img,'cosmetic-thumb',s.name)}<span>${s.name}</span>${skinBtn(s)}</div>`).join('')}</div>
   <div class="card cosmetic-card"><h3>ثيمات المخبأ</h3>${D.cosmetics.hideoutThemes.map(t=>`<div class="cosmetic-row"><span class="theme-demo theme-${t.id}"></span><span>${t.name}</span>${themeBtn(t)}</div>`).join('')}</div>`;
@@ -10235,7 +10444,7 @@ window.__applyCosmetic = async (kind,id)=>{
   if(kind==='skin') state.cosmetics.skin = state.cosmetics.skin===id ? '' : id;
   if(kind==='hideoutTheme') state.cosmetics.hideoutTheme = state.cosmetics.hideoutTheme===id ? '' : id;
   await saveCloud(); renderTop();
-  if(currentScreen==='topup') renderTopup();
+  if(currentScreen==='topup' || currentScreen==='market') renderMarket();
   if(currentScreen==='character') renderCharacter();
   if(currentScreen==='hideout') renderHideout();
   toast('تم التخصيص!');
@@ -10262,7 +10471,7 @@ window.__subscribePush = async ()=>{
     if(!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.indexOf('__')===0) return toast('مفتاح الإشعارات غير مضبوط بعد — سيُفعَّل مع النشر القادم');
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
-    if(sb){ try{ await sb.from('push_subscriptions').upsert({ player_id:user.id, subscription:sub.toJSON(), updated_at:new Date().toISOString() }); state.pushEnabled=true; await saveCloud(); renderSettings(); return toast('تم تفعيل الإشعارات الحقيقية!'); }catch(e){ return toast('تعذّر حفظ الاشتراك — تحتاج تفعيل جداول السيرفر (push_subscriptions)'); } }
+    if(sb){ try{ const {error:_pe}=await sb.from('push_subscriptions').upsert({ player_id:user.id, subscription:sub.toJSON(), updated_at:new Date().toISOString() }); if(_pe) throw _pe; state.pushEnabled=true; await saveCloud(); renderSettings(); return toast('تم تفعيل الإشعارات الحقيقية!'); }catch(e){ return toast('تعذّر حفظ الاشتراك — حاول لاحقاً'); } }
     return toast('الإشعارات تحتاج السحابة');
   }catch(e){ return toast('تعذّر تفعيل الإشعارات: '+(e && e.message ? e.message : 'خطأ غير معروف')); }
 };
@@ -10389,7 +10598,7 @@ window.__createGiftCode = async ()=>{
     /* v79 — a stones code cannot be created until the v79 delta widens
        the reward_type check; the table itself is fine in that case, so
        do NOT flag it missing. Shard/gold codes only need the v76 delta. */
-    if(rewardType==='stones' && (msg.indexOf('check')>=0 || msg.indexOf('23514')>=0)) return toast('أكواد أحجار الظل تحتاج تشغيل schema-v79-delta.sql أولاً');
+    if(rewardType==='stones' && (msg.indexOf('check')>=0 || msg.indexOf('23514')>=0)) return toast('هذا الكود غير متاح حالياً');
     giftCache.tableMissing=true; console.warn('[v83] gift codes table missing — run schema-v76-gift-codes-delta.sql:', e && e.message); renderGiftCodes();
     return toast('تعذّر إنشاء الكود — حاول لاحقاً.');
   }
@@ -10427,7 +10636,7 @@ if('serviceWorker' in navigator){
   /* v40 — auto-reload on update: Mina's phone kept running stale cached
      versions because nothing ever reloaded when a new SW took over.
      Reload once per session when the new worker activates. */
-  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ if(!sessionStorage.getItem('nf-sw-reloaded')){ sessionStorage.setItem('nf-sw-reloaded','1'); location.reload(); } }catch(e){} });
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ const v='nf-sw-'+(window.__NF_VERSION||'129.47'); if(!sessionStorage.getItem(v)){ sessionStorage.setItem(v,'1'); setTimeout(()=>location.reload(), saveTimer?1500:0); } }catch(e){} }); /* v129.47 reload per version, defer pending save */
 }
 // Energy regen + in-app notifications while open.
 /* v73 — regen is level-aware. The v69 flat 1-per-2-minutes stays for
@@ -10465,6 +10674,32 @@ setInterval(()=>{
    (حتى يبقى splashBoot() آخر سطر في الـ IIFE كما يفحص الهاشنز) — فإن
    فشل تحليل/تحميل app.js لا تُضبط أبداً فيظهر حارس الإقلاع رسالة إعادة
    التحميل. */
+/* v129.47 — global double-tap guard (tester B-H1/F-2): every async
+   window.__ handler locks by name+args until it settles; a second tap
+   during the await is ignored instead of double-charging/granting.
+   Sync handlers get a short same-button click guard. */
+(function(){
+  Object.keys(window).forEach(k=>{
+    if(k.indexOf('__')!==0 || typeof window[k]!=='function') return;
+    const orig=window[k];
+    window[k]=function(){
+      const key=/^__(go|set|view|retry|dayGo|merchant)/.test(k) ? k+':'+Array.prototype.map.call(arguments,a=>{ try{return JSON.stringify(a);}catch(e){return String(a);} }).join(',') : k; /* v129.47 money handlers lock by name */
+      if(__nfBusy[key]) return;
+      __nfBusy[key]=1;
+      let r;
+      try{ r=orig.apply(this,arguments); }catch(e){ delete __nfBusy[key]; throw e; }
+      if(r && typeof r.then==='function') return r.then(v=>{ delete __nfBusy[key]; return v; },e=>{ delete __nfBusy[key]; throw e; });
+      setTimeout(()=>{ delete __nfBusy[key]; }, 350);
+      return r;
+    };
+  });
+  document.addEventListener('click',e=>{
+    const b=e.target && e.target.closest ? e.target.closest('button') : null;
+    if(!b || b.disabled) return;
+    if(b.dataset.nfTap && Date.now()-Number(b.dataset.nfTap)<600){ e.preventDefault(); e.stopPropagation(); return; }
+    b.dataset.nfTap=String(Date.now());
+  },true);
+})();
 window.__nightfallBooted = true;
 splashBoot();
 })();
