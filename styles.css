@@ -2460,8 +2460,6 @@ button:disabled,.btn:disabled,.train-btn:disabled,.pass-btn:disabled{opacity:.45
    ============================================================ */
 .quick-contract-card,.again-contract-card,.train-duels-card,.friday-war-card,.day-card,.journey-card,.play-now,.council-card,.district-panel,.living-city-card,.trader-card,.frost-card,.season-card,.achievement-card,.story-card,.tower-card,.party-card,.settings-card,.profile-card,.board-card,.bet-card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#2C3E63;color:#FFFFFF}
 .quick-contract-card .muted,.again-contract-card .muted,.train-duels-card .muted,.friday-war-card .muted,.day-card .muted,.journey-card .muted,.play-now .muted,.council-card .muted,.district-panel .muted,.living-city-card .muted,.trader-card .muted,.frost-card .muted,.season-card .muted,.achievement-card .muted,.story-card .muted,.tower-card .muted,.party-card .muted,.settings-card .muted,.profile-card .muted,.board-card .muted,.bet-card .muted{color:#C9BFA6}
-.goal-btn{display:block;width:100%;text-align:center;background:#FFF3D6;border:1px solid #D4AF37;color:#16233F;border-radius:999px;padding:4px 10px;font-family:inherit;font-weight:800;font-size:.85em;cursor:pointer}
-.goal-highlight{outline:2px solid #D4AF37!important;box-shadow:0 0 18px rgba(212,175,55,.55)!important}
 .day-badge{background:#D4AF37;color:#16233F}
 .event-card.event-xp{background:linear-gradient(135deg,#1E2C4A,#16233F)!important;border-color:#D4AF37}
 .btn.buy-gold,.buy-gold{background:#D4AF37!important;border-color:#B8912A!important;color:#16233F!important;font-weight:900}
@@ -2526,7 +2524,6 @@ input[type="checkbox"]{width:20px;height:20px;accent-color:#C0392B}
 #topbar .stat-gold .stat-num{color:#7A5A12}
 #topbar .stat-energy .stat-num{color:#6D28D9}
 #topbar .res-label{color:#4B5563}
-.goal-line{margin:2px 0 0}
 .modal-card{padding-bottom:64px}
 #modal-close.modal-close-ghost{background:#FFFDF6;color:#16233F;border:1px solid #D4AF37;box-shadow:none}
 .market-tabs{scrollbar-width:none}
@@ -2551,3 +2548,6 @@ button:disabled,.btn:disabled{background:#8A8FA3!important;color:#2B2F3A!importa
 .pack-grid .item:last-child:nth-child(odd){grid-column:1/-1}
 .market-tab.active{background:#C0392B!important;color:#fff!important}
 .gear-actions{display:inline-flex;gap:6px;min-width:132px;justify-content:flex-end}
+
+.trader-strip-img{width:52px;height:52px;object-fit:cover;border-radius:10px;border:1px solid #D4AF37;flex:0 0 auto}
+.trader-modal-head{display:flex;align-items:center;gap:10px}.trader-modal-img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:1px solid #D4AF37}

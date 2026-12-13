@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F7F1E3">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.51">
+<link rel="stylesheet" href="styles.css?v129.51.1">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -37,9 +37,9 @@
      slow/blocked mobile networks with no external CDN dependency.
      Google Fonts loads non-blocking; system fonts are the fallback. -->
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.__NF_VERSION="129.51";window.__nfBootArm=Date.now();</script> <!-- v129.51 watchdog armed in head before supabase -->
-<script src="supabase-js.js?v129.51"></script>
-<script src="config.js?v129.51"></script>
+<script>window.__NF_VERSION="129.51.1";window.__nfBootArm=Date.now();</script> <!-- v129.51.1 watchdog armed in head before supabase -->
+<script src="supabase-js.js?v129.51.1"></script>
+<script src="config.js?v129.51.1"></script>
 </head>
 <body>
 <div id="app">
@@ -62,7 +62,7 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.51</div>
+        <div class="splash-version">الإصدار 129.51.1</div>
       </div>
     </div>
   </div>
@@ -90,7 +90,7 @@
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
         <button id="btn-repair-auth" class="btn ghost hidden">إصلاح وإعادة التحميل</button>
       </div>
-      <div class="auth-version">الإصدار 129.51</div>
+      <div class="auth-version">الإصدار 129.51.1</div>
     </div>
   </div>
 
@@ -117,7 +117,7 @@
          the browser <title> above). All numbers are live ids
          updated by renderTop(). -->
     <header id="topbar">
-      <!-- v129.51 header columns, original theme (Mina): avatar circle +
+      <!-- v129.51.1 header columns, original theme (Mina): avatar circle +
            name + level under, then 4 resource columns gold/shards/
            energy/health — icon top, number, small label under. -->
       <div class="top-row header-v2">
@@ -137,7 +137,6 @@
           <div class="res-col stat-health"><span class="stat-ic"><svg class="ic-health" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5S3.5 15.5 3.5 9.6C3.5 6.4 6 4 8.9 4c1.6 0 2.6.7 3.1 1.5C12.5 4.7 13.5 4 15.1 4c2.9 0 5.4 2.4 5.4 5.6 0 5.9-8.5 11.9-8.5 11.9Z" fill="#E5383B" stroke="#16233F" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 21.5S20.5 15.5 20.5 9.6C20.5 6.4 18 4 15.1 4c-1.6 0-2.6.7-3.1 1.5V21.5Z" fill="#B91C1C" opacity=".6"/><path d="M12 6.4V20" stroke="#7F1D1D" stroke-width=".7" opacity=".5"/><path d="M6.5 5.3l.35.85.85.35-.85.35-.35.85-.35-.85-.85-.35.85-.35z" fill="#D4AF37"/><ellipse cx="9" cy="9" rx="1.7" ry="1" fill="#FFFFFF" opacity=".45" transform="rotate(-25 9 9)"/></svg></span><b id="bar-health-num" class="stat-num">0/0</b><span class="res-label">صحة</span><div class="bar-track stat-track"><i id="bar-health" class="bar-fill health"></i></div></div>
         </div>
       <div class="top-xp"><span class="bar-ic"><svg class="ic ic-star" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="#C0392B"/><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="none" stroke="#D4AF37"/><path d="M12 8.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#D4AF37"/></svg></span><b id="bar-xp-num">0/0</b><div class="bar-track"><i id="bar-xp" class="bar-fill xp"></i></div></div>
-      <div id="goal-line" class="goal-line"></div> <!-- v129.48 هدفك الجاي -->
       <div id="active-buffs" class="active-buffs"></div>
     </header>
     <!-- Slim bar (immersive screens) — original: avatar + screen name,
@@ -220,7 +219,7 @@
   </div>
 </div>
 <script>
-/* v129.51 — boot watchdog BEFORE data/app scripts: previously it sat
+/* v129.51.1 — boot watchdog BEFORE data/app scripts: previously it sat
    AFTER the blocking script tags, so a hung app.js download (SW
    network-first, no timeout) or a sync init error before splashBoot()
    left splash at 8% forever and the watchdog never even ran. Now it
@@ -244,9 +243,9 @@ setTimeout(function(){
   var el=document.getElementById('boot-fail');
   if(el) el.style.display='flex';
   try{ console.error('[boot] splashBoot did not start within 10s'); }catch(e){}
-}, 20000); /* v129.51 slow fresh network */
+}, 20000); /* v129.51.1 slow fresh network */
 </script>
-<script src="data.js?v129.51"></script>
-<script src="app.js?v129.51"></script>
+<script src="data.js?v129.51.1"></script>
+<script src="app.js?v129.51.1"></script>
 </body>
 </html>
