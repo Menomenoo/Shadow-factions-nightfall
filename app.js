@@ -1223,7 +1223,7 @@ function weaponEffPower(w, s){
    formula are rescaled ×4 with it (see the rescale table in
    v119-summary.md); hits-to-kill stay within ±1–2 for the solo content. */
 function totalPower(){ return calcPowerFor(state); }
-function gainXp(n){ /* v119 (M-07) — the computation is xpGainFor, shared with previewXp, so displayed XP == granted XP. */ const applied=xpGainFor(n); state.xp += applied; const beforeLvl=Math.max(1, Math.round(num(state.level, 1))); let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); } if(leveled){ /* v129.16 — level-up reward at EVERY level (Mina 2026-12-10 19:58): 100×level gold + 2 shards per level gained, auto-granted once per level (lvlRewardUpTo marker — sanitizeState inits it to the current level, so existing players get nothing retroactive). Total L1→L100: 504,900 gold + 198 shards — modest vs contract income (~11–25 days of active gold income spread over the whole journey). The grant rides the level transition itself, so it can never double-claim: the level only ever moves forward and the marker only moves forward with it. */ const upTo=Math.max(0, Math.round(num(state.lvlRewardUpTo, 0))); const start=Math.max(beforeLvl, upTo); let rg=0, rs=0; for(let L=start+1; L<=state.level; L++){ rg+=100*L; rs+=2; } let lvlTotal=rg; if(rg>0||rs>0){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+rg; const lvlBonus=trackGold(rg); lvlTotal=rg+lvlBonus; /* v129.17 (E-7) — level-reward gold now counts toward daily q4 (5,000 gold) and weekly wq3 via trackGold, like every other gold gain; the companion bonus lands on top like everywhere else. */ state.shards=Math.max(0, Math.round(num(state.shards, 0)))+rs; state.lvlRewardUpTo=state.level; if(typeof logActivity==='function') logActivity('مكافأة المستوى '+state.level+' +'+lvlTotal+' ذهب، +'+rs+' شظايا'); } toast('مستوى جديد! أنت الآن مستوى '+state.level+(rg>0?' — مكافأة المستوى: +'+lvlTotal+' ذهب، +'+rs+' شظايا':'')); /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); state.health = Math.max(1, Math.round(num(state.maxHealth, 100))); /* fix pass 2 — level-up heals HP fully, like energy */ } checkVoidPath(); return applied; }
+function gainXp(n){ /* v119 (M-07) — the computation is xpGainFor, shared with previewXp, so displayed XP == granted XP. */ const applied=xpGainFor(n); state.xp += applied; const beforeLvl=Math.max(1, Math.round(num(state.level, 1))); let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); } if(leveled){ /* v129.16 — level-up reward at EVERY level (Mina 2026-12-10 19:58): 100×level gold + 2 shards per level gained, auto-granted once per level (lvlRewardUpTo marker — sanitizeState inits it to the current level, so existing players get nothing retroactive). Total L1→L100: 504,900 gold + 198 shards — modest vs contract income (~11–25 days of active gold income spread over the whole journey). The grant rides the level transition itself, so it can never double-claim: the level only ever moves forward and the marker only moves forward with it. */ const upTo=Math.max(0, Math.round(num(state.lvlRewardUpTo, 0))); const start=Math.max(beforeLvl, upTo); let rg=0, rs=0; for(let L=start+1; L<=state.level; L++){ rg+=100*L; rs+=2; } let lvlTotal=rg; if(rg>0||rs>0){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+rg; const lvlBonus=trackGold(rg); lvlTotal=rg+lvlBonus; /* v129.17 (E-7) — level-reward gold now counts toward daily q4 (5,000 gold) and weekly wq3 via trackGold, like every other gold gain; the companion bonus lands on top like everywhere else. */ state.shards=Math.max(0, Math.round(num(state.shards, 0)))+rs; state.lvlRewardUpTo=state.level; if(typeof logActivity==='function') logActivity('مكافأة المستوى '+state.level+' +'+lvlTotal+' ذهب، +'+rs+' شظايا'); } toast('مستوى جديد! أنت الآن مستوى '+state.level+' — خبرة '+Math.max(0,Math.round(num(state.xp,0)))+'/'+xpNeedFor(state.level)+(rg>0?' — مكافأة المستوى: +'+lvlTotal+' ذهب، +'+rs+' شظايا':'')); /* v129.38 — toast xp/need from same xpNeedFor as header */ /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); state.health = Math.max(1, Math.round(num(state.maxHealth, 100))); /* fix pass 2 — level-up heals HP fully, like energy */ } checkVoidPath(); return applied; }
 /* v73 — one place that awards Battle Pass XP. The Top-up card promises
    XP from contracts, raids, challenges and the boss, but only contracts
    and boss kills ever awarded it — raids and daily-quest claims gave 0,
@@ -1276,6 +1276,32 @@ function achievementMet(id){
     case 'premium-weapon': return (state.inventory||[]).some(x=>['p1','p2','p3','p4'].includes(x));
     default: return false;
   }
+}
+/* v129.38 — real achievement progress from player state (tester residual:
+   achievements were a text wall with no progress). cur is capped at
+   target for display; met logic stays in achievementMet above. */
+function achievementProgress(id){
+  const n=v=>Math.max(0, Math.round(num(v, 0)));
+  switch(id){
+    case 'first-win': return { cur:Math.min(1, Math.max(n(state.wins), n(state.raidWins))), target:1 };
+    case 'level-5': return { cur:Math.min(5, Math.max(1, n(state.level))), target:5 };
+    case 'level-10': return { cur:Math.min(10, Math.max(1, n(state.level))), target:10 };
+    case 'contracts-10': return { cur:Math.min(10, n(state.contractsDone)), target:10 };
+    case 'first-raid': return { cur:Math.min(1, n(state.raidWins)), target:1 };
+    case 'first-pvp': return { cur:Math.min(1, n(state.realPvpWins)), target:1 };
+    case 'moon-savior': return { cur:state.moonBossBeatenEver?1:0, target:1 };
+    case 'first-clan': return { cur:(state.electionVote && state.electionVote.candidate)?1:0, target:1 };
+    case 'war-1000': return { cur:Math.min(1000, n(state.warPoints)), target:1000 };
+    case 'companion': return { cur:Math.min(1, (state.companions||[]).length), target:1 };
+    case 'premium-weapon': return { cur:(state.inventory||[]).some(x=>['p1','p2','p3','p4'].includes(x))?1:0, target:1 };
+    default: return { cur:0, target:1 };
+  }
+}
+function progressBarHtml(cur, target, label){
+  const t=Math.max(1, Math.round(num(target, 1)));
+  const c=Math.max(0, Math.min(t, Math.round(num(cur, 0))));
+  const pct=Math.round((c/t)*100);
+  return `<div class="quest-bar" role="progressbar" aria-valuenow="${c}" aria-valuemin="0" aria-valuemax="${t}" aria-label="${label||'التقدم'}"><i class="${c>=t?'done':''}" style="width:${pct}%"></i></div><p class="quest-meta">${label?label+' · ':''}${c.toLocaleString('en-US')}/${t.toLocaleString('en-US')}</p>`;
 }
 function weeklyProgress(id){
   if(id==='wq1') return Math.max(0, Math.round(num(state.contractsWeek, 0))); /* v129 (audit N3) — weekly counter, not the lifetime contractsDone. */
@@ -3924,7 +3950,7 @@ const CONTRACT_DEFS = [
 function renderContracts(){
   const mult = isFullMoonNow()?2:1;
   const ac = state.activeContract;
-  const activeHtml = ac ? (()=>{ const c=CONTRACT_DEFS.find(x=>x.id===ac.id)||{name:'عقد'}; const left=Math.max(0, ac.endsAt-Date.now()); const done=left<=0; return `<div class="card contract-card active-contract"><h3>عقد جارٍ: ${c.name}</h3><p>المكافأة: ${previewGold(ac.reward,'contract')} ${goldIcon()} + ${previewXp(ac.xp||30,'contract')} خبرة — الوقت المتبقي: <b id="contract-timer">${done?'انتهى الوقت!':(()=>{const sec=Math.ceil(left/1000);return sec>=60?Math.floor(sec/60)+' دقيقة و'+(sec%60)+' ثانية':sec+' ثانية';})()}</b></p>${done?`<button class="btn primary" onclick="window.__claimContract()">استلام المكافأة</button>`:`<button class="btn primary" disabled>استلام المكافأة</button>`}${done?'<button class="btn" disabled>انتهى — استلم مجاناً</button>':finishUsedToday()>=3?'<button class="btn" disabled>وصلت للحد اليومي (3)</button>':`<button class="btn" onclick="window.__finishContractNow()">إنهاء فوري (${vipFinishCost()} ${SHARD_GEM}${vipFinishCost()<5?' — مع VIP بدل 5':''})</button>` /* v129.17 (market audit نصوص-م4) — 2 شظايا = 40% لا «نصف الثمن» · fix pass 2: no instant-finish once claimable (shard waste) */}</div>`; })() : '';
+  const activeHtml = ac ? (()=>{ const c=CONTRACT_DEFS.find(x=>x.id===ac.id)||{name:'عقد'}; const left=Math.max(0, ac.endsAt-Date.now()); const done=left<=0; return `<div class="card contract-card active-contract"><h3>عقد جارٍ: ${c.name}</h3><p>المكافأة: ${previewGold(ac.reward,'contract')} ${goldIcon()} + ${previewXp(ac.xp||30,'contract')} خبرة + 20 نقاط تذكرة الموسم — الوقت المتبقي: <b id="contract-timer">${done?'انتهى الوقت!':(()=>{const sec=Math.ceil(left/1000);return sec>=60?Math.floor(sec/60)+' دقيقة و'+(sec%60)+' ثانية':sec+' ثانية';})()}</b></p>${done?`<button class="btn primary" onclick="window.__claimContract()">استلام المكافأة</button>`:`<button class="btn primary" disabled>استلام المكافأة</button>`}${done?'<button class="btn" disabled>انتهى — استلم مجاناً</button>':finishUsedToday()>=3?'<button class="btn" disabled>وصلت للحد اليومي (3)</button>':`<button class="btn" onclick="window.__finishContractNow()">إنهاء فوري (${vipFinishCost()} ${SHARD_GEM}${vipFinishCost()<5?' — مع VIP بدل 5':''})</button>` /* v129.17 (market audit نصوص-م4) — 2 شظايا = 40% لا «نصف الثمن» · fix pass 2: no instant-finish once claimable (shard waste) */}</div>`; })() : '';
   /* v45 — title and layout matched to the original's contracts screen
      (screenshot 9b45834b): "العقود — الحانة", board label as plain bold
      text, refresh as a dark pill button, stats in a 2x2 grid in the
@@ -3933,7 +3959,7 @@ function renderContracts(){
   $('#screen-contracts').innerHTML = screenHead('contracts') + `
   <div class="contracts-pills"><span class="contracts-board-label">على اللوحة (${CONTRACT_DEFS.length})</span></div>
   ${activeHtml}
-  ${[...CONTRACT_DEFS].sort((a,b)=>a.energy-b.energy).map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>${ic('stopwatch')} ${c.dur}</span><span class="cyan">${energyIcon()} ${c.energy}</span><span class="gold">${previewGold(c.reward*mult,'contract')} ${goldIcon()}</span><span class="purple">${ic('star')} ${previewXp(c.xp,'contract')}</span></div><p class="contract-drop">فرصة سقوط العتاد ${c.drop}%</p><button class="btn primary accept-btn" ${(ac||Math.round(num(state.energy,0))<c.energy)?'disabled':''} onclick="window.__mission('${c.id}',${c.reward*mult},${c.energy},${c.durMs},${c.xp},${c.drop})">${ac?'لديك عقد نشط':(Math.round(num(state.energy,0))<c.energy?'تحتاج '+c.energy+' طاقة (لديك '+Math.round(num(state.energy,0))+')':'اقبل العقد')}</button></div>`).join('')}`;
+  ${[...CONTRACT_DEFS].sort((a,b)=>a.energy-b.energy).map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>${ic('stopwatch')} ${c.dur}</span><span class="cyan">${energyIcon()} ${c.energy}</span><span class="gold">${previewGold(c.reward*mult,'contract')} ${goldIcon()}</span><span class="purple">${ic('star')} ${previewXp(c.xp,'contract')}</span><span class="muted">+20 نقاط تذكرة الموسم</span></div><p class="contract-drop">فرصة سقوط العتاد ${c.drop}%</p><button class="btn primary accept-btn" ${(ac||Math.round(num(state.energy,0))<c.energy)?'disabled':''} onclick="window.__mission('${c.id}',${c.reward*mult},${c.energy},${c.durMs},${c.xp},${c.drop})">${ac?'لديك عقد نشط':(Math.round(num(state.energy,0))<c.energy?'تحتاج '+c.energy+' طاقة (لديك '+Math.round(num(state.energy,0))+')':'اقبل العقد')}</button></div>`).join('')}`;
 }
 /* v55 — the wandering trader: 6 EXCLUSIVE weapons (kind 'trader' in
    data.js — never sold in the Market), 3 gold + 3 shard, rotating 3/day
@@ -4014,13 +4040,13 @@ function traderDealFor(dateStr, level){
         .sort((a,b)=>Math.abs(marketReqLevel(a)-level)-Math.abs(marketReqLevel(b)-level));
       if(!pool.length) continue;
       const it = pool[((dayNum%pool.length)+pool.length)%pool.length];
-      return { type, id:it.id, nominal:it.price, gold:Math.round(it.price*0.55), cur:it.cur, stonePrice:0, name:it.name };
+      return { type, id:it.id, nominal:it.price, gold:Math.round(it.price*0.55), cur:it.cur, stonePrice:0, name:it.name, minLevel:marketReqLevel(it) }; /* v129.38 playtest: deal carries its level gate */
     }
     if(type==='exclusive'){
       const nb = traderNextBand(level);
       const it = (nb && !owned(nb.id)) ? nb : traderExclusives().find(w=>w.minLevel<=level && !owned(w.id));
       if(!it) continue;
-      return { type, id:it.id, nominal:it.goldPrice, gold:Math.round(it.goldPrice*0.55), stonePrice:it.stonePrice, name:it.name };
+      return { type, id:it.id, nominal:it.goldPrice, gold:Math.round(it.goldPrice*0.55), stonePrice:it.stonePrice, name:it.name, minLevel:it.minLevel }; /* v129.38 playtest */
     }
     if(type==='potions'){
       const nominal = 3*1200; /* 3× جرعة البرق الكبير list price */
@@ -4053,8 +4079,10 @@ window.__merchant = ()=>{
   if(deal){
     const dealImg = deal.id ? imgTag(findItem(deal.id).img,'trader-thumb',deal.name)
       : `<span class="trader-thumb frost-shop-ic">${deal.type==='stones'?stoneIcon():energyIcon()}</span>`;
+    const dealLocked = Math.max(0, Math.round(num(deal.minLevel,0))) > state.level; /* v129.38 — L20 deal was buyable at L12 */
     const dealBtn = state.traderDealBought
       ? '<button class="btn small" disabled>اشتريت صفقة اليوم</button>'
+      : dealLocked ? `<button class="btn small" disabled>يحتاج مستوى ${deal.minLevel}</button>`
       : `<button class="btn small primary" onclick="window.__buyTraderDeal()">شراء · ${deal.cur==='shard' ? fmtN(deal.gold)+' شظية' : priceTxt(deal.gold, deal.stonePrice)}</button>`;
     dealHtml = `<p class="trader-section">صفقة اليوم <span class="exclusive-badge">−45%</span> <span class="muted">تتجدد ${traderCountdownText(dealEndMs)}</span></p>
       <div class="card trader-row gear-row deal-row">${dealImg}<div class="trader-row-info"><b>${deal.name}</b><span class="muted"><s>${deal.cur==='shard'?fmtN(deal.nominal)+' شظية':fmtN(deal.nominal)+' ذهب'}</s> ← ${deal.cur==='shard'?fmtN(deal.gold)+' شظية':priceTxt(deal.gold, deal.stonePrice)}</span></div>${dealBtn}</div>`;
@@ -4165,6 +4193,7 @@ window.__buyTraderDeal = async ()=>{
   if(state.traderDealBought) return toast('اشتريت صفقة اليوم بالفعل');
   const deal = traderDealFor(state.traderDealDate, state.level);
   if(!deal) return toast('لا صفقة اليوم');
+  if(Math.max(0, Math.round(num(deal.minLevel,0))) > state.level) return toast('صفقة اليوم تحتاج مستوى '+deal.minLevel+' — مستواك '+state.level); /* v129.38 */
   if(deal.type==='stones'){
     if(Math.max(0, Math.round(num(state.traderStonesBought,0))) + 10 > 10) return toast('اكتمل حد أحجار الدورة');
     if(Math.round(num(state.gold,0)) < deal.gold) return toast('ذهب غير كافٍ');
@@ -4716,7 +4745,8 @@ function frostShopHtml(){
     const n = Math.max(0, Math.round(num(bought[it.id], 0)));
     const soldOut = n>=it.limit;
     const btn = soldOut ? '<button class="btn small" disabled>اكتمل الحد</button>'
-      : `<button class="btn small${tokens>=it.price?' primary':''}" onclick="window.__frostShopBuy('${it.id}')">اشترِ · ${it.price} ${ic('snowflake')}</button>`;
+      : tokens<it.price ? `<button class="btn small" disabled>اشترِ · ${it.price} ${ic('snowflake')}</button>` /* v129.38 — unaffordable = disabled, not just unhighlighted */
+      : `<button class="btn small primary" onclick="window.__frostShopBuy('${it.id}')">اشترِ · ${it.price} ${ic('snowflake')}</button>`;
     /* v129.22 — proper drawn icon per item, sized to its box (Mina
        screenshot 2026-12-12: tiny snowflake glyph lost in a big box). */
     const FROST_SHOP_ICONS = { title:ic('crown'), namecard:ic('idcard'), shards20:SHARD_GEM, stones5:stoneIcon(), energy:energyIcon(), gold5k:goldIcon() };
@@ -5517,7 +5547,7 @@ function battleSceneHtml(o){
 }
 function battleResultHtml(st){
   const esc = s=> String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  return `<h3>${st.win?'فزت!':'خسرت…'}</h3>${(st.lines||[]).map(l=>`<p>${esc(l)}</p>`).join('')}<button class="btn primary" onclick="window.__battleClose()">متابعة</button>`;
+  return `<h3>${st.win?'فزت!':'خسرت…'}</h3>${(st.lines||[]).map(l=>`<p>${esc(l)}</p>`).join('')}<p class="muted">صحتك تعود كاملة بعد القتال.</p><button class="btn primary" onclick="window.__battleClose()">متابعة</button>`; /* v129.38 — fight HP is presentation; header HP never drops, say so */
 }
 let battleState = null;
 function playBattleScene(o){
@@ -6436,7 +6466,7 @@ function aggregateDonations(log){
     if(!l || l.kind!=='donate') return;
     const amt = Math.max(0, Math.round(num(l.amount,0))); if(!amt) return;
     const key = String(l.actor_id || cleanStr(l.actor_name,'لاعب'));
-    const cur = by.get(key) || { name:cleanStr(l.actor_name,'لاعب'), total:0, count:0 };
+    const cur = by.get(key) || { name:cleanStr(l.actor_name,'لاعب'), actorId:l.actor_id||null, total:0, count:0 }; /* v129.38 keep id for name resolution */
     cur.total += amt; cur.count += 1; by.set(key, cur);
   });
   return Array.from(by.values()).sort((a,b)=> b.total-a.total || b.count-a.count);
@@ -6616,9 +6646,12 @@ function councilCardHtmlLoaded(){
   /* v129.23.2 — aggregated treasury: top donors (grouped totals) +
      latest 3 movements (consecutive repeats merged). The raw log is
      never rendered line-by-line again (Mina's 9× «تبرع بـ 500»). */
-  const topDonors = aggregateDonations(councilCache.log).slice(0,5);
+  const nameById = {}; memberList.forEach(m=>{ if(m.id) nameById[String(m.id)]=m.name; });
+  if(leaderCache.leaderId && leaderCache.leaderName) nameById[String(leaderCache.leaderId)]=leaderCache.leaderName;
+  const resolveName = (name,id)=> (name && name!=='لاعب') ? name : (nameById[String(id||'')] || 'عضو الفصيل'); /* v129.38 — migration rows have empty actor_name */
+  const topDonors = aggregateDonations(councilCache.log).slice(0,5).map(d=>({ ...d, name:resolveName(d.name,d.actorId) }));
   const donorsHtml = topDonors.length ? `<p class="treasury-sub">أكبر المتبرعين</p>` + topDonors.map((d,i)=>`<div class="council-mini-row"><span><b>${i+1}. ${d.name}</b>${d.count>1?' <small class="muted">×'+d.count+'</small>':''}</span><b>${fmt(d.total)} ${goldIcon()}</b></div>`).join('') : '';
-  const latest = latestMovements(councilCache.log, 3);
+  const latest = latestMovements(councilCache.log, 3).map(m=>({ ...m, name:resolveName(m.name,m.actorId) }));
   const logHtml = (donorsHtml + (latest.length ? `<p class="treasury-sub">آخر الحركات</p>` + latest.map(m=>`<p class="council-note">• ${m.name} ${m.kind==='donate'?'تبرع بـ':'منح'} ${fmt(m.total)} ${goldIcon()}${m.count>1?' <small class="muted">('+m.count+' مرات)</small>':''}${m.note?' — '+m.note:''}</p>`).join('') : '')) || '<p class="muted council-note">لا حركات بعد.</p>';
   const grantOpts = memberList.map(m=>`<option value="${m.id}">${m.name}${m.me?' (أنت)':''}</option>`).join('');
   const grantForm = (myRole==='أمين الخزينة' && !councilRpcMissing) ? `<div class="council-form-row"><select class="council-pick" id="council-grant-recipient">${grantOpts}</select><input id="council-grant-amount" type="number" min="1" max="500" placeholder="حتى 500"><input id="council-grant-note" placeholder="ملاحظة (اختياري)"><button class="btn small primary council-mini-btn" onclick="window.__councilProposeGrant()">اقترح منحة</button></div><p class="muted council-note">سقف المنح: 500 ذهب لكل عضو في الأسبوع — الزعيم يوافق أو يرفض.</p>` : '';
@@ -6993,7 +7026,7 @@ function factionChampionHtml(){
   const btn = claimed ? '<span class="muted">تم الاستلام</span>'
     : pts>=150 ? `<button class="btn small primary council-mini-btn" onclick="window.__claimFactionChampion()">استلم السيف واللقب</button>`
     : `<span class="muted quest-num">${fmt(pts)}/150</span>`;
-  return `<div class="council-row"><span class="council-sec">بطل الفصيل</span><span class="council-row-val">مساهمتك <b>${fmt(pts)} نقطة</b></span>${btn}</div>`;
+  return `<div class="council-row"><span class="council-sec">بطل الفصيل</span><span class="council-row-val">مساهمتك الأسبوعية <b>${fmt(pts)}/150 نقطة</b> <small class="muted">(منفصلة عن نقاط الحرب — 150 تمنح السيف واللقب)</small></span>${btn}</div>`; /* v129.38 */
 }
 window.__claimFactionChampion = async ()=>{
   if(factionWeekContribPts()<150) return toast('تحتاج 150 نقطة مساهمة أسبوعية — تقدمك الآن '+factionWeekContribPts()+'/150');
@@ -7954,8 +7987,9 @@ function renderLeaderboard(){
     $('#screen-leaderboard').innerHTML = tabsHtml + `<div class="card weekly-card"><h3 class="weekly-title">دوري النقاط الأسبوعي — نقاطك هذا الأسبوع: ${weeklyPts} · ترتيبك #${myRank}</h3>
   <p class="weekly-prizes">#1 500${goldIcon()}/20${SHARD_GEM} · #2 300/12 · #3 150/6</p>
   <p class="muted">فوز مبارزة +10 · قتل زعيم الغارة +3 · تتصفّر الاثنين</p>
+  <p class="training-note">الأسماء الموسومة «منافس تدريبي» من المدينة — ليسوا لاعبين حقيقيين.</p>
   ${last && last.pts>0?`<p><b>نتيجة الأسبوع الماضي:</b> ترتيبك #${last.rank} بنقاط ${last.pts}${last.gold?` — +${last.gold} ${goldIcon()}، +${last.shards} ${SHARD_GEM}`:' — لم تصل للمراكز الثلاثة الأولى'}</p>`:''}
-  ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${i+1}</span><span class="lb-name">${r.name}${r.me?'':' <small class="muted">(من المدينة)</small>'}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>`;
+  ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${i+1}</span><span class="lb-name">${r.name}${r.me?'':' <span class="training-badge">منافس تدريبي — ليس لاعباً حقيقياً</span>'}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>`;
     return;
   }
   if(tab==='hall'){
@@ -8087,7 +8121,8 @@ function legendCardHtml(l){
      number: the playtest saw «الموسم 742» beside «ملك المدينة في موسم
      سابق» while 742 IS the current season, which read as two kings. */
   const seasonLine = (l.title==='أسطورة سابقة' && l.season===currentSeason()) ? 'موسم سابق' : 'الموسم '+l.season;
-  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):''+ic('person')+''}</div><div><h3>${l.name}</h3><p>${l.title} · ${seasonLine}</p><p class="muted">${achievement}</p>${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>${ic('swords')} قوة ${Math.round(l.power)}</p>`:''}</div></div>${(l.id==='me'||(l.playerId && user && String(l.playerId)===String(user.id)))?'<p class="muted">هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">${ic('swords')} تحدَّ الأسطورة (5 ${energyIcon()})</button>`)}</div>`;
+  const isTrainingLegend = ['petra','rook','lilith','mira','dario'].includes(l.id);
+  return `<div class="card legend-card"><div class="legend-top"><div class="legend-avatar">${av?avatarImg(av):''+ic('person')+''}</div><div><h3>${l.name}</h3><p>${l.title} · ${seasonLine}</p><p class="muted">${achievement}</p>${isTrainingLegend?'<p><span class="training-badge">أسطورة تدريبية من المدينة — ليس لاعباً حقيقياً</span></p>':''}${(typeof l.power==='number' && isFinite(l.power) && l.power>0)?`<p>${ic('swords')} قوة ${Math.round(l.power)}</p>`:''}</div></div>${(l.id==='me'||(l.playerId && user && String(l.playerId)===String(user.id)))?'<p class="muted">هذه أسطورتك — لا يمكنك تحدي نفسك</p>':(beaten?'<p><b>هزمت هذه الأسطورة هذا الأسبوع.</b></p>':`<button class="btn primary" onclick="window.__challengeLegend('${l.id}')">${ic('swords')} تحدَّ الأسطورة (5 ${energyIcon()})</button>`)}</div>`;
 }
 function hallHtml(){
   const list = dedupeHallLegends(hallCache.legends||[]);
@@ -8295,12 +8330,12 @@ function renderQuests(){
   if(tab==='story'){
     const ss=state.seasonStory||{chapter:0, done:[]}; const storyDone=(ss.done||[]).length;
     $('#screen-quests').innerHTML = tabsHtml
-      + `<div class="entry-grid"><div class="card entry-card" onclick="window.__goScreen('story')"><span class="entry-ic">${ic('book')}</span><b>قصة الموسم</b><span class="muted">${storyDone>=4?'أكملتها':'الفصل '+(storyDone+1)+' من 4'}</span></div></div>`
-      + `<div class="card"><h3>مهام الأسلحة الأسطورية</h3>${(D.legendChains||[]).map(ch=>{ const done=legendDoneCount(ch.id); const claimed=!!((state.legendClaimed||{})[ch.id]) || (state.inventory||[]).includes(ch.reward); state.legendQuests[ch.id]=done; return `<div style="margin:10px 0"><b>${ch.name}</b> — الجائزة: ${ch.rewardName} ${claimed?'<span class="badge">تم الاستلام</span>':''}<br>${ch.stages.map((st,i)=>`<span>${legendStageDone(ch.id,i)?'تم ':'باقي '}${st.desc}</span>`).join('<br>')}<br>${(!claimed && done>=3)?`<button class="btn primary" onclick="window.__claimLegend('${ch.id}')">استلم ${ch.rewardName}</button>`:''}</div>`; }).join('')}</div>`;
+      + `<div class="card"><div class="quest-top"><b>قصة الموسم</b><button class="btn small" onclick="window.__goScreen('story')">${storyDone>=4?'أكملتها':'الفصل '+(storyDone+1)+' من 4'}</button></div>${progressBarHtml(storyDone, 4, 'فصول مكتملة')}</div>`
+      + `<div class="card"><h3>مهام الأسلحة الأسطورية</h3>${(D.legendChains||[]).map(ch=>{ const done=legendDoneCount(ch.id); const claimed=!!((state.legendClaimed||{})[ch.id]) || (state.inventory||[]).includes(ch.reward); state.legendQuests[ch.id]=done; return `<div style="margin:10px 0"><b>${ch.name}</b> — الجائزة: ${ch.rewardName} ${claimed?'<span class="badge">تم الاستلام</span>':''}${progressBarHtml(done, ch.stages.length, 'مراحل مكتملة')}${ch.stages.map((st,i)=>`<span>${legendStageDone(ch.id,i)?'تم ':'باقي '}${st.desc}</span>`).join('<br>')}<br>${(!claimed && done>=3)?`<button class="btn primary" onclick="window.__claimLegend('${ch.id}')">استلم ${ch.rewardName}</button>`:''}</div>`; }).join('')}</div>`;
     return;
   }
   if(tab==='achievements'){
-    const rows = byClaimable(D.achievements.map(a=>{ const met=achievementMet(a.id); const claimed=!!(state.achievements||{})[a.id]; return { rank:rankOf(met?1:0,1,claimed), html:`<div class="quest-row"><span>${met||claimed?'تم ':''}${a.name} — ${a.desc} — المكافأة ${a.reward.gold} ${goldIcon()}${a.reward.shards?(' + '+a.reward.shards+' '+SHARD_GEM+''):''} ${claimed?'<b>(تم الاستلام)</b>':''}</span> ${(met && !claimed)?`<button class="btn small" onclick="window.__claimAchievement('${a.id}')">استلم</button>`:''}</div>` }; }));
+    const rows = byClaimable(D.achievements.map(a=>{ const met=achievementMet(a.id); const claimed=!!(state.achievements||{})[a.id]; const pr=achievementProgress(a.id); return { rank:rankOf(met?1:0,1,claimed), html:`<div class="quest-item"><div class="quest-top"><b>${met||claimed?'تم ':''}${a.name}</b>${claimed?'<span class="quest-chip claimed">استُلمت</span>':(met?`<button class="btn small quest-claim-btn" onclick="window.__claimAchievement('${a.id}')">استلم</button>`:'<span class="quest-chip ongoing">جارية...</span>')}</div><p class="quest-meta">${a.desc} · المكافأة ${a.reward.gold} ${goldIcon()}${a.reward.shards?(' + '+a.reward.shards+' '+SHARD_GEM):''}</p>${progressBarHtml(pr.cur, pr.target, 'تقدم الإنجاز')}</div>` }; }));
     $('#screen-quests').innerHTML = tabsHtml + `<div class="card"><h3>الإنجازات</h3>${rows}<p class="muted">الألقاب الدائمة — اضغط على لقب مملوك لعرضه:</p>${titlesHtml()}</div>`;
     return;
   }
@@ -9863,6 +9898,15 @@ function storyReqMet(ch){
   if(ch.req==='cardinal'){ const wb=state.weeklyBoss||{}; return !!wb.dead; }
   return false;
 }
+/* v129.38 — real story-stage progress from player state. */
+function storyReqProgress(ch){
+  const n=v=>Math.max(0, Math.round(num(v, 0)));
+  if(ch.req==='contracts') return { cur:Math.min(ch.reqN, n(state.contractsDone)), target:ch.reqN };
+  if(ch.req==='raids') return { cur:Math.min(ch.reqN, n(state.raidWins)), target:ch.reqN };
+  if(ch.req==='boss'){ const b=ensureBossToday(); return { cur:b.done?1:0, target:1 }; }
+  if(ch.req==='cardinal'){ const wb=state.weeklyBoss||{}; return { cur:wb.dead?1:0, target:1 }; }
+  return { cur:0, target:Math.max(1, ch.reqN||1) };
+}
 function storyBossHp(chIdx){
   const lvl=Math.max(1, Math.round(num(state.level,1)));
   return Math.round((250 + chIdx*250) * (1 + (lvl-1)*0.05))*4; /* v119 (H-18) — ×4 with the one-power rescale. */
@@ -9881,7 +9925,7 @@ function renderStory(){
   const done = ss.done||[];
   const allDone = done.length>=4;
   $('#screen-story').innerHTML = screenHead('story') + `
-  <div class="card story-villain">${imgTag(D.seasonStory.villainImg,'item-img',D.seasonStory.villain)}<h3>${D.seasonStory.villain}</h3><p>اهزم أتباعه فصلاً بعد فصل حتى تواجهه.</p>${allDone?'<p><b>أكملت قصة الموسم! لقب «بطل الموسم» بانتظارك.</b></p>':''}</div>
+  <div class="card story-villain">${imgTag(D.seasonStory.villainImg,'item-img',D.seasonStory.villain)}<h3>${D.seasonStory.villain}</h3><p>اهزم أتباعه فصلاً بعد فصل حتى تواجهه.</p>${allDone?'<p><b>أكملت قصة الموسم! لقب «بطل الموسم» بانتظارك.</b></p>':''}${progressBarHtml(done.length, 4, 'فصول مكتملة')}</div>
   ${D.seasonStory.chapters.map((ch,i)=>{
     const isDone = done.includes(i);
     const unlocked = i===0 || done.includes(i-1);
@@ -9889,7 +9933,8 @@ function renderStory(){
     const fightable = !isDone && unlocked && reqMet;
     const bhp = fightable ? ensureStoryBoss(i).bossHp[i] : null;
     const bmax = fightable ? ensureStoryBoss(i).bossMaxHp[i] : null;
-    return `<div class="card story-chapter${isDone?' done':''}"><h3>${ch.title}</h3><p>${ch.text}</p><p class="muted">الشرط: ${ch.reqText} ${reqMet?'تم':''}</p>${fightable?'<p>صحة الزعيم: <b>'+bhp+'/'+bmax+'</b></p>':''}${isDone?'<p><b>أكملت هذا الفصل</b></p>':unlocked?(reqMet?`<button class="btn primary" onclick="window.__fightStoryBoss(${i})">${ic('swords')} قاتل زعيم الفصل (3 ${energyIcon()})</button>`:''):''}</div>`;
+    const rp = storyReqProgress(ch);
+    return `<div class="card story-chapter${isDone?' done':''}"><h3>${ch.title}</h3><p>${ch.text}</p><p class="muted">الشرط: ${ch.reqText} ${reqMet?'تم':''}</p>${isDone?progressBarHtml(1,1,'الفصل مكتمل'):progressBarHtml(rp.cur, rp.target, 'تقدم الشرط')}${fightable?'<p>صحة الزعيم: <b>'+bhp+'/'+bmax+'</b></p>'+progressBarHtml(bmax-bhp, bmax, 'ضرر ألحقته بالزعيم'):''}${isDone?'<p><b>أكملت هذا الفصل</b></p>':unlocked?(reqMet?`<button class="btn primary" onclick="window.__fightStoryBoss(${i})">${ic('swords')} قاتل زعيم الفصل (3 ${energyIcon()})</button>`:''):''}</div>`;
   }).join('')}
   <div class="card"><h3>فصول مدينتك — 6 فصول</h3><p><b>${(D.chapters[Math.min(6, Math.floor(state.level/2)+1)-1]||{}).title||''}</b> (فصل ${Math.min(6, Math.floor(state.level/2)+1)} من 6)</p><p>${(D.chapters[Math.min(6, Math.floor(state.level/2)+1)-1]||{}).text||''}</p><p class="muted">أكمل العقود والمعارك لفتح الفصول الجديدة.</p>
   ${((state.readChapters||{})[Math.min(6, Math.floor(state.level/2)+1)] ? '<button class="btn" disabled>قرأت هذا الفصل ✓</button>' : '<button class="btn" onclick="window.__readChapter()">اقرأ هذا الفصل</button>')}</div>`;

@@ -2350,3 +2350,13 @@ span.council-chip{cursor:default}
 .market-filter{position:relative;z-index:2;margin:10px 0}
 .btn:disabled{color:#3A4258!important;background:#B9BDC9!important}
 .pass-btn.locked{color:#8A94AD!important;background:#1E2C4A!important}
+
+/* v129.37 — training-opponent label (clear, never hidden) */
+.training-badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#3B2F63;color:#E9E2FF;border:1px solid #8B5CF6;font-size:11px;font-weight:700;white-space:normal}
+.training-note{color:#C9B8FF;font-weight:700}
+
+/* v129.38 — desktop market: 2 columns (mobile full-width rule untouched) */
+@media(min-width:900px){
+  .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .deal-card{max-width:520px;margin-inline:auto}
+}
