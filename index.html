@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F7F1E3">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.44">
+<link rel="stylesheet" href="styles.css?v129.45">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -61,7 +61,7 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.44</div>
+        <div class="splash-version">الإصدار 129.45</div>
       </div>
     </div>
   </div>
@@ -89,7 +89,7 @@
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
         <button id="btn-repair-auth" class="btn ghost hidden">إصلاح وإعادة التحميل</button>
       </div>
-      <div class="auth-version">الإصدار 129.44</div>
+      <div class="auth-version">الإصدار 129.45</div>
     </div>
   </div>
 
@@ -130,7 +130,7 @@
       <div class="stat-strip">
         <div class="stat-item stat-health"><div class="stat-line"><span class="stat-ic"><svg class="ic-health" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5S3.5 15.5 3.5 9.6C3.5 6.4 6 4 8.9 4c1.6 0 2.6.7 3.1 1.5C12.5 4.7 13.5 4 15.1 4c2.9 0 5.4 2.4 5.4 5.6 0 5.9-8.5 11.9-8.5 11.9Z" fill="#E5383B" stroke="#16233F" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 21.5S20.5 15.5 20.5 9.6C20.5 6.4 18 4 15.1 4c-1.6 0-2.6.7-3.1 1.5V21.5Z" fill="#B91C1C" opacity=".6"/><path d="M12 6.4V20" stroke="#7F1D1D" stroke-width=".7" opacity=".5"/><path d="M6.5 5.3l.35.85.85.35-.85.35-.35.85-.35-.85-.85-.35.85-.35z" fill="#D4AF37"/><ellipse cx="9" cy="9" rx="1.7" ry="1" fill="#FFFFFF" opacity=".45" transform="rotate(-25 9 9)"/></svg></span><b id="bar-health-num" class="stat-num">0/0</b></div><div class="bar-track stat-track"><i id="bar-health" class="bar-fill health"></i></div></div>
         <div class="stat-item stat-energy"><div class="stat-line"><span class="stat-ic"><img class="ic-energy" src="assets/energy-3d.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'energy-3d')"></span><b id="bar-energy-num" class="stat-num">0/0</b></div><div class="bar-track stat-track"><i id="bar-energy" class="bar-fill energy"></i></div></div>
-        <div class="stat-item stat-shards"><div class="stat-line"><span class="stat-ic"><img class="ic-gem" src="assets/shard-3d.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'shard-3d')"></span><b id="res-shards" class="stat-num">0</b></div></div>
+        <div class="stat-item stat-shards shard-door" id="shard-door" role="button" aria-label="الشحن" title="الشحن"><div class="stat-line"><span class="stat-ic"><img class="ic-gem" src="assets/shard-3d.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'shard-3d')"></span><b id="res-shards" class="stat-num">0</b></div></div>
         <div class="stat-item stat-gold"><div class="stat-line"><span class="stat-ic"><svg class="ic-gold" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="goldFace3d" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FCEEA8"/><stop offset=".35" stop-color="#F5D76E"/><stop offset=".65" stop-color="#E9B949"/><stop offset="1" stop-color="#D99A26"/></radialGradient><linearGradient id="goldSwirl3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#F5D76E"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#goldFace3d)" stroke="#7A5C14" stroke-width=".9"/><circle cx="12" cy="12" r="9.3" fill="none" stroke="#F5D76E" stroke-width=".8" opacity=".7"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="#A67C00" stroke-width="1.1" opacity=".85"/><circle cx="12" cy="12" r="7.9" fill="none" stroke="#FCEEA8" stroke-width=".5" opacity=".6"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="#A67C00" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(.35 .45)"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="url(#goldSwirl3d)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="8.6" cy="8.2" rx="2.4" ry="1.4" fill="#FFFFFF" opacity=".5" transform="rotate(-30 8.6 8.2)"/></svg></span><b id="res-gold" class="stat-num">0</b></div></div>
       </div>
       <div class="top-xp"><span class="bar-ic"><svg class="ic ic-star" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="#C0392B"/><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="none" stroke="#D4AF37"/><path d="M12 8.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#D4AF37"/></svg></span><b id="bar-xp-num">0/0</b><div class="bar-track"><i id="bar-xp" class="bar-fill xp"></i></div></div>
@@ -144,7 +144,7 @@
       <button id="btn-back" class="btn danger small">→ رجوع</button>
       <span id="slim-avatar" class="avatar slim-avatar"><svg class="ic ic-moonnew" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#16233F"/><path d="M16 4a9 9 0 1 0 0 16 7 7 0 0 1 0-16Z" fill="#D4AF37"/><path d="M16 4a9 9 0 1 0 0 16" stroke="#C0392B" stroke-width="1"/></svg></span>
       <span id="slim-title">—</span>
-      <span class="slim-res"><span class="res res-gold"><b id="slim-gold">0</b> <svg class="ic-gold" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="goldFace3d" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FCEEA8"/><stop offset=".35" stop-color="#F5D76E"/><stop offset=".65" stop-color="#E9B949"/><stop offset="1" stop-color="#D99A26"/></radialGradient><linearGradient id="goldSwirl3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#F5D76E"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#goldFace3d)" stroke="#7A5C14" stroke-width=".9"/><circle cx="12" cy="12" r="9.3" fill="none" stroke="#F5D76E" stroke-width=".8" opacity=".7"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="#A67C00" stroke-width="1.1" opacity=".85"/><circle cx="12" cy="12" r="7.9" fill="none" stroke="#FCEEA8" stroke-width=".5" opacity=".6"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="#A67C00" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(.35 .45)"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="url(#goldSwirl3d)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="8.6" cy="8.2" rx="2.4" ry="1.4" fill="#FFFFFF" opacity=".5" transform="rotate(-30 8.6 8.2)"/></svg></span> <span class="res res-shards"><b id="slim-shards">0</b> <img class="ic-gem" src="assets/shard-3d.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'shard-3d')"></span></span><span id="slim-buffs" class="slim-buffs"></span>
+      <span class="slim-res"><span class="res res-gold"><b id="slim-gold">0</b> <svg class="ic-gold" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="goldFace3d" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FCEEA8"/><stop offset=".35" stop-color="#F5D76E"/><stop offset=".65" stop-color="#E9B949"/><stop offset="1" stop-color="#D99A26"/></radialGradient><linearGradient id="goldSwirl3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#F5D76E"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#goldFace3d)" stroke="#7A5C14" stroke-width=".9"/><circle cx="12" cy="12" r="9.3" fill="none" stroke="#F5D76E" stroke-width=".8" opacity=".7"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="#A67C00" stroke-width="1.1" opacity=".85"/><circle cx="12" cy="12" r="7.9" fill="none" stroke="#FCEEA8" stroke-width=".5" opacity=".6"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="#A67C00" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(.35 .45)"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="url(#goldSwirl3d)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="8.6" cy="8.2" rx="2.4" ry="1.4" fill="#FFFFFF" opacity=".5" transform="rotate(-30 8.6 8.2)"/></svg></span> <span class="res res-shards shard-door" id="slim-shard-door" role="button" aria-label="الشحن" title="الشحن"><b id="slim-shards">0</b> <img class="ic-gem" src="assets/shard-3d.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'shard-3d')"></span></span><span id="slim-buffs" class="slim-buffs"></span>
     </div>
 
     <main id="main">
@@ -165,7 +165,6 @@
       <section id="screen-dungeon" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
       <section id="screen-party" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
       <section id="screen-giftcodes" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
-      <section id="screen-community" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
       <section id="screen-story" class="game-screen"><div class="skeleton skeleton-block"></div><p class="muted">جارٍ التحميل…</p></section>
     </main>
 
@@ -186,7 +185,7 @@
       <button data-screen="arena" class="nav-hero"><span class="nav-hero-circle"><img class="nav-hero-img" src="assets/ic-arena-hero.webp" alt=""></span><span class="nav-lb">الساحة</span></button>
       <button data-screen="market"><img class="nav-ic-img" src="assets/ic-market.webp" alt=""><span class="nav-lb">السوق</span></button>
       <button data-screen="citywar"><img class="nav-ic-img" src="assets/ic-war.webp" alt=""><span class="nav-lb">الحرب</span></button>
-      <button id="btn-more"><img class="nav-ic-img" src="assets/ic-more.webp" alt=""><span class="nav-lb">المزيد</span></button>
+      <button data-screen="hideout"><img class="nav-ic-img" src="assets/ic-hideout.webp" alt=""><span class="nav-lb">مقرّي</span></button>
     </nav>
   </div>
 
@@ -208,11 +207,6 @@
 
   <div id="toast" class="toast hidden"></div>
   <div id="modal" class="modal hidden"><div class="modal-card"><div id="modal-body"></div><button id="modal-close" class="btn primary">حسناً</button></div></div>
-  <!-- v85 — «المزيد» bottom sheet (Phase 1): a modal layer, NOT a screen.
-       Rows are built by JS (MORE_SHEET_ROWS in app.js). Backdrop tap,
-       the ✕ button, a row tap, the slim-bar back button, or any go()
-       navigation closes it. -->
-  <div id="more-sheet-overlay" class="more-sheet-overlay hidden"><div class="more-sheet" role="dialog" aria-label="المزيد"><div class="more-sheet-grip"></div><div id="more-sheet-rows"></div><button id="more-sheet-close" class="btn ghost more-sheet-close">✕ إغلاق</button></div></div>
   <!-- v129.13 (audit HIGH-2c) — boot-fail guard OUTSIDE app.js: if app.js
        fails to parse/load, window.__nightfallBooted is never set and the
        watchdog below shows this instead of a dead splash. Inline styles

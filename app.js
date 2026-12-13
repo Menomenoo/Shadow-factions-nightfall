@@ -2736,17 +2736,24 @@ window.__flash = async ()=>{
 window.__viewItem = id=>{ const it=findItem(id); if(!it) return; const dn=namedItemName(it); /* v129.2 — required level in the item modal too (gated gold/shard items only) */ const _gated=(it.kind==='gold'||it.kind==='shard'); const _req=_gated?marketReqLevel(it):0; /* v129.15 — item modal image in the gradient wimg-wrap */ showModal('<h3>'+dn+'</h3><span class="wimg-wrap">'+imgTag(it.img,'item-img',dn)+'</span><p>'+itemStatLine(it)+'</p><p class="muted">قوة '+effPower(it)+(enhBonus(it)>0?' (+'+enhBonus(it)+')':'')+'</p>'+(_gated?'<p class="'+(state.level<_req?'req-lock':'req-level')+'">'+(state.level<_req?'يتطلب مستوى ':'المستوى المطلوب: ')+_req+'</p>':'')+'<p class="muted">الفئة '+itemTier(it)+'</p>'); };
 window.__unequip = async slot=>{ const id=state.equipped[slot]; if(!id) return; /* v62 — return the item to the bag first: an equipped item that was never in the inventory (old/original saves) lost its only reference on unequip and vanished. */ if(!(state.inventory||[]).includes(id)) state.inventory.push(id); state.equipped[slot]=null; await saveCloud(); renderTop(); renderCharacter(); refreshEquipmentPanel(); toast('تم نزع العتاد'); };
 window.__goScreen = s=>go(s);
-const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن', leaderboard:'الترتيب', quests:'المهام', tower:'برج الظل', dungeon:'الزنزانة اليومية', party:'الغرف الجماعية', giftcodes:'أكواد الهدايا', community:'المجتمع', story:'قصة الموسم' };
+const IMMERSIVE = { market:'السوق', companions:'المرافقون', hideout:'المخبأ', topup:'متجر الشحن', leaderboard:'الترتيب', quests:'المهام', tower:'برج الظل', dungeon:'الزنزانة اليومية', party:'الغرف الجماعية', giftcodes:'أكواد الهدايا', story:'قصة الموسم' };
 const FACTION_ICONS = { shadow:imgTag('faction-icon-shadow','faction-ic','صيادو الظل'), tech:imgTag('faction-icon-tech','faction-ic','حرّاس التقنية'), blood:imgTag('faction-icon-blood','faction-ic','سحرة الدم'), void:imgTag('faction-icon-void','faction-ic','أسياد العدم') }; /* v129.31 — Mina picked all four faction emblems 2026-12-12 (shadow crossed daggers, tech robot helmet, blood droplet eye, void spiral eye); blood droplet emoji superseded */
-const TITLES = { character:'الشخصية', contracts:'العقود', arena:'الساحة', citywar:'المدينة', market:'السوق', companions:'مقرّي', hideout:'مقرّي', topup:'الشحن', leaderboard:'الترتيب', quests:'المهام', settings:'الإعدادات', tower:'البرج', dungeon:'الزنزانة', party:'الغرف الجماعية', giftcodes:'إدارة أكواد الهدايا', community:'المجتمع', story:'قصة الموسم' };
+const TITLES = { character:'الشخصية', contracts:'العقود', arena:'الساحة', citywar:'المدينة', market:'السوق', companions:'مقرّي', hideout:'مقرّي', topup:'الشحن', leaderboard:'الترتيب', quests:'المهام', settings:'الإعدادات', tower:'البرج', dungeon:'الزنزانة', party:'الغرف الجماعية', giftcodes:'إدارة أكواد الهدايا', story:'قصة الموسم' };
 /* v41 — cosmetic frame class for the player avatar (top bar, Character
    king card, leaderboard showcase). Empty string = no frame. */
 function frameClass(){ const fr = state && state.cosmetics ? state.cosmetics.frame : ''; return fr ? ' frame-'+fr : ''; }
 /* v53 — back returns to where the player came from (Tower/Dungeon → Arena,
    Story → Quests, Community → Leaderboard); Character stays the default. */
 let prevScreen = 'character';
+let pendingArenaTab = null; /* v129.45 */
 function go(screen){
-  closeMoreSheet(); /* v85 — any navigation closes the «المزيد» sheet (no-op when closed) */
+  /* v129.45 — deep-link migration: المزيد gone (مقرّي is a nav button),
+     المجتمع chat lives in the arena hub, الشحن is a market tab. */
+  if(screen==='more') screen='hideout';
+  if(screen==='community'){ pendingArenaTab='chat'; screen='arena'; }
+  if(screen==='topup'){ marketTab='topup'; screen='market'; }
+  if(screen==='arena' && state && pendingArenaTab) state.arenaTab = pendingArenaTab;
+  pendingArenaTab = null;
   /* v98 — opening the Leaderboard always lands on the players tab. */
   if(screen==='leaderboard' && state && (pendingLbTab || currentScreen!=='leaderboard')) state.lbTab = (pendingLbTab && ['players','points','hall'].indexOf(pendingLbTab)>=0) ? pendingLbTab : 'players';
   pendingLbTab = null;
@@ -2768,8 +2775,8 @@ function go(screen){
   const el = $('#screen-'+screen); if(el) el.classList.add('active');
   /* v129.21 — hub screens light their hub's nav button: الترتيب/الدوري
      belong to الساحة; مقرّي/الشحن/المجتمع/الإعدادات live under المزيد. */
-  const navScreen = screen==='leaderboard' ? 'arena' : screen;
-  $$('#bottomnav button').forEach(b=>b.classList.toggle('active', b.dataset.screen===navScreen || (b.id==='btn-more' && ['hideout','companions','topup','community','settings','tower','dungeon','party','giftcodes','story'].indexOf(screen)>=0)));
+  const navScreen = screen==='leaderboard' ? 'arena' : screen==='companions' ? 'hideout' : screen;
+  $$('#bottomnav button').forEach(b=>b.classList.toggle('active', b.dataset.screen===navScreen));
   const imm = IMMERSIVE[screen];
   $('#topbar').classList.toggle('hidden', !!imm);
   $('#slimbar').classList.toggle('hidden', !imm);
@@ -2787,7 +2794,7 @@ function go(screen){
 const SCREEN_HELP = {
   character:{ title:'الشخصية', hint:'بطلُك وقوتك وروتينك اليومي.', body:'درّب إحصائياتك بالذهب لرفع قوتك، وجهّز عتادك من زر «المعدات». بطاقتك تعرض لقبك وفصيلك وإنجازاتك. قائمة «يومك» تجمع روتين اليوم كله في مكان واحد.' },
   contracts:{ title:'العقود', hint:'عقد واحد في المرة — اقبل، انتظر، استلم.', body:'كل عقد يكلّف طاقة ويستغرق وقتاً، ومكافأته ذهب وخبرة مع فرصة سقوط أحجار ظل. ذهب العقود يكبر مع مستواك. الإنهاء الفوري بالشظايا محدود بـ3 مرات في اليوم، وبعد انتهاء الوقت الاستلام مجاني.' },
-  arena:{ title:'الساحة', hint:'قتال حقيقي ضد لاعبين، وزعماء، وبرج وزنزانة.', body:'تحدَّ لاعباً حقيقياً: الفوز يمنح ذهباً وشظايا وخبرة ونقاط حرب ودوري، والخصم يستلم نتيجته عند فتح اللعبة. الكاردينال الأحمر زعيم أسبوعي، وزعيم اليوم يتجدد يومياً، وزعيم الغارة مشترك بين كل اللاعبين ومكافأته بنسبة مساهمتك. برج الظل والزنزانة اليومية والغرف الجماعية من بطاقات الأعلى.' },
+  arena:{ title:'الساحة', hint:'قتال حقيقي ضد لاعبين، وزعماء، وبرج وزنزانة.', body:'تحدَّ لاعباً حقيقياً: الفوز يمنح ذهباً وشظايا وخبرة ونقاط حرب ودوري، والخصم يستلم نتيجته عند فتح اللعبة. الكاردينال الأحمر زعيم أسبوعي، وزعيم اليوم يتجدد يومياً، وزعيم الغارة مشترك بين كل اللاعبين ومكافأته بنسبة مساهمتك. برج الظل والزنزانة اليومية والغرف الجماعية من بطاقات الأعلى. تبويب «الدردشة» فيه الدردشة العالمية والأصدقاء.' },
   citywar:{ title:'المدينة', hint:'حرب الفصائل والأحياء ومجلس فصيلك.', body:'تبويب «المدينة»: السيطرة والأحياء ولوحة العداوة ونصل الملك. تبويب «مجلس الفصيل»: الزعيم والمناصب وصندوق الفصيل والإعلانات والانتخابات. كل النسب اللي شايفها هي حصة كل فصيل من نقاط السيطرة: «سيطرة المدينة» حصته من مجموع المدينة، و«سيطرة الحي» حصته جوه الحي نفسه — النقاط الخام ورا النسب دي من الغارات والعقود والمبارزات الحقيقية، وحرب المدينة الكبرى ليلة الجمعة. مهام الفصيل الأسبوعية في «المهام» تبويب الأسبوع.' },
   companions:{ title:'مقرّي — المرافقون', hint:'مرافق نشط واحد يمنحك تعزيزاً دائماً.', body:'اشترِ مرافقاً وفعّله ليمنحك تعزيزه في كل قتال وعقد. الترقية ترفع التعزيز حتى المستوى 10. مرافقو الشظايا أقوى ويُشترون بشظايا الدم.' },
   hideout:{ title:'مقرّي — المخبأ', hint:'بنّاء واحد: رقِّ غرفة في المرة.', body:'كل غرفة تمنح فائدة دائمة وتُرقّى بالذهب مع وقت بناء يكبر مع المستوى، وبنّاء واحد للمخبأ كله. التسريع بالشظايا اختياري. مستويات الغرف العالية تتطلب مستوى لاعب أعلى. الخزنة تجمع فائدة تُستلم منها، والمصهر يفتح درجات تطوير الأسلحة الأعلى. منجم الذهب يجمع ذهباً بمرور الوقت.' },
@@ -2798,7 +2805,6 @@ const SCREEN_HELP = {
   tower:{ title:'برج الظل', hint:'اصعد الطوابق وقاتل حراسها.', body:'كل طابق قتال ضد حارس أقوى، وطوابق الزعماء مكافآتها مضاعفة. تقدّمك يُحفظ أسبوعياً وأعلى طابق يمنح مكافآت أكبر.' },
   dungeon:{ title:'الزنزانة اليومية', hint:'5 غرف كل يوم — اختر طريقك.', body:'طهّر الغرف الخمس يومياً لغنائم وأحجار ظل. في كل غرفة خيارات قتال مختلفة: اضرب بقوة، أو راوغ، أو استخدم فخاً. إكمالها كلها يمنح مكافأة إضافية.' },
   party:{ title:'الغرف الجماعية', hint:'قاتل وحش الغرفة مع فريقك.', body:'أنشئ غرفة أو انضم لغرفة مفتوحة (حتى 4 لاعبين) وقاتلوا وحوشها معاً. الغرفة تبقى مفتوحة 7 أيام حتى تُطهَّر، والمكافآت للجميع.' },
-  community:{ title:'المجتمع', hint:'دردشة عالمية وأصدقاء.', body:'تحدث مع كل اللاعبين، وأضف أصدقاءك بكود الدعوة لتحديهم مباشرة.' },
   story:{ title:'قصة الموسم', hint:'اهزم أتباع الكاردينال فصلاً بعد فصل.', body:'كل فصل له شرط وقاتل زعيمه عند تحقيقه. إكمال القصة يمنح لقب «بطل الموسم».' },
   giftcodes:{ title:'أكواد الهدايا', hint:'إدارة الأكواد (للمالك).', body:'أنشئ أكواد هدايا وفعّلها أو عطّلها، وتابع مرات الاستبدال.' },
 };
@@ -2816,11 +2822,12 @@ window.__screenHelp = key=>{
 function hubTabsHtml(hub, active){
   const btn = (on,label,onclick)=>`<button class="btn hub-tab${on?' primary':''}" onclick="${onclick}">${label}</button>`;
   if(hub==='maqarr') return `<div class="hub-tabs">${btn(active==='hideout','المخبأ',"window.__goScreen('hideout')")}${btn(active==='companions','المرافقون',"window.__goScreen('companions')")}</div>`;
-  if(hub==='arena') return `<div class="hub-tabs">${btn(active==='arena','الساحة',"window.__goScreen('arena')")}${btn(active==='leaderboard','الترتيب',"window.__goLbTab('players')")}${btn(active==='points','دوري النقاط',"window.__goLbTab('points')")}</div>`;
+  if(hub==='arena') return `<div class="hub-tabs">${btn(active==='arena','الساحة',"window.__setArenaTab('arena')")}${btn(active==='leaderboard','الترتيب',"window.__goLbTab('players')")}${btn(active==='points','دوري النقاط',"window.__goLbTab('points')")}${btn(active==='chat','الدردشة',"window.__setArenaTab('chat')")}</div>`; /* v129.45 chat in arena */
   if(hub==='citywar') return `<div class="hub-tabs">${btn(active==='city','المدينة',"window.__setWarTab('city')")}${btn(active==='council','مجلس الفصيل',"window.__setWarTab('council')")}</div>`; /* v129.32 */
   return '';
 }
 window.__goLbTab = tab=>{ pendingLbTab = tab; go('leaderboard'); };
+window.__setArenaTab = tab=>{ if(state) state.arenaTab = tab==='chat'?'chat':'arena'; go('arena'); }; /* v129.45 */
 window.__goWarTab = tab=>{ pendingWarTab = tab; go('citywar'); };
 /* «يومك» — today's routine in one place, real state only (item 4).
    status: 'todo' متاح · 'done' تم · 'locked' مقفل/جارٍ. */
@@ -2917,20 +2924,7 @@ window.__dayGo = (screen, tab, warTab)=>{
    v129.33.1 — «المدينة» row removed (Mina): it opened citywar, the
    same place as the الحرب bottom-nav button — duplicate door. The
    remaining rows (مقرّي/الشحن/المجتمع) have no bottom-nav button. */
-const MORE_SHEET_ROWS = [
-  { screen:'hideout', icon:'assets/ic-hideout.webp', label:'مقرّي' },
-  { screen:'topup', icon:'assets/ic-topup.webp', label:'الشحن' },
-  { screen:'community', icon:'assets/ic-community.webp', label:'المجتمع' },
-];
-let moreSheetOpen = false;
-/* v93 — red-dot badge on the «المزيد» nav button: shown when something
-   inside the sheet needs attention — the Wheel of Fortune is unspun
-   today OR a daily quest is ready to claim. Same two conditions as
-   nextGoal() branches (a)/(c), so the dot never lies. Refreshed by
-   renderTop() on every action.
-   v105 — the badge MOVED to the «المهام» nav button (Mina, 2026-12-06):
-   المهام is in the nav now, so the dot belongs on it; المزيد has no
-   badge anymore. Conditions unchanged. */
+/* v129.45 — المزيد sheet removed entirely: مقرّي is a bottom-nav button, chat is an arena tab, الشحن is a market tab + header shard tap. */
 function questsDotNeeded(){
   if(!state) return false;
   const t = todayStr();
@@ -2960,32 +2954,10 @@ function updateQuestsDot(){
   const d = byId('quests-dot');
   if(d) d.classList.toggle('hidden', !questsDotNeeded());
 }
-function closeMoreSheet(){
-  if(!moreSheetOpen) return;
-  moreSheetOpen = false;
-  const o = byId('more-sheet-overlay'); if(o) o.classList.add('hidden');
-}
-window.__closeMoreSheet = closeMoreSheet;
-window.__openMoreSheet = ()=>{
-  const rowsEl = byId('more-sheet-rows');
-  if(rowsEl){
-    rowsEl.innerHTML = '';
-    MORE_SHEET_ROWS.forEach(r=>{
-      const b = document.createElement('button');
-      b.className = 'more-sheet-row';
-      b.innerHTML = '<span class="more-sheet-ic"><img src="'+r.icon+'" alt=""></span><span class="more-sheet-lb">'+r.label+'</span>';
-      b.onclick = ()=>{ closeMoreSheet(); go(r.screen); };
-      rowsEl.appendChild(b);
-    });
-  }
-  moreSheetOpen = true;
-  const o = byId('more-sheet-overlay'); if(o) o.classList.remove('hidden');
-};
-$$('#bottomnav button').forEach(b=>{ if(b.dataset.screen) b.onclick = ()=>go(b.dataset.screen); });
-$('#btn-more').onclick = ()=>window.__openMoreSheet();
-$('#more-sheet-close').onclick = ()=>closeMoreSheet();
-$('#more-sheet-overlay').onclick = (e)=>{ if(e && e.target && e.target.id==='more-sheet-overlay') closeMoreSheet(); };
-$('#btn-back').onclick = ()=>{ if(moreSheetOpen){ closeMoreSheet(); return; } go(prevScreen || 'character'); };
+$$('#bottomnav button').forEach(b=>{ if(b.dataset.screen) b.onclick = ()=>{ if(b.dataset.screen==='arena' && state) state.arenaTab='arena'; go(b.dataset.screen); }; });
+$('#btn-back').onclick = ()=>go(prevScreen || 'character');
+const _shardDoor=$('#shard-door'); if(_shardDoor) _shardDoor.onclick=()=>go('topup'); /* v129.45 */
+const _slimShardDoor=$('#slim-shard-door'); if(_slimShardDoor) _slimShardDoor.onclick=()=>go('topup');
 $('#player-widget').onclick = ()=>go('character'); /* v129.21 — one settings door (the gear); the avatar goes home */
 $('#btn-settings-top').onclick = ()=>go('settings');
 
@@ -4384,6 +4356,7 @@ function nextFridayCountdown(){
   return (h>=24?Math.floor(h/24)+' يوم و'+(h%24)+' ساعة':h+' ساعة و'+m+' دقيقة'); /* v129.36 no 142:52:23 */
 }
 function renderArena(){
+  if(state && state.arenaTab==='chat'){ $('#screen-arena').innerHTML = screenHead('arena') + hubTabsHtml('arena','chat') + communityHtml(); loadGlobalChat(); syncIncomingFriends(); return; } /* v129.45 */
   const sk=D.factionSkills[state.faction]||D.factionSkills.shadow;
   const wb=state.weeklyBoss||{hp:8500,maxHp:8500}; /* v120: base 8500 (was 10400 in v119). */
   const wbPct=Math.max(0, Math.min(100, Math.round((wb.hp/wb.maxHp)*100)));
@@ -7381,7 +7354,8 @@ const MARKET_TABS=[
   {id:'potions',label:'الجرعات'},
   {id:'craft',label:'صناعة'},
   {id:'players',label:'سوق اللاعبين'},
-];
+  {id:'topup',label:'الشحن'},
+]; /* v129.45 */
 let marketTab='weapons';
 let marketFilter='level'; let marketShowAll=false; /* v129.41 text: windowed around level */ /* v129.36 tester HIGH: walls need مستواي/أقدر عليه filter */
 window.__setMarketFilter = f => { marketFilter = ['all','level','afford'].includes(f)?f:'level'; marketShowAll=false; renderMarket(); };
@@ -7490,10 +7464,11 @@ function renderMarket(){
     craft:`  <h3 class="shop-section">صناعة — أحجار الظل + ذهب</h3><div class="grid shop-grid">${[ ...D.crafted].filter(marketFilterPass).sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}')">اصنع · (${a.scrap} ${stoneIcon()} + ${forgeGoldCost(a.gold)} ${goldIcon()})</button>`)).join('')}</div>
   <div class="card"><h3>صرف أحجار الظل</h3><p class="muted">لديك ${Math.round(num(state.scrap,0))} ${stoneIcon()}</p><button class="btn" ${Math.round(num(state.scrap,0))<10?'disabled':''} onclick="window.__exchangeStones()">استبدل 10 ${stoneIcon()} بـ ${previewGold(500,'plain')} ${goldIcon()}</button></div>`,
     players:`<div class="card"><h3>سوق اللاعبين</h3><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`,
-    frost: frostShopHtml(), /* v129.24 — event shop pane (same catalog/prices/RPCs/icons) */
+    frost: frostShopHtml(),
+    topup: topupHtml(), /* v129.45 */ /* v129.24 — event shop pane (same catalog/prices/RPCs/icons) */
   };
   const paneHtml = panes[marketTab] || panes.weapons;
-  const filterRow = ['potions','players','frost'].includes(marketTab) ? '' : `<div class="market-filter">${[['all','الكل'],['level','مستواي'],['afford','أقدر عليه']].map(([id,label])=>`<button class="market-filter-btn${marketFilter===id?' active':''}" onclick="window.__setMarketFilter('${id}')">${label}</button>`).join('')}</div>`;
+  const filterRow = ['potions','players','frost','topup'].includes(marketTab) ? '' : `<div class="market-filter">${[['all','الكل'],['level','مستواي'],['afford','أقدر عليه']].map(([id,label])=>`<button class="market-filter-btn${marketFilter===id?' active':''}" onclick="window.__setMarketFilter('${id}')">${label}</button>`).join('')}</div>`;
   $('#screen-market').innerHTML = `${tabRow}
   ${filterRow}
   <div class="market-pane">${paneHtml}</div>
@@ -8013,7 +7988,7 @@ ${(()=>{ const row=l=>{ const reached=l<=passLvl; const fc=passClaimed.includes(
   return shown.map(row).join('') + (locked.length?`<details class="notices-old"><summary>مستويات مقفلة (${locked.length})</summary>${locked.map(row).join('')}</details>`:'');
 })()}</div>`;
 }
-function renderTopup(){
+function topupHtml(){
   /* v40 — these were only defined inside renderTop() (const, function
      scope), so renderTopup threw ReferenceError: passLvl is not defined
      and the screen stayed on its "جارٍ التحميل…" skeleton forever
@@ -8035,7 +8010,7 @@ function renderTopup(){
   const firstTopupCard = state.firstTopupClaimed
     ? `<div class="card"><div class="card-row"><div class="text"><h3>عرض الشحنة الأولى</h3><p>تم الحصول عليها ✓ (تجريبي)</p></div></div></div>`
     : `<div class="card"><div class="card-row"><div class="text"><h3>عرض الشحنة الأولى — مرة واحدة</h3><p>عند شراء أول باقة شظايا احصل مجاناً على سلاح قوي + درع قوي — مرة واحدة فقط للحساب.</p></div></div><div class="gear-rows">${[firstTopupW,firstTopupA].map(it=>it?`<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${itemStatLine(it)} · الفئة ${itemTier(it)}</span></div></div>`:'').join('')}</div></div>`;
-  $('#screen-topup').innerHTML = screenHead('topup') + `${firstTopupCard}` + `  ${/* v125-fix (Issue 2) — the «كود هدية» card + the owner-only «إدارة أكواد الهدايا» button moved to Settings ONLY. */''}
+  return `${firstTopupCard}` + `  ${/* v125-fix (Issue 2) — the «كود هدية» card + the owner-only «إدارة أكواد الهدايا» button moved to Settings ONLY. */''}
   <div class="card topup-faction-card transform-stone-card"><div class="transform-stone-art">${TRANSFORM_STONE}</div><div class="topup-head"><h3>حجر التحول</h3></div>
     <p class="transform-lore">حجر من العدم… يهمس باسم فصيلك الجديد</p>
     <p>مرة واحدة في الموسم · يُصفّر نقاط حرب فصيلك القديم.</p>
@@ -8062,6 +8037,7 @@ function renderTopup(){
     ≈ 20 minutes of contracts). Shards are never converted to gold. */''}
   </div>`;
 }
+function renderTopup(){ marketTab='topup'; renderMarket(); } /* v129.45 */
 window.__topup = async (packId)=>{ const pack=(D.shardPacks||[]).find(p=>p.id===packId); if(!pack) return toast('باقة غير موجودة'); const n=Math.max(0,Math.round(num(pack.shards,0)));
   state.topupPacksClaimed = Array.isArray(state.topupPacksClaimed) ? state.topupPacksClaimed : [];
   if(state.topupPacksClaimed.includes(packId)) return toast('حصلت على هذه الباقة من قبل (تجريبي — مرة واحدة للحساب)');
@@ -9960,9 +9936,9 @@ async function loadGlobalChat(){
     box2.innerHTML = (data||[]).reverse().map(m=>`<p class="chat-msg"><b>${String(m.author_name||'لاعب').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</p>`).join('') || '<p class="muted">لا رسائل بعد.</p>';
   }catch(e){ chatTableMissing=true; console.warn('[v83] global chat table missing — run schema.sql:', e && e.message); const box2=$('#chat-box'); if(box2) box2.innerHTML='<p class="muted">تعذّر تحميل الدردشة — حاول لاحقاً.</p><button class="btn small" onclick="loadGlobalChat()">حاول مجدداً</button>'; }
 }
-function renderCommunity(){
+function communityHtml(){
   const friends = state.friends||[];
-  $('#screen-community').innerHTML = screenHead('community') + `
+  return `
   <div class="card"><h3>الدردشة العالمية</h3><div id="chat-box"><p class="muted">جارٍ التحميل…</p></div>
   <div class="chat-send"><input id="chat-input" placeholder="اكتب رسالتك…" maxlength="200"><button class="btn primary" onclick="window.__postGlobalChat()">إرسال</button></div>
   </div>
@@ -9970,9 +9946,8 @@ function renderCommunity(){
   <p class="muted">كودك: <b>${String(state.inviteCode||'').replace(/</g,'&lt;')}</b> — شاركه مع أصدقائك ليضيفوك</p>
   ${friends.length ? friends.map(fr=>`<div class="friend-row"><span>${String(fr.name||fr.code).replace(/</g,'&lt;')} <span class="muted">(${String(fr.code||'').replace(/</g,'&lt;')})</span></span><span><button class="btn small" onclick="window.__challengeFriend('${String(fr.code||'').replace(/'/g,'')}')">تحدَّ</button> <button class="btn small ghost" onclick="window.__removeFriend('${String(fr.code||'').replace(/'/g,'')}')">إزالة</button></span></div>`).join('') : '<p class="muted">لا أصدقاء بعد.</p>'}
   <div class="chat-send"><input id="friend-code" placeholder="كود دعوة صديق"><button class="btn" onclick="window.__addFriend()">إضافة صديق</button></div></div>`;
-  loadGlobalChat();
-  syncIncomingFriends();
 }
+function renderCommunity(){ if(state) state.arenaTab='chat'; renderArena(); } /* v129.45 legacy alias */
 /* v92 — friendship is MUTUAL with no new server table: adding a friend only
    wrote to the adder's own snapshot, so the other side never saw anything
    and their «أضف صديقاً واحداً» quest stayed 0/1. On every Community visit,
@@ -10013,7 +9988,7 @@ async function syncIncomingFriends(){
     });
     if(added){
       await saveCloud();
-      if(currentScreen==='community') renderCommunity();
+      if(currentScreen==='arena' && state.arenaTab==='chat') renderArena();
     }
   }catch(e){}
 }
@@ -10034,9 +10009,9 @@ window.__addFriend = async ()=>{
   if(!sb) return toast('إضافة الأصدقاء تحتاج السحابة');
   try{ const { data, error } = await sb.from('profiles').select('username').eq('snapshot->>inviteCode', code).maybeSingle(); if(error) throw error; if(data) name=cleanStr(data.username, code); else return toast('لم نجد لاعباً بهذا الكود'); }catch(e){ return toast('تعذّر التحقق من الكود — حاول لاحقاً'); }
   state.friends=state.friends||[]; state.friends.push({ code, name });
-  await saveCloud(); renderCommunity(); toast('أضفت '+name+' إلى أصدقائك');
+  await saveCloud(); renderArena(); toast('أضفت '+name+' إلى أصدقائك');
 };
-window.__removeFriend = async code=>{ state.friends=(state.friends||[]).filter(f=>f.code!==code); await saveCloud(); renderCommunity(); toast('حذفت الصديق'); };
+window.__removeFriend = async code=>{ state.friends=(state.friends||[]).filter(f=>f.code!==code); await saveCloud(); renderArena(); toast('حذفت الصديق'); };
 /* v63 — real friendly duel: vs the friend's real saved power from their
    profile snapshot (base stats + equipped gear, same formula as calcPower:
    4 x stat sum + 12 x level). Clearly a «مباراة ودية»: no rating change,
@@ -10451,7 +10426,7 @@ setInterval(()=>{ if(!state) return; let changed=false; if(state.energy<state.ma
 setInterval(()=>{
   const wc=document.querySelector('#war-countdown'); if(wc) wc.textContent=nextFridayCountdown();
   /* v41 — global chat polls every 15s while the Community screen is open. */
-  if(currentScreen==='community' && Date.now()-chatLoadedAt>15000) loadGlobalChat();
+  if(currentScreen==='arena' && state && state.arenaTab==='chat' && Date.now()-chatLoadedAt>15000) loadGlobalChat();
   /* v75 — party chat polls the same way while the Party screen is open. */
   if(currentScreen==='party' && Date.now()-partyChatLoadedAt>15000) loadPartyChat();
   if(!state || !state.activeContract || currentScreen!=='contracts') return;
