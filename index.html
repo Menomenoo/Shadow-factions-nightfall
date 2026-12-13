@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F7F1E3">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.51.1">
+<link rel="stylesheet" href="styles.css?v129.51.2">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -37,9 +37,9 @@
      slow/blocked mobile networks with no external CDN dependency.
      Google Fonts loads non-blocking; system fonts are the fallback. -->
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.__NF_VERSION="129.51.1";window.__nfBootArm=Date.now();</script> <!-- v129.51.1 watchdog armed in head before supabase -->
-<script src="supabase-js.js?v129.51.1"></script>
-<script src="config.js?v129.51.1"></script>
+<script>window.__NF_VERSION="129.51.2";window.__nfBootArm=Date.now();</script> <!-- v129.51.2 watchdog armed in head before supabase -->
+<script src="supabase-js.js?v129.51.2"></script>
+<script src="config.js?v129.51.2"></script>
 </head>
 <body>
 <div id="app">
@@ -62,7 +62,7 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.51.1</div>
+        <div class="splash-version">الإصدار 129.51.2</div>
       </div>
     </div>
   </div>
@@ -90,7 +90,7 @@
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
         <button id="btn-repair-auth" class="btn ghost hidden">إصلاح وإعادة التحميل</button>
       </div>
-      <div class="auth-version">الإصدار 129.51.1</div>
+      <div class="auth-version">الإصدار 129.51.2</div>
     </div>
   </div>
 
@@ -117,7 +117,7 @@
          the browser <title> above). All numbers are live ids
          updated by renderTop(). -->
     <header id="topbar">
-      <!-- v129.51.1 header columns, original theme (Mina): avatar circle +
+      <!-- v129.51.2 header columns, original theme (Mina): avatar circle +
            name + level under, then 4 resource columns gold/shards/
            energy/health — icon top, number, small label under. -->
       <div class="top-row header-v2">
@@ -128,7 +128,7 @@
             <span class="player-sub"><span id="level-badge" class="level-badge">المستوى: 1</span><span id="vip-badge" class="vip-badge hidden">VIP</span></span>
           </span>
         </div>
-        <button id="btn-settings-top" class="btn small icon-btn" aria-label="الإعدادات"><svg class="ic ic-gear" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#16233F"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#5D6D7E" stroke-width="3"/><circle cx="12" cy="12" r="3" fill="#D4AF37"/><circle cx="12" cy="12" r="1.2" fill="#C0392B"/></svg></button>
+        <button id="btn-settings-top" class="btn small icon-btn" aria-label="الإعدادات"><img class="ic-settings-img" src="assets/ic-settings.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'ic-settings')"></button>
       </div>
         <div class="res-cols">
           <div class="res-col stat-gold"><span class="stat-ic"><svg class="ic-gold" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="goldFace3d" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FCEEA8"/><stop offset=".35" stop-color="#F5D76E"/><stop offset=".65" stop-color="#E9B949"/><stop offset="1" stop-color="#D99A26"/></radialGradient><linearGradient id="goldSwirl3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#F5D76E"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#goldFace3d)" stroke="#7A5C14" stroke-width=".9"/><circle cx="12" cy="12" r="9.3" fill="none" stroke="#F5D76E" stroke-width=".8" opacity=".7"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="#A67C00" stroke-width="1.1" opacity=".85"/><circle cx="12" cy="12" r="7.9" fill="none" stroke="#FCEEA8" stroke-width=".5" opacity=".6"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="#A67C00" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(.35 .45)"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="url(#goldSwirl3d)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="8.6" cy="8.2" rx="2.4" ry="1.4" fill="#FFFFFF" opacity=".5" transform="rotate(-30 8.6 8.2)"/></svg></span><b id="res-gold" class="stat-num">0</b><span class="res-label">ذهب</span></div>
@@ -219,7 +219,7 @@
   </div>
 </div>
 <script>
-/* v129.51.1 — boot watchdog BEFORE data/app scripts: previously it sat
+/* v129.51.2 — boot watchdog BEFORE data/app scripts: previously it sat
    AFTER the blocking script tags, so a hung app.js download (SW
    network-first, no timeout) or a sync init error before splashBoot()
    left splash at 8% forever and the watchdog never even ran. Now it
@@ -243,9 +243,9 @@ setTimeout(function(){
   var el=document.getElementById('boot-fail');
   if(el) el.style.display='flex';
   try{ console.error('[boot] splashBoot did not start within 10s'); }catch(e){}
-}, 20000); /* v129.51.1 slow fresh network */
+}, 20000); /* v129.51.2 slow fresh network */
 </script>
-<script src="data.js?v129.51.1"></script>
-<script src="app.js?v129.51.1"></script>
+<script src="data.js?v129.51.2"></script>
+<script src="app.js?v129.51.2"></script>
 </body>
 </html>
