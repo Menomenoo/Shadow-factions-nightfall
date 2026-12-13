@@ -2366,3 +2366,17 @@ span.council-chip{cursor:default}
 .battle-result-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 .share-hero-btn{margin-top:10px}
 .seasonal-teaser-img{width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #D4AF37;flex-shrink:0}
+/* v129.41 council cards + anti-boredom */
+.council-card{padding:12px 14px;margin-bottom:10px}
+.council-card-title{margin:0 0 8px;font-size:1.02em;color:#D4AF37}
+.council-balance{white-space:nowrap;font-size:1.15em;flex:1 1 auto;min-width:0}
+.council-treasury-row{flex-wrap:nowrap;gap:6px}
+.council-seat-row{display:grid;grid-template-columns:86px 1fr auto auto;align-items:center;gap:6px}
+.council-seat-label{white-space:nowrap;overflow:visible}
+.council-seat-holder{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.council-pick{max-width:118px;min-width:0}
+@media (max-width:380px){.council-seat-row{grid-template-columns:74px 1fr auto auto}.council-seat-label{font-size:.88em}.council-pick{max-width:96px}}
+.play-now{text-align:center}
+.play-now-btn{width:100%;font-size:1.08em;padding:12px}
+.day-strip{margin:6px 0}
+.market-more{width:100%;margin:8px 0}
