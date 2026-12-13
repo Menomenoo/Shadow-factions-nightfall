@@ -1670,6 +1670,119 @@ function nfBusyStart(key){ if(__nfBusy[key]) return false; __nfBusy[key]=1; retu
 function nfBusyEnd(key){ delete __nfBusy[key]; }
 window.__retryLeaderboard=()=>{ if(typeof renderLeaderboard==='function') renderLeaderboard(); };
 window.__retryChat=()=>{ if(typeof loadGlobalChat==='function') loadGlobalChat(); };
+
+/* v129.48 — «هدفك الجاي»: nearest upgrade always visible under header.
+   Cheapest unowned gold item at/near level; affordable = go buy it,
+   else gold remaining. No loop slogan text (Mina correction). */
+function nextUpgradeGoalHtml(){
+  if(!state) return '';
+  const lvl=Math.max(1,Math.round(num(state.level,1)));
+  const gold=Math.max(0,Math.round(num(state.gold,0)));
+  const owned=new Set([...(state.inventory||[]),...Object.values(state.equipped||{})].filter(Boolean));
+  const pools=[...(D.weapons||[]),...(D.armors||[]),...(D.helmets||[]),...(D.gloves||[]),...(D.boots||[])];
+  const eqPow=Math.max(0,...Object.values(state.equipped||{}).filter(Boolean).map(id=>{const it=findItem(id);return it?Math.round(num(it.power,0)):0;}));
+  const cands=pools.filter(it=>it && it.kind==='gold' && Math.round(num(it.price,0))>0 && !owned.has(it.id)
+    && Math.round(num(it.power,0))>eqPow
+    && Math.max(1,Math.round(num(it.reqLevel||it.level||1,1)))<=lvl+2)
+    .sort((a,b)=>num(a.price,0)-num(b.price,0));
+  const afford=cands.filter(it=>num(it.price,0)<=gold).sort((a,b)=>num(b.power,0)-num(a.power,0))[0];
+  if(afford) return '<button class="goal-btn" onclick="window.__goScreen(\'market\')">هدفك الجاي: '+cleanStr(afford.name,'عتاد')+' — تقدر عليه دلوقتي</button>';
+  const next=cands.find(it=>num(it.price,0)>gold);
+  if(next) return '<button class="goal-btn" onclick="window.__goScreen(\'contracts\')">هدفك الجاي: '+cleanStr(next.name,'عتاد')+' — باقي '+fmt(Math.round(num(next.price,0))-gold)+' ذهب</button>';
+  const need=Math.max(0,xpNeedFor(lvl)-Math.max(0,Math.round(num(state.xp,0))));
+  return '<button class="goal-btn" onclick="window.__goScreen(\'contracts\')">هدفك الجاي: مستوى '+(lvl+1)+' — باقي '+fmt(need)+' خبرة</button>';
+}
+/* v129.48 — free quick contract every 4h (no energy, instant reward) */
+const QUICK_CONTRACT_MS = 4*60*60*1000;
+function quickContractLeft(){ return Math.max(0, Math.round(num(state&&state.quickContractAt,0))+QUICK_CONTRACT_MS-Date.now()); }
+window.__quickContract = async ()=>{
+  if(state.activeContract) return toast('لديك عقد نشط — أكمله أولاً');
+  const left=quickContractLeft();
+  if(left>0) return toast('العقد السريع المجاني بعد '+Math.ceil(left/60000)+' دقيقة');
+  const def=CONTRACT_DEFS.find(c=>c.id==='m7')||CONTRACT_DEFS[0];
+  const reward=contractGoldBase(def.reward);
+  if(!(await nfClaim('contract','contract:quick:'+Date.now(), reward+goldBonusFor(reward), 0, 0))) return;
+  state.quickContractAt=Date.now(); state.lastContractId=def.id;
+  state.gold+=reward; const b=trackGold(reward); const xpGot=gainXp(def.xp);
+  state.contractsDone=Math.max(0,Math.round(num(state.contractsDone,0)))+1;
+  renderTop(); renderContracts(); toast('عقد سريع مجاني! +'+(reward+b)+' ذهب، +'+xpGot+' خبرة'); saveCloud();
+};
+/* v129.48 — 3 free training duels/day vs labelled training rivals.
+   Never real PvP, no Elo/war points; modest gold/XP, server-capped. */
+const TRAIN_DUELS_PER_DAY = 3;
+function trainDuelsLeft(){
+  const t=todayStr(); const d=(state&&state.trainDuels&&typeof state.trainDuels==='object')?state.trainDuels:{};
+  return d.date===t ? Math.max(0,TRAIN_DUELS_PER_DAY-Math.max(0,Math.round(num(d.count,0)))) : TRAIN_DUELS_PER_DAY;
+}
+function trainingDuelsHtml(){
+  const left=trainDuelsLeft();
+  const rows=ARENA_RIVALS.map((r,i)=>{
+    const pow=calcPowerFromStats(r.stats,r.level);
+    const wp=Math.round(winChanceVs(calcPower(),pow,0)*100);
+    return '<div class="train-duel-row"><span><b>'+r.name+'</b> <span class="training-badge">منافس تدريبي — ليس لاعباً حقيقياً</span><br><span class="muted">مستوى '+r.level+' · قوة '+fmt(pow)+' · فرصة الفوز '+wp+'%</span></span>'
+      +'<button class="btn small primary" '+(left<=0?'disabled':'')+' onclick="window.__trainDuel('+i+')">'+(left<=0?'انتهت اليوم':'مبارزة مجانية')+'</button></div>';
+  }).join('');
+  return '<div class="card train-duels-card"><h3>مبارزات تدريبية مجانية · '+left+'/'+TRAIN_DUELS_PER_DAY+'</h3>'+rows+'</div>';
+}
+window.__trainDuel = async i=>{
+  const r=ARENA_RIVALS[i]; if(!r) return;
+  if(trainDuelsLeft()<=0) return toast('انتهت مبارزات التدريب المجانية اليوم — عُد غداً');
+  const pow=calcPowerFromStats(r.stats,r.level);
+  const win=Math.random()<winChanceVs(calcPower(),pow,0);
+  const lvl=Math.max(1,Math.round(num(state.level,1)));
+  const gold=win?60+10*lvl:15;
+  const n=TRAIN_DUELS_PER_DAY-trainDuelsLeft()+1;
+  if(!(await nfClaim('training_duel','train:'+todayStr()+':'+n, gold+goldBonusFor(gold), 0, 0))) return;
+  state.trainDuels={date:todayStr(),count:n};
+  state.gold+=gold; const b=trackGold(gold); const xpGot=gainXp(win?15:5);
+  renderTop(); renderArena();
+  toast((win?'فزت في التدريب على ':'خسرت التدريب أمام ')+r.name+'! +'+(gold+b)+' ذهب، +'+xpGot+' خبرة');
+  saveCloud();
+};
+/* v129.48 — Friday City War: participation reward + weekly title */
+function fridayWarOpen(){
+  if(!isFridayCairo()) return false;
+  const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hour12:false}).format(new Date()));
+  return h>=20 && h<22;
+}
+function fridayWarCardHtml(){
+  const claimed=state.fridayWarClaimedWeek===weekKey();
+  const open=fridayWarOpen();
+  return '<div class="card friday-war-card"><h3>حرب المدينة — الجمعة 20:00</h3>'
+    +'<p>'+(open?'الحرب شغالة دلوقتي! شارك واستلم مكافأة المشاركة.':'تبدأ بعد <b>'+nextFridayCountdown()+'</b> · مكافأة مشاركة 500 ذهب + 5 شظايا ولقب «مقاتل الجمعة»')+'</p>'
+    +(claimed?'<p><b>استلمت مكافأة مشاركة هذا الأسبوع.</b></p>'
+      :'<button class="btn primary" '+(open?'':'disabled')+' onclick="window.__claimFridayWar()">'+(open?'استلم مكافأة المشاركة':'المكافأة وقت الحرب الجمعة 20:00–22:00')+'</button>')
+    +'</div>';
+}
+window.__claimFridayWar = async ()=>{
+  if(!fridayWarOpen()) return toast('مكافأة المشاركة وقت حرب المدينة الجمعة 20:00–22:00');
+  if(state.fridayWarClaimedWeek===weekKey()) return toast('استلمتها هذا الأسبوع');
+  if(!(await nfClaim('friday_war','fwar:'+weekKey(), 500+goldBonusFor(500), 5, 0))) return;
+  state.fridayWarClaimedWeek=weekKey();
+  state.gold+=500; const b=trackGold(500); state.shards+=5;
+  if(typeof grantTitle==='function') grantTitle('مقاتل الجمعة');
+  renderTop(); if(currentScreen==='citywar') renderCityWar();
+  toast('مكافأة مشاركة حرب المدينة! +'+(500+b)+' ذهب، +5 شظايا، لقب «مقاتل الجمعة»');
+  saveCloud();
+};
+/* v129.48 — standing in بطاقتي: #N in faction · #N in city (by power) */
+let standingCache={at:0,html:''};
+async function loadStanding(){
+  const el=byId('standing-line'); if(!el) return;
+  if(standingCache.html && Date.now()-standingCache.at<120000){ el.innerHTML=standingCache.html; return; }
+  if(!sb||!user){ el.innerHTML=''; return; }
+  try{
+    const {data}=await timedQuery(sb.from('profiles').select('id,username,faction,level,snapshot').limit(100),NET_TIMEOUT_MS,'standing');
+    const rows=(data||[]).filter(p=>p&&!(cleanStr(p.username,'').indexOf(BOARD_TEST_PREFIX)===0))
+      .map(p=>({id:p.id,faction:p.faction,power:powerFromSnapshot(p.snapshot||{})}));
+    const myPow=calcPower();
+    const city=rows.filter(p=>String(p.id)!==String(user.id)&&p.power>myPow).length+1;
+    const fac=rows.filter(p=>String(p.id)!==String(user.id)&&p.faction===state.faction&&p.power>myPow).length+1;
+    standingCache={at:Date.now(),html:'<span>ترتيبك <b>#'+fac+' في فصيلك</b> · <b>#'+city+' في المدينة</b></span>'};
+    const el2=byId('standing-line'); if(el2) el2.innerHTML=standingCache.html;
+  }catch(e){ const el2=byId('standing-line'); if(el2) el2.innerHTML=''; }
+}
+
 function renderTop(){
   if(!state) return;
   sanitizeState(state, profile);
@@ -1698,9 +1811,10 @@ function renderTop(){
      = 504. The 🏆 chip is war points (76 for Meno). */
   byId('res-gold').textContent=fmt(state.gold); byId('res-gold').title=fmt(state.gold); /* v129.46 full readable gold */
   byId('res-shards').textContent=fmt(state.shards); byId('res-shards').title=fmt(state.shards);
-  byId('res-scrap').textContent=fmt(state.scrap||state.puzzle||state.pieces||0);
-  byId('res-trophies').textContent=fmt(state.warPoints);
-  byId('res-energybank').textContent=fmt(calcPower());
+  /* v129.48 header = gold/shards only; scrap/war/power live in their screens */
+  const _rs=byId('res-scrap'); if(_rs) _rs.textContent=fmt(state.scrap||state.puzzle||state.pieces||0);
+  const _rt=byId('res-trophies'); if(_rt) _rt.textContent=fmt(state.warPoints);
+  const _re=byId('res-energybank'); if(_re) _re.textContent=fmt(calcPower());
   /* v69 (playtest #2) — cache the real power in the save snapshot so
      other screens (Hall of Legends) can show it instead of a hardcoded
      number. Updated on every render, so it never goes stale. */
@@ -1736,6 +1850,7 @@ function renderTop(){
      pruned expired buffs, so only live ones render. */
   const ab = byId('active-buffs'); if(ab) ab.innerHTML = activeBuffChipsHtml(false);
   const sb2 = byId('slim-buffs'); if(sb2) sb2.innerHTML = activeBuffChipsHtml(true);
+  const gl = byId('goal-line'); if(gl) gl.innerHTML = nextUpgradeGoalHtml(); /* v129.48 */
 }
 /* ---------- v25 original-match helpers ----------
    The standalone catalog stores a single `power` per item; the original
@@ -3770,8 +3885,8 @@ function renderCharacter(){
        only (where they're earned); the chosen title still displays in
        the header. No duplicate management here. */
     $('#screen-character').innerHTML = tabsHtml + `<div class="card"><h3>بطاقتي</h3><div class="hero-img-wrap">${imgTag(heroStem,'hero-img',state.name)}</div><p class="muted">${f.desc||f.bonus||''}</p>
-  <div class="info-lines"><span>فوز <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> · هزيمة <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> · سلسلة <b>${state.streak}</b></span><span>مستوى <b>${lvl}</b> · قوة <b>${fmt(power)}</b> · حرب <b>${fmt(state.warPoints||0)}</b></span><span><b>${f.name}</b>${state.activeTitle?' · <b>'+state.activeTitle+'</b>':''}${state.kingsBlade?' · <b>حامل نصل الملك</b>':''}</span></div><button class="btn primary" onclick="window.__shareCard()">شارك بطاقتي</button></div>`;
-    /* v125-fix (Issue 1 + 2) — the widget stack (topHtml) renders on the HERO tab only, and the codes card moved to Settings ONLY. startEmbers serves topHtml, so it is not called here. */
+  <div class="info-lines"><span>فوز <b>${Math.max(0, Math.round(num(state.realPvpWins, 0)))}</b> · هزيمة <b>${Math.max(0, Math.round(num(state.realPvpLosses, 0)))}</b> · سلسلة <b>${state.streak}</b></span><span>مستوى <b>${lvl}</b> · قوة <b>${fmt(power)}</b> · حرب <b>${fmt(state.warPoints||0)}</b></span><span><b>${f.name}</b>${state.activeTitle?' · <b>'+state.activeTitle+'</b>':''}${state.kingsBlade?' · <b>حامل نصل الملك</b>':''}</span><span id="standing-line"></span></div><button class="btn primary" onclick="window.__shareCard()">شارك بطاقتي</button></div>`;
+    loadStanding(); /* v129.48 standing #N faction/city */
     return;
   }
   /* default tab: hero — frame + training + equipped gear. */
@@ -4029,24 +4144,24 @@ window.__claimLegend = async chainId=>{
 
 /* Original contract board — names/descriptions as in the original. */
 const CONTRACT_DEFS = [
-  { id:'m1', name:'إحراق مخبأ آمن', desc:'لا تترك سوى علامة حرق وشائعة.', dur:'2 دقيقة', durMs:120000, energy:6, reward:348, xp:73, drop:15 },
+  { id:'m1', name:'إحراق مخبأ آمن', desc:'لا تترك سوى علامة حرق وشائعة.', dur:'8 دقائق', durMs:480000, energy:6, reward:348, xp:73, drop:15 },
   /* v45 — توصيل الدفتر الأسود is the one contract visible in Mina's
      original screenshot (9b45834b): 30s, 3 energy, 131 gold, 32 XP,
      8% loot chance. m1/m3 have no screenshot evidence yet — their
      values are the old estimates. */
-  { id:'m2', name:'توصيل الدفتر الأسود', desc:'انقل دفترًا عبر وسط المدينة دون أن يتعقّبك أحد.', dur:'30 ثانية', durMs:30000, energy:3, reward:131, xp:32, drop:8 },
-  { id:'m3', name:'غارة على الميناء', desc:'اقتحم مستودعاً في الميناء واستولِ على بضاعته.', dur:'5 دقائق', durMs:300000, energy:8, reward:520, xp:120, drop:20 },
+  { id:'m2', name:'توصيل الدفتر الأسود', desc:'انقل دفترًا عبر وسط المدينة دون أن يتعقّبك أحد.', dur:'5 دقائق', durMs:300000, energy:3, reward:131, xp:32, drop:8 },
+  { id:'m3', name:'غارة على الميناء', desc:'اقتحم مستودعاً في الميناء واستولِ على بضاعته.', dur:'15 دقائق', durMs:900000, energy:8, reward:520, xp:120, drop:20 },
   /* v86 — 9 new contracts (Mina: only 3 existed). Same ratios as the
      originals: gold 44–65 per energy, XP 11–15 per energy, drop 8–20%. */
-  { id:'m4', name:'سرقة شحنة الأسلحة', desc:'اعترض شحنة أسلحة قبل وصولها لمخازن الفصيل المنافس.', dur:'3 دقائق', durMs:180000, energy:5, reward:280, xp:65, drop:12 },
-  { id:'m5', name:'حماية التاجر', desc:'رافق تاجراً عبر الأحياء الخطرة حتى يصل ببضاعته سالماً.', dur:'2 دقيقة', durMs:120000, energy:4, reward:200, xp:50, drop:10 },
-  { id:'m6', name:'تخريب برج المراقبة', desc:'عطّل برج مراقبة العدو قبل هجوم الفجر.', dur:'4 دقائق', durMs:240000, energy:7, reward:420, xp:95, drop:16 },
-  { id:'m7', name:'تحصيل دين قديم', desc:'حصّل ديناً قديماً من تاجر يتهرّب منذ شهور.', dur:'1 دقيقة', durMs:60000, energy:3, reward:150, xp:38, drop:9 },
-  { id:'m8', name:'تهريب عبر الأنفاق', desc:'مرّر بضاعة محظورة عبر أنفاق المدينة القديمة.', dur:'3 دقائق', durMs:180000, energy:6, reward:330, xp:78, drop:14 },
-  { id:'m9', name:'إسكات المخبر', desc:'أسكت مخبراً يبيع أسرار فصيلك قبل أن يتكلم.', dur:'5 دقائق', durMs:300000, energy:8, reward:500, xp:110, drop:18 },
-  { id:'m10', name:'سرقة خزنة البنك', desc:'افتح خزنة البنك في وضح النهار واخرج بالغنيمة.', dur:'4 دقائق', durMs:240000, energy:7, reward:400, xp:90, drop:15 },
-  { id:'m11', name:'مرافقة القافلة', desc:'احرس قافلة إمدادات عبر الصحراء حتى بوابة المدينة.', dur:'3 دقائق', durMs:180000, energy:5, reward:260, xp:62, drop:11 },
-  { id:'m12', name:'حرق سجلات الشرطة', desc:'أحرق سجلات الشرطة التي تدين رجال فصيلك.', dur:'2 دقيقة', durMs:120000, energy:4, reward:220, xp:52, drop:10 },
+  { id:'m4', name:'سرقة شحنة الأسلحة', desc:'اعترض شحنة أسلحة قبل وصولها لمخازن الفصيل المنافس.', dur:'11 دقائق', durMs:660000, energy:5, reward:280, xp:65, drop:12 },
+  { id:'m5', name:'حماية التاجر', desc:'رافق تاجراً عبر الأحياء الخطرة حتى يصل ببضاعته سالماً.', dur:'8 دقائق', durMs:480000, energy:4, reward:200, xp:50, drop:10 },
+  { id:'m6', name:'تخريب برج المراقبة', desc:'عطّل برج مراقبة العدو قبل هجوم الفجر.', dur:'11 دقائق', durMs:660000, energy:7, reward:420, xp:95, drop:16 },
+  { id:'m7', name:'تحصيل دين قديم', desc:'حصّل ديناً قديماً من تاجر يتهرّب منذ شهور.', dur:'5 دقائق', durMs:300000, energy:3, reward:150, xp:38, drop:9 },
+  { id:'m8', name:'تهريب عبر الأنفاق', desc:'مرّر بضاعة محظورة عبر أنفاق المدينة القديمة.', dur:'11 دقائق', durMs:660000, energy:6, reward:330, xp:78, drop:14 },
+  { id:'m9', name:'إسكات المخبر', desc:'أسكت مخبراً يبيع أسرار فصيلك قبل أن يتكلم.', dur:'15 دقائق', durMs:900000, energy:8, reward:500, xp:110, drop:18 },
+  { id:'m10', name:'سرقة خزنة البنك', desc:'افتح خزنة البنك في وضح النهار واخرج بالغنيمة.', dur:'11 دقائق', durMs:660000, energy:7, reward:400, xp:90, drop:15 },
+  { id:'m11', name:'مرافقة القافلة', desc:'احرس قافلة إمدادات عبر الصحراء حتى بوابة المدينة.', dur:'8 دقائق', durMs:480000, energy:5, reward:260, xp:62, drop:11 },
+  { id:'m12', name:'حرق سجلات الشرطة', desc:'أحرق سجلات الشرطة التي تدين رجال فصيلك.', dur:'8 دقائق', durMs:480000, energy:4, reward:220, xp:52, drop:10 },
 ];
 function renderContracts(){
   const mult = isFullMoonNow()?2:1;
@@ -4057,8 +4172,12 @@ function renderContracts(){
      text, refresh as a dark pill button, stats in a 2x2 grid in the
      original's order (duration / energy / gold / XP), drop chance as
      its own line. */
+  const _ql=quickContractLeft();
+  const _quickHtml='<div class="card quick-contract-card"><h3>عقد سريع مجاني</h3><p class="muted">بدون طاقة · مكافأة فورية · كل 4 ساعات</p><button class="btn primary" '+((ac||_ql>0)?'disabled':'')+' onclick="window.__quickContract()">'+(ac?'لديك عقد نشط':(_ql>0?'متاح بعد '+Math.ceil(_ql/60000)+' دقيقة':'ابدأ العقد السريع'))+'</button></div>';
+  const _last=(!ac&&state.lastContractId)?CONTRACT_DEFS.find(c=>c.id===state.lastContractId):null;
+  const _againHtml=_last?'<div class="card again-contract-card"><button class="btn primary" '+(Math.round(num(state.energy,0))<_last.energy?'disabled':'')+' onclick="window.__mission(\''+_last.id+'\')">عقد تاني · '+_last.name+' ('+_last.energy+' طاقة)</button></div>':'';
   $('#screen-contracts').innerHTML = screenHead('contracts') + `
-    ${activeHtml}
+    ${_quickHtml}${_againHtml}${activeHtml}
   ${[...CONTRACT_DEFS].sort((a,b)=>a.energy-b.energy).map(c=>`<div class="card contract-card"><h3 class="contract-name">${c.name}</h3><p class="muted contract-desc">${c.desc}</p><div class="contract-stats"><span>${ic('stopwatch')} ${c.dur}</span><span class="cyan">${energyIcon()} ${c.energy}</span><span class="gold">${previewGold(c.reward*mult,'contract')} ${goldIcon()}</span><span class="purple">${ic('star')} ${previewXp(c.xp,'contract')}</span></div><p class="contract-drop">غنيمة ${c.drop}%</p><button class="btn primary accept-btn" ${(ac||Math.round(num(state.energy,0))<c.energy)?'disabled':''} onclick="window.__mission('${c.id}')">${ac?'لديك عقد نشط':(Math.round(num(state.energy,0))<c.energy?'تحتاج '+c.energy+' طاقة (لديك '+Math.round(num(state.energy,0))+')':'اقبل')}</button></div>`).join('')}`;
 }
 /* v55 — the wandering trader: 6 EXCLUSIVE weapons (kind 'trader' in
@@ -4399,7 +4518,7 @@ window.__moonBoss = async ()=>{
     toast('ضربت زعيم القمر بـ '+dmg+' ضرر! بقي '+state.moonBossHp+' من صحته');
   }
 };
-window.__mission = async (id)=>{ const def=CONTRACT_DEFS.find(c=>c.id===id); if(!def) return toast('عقد غير موجود'); if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<def.energy) return toast('طاقة غير كافية'); state.energy-=def.energy; state.activeContract={ id:def.id, reward:def.reward*(isFullMoonNow()?2:1), endsAt:Date.now()+def.durMs, xp:def.xp, drop:def.drop }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد!'); }; /* v129.41 C2 */
+window.__mission = async (id)=>{ const def=CONTRACT_DEFS.find(c=>c.id===id); if(!def) return toast('عقد غير موجود'); if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<def.energy) return toast('طاقة غير كافية'); state.energy-=def.energy; state.lastContractId=def.id; state.activeContract={ id:def.id, reward:def.reward*(isFullMoonNow()?2:1), endsAt:Date.now()+def.durMs, xp:def.xp, drop:def.drop }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد!'); }; /* v129.41 C2 */
 window.__claimContract = async ()=>{ const ac0=state.activeContract; if(!ac0) return toast('لا يوجد عقد نشط'); if(Date.now()<ac0.endsAt) return toast('العقد لم ينتهِ بعد'); const _def=CONTRACT_DEFS.find(c=>c.id===ac0.id); const ac=_def?{id:_def.id,reward:Math.max(0,Math.round(num(ac0.reward,_def.reward))),xp:_def.xp,drop:_def.drop,endsAt:ac0.endsAt}:ac0; /* v129.47 stored reward: preview=grant (Full Moon at accept) */ /* v87 — gold day ×2 on the claim (Full Moon ×2 is applied at ACCEPT time, and gold day is Monday while Full Moon is Friday evening, so they never stack). v119 (M-07) — contractGoldBase, shared with the card preview; plaza +5% XP when your faction controls the plaza (H-08). */ const reward=contractGoldBase(ac.reward); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const drop=Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)*huntEventMult())));
   if(!(await nfClaim('contract','contract:'+ac.id+':'+ac0.endsAt, reward+goldBonusFor(reward), 0, 0, ()=>{ state.activeContract=null; saveCloud(); renderContracts(); }))) return; /* v129.43 */ /* v94 — hunting day ×2 on the contract drop chance */ state.activeContract=null; state.gold+=reward; const contractBonus=trackGold(reward); const rewardTotal=reward+contractBonus; const xpGot=gainXp(Math.round(xp*districtControlMult('contractXp'))); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; state.contractsWeek=Math.max(0, Math.round(num(state.contractsWeek, 0)))+1; /* v129 — weekly counter for wq1. */ addFactionContrib(5); addFactionQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; frostCount('contracts'); /* v129.10 — event quest q2 counts contracts completed during the event only */ if(Math.random()*100<drop*(1+stoneBonusRate())){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } /* v129.22 — owl scales contract stone-drop chance */ logActivity('أكملت عقداً +'+rewardTotal+' ذهب'); /* v129.6 (#2) — the UI updates FIRST (topbar + contracts + toasts) and the cloud save runs in the background: on a slow connection the awaited saveCloud() delayed renderTop(), so the loot toast said «+1 أحجار الظل» while the stone count in the header still showed the old number — the grant had already landed in state, but the player never saw it move. The grant itself is unchanged and still saved (saveCloud retries internally). */ renderTop(); renderContracts(); toast('أكملت العقد! +'+rewardTotal+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); saveCloud(); };
 window.__finishContractNow = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()>=ac.endsAt){ renderContracts(); return toast('انتهى العقد بالفعل — استلم المكافأة مجاناً'); } /* fix pass 2 — never charge shards for an already-finished contract */ const fday=todayStr(); if(state.finishDay!==fday){ state.finishDay=fday; state.finishUsed=0; } if(Math.max(0, Math.round(num(state.finishUsed, 0)))>=3) return toast('وصلت للحد اليومي (3) — عُد غداً'); const cost=vipFinishCost(); if(state.shards<cost) return toast('شظايا غير كافية (تحتاج '+cost+')'); state.shards-=cost; state.finishUsed=Math.max(0, Math.round(num(state.finishUsed, 0)))+1; const _ends=ac.endsAt; ac.endsAt=Date.now(); await window.__claimContract(); if(state.activeContract===ac){ state.shards+=cost; state.finishUsed=Math.max(0,state.finishUsed-1); ac.endsAt=_ends; renderTop(); renderContracts(); toast('لم يكتمل الإنهاء — استرددت الشظايا'); } }; /* v129.47 refund on failed claim */
@@ -4450,10 +4569,10 @@ function renderArena(){ /* v129.47 target line in players card below */
     <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">${ic('hole')}</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
     <div class="card entry-card" onclick="window.__goScreen('party')"><span class="entry-ic">${ic('handshake')}</span><b>الغرف الجماعية</b><span class="muted">${partyOpenText()}</span></div>
   </div>
+  ${typeof trainingDuelsHtml==='function'?trainingDuelsHtml():''}
   ${revengeCardHtml()}
   ${nemesisCardHtml()}
   <div class="card board-card"><h3>لاعبون حقيقيون</h3><p class="muted">الفوز: +${previewGold(Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)),'plain')} ${goldIcon()} · +2 ${SHARD_GEM} · +${previewXp(50)} خبرة · نقاط حرب ودوري</p><div id="board-players"><p class="muted">جارٍ تحميل اللاعبين…</p></div></div>
-  <div class="card war-timer-card"><p><span class="war-timer-chip">حرب المدينة تبدأ بعد <b id="war-countdown">${nextFridayCountdown()}</b></span></p></div>
   <div class="card skill-card"><h3>مهارة الفصيل: ${sk.name}</h3><p class="muted">${sk.desc||'تُستخدم مرة في القتال القادم ثم تحتاج دقيقة للشحن.'}</p>
   <button class="btn skill-toggle-btn" onclick="window.__toggleSkill()">استخدمها في القتال القادم ${state.skillActive?''+ic('check')+'':''+ic('checkbox')+''}</button>
   <div class="bar-track skill-charge-track"><i class="bar-fill skill-charge-fill" style="width:${charge}%"></i></div>${charge>=100?'':'<p class="skill-charge-num">فترة الانتظار: بقي '+cdLeft+' ثانية</p>'}</div>
@@ -6248,6 +6367,7 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   bgLoad(loadKingsBlade, 'kings-blade'); /* v129.30 نصل الملك */
   bgLoad(loadElectionReal, 'election'); /* v89 — real faction-mates as election candidates */
   return `
+  ${typeof fridayWarCardHtml==='function'?fridayWarCardHtml():''}
   ${warTickerHtml()}
   <div class="card city-card" data-city-part="control"><h3 class="city-part-title">سيطرة المدينة — ${leader.name} في المقدمة</h3>${(()=>{ /* v54 — the fighting factions, as characters: only factions with real war points, plus your own faction always (so a void player still sees theirs). Void has 0 base points and no war presence for anyone else, so it stays hidden here. */
   const warFactions = D.factions.filter(f=> (pts[f.id]||0)>0 || f.id===state.faction);
