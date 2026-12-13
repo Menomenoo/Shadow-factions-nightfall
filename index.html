@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F7F1E3">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.50">
+<link rel="stylesheet" href="styles.css?v129.50.1">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -37,9 +37,9 @@
      slow/blocked mobile networks with no external CDN dependency.
      Google Fonts loads non-blocking; system fonts are the fallback. -->
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>window.__NF_VERSION="129.50";</script>
-<script src="supabase-js.js?v129.50"></script>
-<script src="config.js?v129.50"></script>
+<script>window.__NF_VERSION="129.50.1";</script>
+<script src="supabase-js.js?v129.50.1"></script>
+<script src="config.js?v129.50.1"></script>
 </head>
 <body>
 <div id="app">
@@ -62,7 +62,7 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.50</div>
+        <div class="splash-version">الإصدار 129.50.1</div>
       </div>
     </div>
   </div>
@@ -90,7 +90,7 @@
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
         <button id="btn-repair-auth" class="btn ghost hidden">إصلاح وإعادة التحميل</button>
       </div>
-      <div class="auth-version">الإصدار 129.50</div>
+      <div class="auth-version">الإصدار 129.50.1</div>
     </div>
   </div>
 
@@ -117,7 +117,7 @@
          the browser <title> above). All numbers are live ids
          updated by renderTop(). -->
     <header id="topbar">
-      <!-- v129.50 header like theme-2 preview (Mina): avatar circle +
+      <!-- v129.50.1 header columns, original theme (Mina): avatar circle +
            name + level under, then 4 resource columns gold/shards/
            energy/health — icon top, number, small label under. -->
       <div class="top-row header-v2">
@@ -128,15 +128,15 @@
             <span class="player-sub"><span id="level-badge" class="level-badge">المستوى: 1</span><span id="vip-badge" class="vip-badge hidden">VIP</span></span>
           </span>
         </div>
-        <button id="btn-settings-top" class="btn small icon-btn" aria-label="الإعدادات"><img class="ic-settings-img" src="assets/ic-settings.webp" alt="" decoding="async" onerror="window.__imgRetry(this,\'ic-settings\')"></button>
+        <button id="btn-settings-top" class="btn small icon-btn" aria-label="الإعدادات"><svg class="ic ic-gear" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#16233F"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#5D6D7E" stroke-width="3"/><circle cx="12" cy="12" r="3" fill="#D4AF37"/><circle cx="12" cy="12" r="1.2" fill="#C0392B"/></svg></button>
       </div>
         <div class="res-cols">
-          <div class="res-col stat-gold"><span class="stat-ic"><img class="ic-gold" src="assets/ic-gold.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'ic-gold')"></span><b id="res-gold" class="stat-num">0</b><span class="res-label">ذهب</span></div>
+          <div class="res-col stat-gold"><span class="stat-ic"><svg class="ic-gold" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="goldFace3d" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FCEEA8"/><stop offset=".35" stop-color="#F5D76E"/><stop offset=".65" stop-color="#E9B949"/><stop offset="1" stop-color="#D99A26"/></radialGradient><linearGradient id="goldSwirl3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#F5D76E"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#goldFace3d)" stroke="#7A5C14" stroke-width=".9"/><circle cx="12" cy="12" r="9.3" fill="none" stroke="#F5D76E" stroke-width=".8" opacity=".7"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="#A67C00" stroke-width="1.1" opacity=".85"/><circle cx="12" cy="12" r="7.9" fill="none" stroke="#FCEEA8" stroke-width=".5" opacity=".6"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="#A67C00" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(.35 .45)"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="url(#goldSwirl3d)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="8.6" cy="8.2" rx="2.4" ry="1.4" fill="#FFFFFF" opacity=".5" transform="rotate(-30 8.6 8.2)"/></svg></span><b id="res-gold" class="stat-num">0</b><span class="res-label">ذهب</span></div>
           <div class="res-col stat-shards shard-door" id="shard-door" role="button" aria-label="الشحن" title="الشحن"><span class="stat-ic"><img class="ic-gem" src="assets/shard-3d.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'shard-3d')"></span><b id="res-shards" class="stat-num">0</b><span class="res-label">شظايا</span></div>
           <div class="res-col stat-energy"><span class="stat-ic"><img class="ic-energy" src="assets/energy-3d.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'energy-3d')"></span><b id="bar-energy-num" class="stat-num">0/0</b><span class="res-label">طاقة</span><div class="bar-track stat-track"><i id="bar-energy" class="bar-fill energy"></i></div></div>
-          <div class="res-col stat-health"><span class="stat-ic"><img class="ic-health" src="assets/ic-health.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'ic-health')"></span><b id="bar-health-num" class="stat-num">0/0</b><span class="res-label">صحة</span><div class="bar-track stat-track"><i id="bar-health" class="bar-fill health"></i></div></div>
+          <div class="res-col stat-health"><span class="stat-ic"><svg class="ic-health" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5S3.5 15.5 3.5 9.6C3.5 6.4 6 4 8.9 4c1.6 0 2.6.7 3.1 1.5C12.5 4.7 13.5 4 15.1 4c2.9 0 5.4 2.4 5.4 5.6 0 5.9-8.5 11.9-8.5 11.9Z" fill="#E5383B" stroke="#16233F" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 21.5S20.5 15.5 20.5 9.6C20.5 6.4 18 4 15.1 4c-1.6 0-2.6.7-3.1 1.5V21.5Z" fill="#B91C1C" opacity=".6"/><path d="M12 6.4V20" stroke="#7F1D1D" stroke-width=".7" opacity=".5"/><path d="M6.5 5.3l.35.85.85.35-.85.35-.35.85-.35-.85-.85-.35.85-.35z" fill="#D4AF37"/><ellipse cx="9" cy="9" rx="1.7" ry="1" fill="#FFFFFF" opacity=".45" transform="rotate(-25 9 9)"/></svg></span><b id="bar-health-num" class="stat-num">0/0</b><span class="res-label">صحة</span><div class="bar-track stat-track"><i id="bar-health" class="bar-fill health"></i></div></div>
         </div>
-      <div class="top-xp"><span class="bar-ic"><img class="ic ic-xp" src="assets/ic-xp.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'ic-xp')"></span><b id="bar-xp-num">0/0</b><div class="bar-track"><i id="bar-xp" class="bar-fill xp"></i></div></div>
+      <div class="top-xp"><span class="bar-ic"><svg class="ic ic-star" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="#C0392B"/><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="none" stroke="#D4AF37"/><path d="M12 8.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#D4AF37"/></svg></span><b id="bar-xp-num">0/0</b><div class="bar-track"><i id="bar-xp" class="bar-fill xp"></i></div></div>
       <div id="goal-line" class="goal-line"></div> <!-- v129.48 هدفك الجاي -->
       <div id="active-buffs" class="active-buffs"></div>
     </header>
@@ -146,7 +146,7 @@
       <button id="btn-back" class="btn danger small">→ رجوع</button>
       <span id="slim-avatar" class="avatar slim-avatar"><svg class="ic ic-moonnew" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16233F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#16233F"/><path d="M16 4a9 9 0 1 0 0 16 7 7 0 0 1 0-16Z" fill="#D4AF37"/><path d="M16 4a9 9 0 1 0 0 16" stroke="#C0392B" stroke-width="1"/></svg></span>
       <span id="slim-title">—</span>
-      <span class="slim-res"><span class="res res-gold"><b id="slim-gold">0</b> <img class="ic-gold" src="assets/ic-gold.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'ic-gold')"></span> <span class="res res-shards shard-door" id="slim-shard-door" role="button" aria-label="الشحن" title="الشحن"><b id="slim-shards">0</b> <img class="ic-gem" src="assets/shard-3d.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'shard-3d')"></span></span><span id="slim-buffs" class="slim-buffs"></span>
+      <span class="slim-res"><span class="res res-gold"><b id="slim-gold">0</b> <svg class="ic-gold" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="goldFace3d" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FCEEA8"/><stop offset=".35" stop-color="#F5D76E"/><stop offset=".65" stop-color="#E9B949"/><stop offset="1" stop-color="#D99A26"/></radialGradient><linearGradient id="goldSwirl3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#F5D76E"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#goldFace3d)" stroke="#7A5C14" stroke-width=".9"/><circle cx="12" cy="12" r="9.3" fill="none" stroke="#F5D76E" stroke-width=".8" opacity=".7"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="#A67C00" stroke-width="1.1" opacity=".85"/><circle cx="12" cy="12" r="7.9" fill="none" stroke="#FCEEA8" stroke-width=".5" opacity=".6"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="#A67C00" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(.35 .45)"/><path d="M12.0 7.7 L13.09 7.94 L14.05 8.45 L14.83 9.17 L15.38 10.05 L15.67 11.02 L15.7 12.0 L15.48 12.93 L15.03 13.75 L14.4 14.4 L13.65 14.86 L12.83 15.09 L12.0 15.1 L11.22 14.9 L10.55 14.51 L10.02 13.98 L9.66 13.35 L9.49 12.67 L9.5 12.0 L9.68 11.38 L10.01 10.85 L10.44 10.44 L10.95 10.18 L11.48 10.07 L12.0 10.1 L12.47 10.26 L12.85 10.53 L13.13 10.87 L13.3 11.25 L13.35 11.64 L13.3 12.0 L13.16 12.31 L12.95 12.55 L12.71 12.71 L12.45 12.78 L12.21 12.77 L12.0 12.7" fill="none" stroke="url(#goldSwirl3d)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="8.6" cy="8.2" rx="2.4" ry="1.4" fill="#FFFFFF" opacity=".5" transform="rotate(-30 8.6 8.2)"/></svg></span> <span class="res res-shards shard-door" id="slim-shard-door" role="button" aria-label="الشحن" title="الشحن"><b id="slim-shards">0</b> <img class="ic-gem" src="assets/shard-3d.webp" alt="" decoding="async" onerror="window.__imgRetry(this,'shard-3d')"></span></span><span id="slim-buffs" class="slim-buffs"></span>
     </div>
 
     <main id="main">
@@ -220,7 +220,7 @@
   </div>
 </div>
 <script>
-/* v129.50 — boot watchdog BEFORE data/app scripts: previously it sat
+/* v129.50.1 — boot watchdog BEFORE data/app scripts: previously it sat
    AFTER the blocking script tags, so a hung app.js download (SW
    network-first, no timeout) or a sync init error before splashBoot()
    left splash at 8% forever and the watchdog never even ran. Now it
@@ -246,7 +246,7 @@ setTimeout(function(){
   try{ console.error('[boot] splashBoot did not start within 10s'); }catch(e){}
 }, 10000);
 </script>
-<script src="data.js?v129.50"></script>
-<script src="app.js?v129.50"></script>
+<script src="data.js?v129.50.1"></script>
+<script src="app.js?v129.50.1"></script>
 </body>
 </html>

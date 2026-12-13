@@ -2451,425 +2451,67 @@ button:disabled,.btn:disabled,.train-btn:disabled,.pass-btn:disabled{opacity:.45
 .council-pick{max-width:170px}
 
 /* ============================================================
-   v129.48 — THEME 2 GOTHIC PURPLE (Mina 2026-12-13: «خلى تصميم
-   دة هو الأساس… غامق بس منسق مع لعبة») — SINGLE theme replacing
-   royal-gold light. Deep purple-black, violet accents, gold trim,
-   glowing primary, ornate frames. AA small text: muted #C4B5E8
-   on #170B2E (contrast >7), body #F3EEFF. Faction colors kept
-   distinct (blood #FF5C73, shadow #B388FF, tech #22D3EE,
-   void #9D8CFF). Polish: faction accent var, one primary/screen
-   (violet glow), unified radius 14 / spacing / shadows.
+   v129.50.1 — ORIGINAL theme restored exactly as yesterday
+   (2026-12-12, pre-v129.48 theme experiments, Mina): ivory page
+   #F7F1E3, navy cards #16233F/#1E2C4A, gold #D4AF37, crimson
+   #C0392B. The v46 royal-gold block above IS the original; this
+   layer only styles post-v129.47 functional additions (loop,
+   header resource columns, night-sweep layout) in that palette.
    ============================================================ */
-:root{--bg:#0D0618;--panel:#170B2E;--panel2:#20123F;--line:#4C2A85;--text:#F3EEFF;--muted:#C4B5E8;--red:#E63956;--gold:#E8C766;--cyan:#22D3EE;--purple:#A855F7;--green:#34D399;--violet:#8B5CF6;--violet-hi:#C084FC;--faction-accent:#8B5CF6;--radius:14px;--shadow:0 6px 24px rgba(0,0,0,.55),0 0 0 1px rgba(168,85,247,.18)}
-html,body{background:#0D0618!important;background-image:radial-gradient(1100px 600px at 50% -10%,#2A1454 0%,#0D0618 60%)!important;color:var(--text)}
-body{background-attachment:fixed}
-.muted,.screen-sub{color:var(--muted)}
-.card,.item,.auth-card,.modal-card,.gear-card,.shop-card,.comp-card,.building-card,.deal-card,.contract-card,.district-card,.standings-card,.train-card,.pass-card,.king-card,.player-king-card,.showcase-card,.rival-card,.skill-card,.nemesis-card,.boss-weekly-card,.topup-faction-card,.topup-name-card,.vip-card,.weekly-card,.pack-card,.entry-card,.reward-cell,.chat-msg,.dungeon-room,.pass-level-row,.faction,.avatar-opt,.title-chip,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row,.legend-card,.mega-card,.quest-item,.gift-card,.boss-card,.war-timer-card,.quick-contract-card,.again-contract-card,.train-duels-card,.friday-war-card{background:linear-gradient(180deg,#20123F,#170B2E);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);color:var(--text)}
-.card{position:relative}
-.card::before{content:"";position:absolute;inset:3px;border:1px solid rgba(232,199,102,.28);border-radius:11px;pointer-events:none}
-.card:hover,.item:hover{border-color:var(--violet-hi)}
-.card .muted,.item .muted,.modal-card .muted,.contract-card .muted,.train-card .muted,.entry-card .muted{color:var(--muted)}
-.card h3,.item h3,.contract-card h3,.train-card h3,.skill-card h3{color:#FFFFFF}
-.game-screen>h2,.screen-title{-webkit-text-fill-color:#F3EEFF!important;color:#F3EEFF!important;border-inline-start:4px solid var(--violet)}
-.shop-section,.section-title,.section-title-center{color:#F3EEFF}
-.btn{background:#20123F;border:1px solid var(--line);color:var(--text);border-radius:12px}
-.btn.primary{background:linear-gradient(180deg,#9333EA,#6D28D9);border:1px solid var(--violet-hi);color:#fff;box-shadow:0 0 18px rgba(168,85,247,.55),inset 0 1px 0 rgba(255,255,255,.35)}
-.btn.danger{background:linear-gradient(180deg,#E63956,#9F1239);border-color:#FB7185;color:#fff;box-shadow:0 0 14px rgba(230,57,86,.4)}
-.btn.ghost{background:transparent;color:var(--violet-hi)}
-input,select,.auth-input{background:#120826;border:1px solid var(--line);color:var(--text)}
-#topbar{background:rgba(18,8,38,.96);border-bottom:1px solid var(--line);box-shadow:0 4px 20px rgba(0,0,0,.5)}
-#player-name{color:#FFFFFF}
-#topbar #player-avatar{border:2px solid var(--violet-hi);box-shadow:0 0 14px rgba(168,85,247,.65);border-radius:50%}
-.level-badge{background:linear-gradient(180deg,#7C3AED,#5B21B6);color:#fff;border:1px solid var(--violet-hi)}
-#topbar .vip-badge{background:linear-gradient(180deg,#F5D76E,#D4AF37);color:#2A1454}
-.top-xp b{color:var(--muted)}
-#slimbar{background:rgba(18,8,38,.96);border-bottom:1px solid var(--line);color:var(--text)}
-.bar-track{background:#2A1454;border-color:var(--line)}
-.bar-fill.health{background:linear-gradient(90deg,#E63956,#FB7185)}
-.bar-fill.energy{background:linear-gradient(90deg,#7C3AED,#C084FC)}
-.bar-fill.xp{background:linear-gradient(90deg,#D4AF37,#F5D76E)}
-.goal-line{width:100%}
-.goal-btn{width:100%;background:rgba(124,58,237,.18);border:1px solid var(--line);color:#E9D5FF;border-radius:999px;padding:4px 10px;font-family:inherit;font-weight:800;font-size:.82em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.goal-btn:active{transform:scale(.98)}
-#bottomnav{background:rgba(13,6,24,.97);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.6)}
-#bottomnav button{color:#C4B5E8}
-#bottomnav button.active{color:#FFFFFF;border-top-color:var(--violet-hi);background:rgba(124,58,237,.28);box-shadow:inset 0 3px 0 var(--violet-hi),0 0 16px rgba(168,85,247,.45)}
-#bottomnav .nav-ic-img{filter:drop-shadow(0 0 6px rgba(168,85,247,.55))}
-.nav-hero-circle{background:radial-gradient(circle at 50% 35%,#9333EA,#4C1D95)!important;border:2px solid var(--gold)!important;box-shadow:0 0 20px rgba(168,85,247,.7)}
-.toast{background:#20123F;border:1px solid var(--violet-hi);color:#fff;box-shadow:0 0 20px rgba(168,85,247,.5)}
-.modal{background:rgba(5,2,12,.72)}
-.error{background:#3B0A1E;border-color:#E63956;color:#FDA4AF}
-.skeleton{background:#20123F}
-.banner{background:linear-gradient(90deg,#2A1454,#4C1D95);color:#F3EEFF}
-.banner.gold{background:linear-gradient(90deg,#713F12,#A16207);color:#FFF7DB}
-#auth-screen{background:#0D0618}
-.auth-title .white{color:#FFFFFF}
-.auth-desc{color:var(--muted)}
-.auth-tab{background:#20123F;color:var(--text)}
-.auth-tab.active{background:linear-gradient(180deg,#9333EA,#6D28D9);border-color:var(--violet-hi)}
-.char-hero,.hero-frame{background:linear-gradient(160deg,#2A1454,#170B2E);border-color:var(--violet-hi);box-shadow:var(--shadow),0 0 28px rgba(168,85,247,.35)}
-.hero-img-wrap{border:2px solid var(--violet-hi);border-radius:var(--radius);box-shadow:0 0 0 3px rgba(232,199,102,.35),0 0 26px rgba(168,85,247,.5);overflow:hidden;background:#000}
-.item-img,.faction-img{background:radial-gradient(circle at 50% 38%,#2A1454,#000 80%);border:1px solid var(--line);border-radius:12px}
-.faction{background:#20123F}
-.faction.selected{border-color:var(--violet-hi);box-shadow:0 0 0 1px var(--violet-hi),0 0 24px rgba(168,85,247,.5)}
-.faction-pill{background:linear-gradient(90deg,#2A1454,#4C1D95);border-color:var(--violet-hi);color:#fff}
-.avatar-opt{background:#20123F}
-.avatar-opt.selected{border-color:var(--violet-hi)}
-.stat-cell,.pass-level-row,.reward-cell,.title-chip,.pill,.nemesis-level-chip,.nemesis-tag,.nemesis-learn{background:#20123F;color:var(--text)}
-.train-btn{border-color:var(--violet-hi);color:#E9D5FF;background:rgba(124,58,237,.2)}
-.train-duel-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(76,42,133,.5)}
-.train-duel-row:last-child{border-bottom:none}
-.training-badge{background:#2A1454;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:1px 8px;font-size:.75em;font-weight:700}
-.lb-rank-row{background:#20123F;border-color:var(--line);color:var(--text)}
-.lb-rank-row.top3{background:linear-gradient(90deg,#3B2A05,#20123F);border-color:var(--gold)}
-.lb-pts{color:var(--gold)}
-.quest-bar{background:#2A1454}
-.war-timer-chip{background:#20123F;border-color:var(--line);color:var(--text)}
-.war-tab{background:#20123F;color:var(--text);border-color:var(--line)}
-.war-tab.active{background:linear-gradient(180deg,#9333EA,#6D28D9);color:#fff;border-color:var(--violet-hi)}
-.event-card,.king-card,.boss-weekly-card,.weekly-card,.player-king-card,.showcase-card{background:linear-gradient(180deg,#241245,#170B2E)!important;border:1px solid var(--violet-hi)!important;box-shadow:var(--shadow),0 0 22px rgba(168,85,247,.3)!important}
-.event-countdown,.event-medal,.flash-thumb{background:#170B2E;border-color:var(--gold)}
-.deal-banner{background:#170B2E;color:var(--gold)}
-.price,.gold{color:var(--gold)}
-.shard-price{color:#FB7185}
-.cyber,.cyan{color:#67E8F9}
-.purple{color:var(--violet-hi)}
-.res-gold b,.slim-res .res-gold b{color:var(--gold)}
-.res-shards b,.slim-res .res-shards b{color:#FB7185}
-.contract-drop{color:#FFFFFF}
-.standings-title,.char-sub,.comp-desc,.item-quote,.item-rank,.gear-slot,.gear-empty,.quest-meta,.pack-unit,.pack-rate{color:var(--muted)}
-.gear-stats,.shop-power,.comp-bonus,.rival-faction,.train-num{color:#67E8F9}
-.king-badge{color:var(--gold);background:#2A1454;border-color:var(--gold)}
-.hideout-theme-gold .building-card,.hideout-theme-shadow .building-card{background:linear-gradient(160deg,#241245,#170B2E);border-color:var(--violet)}
-.img-fallback{background:#20123F;border-color:var(--line)}
-.view-full{background:rgba(13,6,24,.85);color:#fff}
-.level-segs i{background:#2A1454;border-color:var(--line)}
-.level-segs i.on{background:var(--violet);border-color:var(--violet-hi)}
-.quest-row,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row{border-bottom-color:rgba(76,42,133,.5)}
-.district-own{border-top-color:rgba(76,42,133,.5)}
-#standing-line{color:var(--muted)}
-#standing-line b{color:var(--gold)}
-.friday-war-card{border-color:var(--gold)}
-
-/* ============================================================
-   v129.48.1 — GENERATED GOTHIC ICONS + FULL THEME COORDINATION
-   Mina: icons exactly like theme-2 preview; EVERYTHING coordinated.
-   One palette everywhere: deep purple-black #0D0618, panel #170B2E,
-   raised #20123F, violet #8B5CF6/#C084FC, gold #E8C766, text #F3EEFF,
-   muted #C4B5E8. Faction identity colors stay distinct; red is kept
-   only for danger/health/blood-faction semantics.
-   ============================================================ */
-:root{--bg:#0D0618;--panel:#170B2E;--panel2:#20123F;--panel3:#2A1454;--line:#4C2A85;--text:#F3EEFF;--muted:#C4B5E8;--gold:#E8C766;--violet:#8B5CF6;--violet-hi:#C084FC;--danger:#E63956}
-html,body,#app{background:#0D0618!important;color:var(--text)}
-body{background-image:radial-gradient(1100px 620px at 50% -10%,#2A1454 0%,#0D0618 62%)!important;background-attachment:fixed}
-::selection{background:#7C3AED;color:#fff}
-:focus-visible{outline:2px solid var(--violet-hi);outline-offset:2px}
-a{color:var(--violet-hi)}
-h1,h2,h3,h4,.screen-title,.section-title,.section-title-center,.shop-section{color:#FFFFFF}
-.muted,.screen-sub,.char-sub,.comp-desc,.item-quote,.item-rank,.gear-slot,.gear-empty,.quest-meta,.pack-unit,.pack-rate,.standings-title,.contract-drop,.event-txt,.council-seat-label{color:var(--muted)}
-/* generated icons: nav + header/resources, readable 24-38px */
-#bottomnav .nav-ic-img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 0 7px rgba(168,85,247,.65))}
-#bottomnav .nav-hero-img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(192,132,252,.8))}
-#bottomnav button{color:#C4B5E8;background:transparent}
-#bottomnav button.active{color:#FFFFFF;background:rgba(124,58,237,.30);box-shadow:inset 0 3px 0 var(--violet-hi),0 0 18px rgba(168,85,247,.5)}
-#bottomnav button.active .nav-ic-img,#bottomnav button.active .nav-hero-img{filter:drop-shadow(0 0 10px rgba(192,132,252,.95)) brightness(1.12)}
-.nav-dot{background:var(--gold);box-shadow:0 0 8px rgba(232,199,102,.9)}
-.ic-gold,.ic-gem,.ic-energy,.ic-health,.ic-xp,.ic-stone,.ic-swords{width:22px;height:22px;object-fit:contain;vertical-align:-5px;filter:drop-shadow(0 0 5px rgba(168,85,247,.45))}
-.ic-gold{filter:drop-shadow(0 0 5px rgba(232,199,102,.55))}
-.stat-ic .ic-gold,.stat-ic .ic-gem,.stat-ic .ic-energy,.stat-ic .ic-health{width:24px;height:24px}
-.top-xp .ic-xp{width:20px;height:20px}
-#btn-settings-top{background:rgba(32,18,63,.72)!important;border:1px solid var(--line)!important;border-radius:12px;padding:3px 5px}
-.ic-settings-img{width:30px;height:30px;object-fit:contain;display:block;filter:drop-shadow(0 0 7px rgba(168,85,247,.6))}
-.buy-btn .ic-gold,.price .ic-gold{width:20px;height:20px}
-/* header / slim bar / goal */
-#topbar,#slimbar{background:rgba(18,8,38,.97)!important;border-bottom:1px solid var(--line)!important;box-shadow:0 6px 24px rgba(0,0,0,.55)}
-#player-name,#slim-title{color:#FFFFFF}
-.level-badge{background:linear-gradient(180deg,#7C3AED,#5B21B6)!important;color:#fff!important;border:1px solid var(--violet-hi)!important}
-#topbar .vip-badge,.vip-badge{background:linear-gradient(180deg,#F5D76E,#D4AF37)!important;color:#2A1454!important;border:1px solid var(--gold)}
-#topbar .faction-emblem{border-color:var(--gold);background:#170B2E}
-.stat-num{color:#FFFFFF}.res-gold b,.slim-res .res-gold b{color:var(--gold)!important}
-.res-shards b,.slim-res .res-shards b{color:var(--violet-hi)!important}
-.goal-btn{background:rgba(124,58,237,.20)!important;border:1px solid var(--line)!important;color:#E9D5FF!important}
-.buff-chip,.active-buffs .buff-chip{background:#20123F!important;border:1px solid var(--line)!important;color:var(--muted)!important}
-/* every card/panel/row surface */
-.card,.item,.auth-card,.modal-card,.gear-card,.shop-card,.comp-card,.building-card,.deal-card,.contract-card,.district-card,.standings-card,.train-card,.pass-card,.king-card,.player-king-card,.showcase-card,.rival-card,.skill-card,.nemesis-card,.boss-weekly-card,.topup-faction-card,.topup-name-card,.vip-card,.weekly-card,.pack-card,.entry-card,.lb-rank-row,.reward-cell,.chat-msg,.dungeon-room,.pass-level-row,.faction,.avatar-opt,.title-chip,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row,.legend-card,.mega-card,.quest-item,.gift-card,.boss-card,.war-timer-card,.quick-contract-card,.again-contract-card,.train-duels-card,.friday-war-card,.board-player-card,.gc-code-row,.event-card,.stat-cell,.day-card,.journey-card,.play-now,.hero-frame,.char-hero,.council-card,.district-panel,.living-city-card,.trader-card,.frost-card,.season-card,.achievement-card,.story-card,.tower-card,.party-card,.settings-card,.profile-card{background:linear-gradient(180deg,#20123F,#170B2E)!important;border:1px solid var(--line)!important;color:var(--text)!important;box-shadow:0 6px 24px rgba(0,0,0,.5),0 0 0 1px rgba(168,85,247,.14)!important}
-.card::before{border-color:rgba(232,199,102,.30)!important}
-.item-img,.faction-img,.comp-img,.building-img,.hero-img-wrap,.trader-thumb,.flash-thumb,.event-thumb{background:radial-gradient(circle at 50% 38%,#2A1454,#000 82%)!important;border:1px solid var(--line)!important}
-.img-fallback,.skeleton{background:linear-gradient(100deg,#170B2E,#2A1454,#170B2E)!important;color:var(--muted)!important}
-.quest-row,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row,.train-duel-row,.council-mini-row,.district-own,.gear-row,.lb-row,.mega-row,.trader-row-info{border-bottom-color:rgba(76,42,133,.55)!important;color:var(--text)}
-/* buttons / tabs / chips / badges — one primary, calm rest, gold claim */
-button,.btn,.pass-btn,.buy-btn,.upgrade-btn,.train-btn,.chat-send,.auth-tab,.war-tab,.hub-tabs button,.lb-tabs button,.contracts-pills button,.day-chip,.quest-chip,.pill,.badge,.tier-badge,.rarity-badge,.role-badge,.event-badge-2x,.training-badge,.faction-pill,.king-badge,.title-badge,.nemesis-level-chip,.district-pill,.council-chip,.war-timer-chip,.level-segs i{background:#20123F!important;border:1px solid var(--line)!important;color:var(--text)!important;box-shadow:none}
-.btn.primary,button.primary,.auth-tab.active,.war-tab.active,.hub-tabs button.active,.lb-tabs button.active,.contracts-pills button.active,.day-chip.active,.quest-chip.active,.title-chip.active,.faction.selected,.avatar-opt.selected{background:linear-gradient(180deg,#9333EA,#6D28D9)!important;border:1px solid var(--violet-hi)!important;color:#FFFFFF!important;box-shadow:0 0 18px rgba(168,85,247,.55),inset 0 1px 0 rgba(255,255,255,.35)!important}
-.btn.danger,button.danger{background:linear-gradient(180deg,#E63956,#9F1239)!important;border-color:#FB7185!important;color:#fff!important;box-shadow:0 0 14px rgba(230,57,86,.38)!important}
-.btn.ghost{background:transparent!important;border-color:var(--line)!important;color:var(--violet-hi)!important}
-.btn.buy-gold,.buy-gold{background:linear-gradient(180deg,#F5D76E,#D4AF37)!important;border-color:var(--gold)!important;color:#2A1454!important}
-button:disabled,.btn:disabled,.locked button{opacity:.45;filter:grayscale(.55) hue-rotate(18deg)}
-.day-chip.ready,.claimable,.btn.claimable{background:linear-gradient(180deg,#F5D76E,#D4AF37)!important;border-color:var(--gold)!important;color:#2A1454!important;font-weight:900}
-.done,.claimed{border-color:rgba(232,199,102,.65)!important}
-.locked{color:var(--muted)!important}
-input,select,textarea,.auth-input{background:#120826!important;border:1px solid var(--line)!important;color:var(--text)!important}
-input::placeholder,textarea::placeholder{color:#9D8CFF}
-input:focus,select:focus,textarea:focus{border-color:var(--violet-hi)!important;box-shadow:0 0 0 2px rgba(168,85,247,.35)!important;outline:none}
-/* bars */
-.bar-track,.quest-bar,.district-bar,.level-segs i,.splash-bar,.loading-bar{background:#2A1454!important;border-color:var(--line)!important}
-.bar-fill,.quest-bar i,.district-bar i{background:linear-gradient(90deg,#7C3AED,#C084FC)!important}
-.bar-fill.health,.bar-health{background:linear-gradient(90deg,#C026D3,#E63956)!important}
-.bar-fill.energy,.energy-fill{background:linear-gradient(90deg,#7C3AED,#C084FC)!important}
-.bar-fill.xp,.bar-xp,.loading-bar i{background:linear-gradient(90deg,#D4AF37,#F5D76E)!important}
-.level-segs i.on{background:var(--violet)!important;border-color:var(--violet-hi)!important}
-/* splash / login / onboarding / loading / boot */
-#splash-screen{background:#0D0618!important}
-.splash-shade{background:linear-gradient(180deg,rgba(23,11,46,.30) 0%,rgba(23,11,46,0) 34%,rgba(23,11,46,.58) 62%,rgba(13,6,24,.96) 100%)!important}
-.splash-red,.auth-title .red{color:var(--violet-hi)!important;text-shadow:0 0 18px rgba(168,85,247,.65)}
-.splash-white,.auth-title .white{color:#FFFFFF!important}
-.splash-nightfall,.auth-nightfall{color:var(--gold)!important}
-.splash-tag,.auth-desc{color:#E9D5FF!important}
-.splash-stage{color:var(--gold)!important}.splash-pct,.splash-version,.auth-version{color:var(--muted)!important}
-.splash-bar{border-color:var(--gold)!important;background:rgba(23,11,46,.8)!important}
-.splash-bar i{background:linear-gradient(90deg,#7C3AED,#C084FC,#E8C766)!important}
-.splash-start{background:linear-gradient(180deg,#9333EA,#6D28D9)!important;border:1px solid var(--violet-hi)!important;color:#fff!important;box-shadow:0 0 22px rgba(168,85,247,.6)!important}
-#auth-screen,#onboarding-screen,#loading-screen{background:#0D0618!important;color:var(--text)}
-.auth-shade{background:linear-gradient(180deg,rgba(13,6,24,.25),rgba(13,6,24,.88))!important}
-.auth-label{color:var(--muted)!important}
-.loading-name{color:#fff!important}.loading-faction,.loading-tip{color:var(--muted)!important}.loading-text{color:var(--gold)!important}
-#boot-fail{background:#0D0618!important;color:#F3EEFF!important}
-/* modal / toast / banner / error */
-.modal{background:rgba(5,2,12,.76)!important}
-.modal-card{border-color:var(--violet-hi)!important;box-shadow:0 0 34px rgba(168,85,247,.45)!important}
-.toast{background:#20123F!important;border:1px solid var(--violet-hi)!important;color:#fff!important;box-shadow:0 0 22px rgba(168,85,247,.55)!important}
-.banner,.leader-call-banner{background:linear-gradient(90deg,#2A1454,#4C1D95)!important;color:#F3EEFF!important;border:1px solid var(--line)!important}
-.banner.gold,.deal-banner{background:linear-gradient(90deg,#713F12,#A16207)!important;color:#FFF7DB!important;border-color:var(--gold)!important}
-.error{background:#3B0A1E!important;border:1px solid var(--danger)!important;color:#FDA4AF!important}
-/* market / prices / rarity */
-.price,.gold{color:var(--gold)!important}
-.shard-price{color:var(--violet-hi)!important}
-.gear-stats,.shop-power,.comp-bonus,.rival-faction,.train-num,.cyber,.cyan{color:#C084FC!important}
-.purple{color:var(--violet-hi)!important}
-.deal-card,.friday-war-card,.event-card,.king-card,.boss-weekly-card,.weekly-card,.player-king-card,.showcase-card{border-color:rgba(232,199,102,.65)!important}
-/* council / arena / hideout / quests / chat / tables */
-.council-pick{background:#120826!important;color:var(--text)!important;border:1px solid var(--line)!important}
-.living-chip,.district-panel,.war-timer-chip{background:#170B2E!important;border-color:var(--line)!important;color:var(--text)!important}
-.chat-msg.mine{background:linear-gradient(180deg,#4C1D95,#2A1454)!important;border-color:var(--violet)!important}
-.chat-msg.theirs{background:#20123F!important}
-table,.rivalry-table{background:#170B2E!important;color:var(--text)!important}
-th{background:#2A1454!important;color:#fff!important}td{border-color:rgba(76,42,133,.55)!important}
-.lb-rank-row.top3{background:linear-gradient(90deg,#3B2A05,#20123F)!important;border-color:var(--gold)!important}
-.lb-me{outline:1px solid var(--violet-hi)}
-.hideout-theme-gold .building-card,.hideout-theme-shadow .building-card,.hideout-theme-tech .building-card,.hideout-theme-blood .building-card,.hideout-theme-void .building-card{background:linear-gradient(160deg,#241245,#170B2E)!important;border-color:var(--violet)!important}
-#btn-back{background:linear-gradient(180deg,#9333EA,#6D28D9)!important;border:1px solid var(--violet-hi)!important;color:#fff!important;box-shadow:0 0 14px rgba(168,85,247,.45)!important}
-
-/* v129.49 — night sweep theme/layout fixes */
-.btn:disabled,button:disabled,.train-btn:disabled,.pass-btn:disabled{background:#241245!important;color:#9D8CFF!important;border-color:var(--line)!important;opacity:.55!important;filter:grayscale(.4);box-shadow:none!important}
-.faction.selected,.avatar-opt.selected{background:#20123F!important;border:1px solid var(--violet-hi)!important;color:var(--text)!important;box-shadow:0 0 0 1px var(--violet-hi),0 0 18px rgba(168,85,247,.45)!important}
-.faction.selected .muted,.avatar-opt.selected .muted{color:#C4B5E8!important}
-.title-chip.active{background:#3B2A05!important;color:#FDE68A!important;border-color:var(--gold)!important}
+.quick-contract-card,.again-contract-card,.train-duels-card,.friday-war-card,.day-card,.journey-card,.play-now,.council-card,.district-panel,.living-city-card,.trader-card,.frost-card,.season-card,.achievement-card,.story-card,.tower-card,.party-card,.settings-card,.profile-card,.board-card,.bet-card{background:linear-gradient(180deg,#1E2C4A,#16233F);border-color:#2C3E63;color:#FFFFFF}
+.quick-contract-card .muted,.again-contract-card .muted,.train-duels-card .muted,.friday-war-card .muted,.day-card .muted,.journey-card .muted,.play-now .muted,.council-card .muted,.district-panel .muted,.living-city-card .muted,.trader-card .muted,.frost-card .muted,.season-card .muted,.achievement-card .muted,.story-card .muted,.tower-card .muted,.party-card .muted,.settings-card .muted,.profile-card .muted,.board-card .muted,.bet-card .muted{color:#C9BFA6}
+.goal-btn{display:block;width:100%;text-align:center;background:#FFF3D6;border:1px solid #D4AF37;color:#16233F;border-radius:999px;padding:4px 10px;font-family:inherit;font-weight:800;font-size:.85em;cursor:pointer}
+.goal-highlight{outline:2px solid #D4AF37!important;box-shadow:0 0 18px rgba(212,175,55,.55)!important}
+.day-badge{background:#D4AF37;color:#16233F}
+.event-card.event-xp{background:linear-gradient(135deg,#1E2C4A,#16233F)!important;border-color:#D4AF37}
+.btn.buy-gold,.buy-gold{background:#D4AF37!important;border-color:#B8912A!important;color:#16233F!important;font-weight:900}
+.day-chip.ready,.claimable,.btn.claimable{background:#1e7a3c!important;border-color:#1e7a3c!important;color:#fff!important;font-weight:900}
+.faction.selected,.avatar-opt.selected{background:#1E2C4A!important;border-color:#D4AF37!important;color:#FFFFFF!important;box-shadow:0 0 0 1px #D4AF37,0 0 24px rgba(212,175,55,.25)!important}
+.title-chip.active{background:#D4AF37!important;color:#16233F!important;border-color:#B8912A!important}
+button:disabled,.btn:disabled,.train-btn:disabled,.pass-btn:disabled{opacity:.45;filter:grayscale(.7);cursor:not-allowed}
 .market-tabs{mask-image:linear-gradient(to left,transparent,#000 28px,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to left,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 .hub-tabs button{white-space:nowrap;font-size:.92em}
-.event-card.event-xp{background:linear-gradient(135deg,#2A1454,#4C1D95)!important;border-color:var(--violet)!important}
-.day-badge{background:var(--gold)!important;color:#241245!important}
 .council-mini-row>span:first-child{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
-.goal-highlight{outline:2px solid var(--gold)!important;box-shadow:0 0 22px rgba(232,199,102,.65)!important}
 .shop-grid .shop-img{max-height:150px;object-fit:contain}
 .shop-card{padding:10px!important}
 #screen-party .card,#screen-dungeon .card{min-height:120px}
 .faction{padding:12px!important}
-.avatar-wrap .faction-emblem,.faction-emblem{width:22px!important;height:22px!important}
+input[type="checkbox"]{width:20px;height:20px;accent-color:#C0392B}
+.gear-thumb-empty{background:#1E2C4A!important;border:1px dashed #2C3E63}
 .tier-badge{filter:saturate(.65)}
-input[type="checkbox"]{width:20px;height:20px;accent-color:#9333EA}
-.gear-thumb-empty{background:#170B2E!important;border:1px dashed var(--line)}
-#topbar{padding-top:4px!important;padding-bottom:4px!important}
-.res-num,.stat-num{color:var(--text)!important}
-.btn.buy-gold{background:linear-gradient(180deg,#713F12,#92400E)!important;border:1px solid var(--gold)!important;color:#FFF7DB!important}
-.train-duel-row .btn,.contract-card .btn.primary{box-shadow:none!important}
-
-/* v129.49.2 — header like theme-2 preview (Mina): avatar circle +
-   name + level under, then 4 resource columns gold/shards/energy/
-   health (icon top, number, small label under). One row, worst-case
-   numbers scale via fitHeaderNum — never truncate/wrap. */
-#topbar{padding:7px 8px 5px!important;gap:4px}
+/* header resource columns (layout kept, original colors) */
+#topbar{padding:7px 8px 5px;gap:3px}
 .top-row.header-v2{display:flex;align-items:center;gap:6px;width:100%;flex-wrap:nowrap;justify-content:flex-start}
-.header-v2 .player-widget{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;cursor:pointer}
-#topbar .header-v2 #player-avatar{width:50px;height:50px;flex:0 0 auto;border:2px solid var(--violet-hi);border-radius:50%;box-shadow:0 0 14px rgba(168,85,247,.65);overflow:hidden}
+.header-v2 .player-widget{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;cursor:pointer}
+#topbar .header-v2 #player-avatar{width:46px;height:46px;flex:0 0 auto;border:2px solid #D4AF37;border-radius:50%;box-shadow:0 0 12px rgba(212,175,55,.4);overflow:hidden}
 #topbar .header-v2 #player-avatar .avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-.header-v2 .player-meta{display:flex;flex-direction:column;justify-content:center;gap:1px;flex:0 1 auto;min-width:0;line-height:1.25}
-.header-v2 #player-name{font-weight:900;font-size:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:76px}
+.header-v2 .player-meta{display:flex;flex-direction:column;justify-content:center;gap:1px;flex:1 1 auto;min-width:0;line-height:1.25}
+.header-v2 #player-name{font-weight:900;font-size:16px;color:#16233F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 .header-v2 .player-sub{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.header-v2 .level-badge{background:none!important;border:none!important;box-shadow:none!important;color:var(--violet-hi)!important;font-size:11.5px;font-weight:800;padding:0}
+.header-v2 .level-badge{background:#1d4ed8;color:#fff;font-size:11.5px;font-weight:800;padding:0 8px;border-radius:999px}
 .header-v2 .vip-badge{padding:0 6px;font-size:10px;line-height:1.6}
-.header-v2 .res-cols{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:1.32fr 1fr 1.05fr 1.18fr;gap:2px;align-items:start}
-.header-v2 .res-col{display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;text-align:center}
-.header-v2 .res-col .stat-ic{line-height:0}
-.header-v2 .res-col .stat-ic img{width:25px;height:25px;object-fit:contain}
-.header-v2 .res-col .stat-num{font-weight:900;color:#fff;white-space:nowrap;line-height:1.3;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.header-v2 .stat-gold .stat-num{color:var(--gold)}
-.header-v2 .res-label{font-size:10.5px;color:var(--muted);line-height:1.25;white-space:nowrap}
-.header-v2 .res-col .stat-track{width:82%;height:3px;margin-top:2px}
-.header-v2 #btn-settings-top{flex:0 0 auto;padding:2px 3px!important}
-.header-v2 .ic-settings-img{width:26px;height:26px}
-@media (max-width:380px){
-  .header-v2{gap:4px}
-  #topbar .header-v2 #player-avatar{width:44px;height:44px}
-  .header-v2 #player-name{font-size:14.5px;max-width:62px}
-  .header-v2 .level-badge{font-size:10.5px}
-  .header-v2 .res-col .stat-ic img{width:22px;height:22px}
-  .header-v2 .res-label{font-size:10px}
-  .header-v2 .ic-settings-img{width:23px;height:23px}
-}
-/* v129.49.2b — resource columns full-width row under identity
-   (one-row squeezed worst-case numbers into each other at 360). */
 #topbar .res-cols{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.1fr;gap:2px;width:100%;align-items:start}
 #topbar .res-col{display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;text-align:center}
 #topbar .res-col .stat-ic{line-height:0}
-#topbar .res-col .stat-ic img{width:26px;height:26px;object-fit:contain}
-#topbar .res-col .stat-num{font-weight:900;color:#fff;white-space:nowrap;line-height:1.3;font-variant-numeric:tabular-nums}
-#topbar .stat-gold .stat-num{color:var(--gold)}
-#topbar .res-label{font-size:11px;color:var(--muted);line-height:1.25;white-space:nowrap}
+#topbar .res-col .stat-ic img,#topbar .res-col .stat-ic svg{width:24px;height:24px;object-fit:contain}
+#topbar .res-col .stat-num{font-weight:900;color:#16233F;white-space:nowrap;line-height:1.3;font-variant-numeric:tabular-nums}
+#topbar .stat-gold .stat-num{color:#B8912A}
+#topbar .stat-shards .stat-num{color:#C0392B}
+#topbar .stat-energy .stat-num{color:#2E86C1}
+#topbar .stat-health .stat-num{color:#E63956}
+#topbar .res-label{font-size:11px;color:#6B7280;line-height:1.25;white-space:nowrap}
 #topbar .res-col .stat-track{width:70%;height:3px;margin-top:2px}
-.header-v2 .player-meta{flex:1 1 auto}
-.header-v2 #player-name{max-width:180px}
-@media (max-width:380px){#topbar .res-col .stat-ic img{width:24px;height:24px}}
-/* v129.49.2c — header height trim */
-#topbar{gap:3px}
-#topbar .header-v2 #player-avatar{width:46px;height:46px}
-#topbar .res-col .stat-ic img{width:24px;height:24px}
-
-/* ============================================================
-   v129.50 — LIGHT ROYAL-GOLD POLISHED (Mina 2026-12-13:
-   «ارجع للفاتح المصقول»). Single light theme replacing gothic
-   purple base. Warm ivory page #F7F1E3, cream cards #FFFDF6,
-   navy ink #16233F, gold trim #D4AF37, crimson primary #C0392B
-   (one primary/screen, calm rest, gold claimable). Generated
-   icons kept, adapted light (soft gold shadow; nav stays navy
-   so luminous icons read). Header resource columns + loop kept.
-   AA: text #16233F on #FFFDF6 >12, muted #5B6478 on #F7F1E3 >5.5,
-   gold text #8E6B1F on cream >4.6, crimson on white >5.
-   Faction colors distinct: blood #C0392B, shadow #7C3AED,
-   tech #0E7490, void #6D28D9.
-   ============================================================ */
-:root{--bg:#F7F1E3;--panel:#FFFDF6;--panel2:#F3EAD2;--panel3:#EDE0BE;--line:#D9CFAF;--text:#16233F;--muted:#5B6478;--gold:#B8912A;--gold-hi:#D4AF37;--violet:#7C3AED;--violet-hi:#8B5CF6;--danger:#C0392B;--red:#C0392B;--cyan:#0E7490;--purple:#7C3AED;--green:#15803D;--faction-accent:#B8912A;--radius:14px;--shadow:0 4px 18px rgba(22,35,63,.14),0 0 0 1px rgba(212,175,55,.22)}
-html,body,#app{background:#F7F1E3!important;color:var(--text)}
-body{background-image:radial-gradient(1100px 620px at 50% -10%,#FFF3D6 0%,#F7F1E3 62%)!important;background-attachment:fixed}
-::selection{background:#D4AF37;color:#16233F}
-:focus-visible{outline:2px solid #B8912A;outline-offset:2px}
-a{color:#9A3412}
-h1,h2,h3,h4,.screen-title,.section-title,.section-title-center,.shop-section{color:#16233F}
-.game-screen>h2,.screen-title{-webkit-text-fill-color:#16233F!important;color:#16233F!important;border-inline-start:4px solid var(--gold-hi)}
-.muted,.screen-sub,.char-sub,.comp-desc,.item-quote,.item-rank,.gear-slot,.gear-empty,.quest-meta,.pack-unit,.pack-rate,.standings-title,.contract-drop,.event-txt,.council-seat-label{color:var(--muted)}
-/* generated icons adapted light */
-#bottomnav .nav-ic-img{filter:drop-shadow(0 0 6px rgba(212,175,55,.55))}
-#bottomnav .nav-hero-img{filter:drop-shadow(0 0 7px rgba(212,175,55,.7))}
-.ic-gold,.ic-gem,.ic-energy,.ic-health,.ic-xp,.ic-stone,.ic-swords{filter:drop-shadow(0 1px 3px rgba(22,35,63,.35))}
-.ic-settings-img{filter:drop-shadow(0 1px 3px rgba(22,35,63,.35))}
-#btn-settings-top{background:#FFFDF6!important;border:1px solid var(--line)!important}
-/* header / slim / goal — resource columns kept */
-#topbar,#slimbar{background:rgba(255,253,246,.97)!important;border-bottom:1px solid var(--line)!important;box-shadow:0 4px 18px rgba(22,35,63,.12)}
-#player-name,#slim-title,.header-v2 #player-name{color:#16233F!important}
-#topbar .header-v2 #player-avatar{border-color:var(--gold-hi);box-shadow:0 0 0 2px rgba(212,175,55,.35),0 4px 12px rgba(22,35,63,.25)}
-.header-v2 .level-badge{color:#9A3412!important}
-#topbar .vip-badge,.vip-badge{background:linear-gradient(180deg,#F5D76E,#D4AF37)!important;color:#16233F!important;border:1px solid var(--gold-hi)}
-#topbar .faction-emblem{border-color:var(--gold-hi);background:#FFFDF6}
-.stat-num,.res-num,#topbar .res-col .stat-num,.header-v2 .res-col .stat-num{color:#16233F!important}
-#topbar .stat-gold .stat-num,.header-v2 .stat-gold .stat-num{color:#8E6B1F!important}
-#topbar .res-label,.header-v2 .res-label{color:var(--muted)!important}
-.res-gold b,.slim-res .res-gold b{color:#8E6B1F!important}
-.res-shards b,.slim-res .res-shards b{color:#C0392B!important}
-.goal-btn{background:#FFF3D6!important;border:1px solid var(--gold-hi)!important;color:#7C4A03!important}
-.buff-chip,.active-buffs .buff-chip{background:#F3EAD2!important;border:1px solid var(--line)!important;color:var(--muted)!important}
-.top-xp b{color:var(--muted)}
-/* bottom nav stays navy — luminous generated icons read on it */
-#bottomnav{background:#16233F!important;border-top:2px solid var(--gold-hi)!important;box-shadow:0 -6px 24px rgba(22,35,63,.35)}
-#bottomnav button{color:#E8DCC0!important;background:transparent!important}
-#bottomnav button.active{color:#FFFFFF!important;background:rgba(212,175,55,.22)!important;box-shadow:inset 0 3px 0 var(--gold-hi)!important}
-#bottomnav button.active .nav-ic-img,#bottomnav button.active .nav-hero-img{filter:drop-shadow(0 0 10px rgba(245,215,110,.95)) brightness(1.15)}
-.nav-hero-circle{background:radial-gradient(circle at 50% 35%,#C0392B,#7F1D1D)!important;border:2px solid var(--gold-hi)!important;box-shadow:0 0 18px rgba(212,175,55,.65)}
-.nav-dot{background:#C0392B;box-shadow:0 0 8px rgba(192,57,43,.8)}
-/* every card/panel/row — cream on ivory */
-.card,.item,.auth-card,.modal-card,.gear-card,.shop-card,.comp-card,.building-card,.deal-card,.contract-card,.district-card,.standings-card,.train-card,.pass-card,.king-card,.player-king-card,.showcase-card,.rival-card,.skill-card,.nemesis-card,.boss-weekly-card,.topup-faction-card,.topup-name-card,.vip-card,.weekly-card,.pack-card,.entry-card,.lb-rank-row,.reward-cell,.chat-msg,.dungeon-room,.pass-level-row,.faction,.avatar-opt,.title-chip,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row,.legend-card,.mega-card,.quest-item,.gift-card,.boss-card,.war-timer-card,.quick-contract-card,.again-contract-card,.train-duels-card,.friday-war-card,.board-player-card,.gc-code-row,.event-card,.stat-cell,.day-card,.journey-card,.play-now,.hero-frame,.char-hero,.council-card,.district-panel,.living-city-card,.trader-card,.frost-card,.season-card,.achievement-card,.story-card,.tower-card,.party-card,.settings-card,.profile-card{background:linear-gradient(180deg,#FFFDF6,#FBF3DE)!important;border:1px solid var(--line)!important;color:var(--text)!important;box-shadow:var(--shadow)!important}
-.card::before{border-color:rgba(212,175,55,.4)!important}
-.card:hover,.item:hover{border-color:var(--gold-hi)}
-.card h3,.item h3,.contract-card h3,.train-card h3,.skill-card h3{color:#16233F}
-.char-hero,.hero-frame{background:linear-gradient(160deg,#FFF3D6,#FFFDF6)!important;border-color:var(--gold-hi)!important}
-.hero-img-wrap{border:2px solid var(--gold-hi);box-shadow:0 0 0 3px rgba(212,175,55,.3),0 8px 24px rgba(22,35,63,.25);background:#16233F}
-.item-img,.faction-img,.comp-img,.building-img,.trader-thumb,.flash-thumb,.event-thumb{background:radial-gradient(circle at 50% 38%,#2C3E63,#000 82%)!important;border:1px solid var(--line)!important}
-.img-fallback,.skeleton{background:linear-gradient(100deg,#F3EAD2,#FFFDF6,#F3EAD2)!important;color:var(--muted)!important}
-.quest-row,.friend-row,.cosmetic-row,.market-row,.bounty-row,.election-row,.live-row,.train-duel-row,.council-mini-row,.district-own,.gear-row,.lb-row,.mega-row,.trader-row-info{border-bottom-color:#E3D6B4!important;color:var(--text)}
-.gear-thumb-empty{background:#F3EAD2!important;border:1px dashed var(--line)}
-/* buttons/tabs/chips — one crimson primary, calm rest, gold claim */
-button,.btn,.pass-btn,.buy-btn,.upgrade-btn,.train-btn,.chat-send,.auth-tab,.war-tab,.hub-tabs button,.lb-tabs button,.contracts-pills button,.day-chip,.quest-chip,.pill,.badge,.tier-badge,.rarity-badge,.role-badge,.event-badge-2x,.training-badge,.faction-pill,.king-badge,.title-badge,.nemesis-level-chip,.district-pill,.council-chip,.war-timer-chip,.level-segs i{background:#FFFDF6!important;border:1px solid var(--line)!important;color:var(--text)!important;box-shadow:none}
-.btn.primary,button.primary,.auth-tab.active,.war-tab.active,.hub-tabs button.active,.lb-tabs button.active,.contracts-pills button.active,.day-chip.active,.quest-chip.active{background:linear-gradient(180deg,#D64541,#C0392B)!important;border:1px solid #922B21!important;color:#FFFFFF!important;box-shadow:0 4px 16px rgba(192,57,43,.35),inset 0 1px 0 rgba(255,255,255,.35)!important}
-.faction.selected,.avatar-opt.selected{background:#FFF3D6!important;border:1px solid var(--gold-hi)!important;color:var(--text)!important;box-shadow:0 0 0 1px var(--gold-hi),0 6px 18px rgba(212,175,55,.35)!important}
-.faction.selected .muted,.avatar-opt.selected .muted{color:var(--muted)!important}
-.title-chip.active{background:#FFF3D6!important;color:#7C4A03!important;border-color:var(--gold-hi)!important}
-.btn.danger,button.danger{background:linear-gradient(180deg,#C0392B,#922B21)!important;border-color:#7F1D1D!important;color:#fff!important}
-.btn.ghost{background:transparent!important;border-color:var(--line)!important;color:#9A3412!important}
-.btn.buy-gold,.buy-gold{background:linear-gradient(180deg,#F5D76E,#D4AF37)!important;border-color:var(--gold-hi)!important;color:#16233F!important}
-.day-chip.ready,.claimable,.btn.claimable{background:linear-gradient(180deg,#F5D76E,#D4AF37)!important;border-color:var(--gold-hi)!important;color:#16233F!important;font-weight:900}
-button:disabled,.btn:disabled,.train-btn:disabled,.pass-btn:disabled,.locked button{background:#EDE6D6!important;color:#8A8FA3!important;border-color:#D9CFAF!important;opacity:.75!important;filter:grayscale(.35);box-shadow:none!important}
-.done,.claimed{border-color:rgba(184,145,42,.65)!important}
-.locked{color:var(--muted)!important}
-input,select,textarea,.auth-input{background:#FFFFFF!important;border:1px solid var(--line)!important;color:var(--text)!important}
-input::placeholder,textarea::placeholder{color:#8A8FA3}
-input:focus,select:focus,textarea:focus{border-color:var(--gold-hi)!important;box-shadow:0 0 0 2px rgba(212,175,55,.4)!important;outline:none}
-input[type="checkbox"]{accent-color:#C0392B}
-/* bars */
-.bar-track,.quest-bar,.district-bar,.level-segs i,.splash-bar,.loading-bar,.stat-track{background:#EDE0BE!important;border-color:var(--line)!important}
-.bar-fill,.quest-bar i,.district-bar i{background:linear-gradient(90deg,#B8912A,#D4AF37)!important}
-.bar-fill.health,.bar-health{background:linear-gradient(90deg,#C0392B,#E5734D)!important}
-.bar-fill.energy,.energy-fill{background:linear-gradient(90deg,#2E86C1,#5DADE2)!important}
-.bar-fill.xp,.bar-xp,.loading-bar i{background:linear-gradient(90deg,#B8912A,#F5D76E)!important}
-.level-segs i.on{background:#C0392B!important;border-color:#922B21!important}
-/* splash keeps night art; auth/onboarding/loading light */
-#splash-screen{background:#16233F!important}
-.splash-shade{background:linear-gradient(180deg,rgba(22,35,63,.28) 0%,rgba(22,35,63,0) 34%,rgba(22,35,63,.55) 62%,rgba(22,35,63,.94) 100%)!important}
-.splash-red,.auth-title .red{color:#E5734D!important}
-.splash-white,.auth-title .white{color:#FFFFFF!important}
-.splash-nightfall,.auth-nightfall{color:var(--gold-hi)!important}
-.splash-tag{color:#F5EDD8!important}
-.auth-desc{color:var(--muted)!important}
-.splash-stage{color:var(--gold-hi)!important}.splash-pct,.splash-version{color:#E8DCC0!important}
-.auth-version{color:var(--muted)!important}
-.splash-bar{border-color:var(--gold-hi)!important;background:rgba(22,35,63,.8)!important}
-.splash-bar i{background:linear-gradient(90deg,#C0392B,#D4AF37)!important}
-.splash-start{background:linear-gradient(180deg,#D64541,#C0392B)!important;border:1px solid var(--gold-hi)!important;color:#fff!important;box-shadow:0 6px 22px rgba(192,57,43,.5)!important}
-#auth-screen,#onboarding-screen,#loading-screen{background:#F7F1E3!important;color:var(--text)}
-.auth-shade{background:linear-gradient(180deg,rgba(247,241,227,.25),rgba(247,241,227,.9))!important}
-.auth-label{color:var(--muted)!important}
-.loading-name{color:#16233F!important}.loading-faction,.loading-tip{color:var(--muted)!important}.loading-text{color:#8E6B1F!important}
-#boot-fail{background:#F7F1E3!important;color:#16233F!important}
-/* modal/toast/banner/error */
-.modal{background:rgba(22,35,63,.55)!important}
-.modal-card{border-color:var(--gold-hi)!important;box-shadow:0 12px 40px rgba(22,35,63,.35)!important}
-.toast{background:#16233F!important;border:1px solid var(--gold-hi)!important;color:#FFF7DB!important;box-shadow:0 8px 26px rgba(22,35,63,.4)!important}
-.banner,.leader-call-banner{background:#16233F!important;color:#F5EDD8!important;border:1px solid var(--gold-hi)!important}
-.banner.gold,.deal-banner{background:linear-gradient(90deg,#F5D76E,#D4AF37)!important;color:#16233F!important;border-color:var(--gold-hi)!important}
-.error{background:#FDECEA!important;border:1px solid #C0392B!important;color:#922B21!important}
-/* market/prices */
-.price,.gold{color:#8E6B1F!important}
-.shard-price{color:#C0392B!important}
-.gear-stats,.shop-power,.comp-bonus,.rival-faction,.train-num,.cyber,.cyan{color:#0E7490!important}
-.purple{color:#7C3AED!important}
-.deal-card,.friday-war-card,.event-card,.king-card,.boss-weekly-card,.weekly-card,.player-king-card,.showcase-card{border-color:rgba(184,145,42,.7)!important}
-.event-card.event-xp{background:linear-gradient(135deg,#FFF3D6,#FDE9C8)!important;border-color:var(--gold-hi)!important}
-.day-badge{background:var(--gold-hi)!important;color:#16233F!important}
-.goal-highlight{outline:2px solid var(--gold-hi)!important;box-shadow:0 0 22px rgba(212,175,55,.6)!important}
-/* council/arena/hideout/quests/chat/tables */
-.council-pick{background:#FFFFFF!important;color:var(--text)!important;border:1px solid var(--line)!important}
-.living-chip,.district-panel,.war-timer-chip{background:#FFFDF6!important;border-color:var(--line)!important;color:var(--text)!important}
-.chat-msg.mine{background:#FDE9C8!important;border-color:var(--gold-hi)!important}
-.chat-msg.theirs{background:#FFFDF6!important}
-table,.rivalry-table{background:#FFFDF6!important;color:var(--text)!important}
-th{background:#16233F!important;color:#F5EDD8!important}td{border-color:#E3D6B4!important}
-.lb-rank-row.top3{background:linear-gradient(90deg,#FFF3D6,#FFFDF6)!important;border-color:var(--gold-hi)!important}
-.lb-me{outline:1px solid var(--gold-hi)}
-.lb-pts{color:#8E6B1F}
-.hideout-theme-gold .building-card,.hideout-theme-shadow .building-card,.hideout-theme-tech .building-card,.hideout-theme-blood .building-card,.hideout-theme-void .building-card{background:linear-gradient(160deg,#FFF3D6,#FFFDF6)!important;border-color:var(--gold-hi)!important}
-#btn-back{background:linear-gradient(180deg,#D64541,#C0392B)!important;border:1px solid #922B21!important;color:#fff!important;box-shadow:0 4px 14px rgba(192,57,43,.35)!important}
-#standing-line{color:var(--muted)}#standing-line b{color:#8E6B1F}
-.view-full{background:rgba(22,35,63,.88);color:#fff}
-/* v129.50b auth art shade: title/tagline readable over cover */
-.auth-shade{background:linear-gradient(180deg,rgba(22,35,63,.72) 0%,rgba(22,35,63,.35) 38%,rgba(247,241,227,.92) 78%)!important}
-.auth-title .white{color:#FFFFFF!important;text-shadow:0 2px 12px rgba(0,0,0,.8)}
-.auth-title .red{color:#FF8A65!important;text-shadow:0 2px 12px rgba(0,0,0,.8)}
-.auth-nightfall{color:#F5D76E!important;text-shadow:0 2px 10px rgba(0,0,0,.8)}
-#auth-screen .auth-desc{color:#FFF7DB!important;text-shadow:0 1px 8px rgba(0,0,0,.9)}
-.auth-version{color:#5B6478!important}
+.header-v2 #btn-settings-top{flex:0 0 auto;padding:2px 3px}
+.header-v2 .ic-settings-img{width:26px;height:26px}
+.ic-gold,.ic-gem,.ic-energy,.ic-health,.ic-xp,.ic-stone,.ic-swords{width:20px;height:20px;object-fit:contain;vertical-align:-4px}
+@media (max-width:380px){
+  .header-v2{gap:4px}
+  #topbar .header-v2 #player-avatar{width:44px;height:44px}
+  .header-v2 #player-name{font-size:14.5px}
+  .header-v2 .level-badge{font-size:10.5px}
+  #topbar .res-col .stat-ic img,#topbar .res-col .stat-ic svg{width:22px;height:22px}
+  #topbar .res-label{font-size:10px}
+  .header-v2 .ic-settings-img{width:23px;height:23px}
+}
+.hub-tabs button.active,.hub-tabs .hub-tab.active{background:#C0392B;border-color:#C0392B;color:#fff}
+.chat-msg.mine{background:#1E2C4A;border:1px solid #D4AF37;color:#FFFFFF}
