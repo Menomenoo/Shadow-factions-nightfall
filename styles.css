@@ -2422,3 +2422,13 @@ button:disabled,.btn:disabled,.train-btn:disabled,.pass-btn:disabled{opacity:.45
 .play-chip{border:1px solid #2C3E63;background:#1E2C4A;color:#DCE6F7;border-radius:999px;padding:5px 12px;font-family:inherit;font-weight:800;font-size:.88em;cursor:pointer;white-space:nowrap}
 .hero-sub{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
 .hero-sub .share-hero-btn{margin-top:0}
+
+/* v129.46.1 — header alignment (Mina screenshot: faction emblem far
+   from name next to VIP, big avatar/name gap). Root cause: widget+meta
+   flex:1 stretched across the row. Group avatar+name+level+emblem+VIP
+   tightly at RTL start; settings gear alone at far end. */
+.top-row{justify-content:space-between}
+.player-widget{flex:0 1 auto;gap:6px}
+.player-meta{flex:0 1 auto;gap:6px}
+#player-name{max-width:36vw}
+.player-badges{gap:5px}
