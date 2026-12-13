@@ -16,6 +16,7 @@
    seller credits), seasonal story, paid cosmetics, real push plumbing. */
 (function(){
 'use strict';
+window.__nightfallBooted = true; /* v129.45.1 — parse+start proof; watchdog self-heals mixed-cache loads */
 const D = window.NIGHTFALL_DATA;
 const CFG = window.NIGHTFALL_CONFIG || {};
 const $ = s => document.querySelector(s);
@@ -299,7 +300,7 @@ function showModal(html){ byId('modal-body').innerHTML=html; byId('modal').class
    This was missing in the standalone build, so every call to it threw
    and checkSession() wrongly reported "server unavailable". */
 function showScreen(sel){ $$('.screen').forEach(s=>s.classList.remove('active')); const el=$(sel); if(el) el.classList.add('active'); }
-$('#modal-close').onclick = ()=> $('#modal').classList.add('hidden');
+const _b_modal_close=$('#modal-close'); if(_b_modal_close) _b_modal_close.onclick = ()=> $('#modal').classList.add('hidden');
 function err(msg){ const e=$('#auth-error'); e.textContent=msg; e.classList.remove('hidden'); hideAuthDiag(); }
 /* v129.14 (HIGH-2 diag) — سطر تشخيصي صغير تحت #auth-error: الخطوة التي
    فشلت + رسالة الخطأ الحقيقية المختصرة. بلا بيانات حساسة أبداً: تُحذف
@@ -2955,11 +2956,11 @@ function updateQuestsDot(){
   if(d) d.classList.toggle('hidden', !questsDotNeeded());
 }
 $$('#bottomnav button').forEach(b=>{ if(b.dataset.screen) b.onclick = ()=>{ if(b.dataset.screen==='arena' && state) state.arenaTab='arena'; go(b.dataset.screen); }; });
-$('#btn-back').onclick = ()=>go(prevScreen || 'character');
+const _b_btn_back=$('#btn-back'); if(_b_btn_back) _b_btn_back.onclick = ()=>go(prevScreen || 'character');
 const _shardDoor=$('#shard-door'); if(_shardDoor) _shardDoor.onclick=()=>go('topup'); /* v129.45 */
 const _slimShardDoor=$('#slim-shard-door'); if(_slimShardDoor) _slimShardDoor.onclick=()=>go('topup');
-$('#player-widget').onclick = ()=>go('character'); /* v129.21 — one settings door (the gear); the avatar goes home */
-$('#btn-settings-top').onclick = ()=>go('settings');
+const _b_player_widget=$('#player-widget'); if(_b_player_widget) _b_player_widget.onclick = ()=>go('character'); /* v129.21 — one settings door (the gear); the avatar goes home */
+const _b_btn_settings_top=$('#btn-settings-top'); if(_b_btn_settings_top) _b_btn_settings_top.onclick = ()=>go('settings');
 
 /* v63 — "entering the city" loading screen (from the original): a dark
    navy full-screen overlay shown after sign-in and on session restore,
@@ -3065,7 +3066,7 @@ async function splashBoot(){
   else { splashSetProgress(45, 'جارٍ فحص الجلسة…'); await checkSession(); }
   splashReady();
 }
-$('#btn-splash-start').onclick = ()=>{ if(!(splashReadyFlag || splashSlowReleased)) return; hideSplash(); };
+const _b_btn_splash_start=$('#btn-splash-start'); if(_b_btn_splash_start) _b_btn_splash_start.onclick = ()=>{ if(!(splashReadyFlag || splashSlowReleased)) return; hideSplash(); };
 
 /* ---------- Auth ---------- */
 function sbMissingUi(){ err('تعذّر تحميل مكتبة الاتصال — جرّب زر الإصلاح'); authDiag('checkSession/no-library', 'supabase-js.js لم تتحمّل'); $('#btn-retry-auth').classList.add('hidden'); $('#btn-repair-auth').classList.remove('hidden'); }
@@ -3352,17 +3353,17 @@ function showGame(){ syncServerTime(); if(state) sanitizeState(state, profile); 
      && !(typeof maybeShowLeaderCallSplash==='function' && maybeShowLeaderCallSplash())
      && typeof maybeShowFrostSplash==='function') maybeShowFrostSplash();
 }
-$('#btn-retry-auth').onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#btn-repair-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); hideAuthDiag(); checkSession(); };
+const _b_btn_retry_auth=$('#btn-retry-auth'); if(_b_btn_retry_auth) _b_btn_retry_auth.onclick = ()=>{ $('#btn-retry-auth').classList.add('hidden'); $('#btn-repair-auth').classList.add('hidden'); $('#auth-error').classList.add('hidden'); hideAuthDiag(); checkSession(); };
 /* v129.13 — زر الإصلاح: يلغي تسجيل الـ Service Worker ويمسح كل الـ
    caches ثم يعيد التحميل مع ?cb=<timestamp> — يعالج حالة كاش تالف
    (مكتبة Supabase لم تتحمل) حتمياً. لا يمس localStorage أبداً: اللاعب
    يبقى مسجلاً دخوله. */
-$('#btn-repair-auth').onclick = async ()=>{
+const _b_btn_repair_auth=$('#btn-repair-auth'); if(_b_btn_repair_auth) _b_btn_repair_auth.onclick = async ()=>{
   try{ if('serviceWorker' in navigator){ const regs = await navigator.serviceWorker.getRegistrations(); for(const r of regs){ try{ await r.unregister(); }catch(e){} } } }catch(e){}
   try{ if(window.caches){ const keys = await caches.keys(); for(const k of keys){ try{ await caches.delete(k); }catch(e){} } } }catch(e){}
   location.href = location.pathname + '?cb=' + Date.now();
 };
-$('#btn-signin').onclick = async ()=>{
+const _b_btn_signin=$('#btn-signin'); if(_b_btn_signin) _b_btn_signin.onclick = async ()=>{
   if(!sb){ err('تعذّر تحميل مكتبة الاتصال — جرّب زر الإصلاح'); $('#btn-repair-auth').classList.remove('hidden'); return; }
   const email=$('#auth-email').value.trim(), pw=$('#auth-password').value;
   $('#auth-error').classList.add('hidden');
@@ -3390,7 +3391,7 @@ $('#btn-signin').onclick = async ()=>{
     authDiag('sign-in', e);
   }
 };
-$('#btn-signup').onclick = async ()=>{
+const _b_btn_signup=$('#btn-signup'); if(_b_btn_signup) _b_btn_signup.onclick = async ()=>{
   if(!sb){ err('تعذّر تحميل مكتبة الاتصال — جرّب زر الإصلاح'); $('#btn-repair-auth').classList.remove('hidden'); return; }
   const email=$('#auth-email').value.trim(), pw=$('#auth-password').value;
   $('#auth-error').classList.add('hidden');
@@ -3442,7 +3443,7 @@ function buildFactions(){
     `<div class="faction">${imgTag('faction-void','faction-img','أسياد العدم')}<b>أسياد العدم</b><br><span class="muted">فصيل سري — يُفتح بشروط خفية داخل اللعبة.</span></div>`;
   $$('#faction-list .faction[data-f]').forEach(el=> el.onclick=()=>{ selectedFaction=el.dataset.f; buildFactions(); });
 }
-$('#btn-create-char').onclick = async ()=>{
+const _b_btn_create_char=$('#btn-create-char'); if(_b_btn_create_char) _b_btn_create_char.onclick = async ()=>{
   const name=$('#char-name').value.trim()||'لاعب';
   state = defaultState(name, selectedFaction);
   /* v71 — founder reward: stamp the account creation time HERE ONLY.
@@ -6504,6 +6505,8 @@ let councilCache = { week:'', faction:'', roles:[], buff:null, buffProposals:[],
 let councilRpcMissing = false;
 let councilRpcProbed = false;
 let councilLoading = false;
+let councilTargetLocalAt = 0; /* v129.45.1 — local set time: stale in-flight loadCouncil must not overwrite a just-set target */
+let councilTargetPick = ''; /* v129.45.1 — pending select value survives background re-renders */
 function councilMissingErr(e){ const m=String((e && e.message)||e||''); return rpcMissingErr(e) || m.indexOf('PGRST205')>=0 || m.indexOf('42P01')>=0; }
 function councilSig(){ const c=councilCache; const l0=(c.log||[])[0]||{}; const n0=(c.notices||[])[0]||{}; return [c.week, c.faction, stableSig((c.roles||[]).slice().sort((a,b)=>String(a.role).localeCompare(String(b.role))||String(a.player_id).localeCompare(String(b.player_id)))), c.buff||'', JSON.stringify(c.buffProposals), (c.treasury&&c.treasury.balance)||0, c.log.length, l0.id||l0.created_at||'', c.grantProposals.length, c.myGrants.length, c.notices.length, n0.id||n0.created_at||'', c.warTarget||'', JSON.stringify(c.quests||[]), (c.questClaims||[]).join(','), c.migrationGold||0, c.loaded, c.tableMissing, councilRpcMissing].join('|'); } /* v129.23.2 — newest log/notice identity in the sig: a fresh donation or leader call re-renders even at the fetch cap */
 let councilLastFetchAt = 0;   // v129.11 — TTL: لا إعادة جلب في كل رسمة
@@ -6513,6 +6516,7 @@ async function loadCouncil(force){
   if(!sb || !user){ councilCache.week=wk; councilCache.faction=state?state.faction:''; councilCache.loaded=true; return; }
   if(!force && councilCache.loaded && Date.now()-councilLastFetchAt < 30000) return; // TTL 30s
   councilLoading = true;
+  const fetchStartedAt = Date.now(); /* v129.45.1 */
   const before = councilSig();
   try{
     const f = state.faction;
@@ -6547,8 +6551,13 @@ async function loadCouncil(force){
     councilCache.grantProposals = gpRes.data || [];
     councilCache.myGrants = myRes.data || [];
     councilCache.notices = ntRes.data || [];
-    councilCache.warTarget = (wtRes.data && wtRes.data.district_id) || '';
-    councilCache.warTargetChosenAt = (wtRes.data && wtRes.data.chosen_at) || '';
+    /* v129.45.1 — a load that started BEFORE a local set carries the old
+       row; never let it revert the just-confirmed target (Mina bug:
+       success toast, nothing changed). */
+    if(councilTargetLocalAt <= fetchStartedAt){
+      councilCache.warTarget = (wtRes.data && wtRes.data.district_id) || '';
+      councilCache.warTargetChosenAt = (wtRes.data && wtRes.data.chosen_at) || '';
+    }
     councilCache.quests = fqRes.data || [];
     councilCache.questClaims = (fcRes.data || []).map(r=>r.quest_id);
     councilCache.migrationGold = (migRes.data || []).reduce((a,r)=>a+Math.max(0, Math.round(num(r.gold_moved, 0))), 0);
@@ -6862,7 +6871,7 @@ function councilCardHtmlLoaded(){
   const deputyHtml = (myRole==='نائب') ? `<div class="council-row"><span class="council-sec">مكافأة النائب</span><button class="btn small primary council-mini-btn" onclick="window.__councilClaimDeputy()"${state.deputyRewardWeek===wk?' disabled':''}>استلم (+${previewGold(150,'plain')} ${goldIcon()} و+5 ${SHARD_GEM})${state.deputyRewardWeek===wk?' · تم الاستلام':''}</button></div>` : '';
   /* --- war target: one compact row --- */
   const targetName = councilCache.warTarget ? districtNameById(councilCache.warTarget) : 'لم يُحدد بعد';
-  const targetHtml = `<div class="council-row"><span class="council-sec">الحي المستهدف</span><b class="council-row-val">${targetName}</b>` + (((canAct || myRole==='وزير الحرب') && !councilRpcMissing) ? `<select class="council-pick" id="council-target-district">${D.districts.map(d=>`<option value="${d.id}"${councilCache.warTarget===d.id?' selected':''}>${d.name}</option>`).join('')}</select><button class="btn small council-mini-btn" onclick="window.__councilSetTarget()">حدّد</button>` : '') + `</div><p class="council-note target-bonus-line">${councilCache.warTarget ? 'نقاط الحرب في هذا الحي ×2 — الأعلى فقط، بلا تراكم.' : 'حدّد حياً لتفعيل نقاط حرب ×2 فيه.'} تغيير واحد/يوم.</p>`;
+  const targetHtml = `<div class="council-row"><span class="council-sec">الحي المستهدف</span><b class="council-row-val">${targetName}</b>` + (((canAct || myRole==='وزير الحرب') && !councilRpcMissing) ? `<select class="council-pick" id="council-target-district" onchange="window.__councilTargetPick(this.value)">${D.districts.map(d=>`<option value="${d.id}"${((typeof councilTargetPick!=='undefined'&&councilTargetPick)||councilCache.warTarget)===d.id?' selected':''}>${d.name}</option>`).join('')}</select><button class="btn small council-mini-btn" onclick="window.__councilSetTarget()">حدّد</button>` : '') + `</div><p class="council-note target-bonus-line">${councilCache.warTarget ? 'نقاط الحرب في هذا الحي ×2 — الأعلى فقط، بلا تراكم.' : 'حدّد حياً لتفعيل نقاط حرب ×2 فيه.'} تغيير واحد/يوم.</p>`;
   /* --- notices --- */
   /* v129.23.2 — no chat-like announcement list: latest call only, the
      previous two collapsed. The live call itself is the banner at the
@@ -7116,6 +7125,7 @@ window.__councilPostNotice = async (kind)=>{
   if(kind==='war') postWarEvent('war_call', {}); /* v129.29 ticker */
   await loadCouncil(true); renderCityWar(); toast('نُشر إعلان الفصيل');
 };
+window.__councilTargetPick = v=>{ councilTargetPick = String(v||''); }; /* v129.45.1 */
 window.__councilSetTarget = async ()=>{
   if(!isActingLeader() && myCouncilRole()!=='وزير الحرب') return toast('الزعيم أو وزير الحرب فقط يختار الحي المستهدف');
   const sel = document.getElementById('council-target-district');
@@ -7126,10 +7136,13 @@ window.__councilSetTarget = async ()=>{
   if(councilCache.warTarget && chosenDay && chosenDay===cairoDateStr())
     return toast('غيّرت الحي المستهدف اليوم — التغيير التالي غداً');
   const res = await councilRpc('council_set_target_district', { p_week:weekKey(), p_faction:state.faction, p_district_id:d });
-  if(!res || res.ok!==true) return toast(res && res.error==='target_locked_today' ? 'غيّرت الحي المستهدف اليوم — التغيير التالي غداً' : 'تعذّر تحديد الحي — حاول لاحقاً');
-  councilCache.warTarget = d; councilCache.warTargetChosenAt = new Date().toISOString();
+  if(!res || res.ok!==true || (res.district_id && res.district_id!==d)) return toast(res && res.error==='target_locked_today' ? 'غيّرت الحي المستهدف اليوم — التغيير التالي غداً' : 'تعذّر تحديد الحي — حاول لاحقاً');
+  councilCache.warTarget = d; councilCache.warTargetChosenAt = new Date().toISOString(); councilTargetLocalAt = Date.now(); councilTargetPick = '';
   postWarEvent('target', { district:d }); /* v129.44 ticker */
-  await loadCouncil(true); renderCityWar();
+  renderCityWar(); /* v129.45.1 — UI updates immediately, before reload */
+  await loadCouncil(true);
+  if(councilCache.warTarget!==d){ councilCache.warTarget = d; } /* server confirmed d; stale reload never reverts it */
+  renderCityWar();
   toast('الحي المستهدف الآن: '+districtNameById(d)+' — نقاط الحرب فيه ×2');
 };
 /* ---------- v129.28 — faction quests + faction champion + council
