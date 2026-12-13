@@ -2657,3 +2657,27 @@ th{background:#2A1454!important;color:#fff!important}td{border-color:rgba(76,42,
 .lb-me{outline:1px solid var(--violet-hi)}
 .hideout-theme-gold .building-card,.hideout-theme-shadow .building-card,.hideout-theme-tech .building-card,.hideout-theme-blood .building-card,.hideout-theme-void .building-card{background:linear-gradient(160deg,#241245,#170B2E)!important;border-color:var(--violet)!important}
 #btn-back{background:linear-gradient(180deg,#9333EA,#6D28D9)!important;border:1px solid var(--violet-hi)!important;color:#fff!important;box-shadow:0 0 14px rgba(168,85,247,.45)!important}
+
+/* v129.49 — night sweep theme/layout fixes */
+.btn:disabled,button:disabled,.train-btn:disabled,.pass-btn:disabled{background:#241245!important;color:#9D8CFF!important;border-color:var(--line)!important;opacity:.55!important;filter:grayscale(.4);box-shadow:none!important}
+.faction.selected,.avatar-opt.selected{background:#20123F!important;border:1px solid var(--violet-hi)!important;color:var(--text)!important;box-shadow:0 0 0 1px var(--violet-hi),0 0 18px rgba(168,85,247,.45)!important}
+.faction.selected .muted,.avatar-opt.selected .muted{color:#C4B5E8!important}
+.title-chip.active{background:#3B2A05!important;color:#FDE68A!important;border-color:var(--gold)!important}
+.market-tabs{mask-image:linear-gradient(to left,transparent,#000 28px,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to left,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.hub-tabs button{white-space:nowrap;font-size:.92em}
+.event-card.event-xp{background:linear-gradient(135deg,#2A1454,#4C1D95)!important;border-color:var(--violet)!important}
+.day-badge{background:var(--gold)!important;color:#241245!important}
+.council-mini-row>span:first-child{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+.goal-highlight{outline:2px solid var(--gold)!important;box-shadow:0 0 22px rgba(232,199,102,.65)!important}
+.shop-grid .shop-img{max-height:150px;object-fit:contain}
+.shop-card{padding:10px!important}
+#screen-party .card,#screen-dungeon .card{min-height:120px}
+.faction{padding:12px!important}
+.avatar-wrap .faction-emblem,.faction-emblem{width:22px!important;height:22px!important}
+.tier-badge{filter:saturate(.65)}
+input[type="checkbox"]{width:20px;height:20px;accent-color:#9333EA}
+.gear-thumb-empty{background:#170B2E!important;border:1px dashed var(--line)}
+#topbar{padding-top:4px!important;padding-bottom:4px!important}
+.res-num,.stat-num{color:var(--text)!important}
+.btn.buy-gold{background:linear-gradient(180deg,#713F12,#92400E)!important;border:1px solid var(--gold)!important;color:#FFF7DB!important}
+.train-duel-row .btn,.contract-card .btn.primary{box-shadow:none!important}

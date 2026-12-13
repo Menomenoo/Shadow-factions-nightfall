@@ -64,8 +64,8 @@ const TRANSFORM_STONE = '<img class="transform-stone-img" src="assets/transform-
    plain thick), gold bar, gold pouch. */
 function goldIcon(){ return '<img class="ic-gold" src="assets/ic-gold.webp" alt="" decoding="async" onerror="window.__imgRetry(this,\'ic-gold\')">'; } /* v129.48.1 generated gothic coin, matches theme preview */ /* v126 — clarity ONLY (Mina 2026-12-07: keep the coin, "خليها باينة"): spiral stroke 1.5→2.2, rim .9→1.4, groove 1.1→1.5; gold colors + shape unchanged, no replacement */
 /* v123 — ONE drawn icon family, gothic redesign (replaces all pictographic emoji in UI
-   strings): 24px grid, stroke #2A1454 1.5, fills from the game palette
-   (navy #2A1454, gold #D4AF37, crimson #9333EA on ivory #E9D5FF).
+   strings): 24px grid, stroke #4C2A85 1.5, fills from the game palette
+   (navy #4C2A85, gold #D4AF37, crimson #9333EA on ivory #E9D5FF).
    ic(name) returns the inline SVG for innerHTML contexts; plain-text
    contexts (toast/logActivity/<option>/title) use the Arabic word instead,
    never raw SVG markup. Resource icons stay the named v119/v120 helpers:
@@ -75,112 +75,112 @@ function goldIcon(){ return '<img class="ic-gold" src="assets/ic-gold.webp" alt=
    Two stroke-width exceptions kept as designed (read better bold at 16px):
    next (2.2 chevrons), pause (3.5 bars). */
 const ICONS = {
-  anchor: '<svg class="ic ic-anchor" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2" fill="#D4AF37"/><path d="M12 7v13M5 12a7 7 0 0 0 14 0M7 14l-2-2M17 14l2-2"/><path d="M10 20l2-2 2 2" stroke="#9333EA" stroke-width="2"/></svg>',
-  battery: '<svg class="ic ic-battery" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="15" height="8" rx="2" fill="#2A1454"/><rect x="18" y="11" width="3" height="2" fill="#D4AF37"/><rect x="5" y="10" width="7" height="4" fill="#7C6FF0"/><path d="M10 4h4" stroke="#D4AF37" stroke-width="2"/></svg>',
-  blackdot: '<svg class="ic ic-blackdot" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#2A1454" stroke="#D4AF37" stroke-width="1.5"/><circle cx="9.5" cy="9.5" r="1.6" fill="#7C6FF0"/><path d="M15.5 15.5l1.5 1.5" stroke="#F5D76E" stroke-width="1.6"/></svg>',
-  bell: '<svg class="ic ic-bell" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a6 6 0 0 1 6 6c0 3 1 4 2 5H4c1-1 2-2 2-5a6 6 0 0 1 6-6z" fill="#2A1454"/><path d="M10 3.5h4" stroke="#D4AF37" stroke-width="2"/><circle cx="12" cy="18" r="1.8" fill="#9333EA"/><path d="M12 6l1 2-1 2-1-2z" fill="#D4AF37"/></svg>',
-  book: '<svg class="ic ic-book" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1Z" fill="#2A1454"/><path d="M5 6.5C8 5.5 10 5.5 12 6.5V18c-2-1-4-1-7 0Z" fill="#E9D5FF"/><path d="M19 6.5c-3-1-5-1-7 0V18c2-1 4-1 7 0Z" fill="#E9D5FF"/><path d="M12 6.5v11.5" stroke="#D4AF37" stroke-width="1.2"/><circle cx="12" cy="16.5" r="1.6" fill="#9333EA"/></svg>',
-  boots: '<svg class="ic ic-boots" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v9l5 4v3H9Z" fill="#2A1454"/><rect x="8" y="19" width="11" height="2" fill="#D4AF37"/><path d="M13 5h2M13 8h2" stroke="#9333EA" stroke-width="1.6"/></svg>',
-  box: '<svg class="ic ic-box" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l8-4 8 4v10l-8 4-8-4z" fill="#2A1454"/><path d="M12 5v14M4 9l8 4 8-4" stroke="#D4AF37"/><circle cx="12" cy="12" r="1.8" fill="#9333EA"/></svg>',
-  brain: '<svg class="ic ic-brain" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5a4 4 0 0 0-3 7 3 3 0 0 0 2 5 4 4 0 0 0 7 1 4 4 0 0 0 3-4 3 3 0 0 0-2-5A4 4 0 0 0 8 5Z" fill="#9333EA"/><path d="M10 9c1 1 3 1 4 0M9 14c1-1 3-1 4 0" stroke="#E9D5FF"/><circle cx="12" cy="6.5" r="1" fill="#7C6FF0"/></svg>',
-  brokenheart: '<svg class="ic ic-brokenheart" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20S4 15.5 4 9.5A4.5 4.5 0 0 1 12 7.5V20z" fill="#C084FC"/><path d="M12 20s8-4.5 8-10.5A4.5 4.5 0 0 0 12 7.5V20z" fill="#9333EA"/><path d="M12 7.5l-1.5 3 2 2-2 2 1.5 3" stroke="#D4AF37" stroke-width="1.6"/></svg>',
-  burst: '<svg class="ic ic-burst" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.8 4.2L18 4.5l-1.5 4.2L21 10l-4 2.5L19 17l-4.5-1L12 20l-2.5-4L5 17l2-4.5L3 10l4.5-1.3L6 4.5l4.2 1.7L12 2z" fill="#9333EA"/><circle cx="12" cy="11" r="3" fill="#2A1454"/><circle cx="12" cy="11" r="1.2" fill="#F5D76E"/></svg>',
-  calendar: '<svg class="ic ic-calendar" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2" fill="#2A1454"/><path d="M4 10h16" stroke="#9333EA" stroke-width="2"/><path d="M8 3v4M16 3v4" stroke="#D4AF37" stroke-width="2"/><circle cx="12" cy="15.5" r="3.2" fill="#9333EA"/><path d="M13.8 13a3.2 3.2 0 1 0 0 5 2.5 2.5 0 0 1 0-5Z" fill="#F5D76E"/></svg>',
-  cart: '<svg class="ic ic-cart" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l2-5h12l2 5v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9z" fill="#2A1454"/><path d="M9 4l3-2 3 2" stroke="#D4AF37" stroke-width="1.8"/><circle cx="12" cy="13" r="3.4" fill="#D4AF37"/><circle cx="12" cy="13" r="2.2" fill="none" stroke="#B0793B"/><path d="M4 9h16" stroke="#9333EA" stroke-width="2"/></svg>',
-  castle: '<svg class="ic ic-castle" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V9h2V6h3v3h4V6h3v3h2v12z" fill="#2A1454"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4z" fill="#D4AF37"/><circle cx="18.5" cy="4" r="1.8" fill="#9333EA"/><path d="M6 13h1.5M16.5 13H18M6 16h1.5M16.5 16H18" stroke="#F5D76E"/></svg>',
-  chart: '<svg class="ic ic-chart" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M4 20V4" stroke="#D4AF37" stroke-width="2"/><rect x="7" y="14" width="3.5" height="6" fill="#9333EA"/><rect x="12" y="10" width="3.5" height="10" fill="#D4AF37"/><rect x="17" y="6" width="3.5" height="14" fill="#C084FC"/><path d="M7 13l5-4 5-3" stroke="#E9D5FF" stroke-width="1.4"/></svg>',
-  checkbox: '<svg class="ic ic-checkbox" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3" fill="#2A1454" stroke="#D4AF37"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#F5D76E" stroke-width="2.4"/></svg>',
-  chat: '<svg class="ic ic-chat" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-4 4v-4H4z" fill="#2A1454"/><path d="M8 10.5h.5M12 10.5h.5M16 10.5h.5" stroke="#D4AF37" stroke-width="2.5"/><path d="M18 4l1 2-1 2-1-2z" fill="#9333EA"/></svg>',
-  check: '<svg class="ic ic-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#2A1454"/><path d="M7.5 12.5l3 3 6-6.5" stroke="#D4AF37" stroke-width="2.4"/><path d="M12 3.5l1 1.8-1 1.2-1-1.2z" fill="#9333EA"/></svg>',
-  church: '<svg class="ic ic-church" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-9l8-7 8 7v9z" fill="#2A1454"/><path d="M12 2v3M10.5 3h3" stroke="#D4AF37" stroke-width="2"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4z" fill="#9333EA"/><path d="M12 10v5M9.5 12.5h5" stroke="#F5D76E" stroke-width="1.6"/></svg>',
-  city: '<svg class="ic ic-city" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21v-10h5v10zM10 21V6h5v15zM16 21v-8h5v8z" fill="#2A1454"/><circle cx="18.5" cy="4.5" r="2.2" fill="#9333EA"/><path d="M5 14h1M5 17h1M12 9h1M12 12h1M12 15h1M18 15h1M18 18h1" stroke="#F5D76E"/></svg>',
-  clapper: '<svg class="ic ic-clapper" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1" fill="#2A1454"/><path d="M4 9L5 5h15l-1 4z" fill="#9333EA"/><path d="M8 5l-1 4M13 5l-1 4M18 5l-1 4" stroke="#E9D5FF"/><circle cx="12" cy="14.5" r="2" fill="#D4AF37"/></svg>',
-  clock: '<svg class="ic ic-clock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" fill="#2A1454"/><path d="M12 7v5l3.5 2" stroke="#F5D76E" stroke-width="2"/><path d="M12 4.5v1M12 18.5v1M4.5 12H6M18 12h1.5" stroke="#D4AF37"/><path d="M17 4.5a2.5 2.5 0 1 0 2 3.5 1.9 1.9 0 0 1-2-3.5Z" fill="#9333EA"/></svg>',
-  coat: '<svg class="ic ic-coat" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4l4 2 4-2 3 2-1 14H6L5 6Z" fill="#2A1454"/><path d="M8 4l4 2 4-2" stroke="#D4AF37" stroke-width="1.8"/><circle cx="12" cy="10" r="1" fill="#9333EA"/><circle cx="12" cy="14.5" r="1" fill="#9333EA"/><path d="M12 6.5v13" stroke="#7C6FF0" stroke-width="1"/></svg>',
-  cross: '<svg class="ic ic-cross" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#2A1454"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="#9333EA" stroke-width="2.4"/><circle cx="12" cy="12" r="9" fill="none" stroke="#D4AF37"/></svg>',
-  crown: '<svg class="ic ic-crown" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 3 8l5 4 4-7 4 7 5-4-1 10Z" fill="#D4AF37"/><path d="M4 18 3 8l2 1M20 18l1-10-2 1" stroke="#9333EA" stroke-width="1.4"/><circle cx="8" cy="14.5" r="1" fill="#9333EA"/><circle cx="12" cy="14.5" r="1" fill="#2A1454"/><circle cx="16" cy="14.5" r="1" fill="#9333EA"/></svg>',
-  crystalball: '<svg class="ic ic-crystalball" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6.5" fill="#7C6FF0"/><path d="M12 3.5a6.5 6.5 0 0 1 0 13 5 5 0 0 0 0-13Z" fill="#2A1454" opacity=".45"/><circle cx="9.5" cy="7.5" r="1.5" fill="#E9D5FF"/><path d="M7 17h10l-1.5 3.5h-7L7 17z" fill="#D4AF37"/><path d="M12 8.5l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z" fill="#F5D76E"/></svg>',
-  dagger: '<svg class="ic ic-dagger" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 3.5l2 2L9 17l-2-2 11.5-11.5z" fill="#2A1454"/><path d="M18.5 3.5l2 2L9 17" stroke="#9333EA" stroke-width="1"/><path d="M6.5 13.5l3 3" stroke="#D4AF37" stroke-width="2.5"/><path d="M5 16.5l2.5 2.5" stroke="#B0793B" stroke-width="2.5"/><circle cx="4.5" cy="19.5" r="1.4" fill="#9333EA"/></svg>',
-  demon: '<svg class="ic ic-demon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l3-3.5L12 6.5l4-2 3 3.5-1 5.5c0 3.8-3 6-6 6s-6-2.2-6-6L5 8z" fill="#2A1454"/><path d="M6.5 5.5L4.5 3l3 1M17.5 5.5l2-2.5-3 1" stroke="#D4AF37" stroke-width="2"/><circle cx="9.5" cy="11" r="1" fill="#C084FC"/><circle cx="14.5" cy="11" r="1" fill="#C084FC"/><path d="M8.5 11.5l2 1M15.5 11.5l-2 1" stroke="#C084FC" stroke-width="1.8"/><path d="M10 16.5h4" stroke="#E9D5FF" stroke-width="1.8"/></svg>',
-  dice: '<svg class="ic ic-dice" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3" fill="#2A1454"/><path d="M17 4h1a2 2 0 0 1 2 2v1l-3-3z" fill="#9333EA"/><circle cx="9" cy="9" r="1.4" fill="#F5D76E"/><circle cx="15" cy="9" r="1.4" fill="#F5D76E"/><circle cx="12" cy="12" r="1.4" fill="#9333EA"/><circle cx="9" cy="15" r="1.4" fill="#F5D76E"/><circle cx="15" cy="15" r="1.4" fill="#F5D76E"/></svg>',
-  door: '<svg class="ic ic-door" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="1" fill="#2A1454"/><path d="M10 6h4v5h-4zM10 13h4v5h-4z" stroke="#D4AF37"/><circle cx="14.5" cy="12" r="1.2" fill="#9333EA" stroke="none"/><path d="M7 3h10" stroke="#D4AF37" stroke-width="2"/></svg>',
-  dragon: '<svg class="ic ic-dragon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l4 1.5L12 5.5l3 2 4-1.5-1 5-2 2v3.5l-2 3-2-2-2 2-2-3V13l-2-2-1-5z" fill="#2A1454"/><path d="M7 6.5L5 3.5l3 1M17 6.5l2-3-3 1" stroke="#D4AF37" stroke-width="2"/><path d="M9 11.5h2M13 11.5h2" stroke="#C084FC" stroke-width="1.8"/><path d="M10 16.5h4" stroke="#F5D76E" stroke-width="1.4"/></svg>',
-  edit: '<svg class="ic ic-edit" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l1-4L16 5l3 3L9 18z" fill="#D4AF37"/><path d="M5 19l1-4 2 2z" fill="#9333EA" stroke="none"/><path d="M14 7l3 3" stroke="#2A1454"/><path d="M18 4l1.5 1.5L18 7l-1.5-1.5z" fill="#C084FC"/></svg>',
-  ff: '<svg class="ic ic-ff" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 7-7 7V5z" fill="#2A1454"/><path d="M13 5l7 7-7 7V5z" fill="#9333EA"/><path d="M5 5l7 7-7 7" stroke="#D4AF37" stroke-width="1"/></svg>',
-  fire: '<svg class="ic ic-fire" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 6 4.5 6 9a6 6 0 0 1-12 0c0-2 1-3.5 2-5 .5 1.5 1.5 2 2.5 2C11 7 11 5 12 3z" fill="#9333EA"/><path d="M12 12c1.5 1.5 3 2.5 3 4.5a3 3 0 0 1-6 0c0-2 1.5-3 3-4.5z" fill="#C084FC"/><path d="M12 15.5c.8.8 1.5 1.4 1.5 2.5a1.5 1.5 0 0 1-3 0c0-1.1.7-1.7 1.5-2.5z" fill="#F5D76E"/></svg>',
-  frame: '<svg class="ic ic-frame" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="1" fill="#2A1454"/><rect x="7" y="8" width="10" height="8" fill="#E9D5FF" stroke="none"/><path d="M7 16l3-3 2 2 2-3 3 4z" fill="#2A1454" stroke="none"/><path d="M4 5l2-2M20 5l-2-2M4 19l2 2M20 19l-2 2" stroke="#9333EA" stroke-width="1.6"/></svg>',
-  gear: '<svg class="ic ic-gear" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#2A1454"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#8B5CF6" stroke-width="3"/><circle cx="12" cy="12" r="3" fill="#D4AF37"/><circle cx="12" cy="12" r="1.2" fill="#9333EA"/></svg>',
-  gift: '<svg class="ic ic-gift" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v10H4z" fill="#2A1454"/><path d="M3 7h18v4H3z" fill="#9333EA"/><path d="M12 7v14M4 13h16" stroke="#D4AF37" stroke-width="2"/><circle cx="12" cy="13" r="2.2" fill="#9333EA"/><path d="M12 11.5a2.2 2.2 0 1 0 0 3 1.7 1.7 0 0 1 0-3Z" fill="#F5D76E"/></svg>',
-  globe: '<svg class="ic ic-globe" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" fill="#2A1454"/><path d="M8 10c2-1 3 1 5 0s3 2 1 3-2 3-4 2-3-3-2-5z" fill="#D4AF37" stroke="none"/><path d="M12 4v16M4 12h16" stroke="#9333EA" stroke-width="1.2"/><circle cx="16.5" cy="6.5" r="1.2" fill="#F5D76E"/></svg>',
-  gloves: '<svg class="ic ic-gloves" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21v-9a3 3 0 0 1 6 0v3l3-1v4l-3 1v2Z" fill="#2A1454"/><rect x="8" y="18" width="11" height="3" fill="#D4AF37"/><path d="M12 9v4M10 12h4" stroke="#9333EA" stroke-width="1.4"/></svg>',
-  hall: '<svg class="ic ic-hall" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6Z" fill="#D4AF37"/><rect x="5" y="11" width="14" height="8" fill="#2A1454"/><path d="M8 11v6M12 11v6M16 11v6" stroke="#E9D5FF"/><path d="M12 3.5l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z" fill="#9333EA"/></svg>',
-  hammer: '<svg class="ic ic-hammer" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l9 3-1.5 4-9-3z" fill="#2A1454"/><path d="M6 4l9 3-1.5 4-9-3z" stroke="#D4AF37"/><path d="M13 9l5 11" stroke="#D4AF37" stroke-width="2.5"/><circle cx="10.5" cy="6.5" r="1" fill="#9333EA"/></svg>',
-  handshake: '<svg class="ic ic-handshake" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5 9 11.5 8 16.5 2 14.5Z" fill="#2A1454"/><path d="M22 9.5 15 11.5 16 16.5 22 14.5Z" fill="#2A1454"/><path d="M9 11.5 12 9.5 15 11.5 14 16.5 12 17.5 10 16.5Z" fill="#9333EA"/><path d="M12 9.5v8" stroke="#D4AF37" stroke-width="1.2"/></svg>',
-  helmet: '<svg class="ic ic-helmet" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6a3 3 0 0 1 6 0Z" fill="#D4AF37"/><path d="M5 13a7 7 0 0 1 14 0v3H5Z" fill="#2A1454"/><rect x="4" y="16" width="16" height="2" fill="#9333EA"/><path d="M7 6L5 3l3 1M17 6l2-3-3 1" stroke="#D4AF37" stroke-width="1.8"/><circle cx="12" cy="11" r="1" fill="#C084FC"/></svg>',
-  hero: '<svg class="ic ic-hero" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13L4 20l3-1M18 13l2 7-3-1" fill="#9333EA"/><circle cx="12" cy="7" r="3.5" fill="#2A1454"/><path d="M5 21c0-4 3-6.5 7-6.5S19 17 19 21v.5H5V21z" fill="#2A1454"/><path d="M7.5 18h9" stroke="#D4AF37" stroke-width="2"/><path d="M12 3.5a3.5 3.5 0 0 1 2.5 6" stroke="#D4AF37" stroke-width="1.4"/></svg>',
-  hole: '<svg class="ic ic-hole" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="14" rx="9" ry="5.5" fill="#7C6FF0"/><ellipse cx="12" cy="14" rx="7" ry="4" fill="#2A1454"/><ellipse cx="12" cy="14" rx="3.5" ry="1.8" fill="#9333EA"/><circle cx="12" cy="14" r="1" fill="#F5D76E"/></svg>',
-  home: '<svg class="ic ic-home" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6 8 6z" fill="#2A1454"/><path d="M6 11h12v9H6z" fill="#8B5CF6"/><path d="M10.5 20v-4a1.5 1.5 0 0 1 3 0v4z" fill="#D4AF37"/><path d="M17.5 3.5a3 3 0 1 0 2.5 4 2.3 2.3 0 0 1-2.5-4Z" fill="#9333EA"/></svg>',
-  hourglass: '<svg class="ic ic-hourglass" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l-6 8.5Z" fill="#2A1454"/><path d="M6 21h12l-6-8.5Z" fill="#2A1454"/><path d="M10 13.5h4l-2 4Z" fill="#9333EA"/><path d="M6 3h12M6 21h12" stroke="#D4AF37" stroke-width="2"/></svg>',
-  idcard: '<svg class="ic ic-idcard" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" fill="#2A1454"/><rect x="5" y="8" width="5" height="6" fill="#E9D5FF"/><path d="M6.5 14v-2a1.5 1.5 0 0 1 3 0v2z" fill="#2A1454"/><circle cx="8" cy="10.5" r="1.2" fill="#9333EA"/><path d="M13 9h5M13 12h5M13 15h5" stroke="#D4AF37"/></svg>',
-  lock: '<svg class="ic ic-lock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="#D4AF37" stroke-width="2"/><rect x="6" y="11" width="12" height="9" rx="2" fill="#2A1454"/><circle cx="12" cy="15.5" r="1.5" fill="#9333EA"/><path d="M12 15.5v2" stroke="#F5D76E" stroke-width="1.6"/></svg>',
-  mage: '<svg class="ic ic-mage" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 7h-5L12 3z" fill="#2A1454"/><path d="M4 12.5c2.5-1.5 13.5-1.5 16 0l-1.5 2.5h-13L4 12.5z" fill="#2A1454"/><path d="M11 7.5l.6 1.2 1.3.2-1 1 .3 1.3-1.2-.6-1.2.6.3-1.3-1-1 1.3-.2.6-1.2z" fill="#F5D76E"/><path d="M6 12.5h12" stroke="#9333EA" stroke-width="1.4"/></svg>',
-  map: '<svg class="ic ic-map" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6 9 4l6 2 6-2v14l-6 2-6-2-6 2V6Z" fill="#2A1454"/><path d="M9 4v18M15 6v14" stroke="#D4AF37"/><circle cx="12" cy="11" r="2.2" fill="#9333EA"/><path d="M12 9.5l.5 1 1 .1-.7.8.2 1-.9-.5-.9.5.2-1-.7-.8 1-.1z" fill="#F5D76E"/></svg>',
-  medal: '<svg class="ic ic-medal" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#9333EA"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#C084FC"/><circle cx="12" cy="15" r="5.5" fill="#2A1454"/><circle cx="12" cy="15" r="5.5" fill="none" stroke="#D4AF37"/><path d="M12 12.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3.9-1.8z" fill="#D4AF37"/></svg>',
-  medal1: '<svg class="ic ic-medal1" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#9333EA"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#C084FC"/><circle cx="12" cy="15" r="5.5" fill="#2A1454"/><circle cx="12" cy="15" r="5.5" fill="none" stroke="#D4AF37"/><path d="M8.5 13c-.8 2 .5 4 2.5 4.5M15.5 13c.8 2-.5 4-2.5 4.5" stroke="#D4AF37" stroke-width="1.6"/><circle cx="12" cy="15" r="1.4" fill="#F5D76E"/></svg>',
-  medal2: '<svg class="ic ic-medal2" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#9333EA"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#C084FC"/><circle cx="12" cy="15" r="5.5" fill="#C4B5E8"/><path d="M8.5 13c-.8 2 .5 4 2.5 4.5M15.5 13c.8 2-.5 4-2.5 4.5" stroke="#8B5CF6" stroke-width="1.6"/><circle cx="12" cy="15" r="1.4" fill="#E9D5FF"/></svg>',
-  medal3: '<svg class="ic ic-medal3" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#9333EA"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#C084FC"/><circle cx="12" cy="15" r="5.5" fill="#B0793B"/><path d="M8.5 13c-.8 2 .5 4 2.5 4.5M15.5 13c.8 2-.5 4-2.5 4.5" stroke="#8B5CF6" stroke-width="1.6"/><circle cx="12" cy="15" r="1.4" fill="#E9D5FF"/></svg>',
-  milmedal: '<svg class="ic ic-milmedal" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#2A1454"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#2A1454"/><path d="M9 3.5l.8 4M15 3.5l-.8 4" stroke="#E9D5FF" stroke-width="1.2"/><circle cx="12" cy="15" r="5.5" fill="#D4AF37"/><path d="M12 12.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3.9-1.8z" fill="#9333EA"/></svg>',
-  moneybag: '<svg class="ic ic-moneybag" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10c0-2 2-3 5-3s5 1 5 3c0 2-1 3-1 5 1 3 0 6-4 6s-5-3-4-6c0-2-1-3-1-5z" fill="#D4AF37"/><path d="M10 7h4" stroke="#2A1454" stroke-width="2"/><path d="M13.5 11.5a3 3 0 1 0 1.5 4 2.3 2.3 0 0 1-1.5-4Z" fill="#9333EA"/><circle cx="18" cy="6" r="2" fill="#F5D76E"/></svg>',
-  moonfull: '<svg class="ic ic-moonfull" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" fill="#9333EA"/><circle cx="12" cy="12" r="8" fill="none" stroke="#D4AF37"/><path d="M9 9h1M14 8h1M10 14h1M15 14h1" stroke="#F5D76E" stroke-width="2"/><circle cx="10" cy="10" r="1.6" fill="#C084FC"/><circle cx="14.5" cy="14.5" r="1.2" fill="#C084FC"/></svg>',
+  anchor: '<svg class="ic ic-anchor" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2" fill="#D4AF37"/><path d="M12 7v13M5 12a7 7 0 0 0 14 0M7 14l-2-2M17 14l2-2"/><path d="M10 20l2-2 2 2" stroke="#9333EA" stroke-width="2"/></svg>',
+  battery: '<svg class="ic ic-battery" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="15" height="8" rx="2" fill="#4C2A85"/><rect x="18" y="11" width="3" height="2" fill="#D4AF37"/><rect x="5" y="10" width="7" height="4" fill="#7C6FF0"/><path d="M10 4h4" stroke="#D4AF37" stroke-width="2"/></svg>',
+  blackdot: '<svg class="ic ic-blackdot" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#4C2A85" stroke="#D4AF37" stroke-width="1.5"/><circle cx="9.5" cy="9.5" r="1.6" fill="#7C6FF0"/><path d="M15.5 15.5l1.5 1.5" stroke="#F5D76E" stroke-width="1.6"/></svg>',
+  bell: '<svg class="ic ic-bell" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a6 6 0 0 1 6 6c0 3 1 4 2 5H4c1-1 2-2 2-5a6 6 0 0 1 6-6z" fill="#4C2A85"/><path d="M10 3.5h4" stroke="#D4AF37" stroke-width="2"/><circle cx="12" cy="18" r="1.8" fill="#9333EA"/><path d="M12 6l1 2-1 2-1-2z" fill="#D4AF37"/></svg>',
+  book: '<svg class="ic ic-book" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1Z" fill="#4C2A85"/><path d="M5 6.5C8 5.5 10 5.5 12 6.5V18c-2-1-4-1-7 0Z" fill="#E9D5FF"/><path d="M19 6.5c-3-1-5-1-7 0V18c2-1 4-1 7 0Z" fill="#E9D5FF"/><path d="M12 6.5v11.5" stroke="#D4AF37" stroke-width="1.2"/><circle cx="12" cy="16.5" r="1.6" fill="#9333EA"/></svg>',
+  boots: '<svg class="ic ic-boots" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v9l5 4v3H9Z" fill="#4C2A85"/><rect x="8" y="19" width="11" height="2" fill="#D4AF37"/><path d="M13 5h2M13 8h2" stroke="#9333EA" stroke-width="1.6"/></svg>',
+  box: '<svg class="ic ic-box" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l8-4 8 4v10l-8 4-8-4z" fill="#4C2A85"/><path d="M12 5v14M4 9l8 4 8-4" stroke="#D4AF37"/><circle cx="12" cy="12" r="1.8" fill="#9333EA"/></svg>',
+  brain: '<svg class="ic ic-brain" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5a4 4 0 0 0-3 7 3 3 0 0 0 2 5 4 4 0 0 0 7 1 4 4 0 0 0 3-4 3 3 0 0 0-2-5A4 4 0 0 0 8 5Z" fill="#9333EA"/><path d="M10 9c1 1 3 1 4 0M9 14c1-1 3-1 4 0" stroke="#E9D5FF"/><circle cx="12" cy="6.5" r="1" fill="#7C6FF0"/></svg>',
+  brokenheart: '<svg class="ic ic-brokenheart" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20S4 15.5 4 9.5A4.5 4.5 0 0 1 12 7.5V20z" fill="#C084FC"/><path d="M12 20s8-4.5 8-10.5A4.5 4.5 0 0 0 12 7.5V20z" fill="#9333EA"/><path d="M12 7.5l-1.5 3 2 2-2 2 1.5 3" stroke="#D4AF37" stroke-width="1.6"/></svg>',
+  burst: '<svg class="ic ic-burst" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.8 4.2L18 4.5l-1.5 4.2L21 10l-4 2.5L19 17l-4.5-1L12 20l-2.5-4L5 17l2-4.5L3 10l4.5-1.3L6 4.5l4.2 1.7L12 2z" fill="#9333EA"/><circle cx="12" cy="11" r="3" fill="#4C2A85"/><circle cx="12" cy="11" r="1.2" fill="#F5D76E"/></svg>',
+  calendar: '<svg class="ic ic-calendar" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2" fill="#4C2A85"/><path d="M4 10h16" stroke="#9333EA" stroke-width="2"/><path d="M8 3v4M16 3v4" stroke="#D4AF37" stroke-width="2"/><circle cx="12" cy="15.5" r="3.2" fill="#9333EA"/><path d="M13.8 13a3.2 3.2 0 1 0 0 5 2.5 2.5 0 0 1 0-5Z" fill="#F5D76E"/></svg>',
+  cart: '<svg class="ic ic-cart" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l2-5h12l2 5v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9z" fill="#4C2A85"/><path d="M9 4l3-2 3 2" stroke="#D4AF37" stroke-width="1.8"/><circle cx="12" cy="13" r="3.4" fill="#D4AF37"/><circle cx="12" cy="13" r="2.2" fill="none" stroke="#B0793B"/><path d="M4 9h16" stroke="#9333EA" stroke-width="2"/></svg>',
+  castle: '<svg class="ic ic-castle" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V9h2V6h3v3h4V6h3v3h2v12z" fill="#4C2A85"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4z" fill="#D4AF37"/><circle cx="18.5" cy="4" r="1.8" fill="#9333EA"/><path d="M6 13h1.5M16.5 13H18M6 16h1.5M16.5 16H18" stroke="#F5D76E"/></svg>',
+  chart: '<svg class="ic ic-chart" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M4 20V4" stroke="#D4AF37" stroke-width="2"/><rect x="7" y="14" width="3.5" height="6" fill="#9333EA"/><rect x="12" y="10" width="3.5" height="10" fill="#D4AF37"/><rect x="17" y="6" width="3.5" height="14" fill="#C084FC"/><path d="M7 13l5-4 5-3" stroke="#E9D5FF" stroke-width="1.4"/></svg>',
+  checkbox: '<svg class="ic ic-checkbox" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3" fill="#4C2A85" stroke="#D4AF37"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#F5D76E" stroke-width="2.4"/></svg>',
+  chat: '<svg class="ic ic-chat" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-4 4v-4H4z" fill="#4C2A85"/><path d="M8 10.5h.5M12 10.5h.5M16 10.5h.5" stroke="#D4AF37" stroke-width="2.5"/><path d="M18 4l1 2-1 2-1-2z" fill="#9333EA"/></svg>',
+  check: '<svg class="ic ic-check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#4C2A85"/><path d="M7.5 12.5l3 3 6-6.5" stroke="#D4AF37" stroke-width="2.4"/><path d="M12 3.5l1 1.8-1 1.2-1-1.2z" fill="#9333EA"/></svg>',
+  church: '<svg class="ic ic-church" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-9l8-7 8 7v9z" fill="#4C2A85"/><path d="M12 2v3M10.5 3h3" stroke="#D4AF37" stroke-width="2"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4z" fill="#9333EA"/><path d="M12 10v5M9.5 12.5h5" stroke="#F5D76E" stroke-width="1.6"/></svg>',
+  city: '<svg class="ic ic-city" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21v-10h5v10zM10 21V6h5v15zM16 21v-8h5v8z" fill="#4C2A85"/><circle cx="18.5" cy="4.5" r="2.2" fill="#9333EA"/><path d="M5 14h1M5 17h1M12 9h1M12 12h1M12 15h1M18 15h1M18 18h1" stroke="#F5D76E"/></svg>',
+  clapper: '<svg class="ic ic-clapper" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1" fill="#4C2A85"/><path d="M4 9L5 5h15l-1 4z" fill="#9333EA"/><path d="M8 5l-1 4M13 5l-1 4M18 5l-1 4" stroke="#E9D5FF"/><circle cx="12" cy="14.5" r="2" fill="#D4AF37"/></svg>',
+  clock: '<svg class="ic ic-clock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" fill="#4C2A85"/><path d="M12 7v5l3.5 2" stroke="#F5D76E" stroke-width="2"/><path d="M12 4.5v1M12 18.5v1M4.5 12H6M18 12h1.5" stroke="#D4AF37"/><path d="M17 4.5a2.5 2.5 0 1 0 2 3.5 1.9 1.9 0 0 1-2-3.5Z" fill="#9333EA"/></svg>',
+  coat: '<svg class="ic ic-coat" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4l4 2 4-2 3 2-1 14H6L5 6Z" fill="#4C2A85"/><path d="M8 4l4 2 4-2" stroke="#D4AF37" stroke-width="1.8"/><circle cx="12" cy="10" r="1" fill="#9333EA"/><circle cx="12" cy="14.5" r="1" fill="#9333EA"/><path d="M12 6.5v13" stroke="#7C6FF0" stroke-width="1"/></svg>',
+  cross: '<svg class="ic ic-cross" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#4C2A85"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="#9333EA" stroke-width="2.4"/><circle cx="12" cy="12" r="9" fill="none" stroke="#D4AF37"/></svg>',
+  crown: '<svg class="ic ic-crown" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 3 8l5 4 4-7 4 7 5-4-1 10Z" fill="#D4AF37"/><path d="M4 18 3 8l2 1M20 18l1-10-2 1" stroke="#9333EA" stroke-width="1.4"/><circle cx="8" cy="14.5" r="1" fill="#9333EA"/><circle cx="12" cy="14.5" r="1" fill="#4C2A85"/><circle cx="16" cy="14.5" r="1" fill="#9333EA"/></svg>',
+  crystalball: '<svg class="ic ic-crystalball" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6.5" fill="#7C6FF0"/><path d="M12 3.5a6.5 6.5 0 0 1 0 13 5 5 0 0 0 0-13Z" fill="#4C2A85" opacity=".45"/><circle cx="9.5" cy="7.5" r="1.5" fill="#E9D5FF"/><path d="M7 17h10l-1.5 3.5h-7L7 17z" fill="#D4AF37"/><path d="M12 8.5l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z" fill="#F5D76E"/></svg>',
+  dagger: '<svg class="ic ic-dagger" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 3.5l2 2L9 17l-2-2 11.5-11.5z" fill="#4C2A85"/><path d="M18.5 3.5l2 2L9 17" stroke="#9333EA" stroke-width="1"/><path d="M6.5 13.5l3 3" stroke="#D4AF37" stroke-width="2.5"/><path d="M5 16.5l2.5 2.5" stroke="#B0793B" stroke-width="2.5"/><circle cx="4.5" cy="19.5" r="1.4" fill="#9333EA"/></svg>',
+  demon: '<svg class="ic ic-demon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l3-3.5L12 6.5l4-2 3 3.5-1 5.5c0 3.8-3 6-6 6s-6-2.2-6-6L5 8z" fill="#4C2A85"/><path d="M6.5 5.5L4.5 3l3 1M17.5 5.5l2-2.5-3 1" stroke="#D4AF37" stroke-width="2"/><circle cx="9.5" cy="11" r="1" fill="#C084FC"/><circle cx="14.5" cy="11" r="1" fill="#C084FC"/><path d="M8.5 11.5l2 1M15.5 11.5l-2 1" stroke="#C084FC" stroke-width="1.8"/><path d="M10 16.5h4" stroke="#E9D5FF" stroke-width="1.8"/></svg>',
+  dice: '<svg class="ic ic-dice" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3" fill="#4C2A85"/><path d="M17 4h1a2 2 0 0 1 2 2v1l-3-3z" fill="#9333EA"/><circle cx="9" cy="9" r="1.4" fill="#F5D76E"/><circle cx="15" cy="9" r="1.4" fill="#F5D76E"/><circle cx="12" cy="12" r="1.4" fill="#9333EA"/><circle cx="9" cy="15" r="1.4" fill="#F5D76E"/><circle cx="15" cy="15" r="1.4" fill="#F5D76E"/></svg>',
+  door: '<svg class="ic ic-door" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="1" fill="#4C2A85"/><path d="M10 6h4v5h-4zM10 13h4v5h-4z" stroke="#D4AF37"/><circle cx="14.5" cy="12" r="1.2" fill="#9333EA" stroke="none"/><path d="M7 3h10" stroke="#D4AF37" stroke-width="2"/></svg>',
+  dragon: '<svg class="ic ic-dragon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l4 1.5L12 5.5l3 2 4-1.5-1 5-2 2v3.5l-2 3-2-2-2 2-2-3V13l-2-2-1-5z" fill="#4C2A85"/><path d="M7 6.5L5 3.5l3 1M17 6.5l2-3-3 1" stroke="#D4AF37" stroke-width="2"/><path d="M9 11.5h2M13 11.5h2" stroke="#C084FC" stroke-width="1.8"/><path d="M10 16.5h4" stroke="#F5D76E" stroke-width="1.4"/></svg>',
+  edit: '<svg class="ic ic-edit" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l1-4L16 5l3 3L9 18z" fill="#D4AF37"/><path d="M5 19l1-4 2 2z" fill="#9333EA" stroke="none"/><path d="M14 7l3 3" stroke="#4C2A85"/><path d="M18 4l1.5 1.5L18 7l-1.5-1.5z" fill="#C084FC"/></svg>',
+  ff: '<svg class="ic ic-ff" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 7-7 7V5z" fill="#4C2A85"/><path d="M13 5l7 7-7 7V5z" fill="#9333EA"/><path d="M5 5l7 7-7 7" stroke="#D4AF37" stroke-width="1"/></svg>',
+  fire: '<svg class="ic ic-fire" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 6 4.5 6 9a6 6 0 0 1-12 0c0-2 1-3.5 2-5 .5 1.5 1.5 2 2.5 2C11 7 11 5 12 3z" fill="#9333EA"/><path d="M12 12c1.5 1.5 3 2.5 3 4.5a3 3 0 0 1-6 0c0-2 1.5-3 3-4.5z" fill="#C084FC"/><path d="M12 15.5c.8.8 1.5 1.4 1.5 2.5a1.5 1.5 0 0 1-3 0c0-1.1.7-1.7 1.5-2.5z" fill="#F5D76E"/></svg>',
+  frame: '<svg class="ic ic-frame" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="1" fill="#4C2A85"/><rect x="7" y="8" width="10" height="8" fill="#E9D5FF" stroke="none"/><path d="M7 16l3-3 2 2 2-3 3 4z" fill="#4C2A85" stroke="none"/><path d="M4 5l2-2M20 5l-2-2M4 19l2 2M20 19l-2 2" stroke="#9333EA" stroke-width="1.6"/></svg>',
+  gear: '<svg class="ic ic-gear" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#4C2A85"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#8B5CF6" stroke-width="3"/><circle cx="12" cy="12" r="3" fill="#D4AF37"/><circle cx="12" cy="12" r="1.2" fill="#9333EA"/></svg>',
+  gift: '<svg class="ic ic-gift" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v10H4z" fill="#4C2A85"/><path d="M3 7h18v4H3z" fill="#9333EA"/><path d="M12 7v14M4 13h16" stroke="#D4AF37" stroke-width="2"/><circle cx="12" cy="13" r="2.2" fill="#9333EA"/><path d="M12 11.5a2.2 2.2 0 1 0 0 3 1.7 1.7 0 0 1 0-3Z" fill="#F5D76E"/></svg>',
+  globe: '<svg class="ic ic-globe" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" fill="#4C2A85"/><path d="M8 10c2-1 3 1 5 0s3 2 1 3-2 3-4 2-3-3-2-5z" fill="#D4AF37" stroke="none"/><path d="M12 4v16M4 12h16" stroke="#9333EA" stroke-width="1.2"/><circle cx="16.5" cy="6.5" r="1.2" fill="#F5D76E"/></svg>',
+  gloves: '<svg class="ic ic-gloves" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21v-9a3 3 0 0 1 6 0v3l3-1v4l-3 1v2Z" fill="#4C2A85"/><rect x="8" y="18" width="11" height="3" fill="#D4AF37"/><path d="M12 9v4M10 12h4" stroke="#9333EA" stroke-width="1.4"/></svg>',
+  hall: '<svg class="ic ic-hall" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6Z" fill="#D4AF37"/><rect x="5" y="11" width="14" height="8" fill="#4C2A85"/><path d="M8 11v6M12 11v6M16 11v6" stroke="#E9D5FF"/><path d="M12 3.5l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z" fill="#9333EA"/></svg>',
+  hammer: '<svg class="ic ic-hammer" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l9 3-1.5 4-9-3z" fill="#4C2A85"/><path d="M6 4l9 3-1.5 4-9-3z" stroke="#D4AF37"/><path d="M13 9l5 11" stroke="#D4AF37" stroke-width="2.5"/><circle cx="10.5" cy="6.5" r="1" fill="#9333EA"/></svg>',
+  handshake: '<svg class="ic ic-handshake" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5 9 11.5 8 16.5 2 14.5Z" fill="#4C2A85"/><path d="M22 9.5 15 11.5 16 16.5 22 14.5Z" fill="#4C2A85"/><path d="M9 11.5 12 9.5 15 11.5 14 16.5 12 17.5 10 16.5Z" fill="#9333EA"/><path d="M12 9.5v8" stroke="#D4AF37" stroke-width="1.2"/></svg>',
+  helmet: '<svg class="ic ic-helmet" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6a3 3 0 0 1 6 0Z" fill="#D4AF37"/><path d="M5 13a7 7 0 0 1 14 0v3H5Z" fill="#4C2A85"/><rect x="4" y="16" width="16" height="2" fill="#9333EA"/><path d="M7 6L5 3l3 1M17 6l2-3-3 1" stroke="#D4AF37" stroke-width="1.8"/><circle cx="12" cy="11" r="1" fill="#C084FC"/></svg>',
+  hero: '<svg class="ic ic-hero" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13L4 20l3-1M18 13l2 7-3-1" fill="#9333EA"/><circle cx="12" cy="7" r="3.5" fill="#4C2A85"/><path d="M5 21c0-4 3-6.5 7-6.5S19 17 19 21v.5H5V21z" fill="#4C2A85"/><path d="M7.5 18h9" stroke="#D4AF37" stroke-width="2"/><path d="M12 3.5a3.5 3.5 0 0 1 2.5 6" stroke="#D4AF37" stroke-width="1.4"/></svg>',
+  hole: '<svg class="ic ic-hole" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="14" rx="9" ry="5.5" fill="#7C6FF0"/><ellipse cx="12" cy="14" rx="7" ry="4" fill="#4C2A85"/><ellipse cx="12" cy="14" rx="3.5" ry="1.8" fill="#9333EA"/><circle cx="12" cy="14" r="1" fill="#F5D76E"/></svg>',
+  home: '<svg class="ic ic-home" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6 8 6z" fill="#4C2A85"/><path d="M6 11h12v9H6z" fill="#8B5CF6"/><path d="M10.5 20v-4a1.5 1.5 0 0 1 3 0v4z" fill="#D4AF37"/><path d="M17.5 3.5a3 3 0 1 0 2.5 4 2.3 2.3 0 0 1-2.5-4Z" fill="#9333EA"/></svg>',
+  hourglass: '<svg class="ic ic-hourglass" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l-6 8.5Z" fill="#4C2A85"/><path d="M6 21h12l-6-8.5Z" fill="#4C2A85"/><path d="M10 13.5h4l-2 4Z" fill="#9333EA"/><path d="M6 3h12M6 21h12" stroke="#D4AF37" stroke-width="2"/></svg>',
+  idcard: '<svg class="ic ic-idcard" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" fill="#4C2A85"/><rect x="5" y="8" width="5" height="6" fill="#E9D5FF"/><path d="M6.5 14v-2a1.5 1.5 0 0 1 3 0v2z" fill="#4C2A85"/><circle cx="8" cy="10.5" r="1.2" fill="#9333EA"/><path d="M13 9h5M13 12h5M13 15h5" stroke="#D4AF37"/></svg>',
+  lock: '<svg class="ic ic-lock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="#D4AF37" stroke-width="2"/><rect x="6" y="11" width="12" height="9" rx="2" fill="#4C2A85"/><circle cx="12" cy="15.5" r="1.5" fill="#9333EA"/><path d="M12 15.5v2" stroke="#F5D76E" stroke-width="1.6"/></svg>',
+  mage: '<svg class="ic ic-mage" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 7h-5L12 3z" fill="#4C2A85"/><path d="M4 12.5c2.5-1.5 13.5-1.5 16 0l-1.5 2.5h-13L4 12.5z" fill="#4C2A85"/><path d="M11 7.5l.6 1.2 1.3.2-1 1 .3 1.3-1.2-.6-1.2.6.3-1.3-1-1 1.3-.2.6-1.2z" fill="#F5D76E"/><path d="M6 12.5h12" stroke="#9333EA" stroke-width="1.4"/></svg>',
+  map: '<svg class="ic ic-map" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6 9 4l6 2 6-2v14l-6 2-6-2-6 2V6Z" fill="#4C2A85"/><path d="M9 4v18M15 6v14" stroke="#D4AF37"/><circle cx="12" cy="11" r="2.2" fill="#9333EA"/><path d="M12 9.5l.5 1 1 .1-.7.8.2 1-.9-.5-.9.5.2-1-.7-.8 1-.1z" fill="#F5D76E"/></svg>',
+  medal: '<svg class="ic ic-medal" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#9333EA"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#C084FC"/><circle cx="12" cy="15" r="5.5" fill="#4C2A85"/><circle cx="12" cy="15" r="5.5" fill="none" stroke="#D4AF37"/><path d="M12 12.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3.9-1.8z" fill="#D4AF37"/></svg>',
+  medal1: '<svg class="ic ic-medal1" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#9333EA"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#C084FC"/><circle cx="12" cy="15" r="5.5" fill="#4C2A85"/><circle cx="12" cy="15" r="5.5" fill="none" stroke="#D4AF37"/><path d="M8.5 13c-.8 2 .5 4 2.5 4.5M15.5 13c.8 2-.5 4-2.5 4.5" stroke="#D4AF37" stroke-width="1.6"/><circle cx="12" cy="15" r="1.4" fill="#F5D76E"/></svg>',
+  medal2: '<svg class="ic ic-medal2" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#9333EA"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#C084FC"/><circle cx="12" cy="15" r="5.5" fill="#C4B5E8"/><path d="M8.5 13c-.8 2 .5 4 2.5 4.5M15.5 13c.8 2-.5 4-2.5 4.5" stroke="#8B5CF6" stroke-width="1.6"/><circle cx="12" cy="15" r="1.4" fill="#E9D5FF"/></svg>',
+  medal3: '<svg class="ic ic-medal3" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#9333EA"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#C084FC"/><circle cx="12" cy="15" r="5.5" fill="#B0793B"/><path d="M8.5 13c-.8 2 .5 4 2.5 4.5M15.5 13c.8 2-.5 4-2.5 4.5" stroke="#8B5CF6" stroke-width="1.6"/><circle cx="12" cy="15" r="1.4" fill="#E9D5FF"/></svg>',
+  milmedal: '<svg class="ic ic-milmedal" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h4l1 6-3-1.5L7 3z" fill="#4C2A85"/><path d="M13 3h4l-1 6-3-1.5L13 3z" fill="#4C2A85"/><path d="M9 3.5l.8 4M15 3.5l-.8 4" stroke="#E9D5FF" stroke-width="1.2"/><circle cx="12" cy="15" r="5.5" fill="#D4AF37"/><path d="M12 12.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3.9-1.8z" fill="#9333EA"/></svg>',
+  moneybag: '<svg class="ic ic-moneybag" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10c0-2 2-3 5-3s5 1 5 3c0 2-1 3-1 5 1 3 0 6-4 6s-5-3-4-6c0-2-1-3-1-5z" fill="#D4AF37"/><path d="M10 7h4" stroke="#4C2A85" stroke-width="2"/><path d="M13.5 11.5a3 3 0 1 0 1.5 4 2.3 2.3 0 0 1-1.5-4Z" fill="#9333EA"/><circle cx="18" cy="6" r="2" fill="#F5D76E"/></svg>',
+  moonfull: '<svg class="ic ic-moonfull" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" fill="#9333EA"/><circle cx="12" cy="12" r="8" fill="none" stroke="#D4AF37"/><path d="M9 9h1M14 8h1M10 14h1M15 14h1" stroke="#F5D76E" stroke-width="2"/><circle cx="10" cy="10" r="1.6" fill="#C084FC"/><circle cx="14.5" cy="14.5" r="1.2" fill="#C084FC"/></svg>',
   /* v129.10 — snowflake for the Frost King image fallback (ice-blue on navy). */
   snowflake: '<svg class="ic ic-snowflake" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#C084FC" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.8" fill="#C084FC"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg>',
-  moonnew: '<svg class="ic ic-moonnew" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#2A1454"/><path d="M16 4a9 9 0 1 0 0 16 7 7 0 0 1 0-16Z" fill="#D4AF37"/><path d="M16 4a9 9 0 1 0 0 16" stroke="#9333EA" stroke-width="1"/></svg>',
-  muscle: '<svg class="ic ic-muscle" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-5 3-9 7-9 2 0 3 1 3 3v1h5a2 2 0 0 1 0 4h-6v1H4z" fill="#2A1454"/><path d="M4 16h4v4H4v-4z" fill="#9333EA"/><circle cx="17" cy="12" r="2.5" fill="#D4AF37"/><path d="M17 10.5v3" stroke="#9333EA" stroke-width="1.4"/></svg>',
-  next: '<svg class="ic ic-next" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l6 7-6 7M12 5l6 7-6 7" stroke="#D4AF37" stroke-width="2.2"/></svg>',
-  nightcity: '<svg class="ic ic-nightcity" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21v-8h4v8zM8 21V9h5v12zM14 21v-6h4v6z" fill="#2A1454"/><circle cx="18" cy="6" r="2.5" fill="#9333EA"/><path d="M18 3.5a2.5 2.5 0 1 0 0 5 1.9 1.9 0 0 1 0-5Z" fill="#F5D76E"/><path d="M5 15h1M10 12h1M10 16h1M16 17h1" stroke="#F5D76E"/></svg>',
-  note: '<svg class="ic ic-note" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13v16H4z" fill="#2A1454"/><path d="M7 8h7M7 11h7M7 14h4" stroke="#E9D5FF"/><path d="M14 16l4-4 2 2-4 4z" fill="#D4AF37"/><path d="M14 16l1-3 2 2z" fill="#9333EA" stroke="none"/></svg>',
-  online: '<svg class="ic ic-online" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#D4AF37"/><circle cx="12" cy="12" r="7" fill="none" stroke="#D4AF37"/><circle cx="12" cy="12" r="2.5" fill="#E9D5FF"/><path d="M18.5 5.5l1 2-1 2-1-2z" fill="#9333EA"/></svg>',
-  pack: '<svg class="ic ic-pack" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8a2 2 0 0 1 4 0"/><path d="M7 8a5 5 0 0 1 10 0v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2Z" fill="#2A1454"/><rect x="9" y="13" width="6" height="4" rx="1" fill="#D4AF37"/><path d="M12 13v4" stroke="#9333EA" stroke-width="1.4"/></svg>',
-  page: '<svg class="ic ic-page" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z" fill="#2A1454"/><path d="M10 11h5M10 14h5M10 17h3" stroke="#E9D5FF"/><path d="M14 3v4h4z" fill="#9333EA"/><circle cx="15.5" cy="17.5" r="1.4" fill="#D4AF37"/></svg>',
-  palette: '<svg class="ic ic-palette" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.5-2-.5-1 .5-2 2-2h2a3 3 0 0 0 3-3c0-5-4-9-8.5-9z" fill="#2A1454"/><circle cx="8.5" cy="10" r="1.3" fill="#9333EA" stroke="none"/><circle cx="12.5" cy="8" r="1.3" fill="#C084FC" stroke="none"/><circle cx="16" cy="10.5" r="1.3" fill="#D4AF37" stroke="none"/><circle cx="12" cy="14" r="1.3" fill="#7C6FF0" stroke="none"/></svg>',
-  party: '<svg class="ic ic-party" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 6 8h12Z" fill="#9333EA"/><path d="M12 21 6 8h12Z" stroke="#D4AF37"/><circle cx="7" cy="5" r="1" fill="#D4AF37"/><circle cx="12" cy="3" r="1" fill="#D4AF37"/><circle cx="17" cy="5" r="1" fill="#D4AF37"/><path d="M12 12l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="#F5D76E"/></svg>',
-  pause: '<svg class="ic ic-pause" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14" stroke="#9333EA" stroke-width="3.5"/><path d="M9 5v3M15 5v3" stroke="#D4AF37" stroke-width="3.5"/></svg>',
-  paw: '<svg class="ic ic-paw" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="15.5" rx="4.5" ry="3.8" fill="#2A1454"/><circle cx="6.5" cy="10.5" r="1.8" fill="#9333EA"/><circle cx="10" cy="7.8" r="1.8" fill="#9333EA"/><circle cx="14" cy="7.8" r="1.8" fill="#9333EA"/><circle cx="17.5" cy="10.5" r="1.8" fill="#9333EA"/><path d="M12 13.5l1 1.6-1 1.4-1-1.4z" fill="#D4AF37"/></svg>',
-  people: '<svg class="ic ic-people" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="8" r="3" fill="#8B5CF6"/><path d="M13 20c0-3.5 2.5-5 5-5 1.5 0 3 .5 4 1.5" fill="#8B5CF6"/><circle cx="8.5" cy="9" r="3.5" fill="#2A1454"/><path d="M2.5 20c0-3.5 2.5-5.5 6-5.5s6 2 6 5.5" fill="#2A1454"/><path d="M8.5 5.5a3.5 3.5 0 0 1 2.5 6" stroke="#D4AF37" stroke-width="1.4"/></svg>',
-  person: '<svg class="ic ic-person" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="#2A1454"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6" fill="#2A1454"/><path d="M12 4a4 4 0 0 1 2.8 6.8" stroke="#D4AF37" stroke-width="1.4"/><path d="M12 12.5l1 1.8-1 1.2-1-1.2z" fill="#9333EA"/></svg>',
-  phoneoff: '<svg class="ic ic-phoneoff" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="18" rx="2" fill="#2A1454"/><rect x="10" y="6" width="4" height="9" fill="#E9D5FF" stroke="none"/><path d="M5 5l14 14" stroke="#C084FC" stroke-width="2.5"/><circle cx="12" cy="18" r="1" fill="#D4AF37"/></svg>',
-  pick: '<svg class="ic ic-pick" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8c4-4 12-4 16 0l-2 2C14 7 10 7 6 10z" fill="#2A1454"/><path d="M4 8c4-4 12-4 16 0" stroke="#D4AF37"/><path d="M12 9l3 11" stroke="#9333EA" stroke-width="2.5"/><circle cx="15" cy="20" r="1.2" fill="#D4AF37"/></svg>',
-  plus: '<svg class="ic ic-plus" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" stroke="#D4AF37" stroke-width="3"/><circle cx="12" cy="12" r="2.2" fill="#9333EA"/></svg>',
-  point: '<svg class="ic ic-point" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h6v6H2Z" fill="#2A1454"/><rect x="7" y="9" width="2" height="6" fill="#D4AF37"/><path d="M9 9h5l4-2v3l-2 1 3 1v3l-4 1H9Z" fill="#E9D5FF"/><path d="M18 7l1 2-1 2" stroke="#9333EA" stroke-width="1.6"/></svg>',
-  reddot: '<svg class="ic ic-reddot" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#9333EA"/><circle cx="12" cy="12" r="7" fill="none" stroke="#D4AF37"/><circle cx="9.5" cy="9.5" r="1.8" fill="#C084FC"/><path d="M12 5.5l1 2-1 1.5-1-1.5z" fill="#E9D5FF"/></svg>',
-  refresh: '<svg class="ic ic-refresh" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2-4.8" stroke="#D4AF37" stroke-width="2"/><path d="M17 3v4h-4" stroke="#D4AF37" stroke-width="2"/><path d="M5 12a7 7 0 0 0 2 4.8" stroke="#9333EA" stroke-width="2"/><path d="M7 21v-4h4" stroke="#9333EA" stroke-width="2"/></svg>',
-  repeat: '<svg class="ic ic-repeat" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12l-3-3" stroke="#D4AF37" stroke-width="2"/><path d="M20 15H8l3 3" stroke="#9333EA" stroke-width="2"/><circle cx="4" cy="9" r="1.2" fill="#D4AF37"/><circle cx="20" cy="15" r="1.2" fill="#9333EA"/></svg>',
-  robot: '<svg class="ic ic-robot" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V5" stroke="#D4AF37" stroke-width="2"/><rect x="5" y="8" width="14" height="10" rx="2" fill="#2A1454"/><circle cx="9" cy="13" r="1.5" fill="#7C6FF0"/><circle cx="15" cy="13" r="1.5" fill="#7C6FF0"/><path d="M9 16.5h6" stroke="#9333EA" stroke-width="1.6"/><circle cx="12" cy="5" r="1.2" fill="#D4AF37"/></svg>',
-  scroll: '<svg class="ic ic-scroll" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h12v14H6z" fill="#2A1454"/><rect x="5" y="4" width="14" height="3" rx="1.5" fill="#D4AF37"/><rect x="5" y="17" width="14" height="3" rx="1.5" fill="#D4AF37"/><circle cx="12" cy="12" r="2" fill="#9333EA"/><path d="M12 10.8l.5 1 1 .1-.7.8.2 1-.9-.5-.9.5.2-1-.7-.8 1-.1z" fill="#F5D76E"/></svg>',
-  search: '<svg class="ic ic-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5" fill="#2A1454"/><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#D4AF37"/><path d="M15.5 15.5L20.5 20.5" stroke="#D4AF37" stroke-width="3"/><path d="M13.5 6.5a6.5 6.5 0 1 0 0 8 5 5 0 0 1 0-8Z" fill="#9333EA" opacity=".5"/><circle cx="8.5" cy="8.5" r="1.4" fill="#E9D5FF"/></svg>',
-  shield: '<svg class="ic ic-shield" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.5v6c0 4.5-3 7.5-7 9.5-4-2-7-5-7-9.5v-6L12 3z" fill="#2A1454"/><path d="M12 5.5l5 1.8v4.2c0 3.2-2.1 5.4-5 6.8-2.9-1.4-5-3.6-5-6.8V7.3l5-1.8z" fill="#9333EA"/><circle cx="12" cy="11.5" r="2.6" fill="#2A1454"/><path d="M12 9.8l.6 1.2 1.3.2-1 .9.3 1.3-.9-.5-.9.5.3-1.3-1-.9 1.3-.2z" fill="#D4AF37"/></svg>',
-  shop: '<svg class="ic ic-shop" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14v10H5z" fill="#2A1454"/><path d="M4 11l1-4h14l1 4z" fill="#9333EA"/><path d="M8 7v4M12 7v4M16 7v4" stroke="#E9D5FF"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4z" fill="#D4AF37"/><circle cx="12" cy="14.5" r="1.4" fill="#D4AF37"/></svg>',
-  slots: '<svg class="ic ic-slots" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2.5" fill="#2A1454"/><rect x="5.2" y="8" width="4.3" height="5" rx="1" fill="#E9D5FF"/><rect x="10" y="8" width="4.3" height="5" rx="1" fill="#E9D5FF"/><rect x="14.8" y="8" width="4.3" height="5" rx="1" fill="#E9D5FF"/><path d="M7.3 9.5l.7 1.4 1.5.2-1.1 1 .3 1.5-1.4-.7-1.4.7.3-1.5-1.1-1 1.5-.2z" fill="#9333EA"/><circle cx="12.1" cy="10.5" r="1" fill="#D4AF37"/><circle cx="16.9" cy="10.5" r="1" fill="#D4AF37"/><rect x="3" y="17" width="18" height="3" fill="#D4AF37"/><path d="M21 7V4" stroke="#9333EA" stroke-width="2"/></svg>',
-  soon: '<svg class="ic ic-soon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="7" fill="#2A1454"/><circle cx="11" cy="13" r="7" fill="none" stroke="#D4AF37"/><path d="M11 13V8M11 13l3 2" stroke="#F5D76E" stroke-width="1.8"/><path d="M17 5l4-2-1 4Z" fill="#9333EA"/><circle cx="11" cy="13" r="1.2" fill="#9333EA"/></svg>',
-  sparkle: '<svg class="ic ic-sparkle" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" fill="#D4AF37"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z" fill="#9333EA"/><path d="M12 7.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" fill="#E9D5FF"/></svg>',
-  star: '<svg class="ic ic-star" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="#9333EA"/><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="none" stroke="#D4AF37"/><path d="M12 8.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#D4AF37"/></svg>',
-  stone: '<svg class=\"ic ic-stone\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"#2A1454\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4 17 4 12 12Z\" fill=\"#C4B5FD\" stroke=\"none\"/><path d=\"M7 4 4 9 12 12Z\" fill=\"#A78BFA\" stroke=\"none\"/><path d=\"M17 4 20 9 12 12Z\" fill=\"#7C3AED\" stroke=\"none\"/><path d=\"M4 9 6 16 12 21 12 12Z\" fill=\"#5B21B6\" stroke=\"none\"/><path d=\"M20 9 18 16 12 21 12 12Z\" fill=\"#6D28D9\" stroke=\"none\"/><path d=\"M7 4H17L20 9 18 16 12 21 6 16 4 9Z\" fill=\"none\" stroke=\"#D4AF37\" stroke-width=\".8\" stroke-linejoin=\"round\"/><path d=\"M12 12 7 4M12 12 17 4M12 12 4 9M12 12 20 9M12 12 6 16M12 12 18 16\" stroke=\"#EDE9FE\" stroke-width=\".5\" fill=\"none\" opacity=\".55\"/><path d=\"M12 5.6 12.3 6.6 13.3 6.9 12.3 7.2 12 8.2 11.7 7.2 10.7 6.9 11.7 6.6Z\" fill=\"#FFFFFF\" stroke=\"none\"/></svg>',
-  stopwatch: '<svg class="ic ic-stopwatch" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="3" width="2" height="3" fill="#D4AF37"/><circle cx="12" cy="14" r="7" fill="#2A1454"/><circle cx="12" cy="14" r="7" fill="none" stroke="#D4AF37"/><path d="M12 14V9M12 14l3 2" stroke="#F5D76E" stroke-width="1.8"/><circle cx="12" cy="14" r="1.2" fill="#9333EA"/></svg>',
-  subway: '<svg class="ic ic-subway" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="3" fill="#2A1454"/><path d="M8 8h3v3H8zM13 8h3v3h-3z" fill="#F5D76E" stroke="none"/><path d="M8 16h1.5M14.5 16H16" stroke="#9333EA" stroke-width="1.8"/><circle cx="12" cy="13" r="1.2" fill="#7C6FF0"/></svg>',
-  swords: '<svg class="ic ic-swords" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l9.5 9.5-1.8 1.8L3.2 4.8 5 3z" fill="#2A1454"/><path d="M19 3l-9.5 9.5 1.8 1.8 9.5-9.5L19 3z" fill="#2A1454"/><path d="M10.5 14.5l4 1.5M13.5 14.5l-4 1.5" stroke="#D4AF37" stroke-width="2"/><circle cx="12" cy="19" r="1.6" fill="#9333EA"/><path d="M5 3l2 2M19 3l-2 2" stroke="#9333EA" stroke-width="1.4"/></svg>',
-  target: '<svg class="ic ic-target" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#2A1454"/><circle cx="12" cy="12" r="6.5" fill="#E9D5FF"/><path d="M15.5 5.5a6.5 6.5 0 1 0 0 13 5.2 5.2 0 0 1 0-13Z" fill="#D4AF37"/><circle cx="12" cy="12" r="3.2" fill="#9333EA"/><circle cx="12" cy="12" r="1.2" fill="#F5D76E"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="#D4AF37" stroke-width="2"/></svg>',
-  ticket: '<svg class="ic ic-ticket" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" fill="#2A1454"/><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" fill="none" stroke="#D4AF37"/><path d="M9 7v10" stroke="#9333EA" stroke-dasharray="2 2"/><path d="M15 10l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z" fill="#D4AF37" stroke="none"/></svg>',
-  tools: '<svg class="ic ic-tools" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4a3.5 3.5 0 0 0-4.5 4.5L5 13l2 2 4.5-4.5A3.5 3.5 0 0 0 16 6l-2 2-1.5-.5L12 6z" fill="#D4AF37"/><path d="M6 5l5 2-1 3-5-2z" fill="#2A1454"/><path d="M9 8l5 11" stroke="#9333EA" stroke-width="2"/><circle cx="15" cy="5" r="1" fill="#9333EA"/></svg>',
-  tower: '<svg class="ic ic-tower" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V7l1-2V3h2v2h2V3h2v2l1 2v14z" fill="#2A1454"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4z" fill="#D4AF37"/><path d="M12 7v4M10 10h4" stroke="#F5D76E" stroke-width="1.4"/><path d="M16 5l3-1.5-1 2.5z" fill="#9333EA"/></svg>',
-  trophy: '<svg class="ic ic-trophy" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v6a5 5 0 0 1-10 0V3z" fill="#D4AF37"/><path d="M7 5H4.8a2.4 2.4 0 0 0 2.4 3.5M17 5h2.2a2.4 2.4 0 0 1-2.4 3.5" stroke="#9333EA" stroke-width="1.6"/><path d="M12 14v3M8 20h8l-1-3h-6l-1 3z" fill="#F5D76E"/><circle cx="12" cy="8" r="1.8" fill="#9333EA"/><path d="M12 6.8l.5 1 1 .1-.7.8.2 1-.9-.5-.9.5.2-1-.7-.8 1-.1z" fill="#E9D5FF"/></svg>',
-  voidorb: '<svg class="ic ic-voidorb" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke="#7C6FF0" stroke-width="1.5"/><circle cx="12" cy="12" r="8" fill="#2A1454"/><path d="M12 4a8 8 0 0 1 0 16 6 6 0 0 0 0-16Z" fill="#7C6FF0" opacity=".6"/><circle cx="12" cy="12" r="2.5" fill="#9333EA"/><circle cx="12" cy="12" r="1" fill="#F5D76E"/></svg>',
-  vortex: '<svg class="ic ic-vortex" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a2 2 0 0 1 2 2 4 4 0 0 1-4 4 6 6 0 0 1-6-6 8 8 0 0 1 8-8" stroke="#7C6FF0" stroke-width="2.5"/><circle cx="12" cy="12" r="1.5" fill="#9333EA" stroke="none"/><path d="M12 12a2 2 0 0 1 2 2" stroke="#D4AF37" stroke-width="2.5"/></svg>',
-  vote: '<svg class="ic ic-vote" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="4" width="4" height="7" fill="#D4AF37"/><rect x="4" y="11" width="16" height="8" rx="1" fill="#2A1454"/><path d="M8 11h8" stroke="#E9D5FF"/><path d="M12 4v3" stroke="#9333EA" stroke-width="2"/><circle cx="12" cy="15" r="1.4" fill="#9333EA"/></svg>',
-  warn: '<svg class="ic ic-warn" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L21 20H3L12 3.5z" fill="#2A1454"/><path d="M12 3.5L21 20H3L12 3.5z" fill="none" stroke="#D4AF37"/><path d="M12 9.5v5" stroke="#9333EA" stroke-width="2.2"/><circle cx="12" cy="17.2" r="1.3" fill="#9333EA"/><path d="M12 3.5l1.5 2.5-1.5 1-1.5-1z" fill="#D4AF37"/></svg>',
-  wheel: '<svg class="ic ic-wheel" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12.5" r="8.5" fill="#2A1454"/><path d="M12 12.5V4a8.5 8.5 0 0 1 7 3.5l-7 5z" fill="#9333EA"/><path d="M12 12.5l7 5a8.5 8.5 0 0 1-7 3.5v-8.5z" fill="#D4AF37"/><circle cx="12" cy="12.5" r="2" fill="#E9D5FF"/><path d="M12 1l2 3h-4l2-3z" fill="#9333EA"/><circle cx="12" cy="12.5" r="8.5" fill="none" stroke="#D4AF37"/></svg>',
-  whitedot: '<svg class="ic ic-whitedot" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#E9D5FF"/><circle cx="12" cy="12" r="7" fill="none" stroke="#D4AF37"/><circle cx="12" cy="12" r="2.5" fill="#2A1454"/><path d="M12 9.5l.8 1.6 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="#9333EA"/></svg>',
-  wind: '<svg class="ic ic-wind" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9a3 3 0 1 0-3-3" stroke="#2A1454" stroke-width="2"/><path d="M3 12h13a3 3 0 1 1-3 3" stroke="#8B5CF6" stroke-width="2"/><path d="M3 16h6a2.5 2.5 0 1 1-2.5 2.5" stroke="#D4AF37" stroke-width="2"/><path d="M18 6l1 2-1 2-1-2z" fill="#9333EA"/></svg>',
-  wrench: '<svg class="ic ic-wrench" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2A1454" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5a4 4 0 0 0-5.6 5L4 13.4V17h3.6l4.9-4.9a4 4 0 0 0 5-5.6l-2.8 2.8-2.1-.7-.7-2.1z" fill="#2A1454"/><path d="M14.5 3.5a4 4 0 0 0-5.6 5L4 13.4" stroke="#D4AF37"/><circle cx="15.5" cy="5" r="1" fill="#9333EA"/></svg>',
+  moonnew: '<svg class="ic ic-moonnew" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#4C2A85"/><path d="M16 4a9 9 0 1 0 0 16 7 7 0 0 1 0-16Z" fill="#D4AF37"/><path d="M16 4a9 9 0 1 0 0 16" stroke="#9333EA" stroke-width="1"/></svg>',
+  muscle: '<svg class="ic ic-muscle" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-5 3-9 7-9 2 0 3 1 3 3v1h5a2 2 0 0 1 0 4h-6v1H4z" fill="#4C2A85"/><path d="M4 16h4v4H4v-4z" fill="#9333EA"/><circle cx="17" cy="12" r="2.5" fill="#D4AF37"/><path d="M17 10.5v3" stroke="#9333EA" stroke-width="1.4"/></svg>',
+  next: '<svg class="ic ic-next" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l6 7-6 7M12 5l6 7-6 7" stroke="#D4AF37" stroke-width="2.2"/></svg>',
+  nightcity: '<svg class="ic ic-nightcity" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21v-8h4v8zM8 21V9h5v12zM14 21v-6h4v6z" fill="#4C2A85"/><circle cx="18" cy="6" r="2.5" fill="#9333EA"/><path d="M18 3.5a2.5 2.5 0 1 0 0 5 1.9 1.9 0 0 1 0-5Z" fill="#F5D76E"/><path d="M5 15h1M10 12h1M10 16h1M16 17h1" stroke="#F5D76E"/></svg>',
+  note: '<svg class="ic ic-note" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13v16H4z" fill="#4C2A85"/><path d="M7 8h7M7 11h7M7 14h4" stroke="#E9D5FF"/><path d="M14 16l4-4 2 2-4 4z" fill="#D4AF37"/><path d="M14 16l1-3 2 2z" fill="#9333EA" stroke="none"/></svg>',
+  online: '<svg class="ic ic-online" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#D4AF37"/><circle cx="12" cy="12" r="7" fill="none" stroke="#D4AF37"/><circle cx="12" cy="12" r="2.5" fill="#E9D5FF"/><path d="M18.5 5.5l1 2-1 2-1-2z" fill="#9333EA"/></svg>',
+  pack: '<svg class="ic ic-pack" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8a2 2 0 0 1 4 0"/><path d="M7 8a5 5 0 0 1 10 0v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2Z" fill="#4C2A85"/><rect x="9" y="13" width="6" height="4" rx="1" fill="#D4AF37"/><path d="M12 13v4" stroke="#9333EA" stroke-width="1.4"/></svg>',
+  page: '<svg class="ic ic-page" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z" fill="#4C2A85"/><path d="M10 11h5M10 14h5M10 17h3" stroke="#E9D5FF"/><path d="M14 3v4h4z" fill="#9333EA"/><circle cx="15.5" cy="17.5" r="1.4" fill="#D4AF37"/></svg>',
+  palette: '<svg class="ic ic-palette" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.5-2-.5-1 .5-2 2-2h2a3 3 0 0 0 3-3c0-5-4-9-8.5-9z" fill="#4C2A85"/><circle cx="8.5" cy="10" r="1.3" fill="#9333EA" stroke="none"/><circle cx="12.5" cy="8" r="1.3" fill="#C084FC" stroke="none"/><circle cx="16" cy="10.5" r="1.3" fill="#D4AF37" stroke="none"/><circle cx="12" cy="14" r="1.3" fill="#7C6FF0" stroke="none"/></svg>',
+  party: '<svg class="ic ic-party" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 6 8h12Z" fill="#9333EA"/><path d="M12 21 6 8h12Z" stroke="#D4AF37"/><circle cx="7" cy="5" r="1" fill="#D4AF37"/><circle cx="12" cy="3" r="1" fill="#D4AF37"/><circle cx="17" cy="5" r="1" fill="#D4AF37"/><path d="M12 12l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="#F5D76E"/></svg>',
+  pause: '<svg class="ic ic-pause" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14" stroke="#9333EA" stroke-width="3.5"/><path d="M9 5v3M15 5v3" stroke="#D4AF37" stroke-width="3.5"/></svg>',
+  paw: '<svg class="ic ic-paw" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="15.5" rx="4.5" ry="3.8" fill="#4C2A85"/><circle cx="6.5" cy="10.5" r="1.8" fill="#9333EA"/><circle cx="10" cy="7.8" r="1.8" fill="#9333EA"/><circle cx="14" cy="7.8" r="1.8" fill="#9333EA"/><circle cx="17.5" cy="10.5" r="1.8" fill="#9333EA"/><path d="M12 13.5l1 1.6-1 1.4-1-1.4z" fill="#D4AF37"/></svg>',
+  people: '<svg class="ic ic-people" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="8" r="3" fill="#8B5CF6"/><path d="M13 20c0-3.5 2.5-5 5-5 1.5 0 3 .5 4 1.5" fill="#8B5CF6"/><circle cx="8.5" cy="9" r="3.5" fill="#4C2A85"/><path d="M2.5 20c0-3.5 2.5-5.5 6-5.5s6 2 6 5.5" fill="#4C2A85"/><path d="M8.5 5.5a3.5 3.5 0 0 1 2.5 6" stroke="#D4AF37" stroke-width="1.4"/></svg>',
+  person: '<svg class="ic ic-person" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="#4C2A85"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6" fill="#4C2A85"/><path d="M12 4a4 4 0 0 1 2.8 6.8" stroke="#D4AF37" stroke-width="1.4"/><path d="M12 12.5l1 1.8-1 1.2-1-1.2z" fill="#9333EA"/></svg>',
+  phoneoff: '<svg class="ic ic-phoneoff" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="18" rx="2" fill="#4C2A85"/><rect x="10" y="6" width="4" height="9" fill="#E9D5FF" stroke="none"/><path d="M5 5l14 14" stroke="#C084FC" stroke-width="2.5"/><circle cx="12" cy="18" r="1" fill="#D4AF37"/></svg>',
+  pick: '<svg class="ic ic-pick" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8c4-4 12-4 16 0l-2 2C14 7 10 7 6 10z" fill="#4C2A85"/><path d="M4 8c4-4 12-4 16 0" stroke="#D4AF37"/><path d="M12 9l3 11" stroke="#9333EA" stroke-width="2.5"/><circle cx="15" cy="20" r="1.2" fill="#D4AF37"/></svg>',
+  plus: '<svg class="ic ic-plus" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" stroke="#D4AF37" stroke-width="3"/><circle cx="12" cy="12" r="2.2" fill="#9333EA"/></svg>',
+  point: '<svg class="ic ic-point" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h6v6H2Z" fill="#4C2A85"/><rect x="7" y="9" width="2" height="6" fill="#D4AF37"/><path d="M9 9h5l4-2v3l-2 1 3 1v3l-4 1H9Z" fill="#E9D5FF"/><path d="M18 7l1 2-1 2" stroke="#9333EA" stroke-width="1.6"/></svg>',
+  reddot: '<svg class="ic ic-reddot" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#9333EA"/><circle cx="12" cy="12" r="7" fill="none" stroke="#D4AF37"/><circle cx="9.5" cy="9.5" r="1.8" fill="#C084FC"/><path d="M12 5.5l1 2-1 1.5-1-1.5z" fill="#E9D5FF"/></svg>',
+  refresh: '<svg class="ic ic-refresh" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2-4.8" stroke="#D4AF37" stroke-width="2"/><path d="M17 3v4h-4" stroke="#D4AF37" stroke-width="2"/><path d="M5 12a7 7 0 0 0 2 4.8" stroke="#9333EA" stroke-width="2"/><path d="M7 21v-4h4" stroke="#9333EA" stroke-width="2"/></svg>',
+  repeat: '<svg class="ic ic-repeat" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12l-3-3" stroke="#D4AF37" stroke-width="2"/><path d="M20 15H8l3 3" stroke="#9333EA" stroke-width="2"/><circle cx="4" cy="9" r="1.2" fill="#D4AF37"/><circle cx="20" cy="15" r="1.2" fill="#9333EA"/></svg>',
+  robot: '<svg class="ic ic-robot" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V5" stroke="#D4AF37" stroke-width="2"/><rect x="5" y="8" width="14" height="10" rx="2" fill="#4C2A85"/><circle cx="9" cy="13" r="1.5" fill="#7C6FF0"/><circle cx="15" cy="13" r="1.5" fill="#7C6FF0"/><path d="M9 16.5h6" stroke="#9333EA" stroke-width="1.6"/><circle cx="12" cy="5" r="1.2" fill="#D4AF37"/></svg>',
+  scroll: '<svg class="ic ic-scroll" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h12v14H6z" fill="#4C2A85"/><rect x="5" y="4" width="14" height="3" rx="1.5" fill="#D4AF37"/><rect x="5" y="17" width="14" height="3" rx="1.5" fill="#D4AF37"/><circle cx="12" cy="12" r="2" fill="#9333EA"/><path d="M12 10.8l.5 1 1 .1-.7.8.2 1-.9-.5-.9.5.2-1-.7-.8 1-.1z" fill="#F5D76E"/></svg>',
+  search: '<svg class="ic ic-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5" fill="#4C2A85"/><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#D4AF37"/><path d="M15.5 15.5L20.5 20.5" stroke="#D4AF37" stroke-width="3"/><path d="M13.5 6.5a6.5 6.5 0 1 0 0 8 5 5 0 0 1 0-8Z" fill="#9333EA" opacity=".5"/><circle cx="8.5" cy="8.5" r="1.4" fill="#E9D5FF"/></svg>',
+  shield: '<svg class="ic ic-shield" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.5v6c0 4.5-3 7.5-7 9.5-4-2-7-5-7-9.5v-6L12 3z" fill="#4C2A85"/><path d="M12 5.5l5 1.8v4.2c0 3.2-2.1 5.4-5 6.8-2.9-1.4-5-3.6-5-6.8V7.3l5-1.8z" fill="#9333EA"/><circle cx="12" cy="11.5" r="2.6" fill="#4C2A85"/><path d="M12 9.8l.6 1.2 1.3.2-1 .9.3 1.3-.9-.5-.9.5.3-1.3-1-.9 1.3-.2z" fill="#D4AF37"/></svg>',
+  shop: '<svg class="ic ic-shop" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14v10H5z" fill="#4C2A85"/><path d="M4 11l1-4h14l1 4z" fill="#9333EA"/><path d="M8 7v4M12 7v4M16 7v4" stroke="#E9D5FF"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4z" fill="#D4AF37"/><circle cx="12" cy="14.5" r="1.4" fill="#D4AF37"/></svg>',
+  slots: '<svg class="ic ic-slots" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2.5" fill="#4C2A85"/><rect x="5.2" y="8" width="4.3" height="5" rx="1" fill="#E9D5FF"/><rect x="10" y="8" width="4.3" height="5" rx="1" fill="#E9D5FF"/><rect x="14.8" y="8" width="4.3" height="5" rx="1" fill="#E9D5FF"/><path d="M7.3 9.5l.7 1.4 1.5.2-1.1 1 .3 1.5-1.4-.7-1.4.7.3-1.5-1.1-1 1.5-.2z" fill="#9333EA"/><circle cx="12.1" cy="10.5" r="1" fill="#D4AF37"/><circle cx="16.9" cy="10.5" r="1" fill="#D4AF37"/><rect x="3" y="17" width="18" height="3" fill="#D4AF37"/><path d="M21 7V4" stroke="#9333EA" stroke-width="2"/></svg>',
+  soon: '<svg class="ic ic-soon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="7" fill="#4C2A85"/><circle cx="11" cy="13" r="7" fill="none" stroke="#D4AF37"/><path d="M11 13V8M11 13l3 2" stroke="#F5D76E" stroke-width="1.8"/><path d="M17 5l4-2-1 4Z" fill="#9333EA"/><circle cx="11" cy="13" r="1.2" fill="#9333EA"/></svg>',
+  sparkle: '<svg class="ic ic-sparkle" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" fill="#D4AF37"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z" fill="#9333EA"/><path d="M12 7.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" fill="#E9D5FF"/></svg>',
+  star: '<svg class="ic ic-star" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="#9333EA"/><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 8.7l5.9-.9L12 2.5z" fill="none" stroke="#D4AF37"/><path d="M12 8.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#D4AF37"/></svg>',
+  stone: '<svg class=\"ic ic-stone\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"#4C2A85\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4 17 4 12 12Z\" fill=\"#C4B5FD\" stroke=\"none\"/><path d=\"M7 4 4 9 12 12Z\" fill=\"#A78BFA\" stroke=\"none\"/><path d=\"M17 4 20 9 12 12Z\" fill=\"#7C3AED\" stroke=\"none\"/><path d=\"M4 9 6 16 12 21 12 12Z\" fill=\"#5B21B6\" stroke=\"none\"/><path d=\"M20 9 18 16 12 21 12 12Z\" fill=\"#6D28D9\" stroke=\"none\"/><path d=\"M7 4H17L20 9 18 16 12 21 6 16 4 9Z\" fill=\"none\" stroke=\"#D4AF37\" stroke-width=\".8\" stroke-linejoin=\"round\"/><path d=\"M12 12 7 4M12 12 17 4M12 12 4 9M12 12 20 9M12 12 6 16M12 12 18 16\" stroke=\"#EDE9FE\" stroke-width=\".5\" fill=\"none\" opacity=\".55\"/><path d=\"M12 5.6 12.3 6.6 13.3 6.9 12.3 7.2 12 8.2 11.7 7.2 10.7 6.9 11.7 6.6Z\" fill=\"#FFFFFF\" stroke=\"none\"/></svg>',
+  stopwatch: '<svg class="ic ic-stopwatch" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="3" width="2" height="3" fill="#D4AF37"/><circle cx="12" cy="14" r="7" fill="#4C2A85"/><circle cx="12" cy="14" r="7" fill="none" stroke="#D4AF37"/><path d="M12 14V9M12 14l3 2" stroke="#F5D76E" stroke-width="1.8"/><circle cx="12" cy="14" r="1.2" fill="#9333EA"/></svg>',
+  subway: '<svg class="ic ic-subway" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="3" fill="#4C2A85"/><path d="M8 8h3v3H8zM13 8h3v3h-3z" fill="#F5D76E" stroke="none"/><path d="M8 16h1.5M14.5 16H16" stroke="#9333EA" stroke-width="1.8"/><circle cx="12" cy="13" r="1.2" fill="#7C6FF0"/></svg>',
+  swords: '<svg class="ic ic-swords" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l9.5 9.5-1.8 1.8L3.2 4.8 5 3z" fill="#4C2A85"/><path d="M19 3l-9.5 9.5 1.8 1.8 9.5-9.5L19 3z" fill="#4C2A85"/><path d="M10.5 14.5l4 1.5M13.5 14.5l-4 1.5" stroke="#D4AF37" stroke-width="2"/><circle cx="12" cy="19" r="1.6" fill="#9333EA"/><path d="M5 3l2 2M19 3l-2 2" stroke="#9333EA" stroke-width="1.4"/></svg>',
+  target: '<svg class="ic ic-target" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#4C2A85"/><circle cx="12" cy="12" r="6.5" fill="#E9D5FF"/><path d="M15.5 5.5a6.5 6.5 0 1 0 0 13 5.2 5.2 0 0 1 0-13Z" fill="#D4AF37"/><circle cx="12" cy="12" r="3.2" fill="#9333EA"/><circle cx="12" cy="12" r="1.2" fill="#F5D76E"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="#D4AF37" stroke-width="2"/></svg>',
+  ticket: '<svg class="ic ic-ticket" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" fill="#4C2A85"/><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" fill="none" stroke="#D4AF37"/><path d="M9 7v10" stroke="#9333EA" stroke-dasharray="2 2"/><path d="M15 10l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z" fill="#D4AF37" stroke="none"/></svg>',
+  tools: '<svg class="ic ic-tools" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4a3.5 3.5 0 0 0-4.5 4.5L5 13l2 2 4.5-4.5A3.5 3.5 0 0 0 16 6l-2 2-1.5-.5L12 6z" fill="#D4AF37"/><path d="M6 5l5 2-1 3-5-2z" fill="#4C2A85"/><path d="M9 8l5 11" stroke="#9333EA" stroke-width="2"/><circle cx="15" cy="5" r="1" fill="#9333EA"/></svg>',
+  tower: '<svg class="ic ic-tower" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V7l1-2V3h2v2h2V3h2v2l1 2v14z" fill="#4C2A85"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4z" fill="#D4AF37"/><path d="M12 7v4M10 10h4" stroke="#F5D76E" stroke-width="1.4"/><path d="M16 5l3-1.5-1 2.5z" fill="#9333EA"/></svg>',
+  trophy: '<svg class="ic ic-trophy" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v6a5 5 0 0 1-10 0V3z" fill="#D4AF37"/><path d="M7 5H4.8a2.4 2.4 0 0 0 2.4 3.5M17 5h2.2a2.4 2.4 0 0 1-2.4 3.5" stroke="#9333EA" stroke-width="1.6"/><path d="M12 14v3M8 20h8l-1-3h-6l-1 3z" fill="#F5D76E"/><circle cx="12" cy="8" r="1.8" fill="#9333EA"/><path d="M12 6.8l.5 1 1 .1-.7.8.2 1-.9-.5-.9.5.2-1-.7-.8 1-.1z" fill="#E9D5FF"/></svg>',
+  voidorb: '<svg class="ic ic-voidorb" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke="#7C6FF0" stroke-width="1.5"/><circle cx="12" cy="12" r="8" fill="#4C2A85"/><path d="M12 4a8 8 0 0 1 0 16 6 6 0 0 0 0-16Z" fill="#7C6FF0" opacity=".6"/><circle cx="12" cy="12" r="2.5" fill="#9333EA"/><circle cx="12" cy="12" r="1" fill="#F5D76E"/></svg>',
+  vortex: '<svg class="ic ic-vortex" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a2 2 0 0 1 2 2 4 4 0 0 1-4 4 6 6 0 0 1-6-6 8 8 0 0 1 8-8" stroke="#7C6FF0" stroke-width="2.5"/><circle cx="12" cy="12" r="1.5" fill="#9333EA" stroke="none"/><path d="M12 12a2 2 0 0 1 2 2" stroke="#D4AF37" stroke-width="2.5"/></svg>',
+  vote: '<svg class="ic ic-vote" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="4" width="4" height="7" fill="#D4AF37"/><rect x="4" y="11" width="16" height="8" rx="1" fill="#4C2A85"/><path d="M8 11h8" stroke="#E9D5FF"/><path d="M12 4v3" stroke="#9333EA" stroke-width="2"/><circle cx="12" cy="15" r="1.4" fill="#9333EA"/></svg>',
+  warn: '<svg class="ic ic-warn" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L21 20H3L12 3.5z" fill="#4C2A85"/><path d="M12 3.5L21 20H3L12 3.5z" fill="none" stroke="#D4AF37"/><path d="M12 9.5v5" stroke="#9333EA" stroke-width="2.2"/><circle cx="12" cy="17.2" r="1.3" fill="#9333EA"/><path d="M12 3.5l1.5 2.5-1.5 1-1.5-1z" fill="#D4AF37"/></svg>',
+  wheel: '<svg class="ic ic-wheel" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12.5" r="8.5" fill="#4C2A85"/><path d="M12 12.5V4a8.5 8.5 0 0 1 7 3.5l-7 5z" fill="#9333EA"/><path d="M12 12.5l7 5a8.5 8.5 0 0 1-7 3.5v-8.5z" fill="#D4AF37"/><circle cx="12" cy="12.5" r="2" fill="#E9D5FF"/><path d="M12 1l2 3h-4l2-3z" fill="#9333EA"/><circle cx="12" cy="12.5" r="8.5" fill="none" stroke="#D4AF37"/></svg>',
+  whitedot: '<svg class="ic ic-whitedot" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" fill="#E9D5FF"/><circle cx="12" cy="12" r="7" fill="none" stroke="#D4AF37"/><circle cx="12" cy="12" r="2.5" fill="#4C2A85"/><path d="M12 9.5l.8 1.6 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="#9333EA"/></svg>',
+  wind: '<svg class="ic ic-wind" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9a3 3 0 1 0-3-3" stroke="#4C2A85" stroke-width="2"/><path d="M3 12h13a3 3 0 1 1-3 3" stroke="#8B5CF6" stroke-width="2"/><path d="M3 16h6a2.5 2.5 0 1 1-2.5 2.5" stroke="#D4AF37" stroke-width="2"/><path d="M18 6l1 2-1 2-1-2z" fill="#9333EA"/></svg>',
+  wrench: '<svg class="ic ic-wrench" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4C2A85" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5a4 4 0 0 0-5.6 5L4 13.4V17h3.6l4.9-4.9a4 4 0 0 0 5-5.6l-2.8 2.8-2.1-.7-.7-2.1z" fill="#4C2A85"/><path d="M14.5 3.5a4 4 0 0 0-5.6 5L4 13.4" stroke="#D4AF37"/><circle cx="15.5" cy="5" r="1" fill="#9333EA"/></svg>',
 };
 function ic(n){ if(n==='swords') return SWORDS_IMG; return ICONS[n] || ''; } /* v126 — ic('swords') returns the 3D image everywhere (16 call sites: attack buttons, battle VS emblem, player power, shadow faction icon); ICONS.swords SVG stays as the __imgRetry fallback. */
 function stoneIcon(){ return STONE_GEM; }
@@ -253,7 +253,7 @@ async function checkFounder(){
     const { data, error } = await sb.rpc('claim_founder_slot');
     if(error) return; /* RPC not deployed yet — retry next boot. */
     if(data==='already' || data==='full' || !data){ state.founderChecked = true; await saveCloud(); return; } /* v129.41 C7: grant only on 'new' (or legacy true) */
-    if(!(await nfClaim('founder','founder:once', 0, FOUNDER_SHARDS, 0))){ state.founderChecked = true; await saveCloud(); return; } /* v129.43 */
+    if(!(await nfClaim('founder','founder:once', 0, FOUNDER_SHARDS, 0, ()=>{ state.founderChecked=true; }))){ if(state.founderChecked) await saveCloud(); return; } /* v129.49 B-M7: transient failure retries next boot, only already_claimed latches */
     grantTitle('مؤسس');
     state.shards = Math.max(0, Math.round(num(state.shards, 0))) + FOUNDER_SHARDS;
     if(!state.activeTitle) state.activeTitle = 'مؤسس';
@@ -294,7 +294,7 @@ let kingCache = null;
    only reroutes the message — never the rewards or any math. */
 let battleToastBuffer = null;
 let __saveFailedAt=0;
-function toast(msg){ if(typeof __saveFailedAt!=='undefined' && __saveFailedAt && Date.now()-__saveFailedAt<5000 && !/تعذّر|لم يُحفظ|غير كاف|بالفعل|لم ت|لا |وصلت|تحتاج/.test(String(msg))){ msg='لم يُحفظ بعد — ابقَ في اللعبة وسيُحاول تلقائياً'; __saveFailedAt=0; } if(battleToastBuffer){ battleToastBuffer.push(String(msg)); return; } /* v129.47 no false success after failed save */ const t=byId('toast'); if(!t) return; toast._q = toast._q || []; /* v129.17 (playtest 2026-12-10 #3) — a toast queue: the old single-slot toast was overwritten by the next toast, so gainXp's level-up toast («مستوى جديد! +200 ذهب، +2 شظايا») vanished the instant __claimContract toasted the contract completion — the reward landed but the player only ever saw the contract toast. A toast that arrives while one is showing now queues (max 3, oldest dropped) and plays after the current one hides, in call order — every grant toast is actually seen. */ if(!t.classList.contains('hidden')){ if(toast._q.length>=3) toast._q.shift(); toast._q.push(String(msg)); return; } t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>{ t.classList.add('hidden'); const nx=(toast._q||[]).shift(); if(nx) toast(nx); },3200); }
+function toast(msg){ if(typeof __saveFailedAt!=='undefined' && __saveFailedAt && !/تعذّر|لم يُحفظ|غير كاف|بالفعل|لم ت|لا |وصلت|تحتاج/.test(String(msg))){ msg='لم يُحفظ بعد — ابقَ في اللعبة وسيُحاول تلقائياً'; __saveFailedAt=0; } if(battleToastBuffer){ battleToastBuffer.push(String(msg)); return; } /* v129.47 no false success after failed save */ const t=byId('toast'); if(!t) return; toast._q = toast._q || []; /* v129.17 (playtest 2026-12-10 #3) — a toast queue: the old single-slot toast was overwritten by the next toast, so gainXp's level-up toast («مستوى جديد! +200 ذهب، +2 شظايا») vanished the instant __claimContract toasted the contract completion — the reward landed but the player only ever saw the contract toast. A toast that arrives while one is showing now queues (max 3, oldest dropped) and plays after the current one hides, in call order — every grant toast is actually seen. */ if(!t.classList.contains('hidden')){ if(toast._q.length>=3) toast._q.shift(); toast._q.push(String(msg)); return; } t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>{ t.classList.add('hidden'); const nx=(toast._q||[]).shift(); if(nx) toast(nx); },3200); }
 function notify(title, body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} toast(title+' — '+body); }
 function showModal(html){ byId('modal-body').innerHTML=html; byId('modal').classList.remove('hidden'); const mc=document.querySelector('.modal-card'); if(mc) mc.scrollTop=0; const mclose=byId('modal-close'); if(mclose && mclose.style) mclose.style.display = /إلغاء/.test(html) ? 'none' : ''; /* v129.36 no 3-button confirms */ const mb=byId('modal-body'); if(mb) mb.scrollTop=0; } /* v129.36 tester HIGH: modals open at top */
 /* Top-level screens: #auth-screen, #onboarding-screen, #game-screen.
@@ -1490,7 +1490,7 @@ function xpGainFor(n){
   /* v112 — same rounding fix as gold (Math.round at the last step only,
      never after a ×0.5 halving of the base), so the +XP number is
      stable and never 0 below 3 XP — a gainXp(1) is worth 1. */
-  const base=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*xpEventMult()*potionXpMult()*newPlayerXpMult()*xpLevelMult()*(typeof factionBuffMult==='function'?factionBuffMult('xp'):1))); /* v128 — wisdom potion +20% XP (inside xpGainFor, so previewXp shows the same number gainXp grants) · v129.7 — council buff +10% XP + advisor role +5% XP (same helper, so previewXp == gainXp) · v129.16 — xpLevelMult (level XP income scaling) */
+  const base=Math.max(0, Math.round(num(n, 0)*(1+0.10*hideoutBoost('xp'))*Math.min(2,xpEventMult()*newPlayerXpMult())*potionXpMult()*xpLevelMult() /* v129.49 D-M1 no x4 stack */*(typeof factionBuffMult==='function'?factionBuffMult('xp'):1))); /* v128 — wisdom potion +20% XP (inside xpGainFor, so previewXp shows the same number gainXp grants) · v129.7 — council buff +10% XP + advisor role +5% XP (same helper, so previewXp == gainXp) · v129.16 — xpLevelMult (level XP income scaling) */
   return base+Math.round(base*compBonusRate('xp'));
 }
 /* The pre-multiplier chains each source carries (before companion/VIP):
@@ -1551,7 +1551,7 @@ function vipFinishCost(){ return (state && state.vipUntil && state.vipUntil>Date
    التكلفة فقط (5→2). */
 function finishUsedToday(){ const t=todayStr(); return (state && state.finishDay===t) ? Math.max(0, Math.round(num(state.finishUsed, 0))) : 0; }
 /* ---------- v23: Daily login rewards / Daily Boss / Daily Gift / Titles ---------- */
-function bossOfToday(){ const bs=(D.dailyBosses||[]); return bs[new Date().getDay()]||bs[0]; }
+function bossOfToday(){ const bs=(D.dailyBosses||[]); return bs[new Date(Date.parse(cairoDateStr()+'T12:00:00Z')).getUTCDay()]||bs[0]; }
 function bossMaxHp(){ const b=bossOfToday(); const lvl=Math.max(1, Math.round(num(state.level,1))); return 4*(b.baseHp + lvl*20); /* v119 (H-18) — ×4 with the one-power rescale. */ }
 function ensureBossToday(){ const t=todayStr(); if(!state.boss || state.boss.date!==t){ const hp=bossMaxHp(); state.boss={ date:t, hp:hp, maxHp:hp, done:false }; } return state.boss; }
 function titlesHtml(){
@@ -1563,11 +1563,12 @@ function titlesHtml(){
     + (lockedTitles.length?`<details class="notices-old"><summary>ألقاب مقفلة (${lockedTitles.length})</summary><div class="titles-row">${lockedTitles.map(chip).join('')}</div></details>`:'') /* v129.43 fold locked */
     + (typeof livingTitlesHtml==='function' ? livingTitlesHtml() : ''); /* v129.30 — الألقاب الحية بنفس الباب (الإنجازات) */
 }
+function cairoDayOffset(n){ return new Date(Date.parse(cairoDateStr()+'T12:00:00Z')-n*864e5).toISOString().slice(0,10); } /* v129.49 one Cairo helper preview=grant */
+function loginChainState(lr){ const t=todayStr(); const cont=lr.lastDate===cairoDayOffset(1)||lr.lastDate===cairoDayOffset(2); return { claimedToday:lr.lastDate===t, continued:cont, grace:lr.lastDate===cairoDayOffset(2), nextDay: lr.lastDate===t?(lr.day||1):(cont?(((lr.day||0)%7)+1):1) }; }
 function loginRewardHtml(){
   const lr=state.loginReward||{lastDate:'',streak:0,day:0};
-  const claimedToday = lr.lastDate===todayStr();
-  const yest=new Date(Date.now()-864e5).toDateString();
-  const nextDay = claimedToday ? (lr.day||1) : (lr.lastDate===yest ? (((lr.day||0)%7)+1) : 1);
+  const _cs=loginChainState(lr); const claimedToday=_cs.claimedToday; const yest=cairoDayOffset(1);
+  const nextDay = _cs.nextDay;
   const claimedCount = claimedToday ? (lr.day||0) : nextDay-1;
   const cells=(D.loginRewards||[]).map(r=>{
     const cls = r.day<=claimedCount ? 'claimed' : (r.day===claimedCount+1 ? 'today' : 'locked');
@@ -1578,7 +1579,7 @@ function loginRewardHtml(){
      morning of day 2 the card read «سلسلة 1 يوم» beside «استلم مكافأة
      اليوم 2» (Dec 12 playtest). */
   const streakNow = Math.max(0, Math.round(num(lr.streak,0)));
-  const streakShown = (!claimedToday && lr.lastDate===yest) ? Math.max(streakNow, lr.day||0)+1 : streakNow;
+  const streakShown = (!claimedToday && _cs.continued) ? Math.max(streakNow, lr.day||0)+1 : (claimedToday?streakNow:0);
   return `<div class="card"><h3>مكافآت الدخول — سلسلة ${streakShown} يوم</h3><details><summary>كل أيام الدخول (7)</summary><div class="reward-grid">${cells}</div></details>${claimedToday?'<p><b>استلمتها اليوم</b></p>':`<button class="btn primary" onclick="window.__claimLoginReward()">استلم مكافأة اليوم ${nextDay}</button>`}</div>`;
 }
 /* v63 — the random daily gift is deleted: the 7-day login calendar above
@@ -1588,9 +1589,7 @@ window.__claimLoginReward = async ()=>{
   const lr = state.loginReward;
   const t = todayStr();
   if(lr.lastDate===t) return toast('استلمت مكافأة اليوم بالفعل');
-  const yest = new Date(Date.parse(cairoDateStr()+'T12:00:00Z')-864e5).toISOString().slice(0,10); /* v129.47 Cairo yesterday */
-  const continued = lr.lastDate===yest;
-  const nextDay = continued ? (((lr.day||0)%7)+1) : 1;
+  const _cs=loginChainState(lr); const continued=_cs.continued; const nextDay=_cs.nextDay; /* v129.49 grace day honoured, preview=grant */
   const r = (D.loginRewards||[])[nextDay-1]; if(!r) return toast('تعذّر تحميل المكافأة');
   if(!(await nfClaim('login','login:'+cairoDateStr(), r.gold+goldBonusFor(r.gold), r.shards, 0, ()=>{ lr.lastDate=t; lr.day=nextDay; saveCloud(); renderQuests(); }))) return; /* v129.43 */
   lr.streak=continued ? Math.max(lr.streak||0, lr.day||0)+1 : 1; /* fix pass 2 — self-heal inconsistent saves (day 1/streak 0) and no 7-day cap on the streak itself; computed BEFORE lr.day moves */ lr.lastDate=t; lr.day=nextDay;
@@ -1637,9 +1636,10 @@ window.__attackBoss = async ()=>{
    counts the streak, reset on success) and schedules a background retry
    via saveSoon — the reward stays in memory and persists on the next
    successful save. The no-cloud path still resolves true (nothing to save). */
-let saveCloudFails = 0;
+let saveCloudFails = 0; let __saveInFlight=0; /* v129.49 SW defer + false-success */
 function saveCloud(){
   if(!sb || !user || !state) return Promise.resolve(true);
+  if(typeof __saveInFlight!=='undefined') __saveInFlight++; const _dec=()=>{ if(typeof __saveInFlight!=='undefined') __saveInFlight=Math.max(0,__saveInFlight-1); };
   state.energyAt = Date.now(); /* v121 (Batch 3, H-06) — stamp every save so the offline-energy grant knows when the game was last open. */
   const row = { id:user.id, username:state.name, faction:state.faction, level:state.level, xp:state.xp, gold:state.gold, shards:state.shards, energy:state.energy, health:state.health, stats:state.stats, inventory:state.inventory, snapshot:state, updated_at:new Date().toISOString() };
   /* v129.11 — مهلة 10s على المحاولة: التعليق الصامت يتحول إلى رفض
@@ -1655,11 +1655,11 @@ function saveCloud(){
   const fail = (e)=>{
     saveCloudFails++;
     console.error('[save] final failure:', e && (e.code||e.message) || e);
-    __saveFailedAt=Date.now(); toast('تعذّر الحفظ — سيُحفظ تلقائياً عند عودة الاتصال'); /* v129.41 L7 */
+    __saveFailedAt=Date.now(); _dec(); toast('تعذّر الحفظ — سيُحفظ تلقائياً عند عودة الاتصال'); /* v129.41 L7 */
     saveSoon();
     return false;
   };
-  const tryN = n => attempt().then(()=>{ saveCloudFails=0; return true; })
+  const tryN = n => attempt().then(()=>{ saveCloudFails=0; __saveFailedAt=0; _dec(); return true; })
     .catch(e => n>=3 ? fail(e) : new Promise(res=>setTimeout(res, 1200*n)).then(()=>tryN(n+1)));
   return tryN(1);
 }
@@ -1680,18 +1680,21 @@ function nextUpgradeGoalHtml(){
   const gold=Math.max(0,Math.round(num(state.gold,0)));
   const owned=new Set([...(state.inventory||[]),...Object.values(state.equipped||{})].filter(Boolean));
   const pools=[...(D.weapons||[]),...(D.armors||[]),...(D.helmets||[]),...(D.gloves||[]),...(D.boots||[])];
-  const eqPow=Math.max(0,...Object.values(state.equipped||{}).filter(Boolean).map(id=>{const it=findItem(id);return it?Math.round(num(it.power,0)):0;}));
+  if(lvl<3) return '<button class="goal-btn" onclick="window.__goScreen(\'contracts\')">هدفك الجاي: مستوى 3 — يفتح السوق</button>'; /* v129.49 B-H4 no locked-market dead end */
+  const slotPow={}; Object.entries(state.equipped||{}).forEach(([slot,id])=>{ const it=id?findItem(id):null; slotPow[slot]=it?Math.round(num(it.power,0)):0; });
   const cands=pools.filter(it=>it && it.kind==='gold' && Math.round(num(it.price,0))>0 && !owned.has(it.id)
-    && Math.round(num(it.power,0))>eqPow
+    && Math.round(num(it.power,0))>(slotPow[it.slot]||0) /* v129.49 slot-relative */
     && Math.max(1,Math.round(num(it.reqLevel||it.level||1,1)))<=lvl+2)
     .sort((a,b)=>num(a.price,0)-num(b.price,0));
   const afford=cands.filter(it=>num(it.price,0)<=gold).sort((a,b)=>num(b.power,0)-num(a.power,0))[0];
-  if(afford) return '<button class="goal-btn" onclick="window.__goScreen(\'market\')">هدفك الجاي: '+cleanStr(afford.name,'عتاد')+' — تقدر عليه دلوقتي</button>';
+  if(afford) return '<button class="goal-btn" onclick="window.__goGoalItem(\''+afford.id+'\')">هدفك الجاي: '+cleanStr(afford.name,'عتاد')+' — تقدر عليه دلوقتي</button>';
   const next=cands.find(it=>num(it.price,0)>gold);
   if(next) return '<button class="goal-btn" onclick="window.__goScreen(\'contracts\')">هدفك الجاي: '+cleanStr(next.name,'عتاد')+' — باقي '+fmt(Math.round(num(next.price,0))-gold)+' ذهب</button>';
   const need=Math.max(0,xpNeedFor(lvl)-Math.max(0,Math.round(num(state.xp,0))));
   return '<button class="goal-btn" onclick="window.__goScreen(\'contracts\')">هدفك الجاي: مستوى '+(lvl+1)+' — باقي '+fmt(need)+' خبرة</button>';
 }
+window.__goGoalItem=id=>{ const it=findItem(id); if(!it) return go('market'); const tab={weapon:'weapons',armor:'armors',helmet:'helmets',gloves:'gloves',boots:'boots'}[it.slot]||'weapons'; marketTab=tab; marketFilter='all'; marketShowAll=true; pendingMarketItem=id; go('market'); }; /* v129.49 deep-link + highlight */
+let pendingMarketItem=null;
 /* v129.48 — free quick contract every 4h (no energy, instant reward) */
 const QUICK_CONTRACT_MS = 4*60*60*1000;
 function quickContractLeft(){ return Math.max(0, Math.round(num(state&&state.quickContractAt,0))+QUICK_CONTRACT_MS-Date.now()); }
@@ -1701,11 +1704,12 @@ window.__quickContract = async ()=>{
   if(left>0) return toast('العقد السريع المجاني بعد '+Math.ceil(left/60000)+' دقيقة');
   const def=CONTRACT_DEFS.find(c=>c.id==='m7')||CONTRACT_DEFS[0];
   const reward=contractGoldBase(def.reward);
-  if(!(await nfClaim('contract','contract:quick:'+Date.now(), reward+goldBonusFor(reward), 0, 0))) return;
+  const _bucket=Math.floor(Date.now()/QUICK_CONTRACT_MS)*QUICK_CONTRACT_MS; if(!(await nfClaim('contract','contract:quick:'+_bucket, reward+goldBonusFor(reward), 0, 0, ()=>{ state.quickContractAt=_bucket; saveCloud(); renderContracts(); }))) return; /* v129.49 deterministic 4h bucket + onAlready */
   state.quickContractAt=Date.now(); state.lastContractId=def.id;
   state.gold+=reward; const b=trackGold(reward); const xpGot=gainXp(def.xp);
   state.contractsDone=Math.max(0,Math.round(num(state.contractsDone,0)))+1;
-  renderTop(); renderContracts(); toast('عقد سريع مجاني! +'+(reward+b)+' ذهب، +'+xpGot+' خبرة'); saveCloud();
+  state.quests=state.quests||{}; state.quests.q1=Math.max(0,Math.round(num(state.quests.q1,0)))+1; awardPassXp(20); addFactionContrib(5); /* v129.49 B-M4 advances daily loop */
+  renderTop(); renderContracts(); await saveOrWarn('عقد سريع مجاني! +'+(reward+b)+' ذهب، +'+xpGot+' خبرة');
 };
 /* v129.48 — 3 free training duels/day vs labelled training rivals.
    Never real PvP, no Elo/war points; modest gold/XP, server-capped. */
@@ -1716,13 +1720,13 @@ function trainDuelsLeft(){
 }
 function trainingDuelsHtml(){
   const left=trainDuelsLeft();
-  const rows=ARENA_RIVALS.map((r,i)=>{
+  const rows=ARENA_RIVALS.map((r,i)=>({r,i})).sort((a,b)=>a.r.level-b.r.level).map(({r,i})=>{ /* v129.49 sorted */
     const pow=calcPowerFromStats(r.stats,r.level);
     const wp=Math.round(winChanceVs(calcPower(),pow,0)*100);
-    return '<div class="train-duel-row"><span><b>'+r.name+'</b> <span class="training-badge">منافس تدريبي — ليس لاعباً حقيقياً</span><br><span class="muted">مستوى '+r.level+' · قوة '+fmt(pow)+' · فرصة الفوز '+wp+'%</span></span>'
-      +'<button class="btn small primary" '+(left<=0?'disabled':'')+' onclick="window.__trainDuel('+i+')">'+(left<=0?'انتهت اليوم':'مبارزة مجانية')+'</button></div>';
+    return '<div class="train-duel-row"><span><b>'+r.name+'</b><br><span class="muted">مستوى '+r.level+' · قوة '+fmt(pow)+' · فرصة الفوز '+wp+'%</span></span>'
+      +'<button class="btn small" '+(left<=0?'disabled':'')+' onclick="window.__trainDuel('+i+')">'+(left<=0?'انتهت اليوم':'مبارزة مجانية')+'</button></div>';
   }).join('');
-  return '<div class="card train-duels-card"><h3>مبارزات تدريبية مجانية · '+left+'/'+TRAIN_DUELS_PER_DAY+'</h3>'+rows+'</div>';
+  return '<div class="card train-duels-card"><h3>مبارزات تدريبية مجانية · '+left+'/'+TRAIN_DUELS_PER_DAY+' <span class="training-badge">منافسون تدريبيون — ليسوا لاعبين حقيقيين</span></h3>'+rows+'</div>'; /* v129.49 label once */
 }
 window.__trainDuel = async i=>{
   const r=ARENA_RIVALS[i]; if(!r) return;
@@ -1732,13 +1736,13 @@ window.__trainDuel = async i=>{
   const lvl=Math.max(1,Math.round(num(state.level,1)));
   const gold=win?60+10*lvl:15;
   const n=TRAIN_DUELS_PER_DAY-trainDuelsLeft()+1;
-  if(!(await nfClaim('training_duel','train:'+todayStr()+':'+n, gold+goldBonusFor(gold), 0, 0))) return;
+  if(!(await nfClaim('training_duel','train:'+todayStr()+':'+n, gold+goldBonusFor(gold), 0, 0, ()=>{ state.trainDuels={date:todayStr(),count:n}; saveCloud(); renderArena(); }))) return; /* v129.49 onAlready */
   state.trainDuels={date:todayStr(),count:n};
   state.gold+=gold; const b=trackGold(gold); const xpGot=gainXp(win?15:5);
   renderTop(); renderArena();
-  toast((win?'فزت في التدريب على ':'خسرت التدريب أمام ')+r.name+'! +'+(gold+b)+' ذهب، +'+xpGot+' خبرة');
-  saveCloud();
+  await saveOrWarn((win?'فزت في التدريب على ':'خسرت التدريب أمام ')+r.name+'! +'+(gold+b)+' ذهب، +'+xpGot+' خبرة');
 };
+function markWarAction(){ if(!state) return; state.warActionWeek=weekKey(); if(typeof nfRpcCall==='function'&&sb&&user) nfRpcCall('nf_mark_war_action',{}); } /* v129.49 participation proof (SQL34) */
 /* v129.48 — Friday City War: participation reward + weekly title */
 function fridayWarOpen(){
   if(!isFridayCairo()) return false;
@@ -1747,9 +1751,9 @@ function fridayWarOpen(){
 }
 function fridayWarCardHtml(){
   const claimed=state.fridayWarClaimedWeek===weekKey();
-  const open=fridayWarOpen();
+  const open=fridayWarOpen(); const participated=state.warActionWeek===weekKey();
   return '<div class="card friday-war-card"><h3>حرب المدينة — الجمعة 20:00</h3>'
-    +'<p>'+(open?'الحرب شغالة دلوقتي! شارك واستلم مكافأة المشاركة.':'تبدأ بعد <b>'+nextFridayCountdown()+'</b> · مكافأة مشاركة 500 ذهب + 5 شظايا ولقب «مقاتل الجمعة»')+'</p>'
+    +'<p>'+(open?(participated?'الحرب شغالة وشاركت هذا الأسبوع — استلم مكافأتك.':'الحرب شغالة! العب مبارزة حقيقية أو اكسب نقاط حي أولاً ثم استلم.'):'تبدأ بعد <b>'+nextFridayCountdown()+'</b> · شارك بمبارزة/نقاط حي هذا الأسبوع · مكافأة 500 ذهب + 5 شظايا ولقب «مقاتل الجمعة»')+'</p>'
     +(claimed?'<p><b>استلمت مكافأة مشاركة هذا الأسبوع.</b></p>'
       :'<button class="btn primary" '+(open?'':'disabled')+' onclick="window.__claimFridayWar()">'+(open?'استلم مكافأة المشاركة':'المكافأة وقت الحرب الجمعة 20:00–22:00')+'</button>')
     +'</div>';
@@ -1757,13 +1761,13 @@ function fridayWarCardHtml(){
 window.__claimFridayWar = async ()=>{
   if(!fridayWarOpen()) return toast('مكافأة المشاركة وقت حرب المدينة الجمعة 20:00–22:00');
   if(state.fridayWarClaimedWeek===weekKey()) return toast('استلمتها هذا الأسبوع');
-  if(!(await nfClaim('friday_war','fwar:'+weekKey(), 500+goldBonusFor(500), 5, 0))) return;
+  if(state.warActionWeek!==weekKey()) return toast('شارك أولاً: مبارزة حقيقية أو نقاط حي هذا الأسبوع'); /* v129.49 B-M2/E-H1 */
+  if(!(await nfClaim('friday_war','fwar:'+weekKey(), 500+goldBonusFor(500), 5, 0, ()=>{ state.fridayWarClaimedWeek=weekKey(); saveCloud(); if(currentScreen==='citywar') renderCityWar(); }))) return;
   state.fridayWarClaimedWeek=weekKey();
   state.gold+=500; const b=trackGold(500); state.shards+=5;
   if(typeof grantTitle==='function') grantTitle('مقاتل الجمعة');
   renderTop(); if(currentScreen==='citywar') renderCityWar();
-  toast('مكافأة مشاركة حرب المدينة! +'+(500+b)+' ذهب، +5 شظايا، لقب «مقاتل الجمعة»');
-  saveCloud();
+  await saveOrWarn('مكافأة مشاركة حرب المدينة! +'+(500+b)+' ذهب، +5 شظايا، لقب «مقاتل الجمعة»');
 };
 /* v129.48 — standing in بطاقتي: #N in faction · #N in city (by power) */
 let standingCache={at:0,html:''};
@@ -1772,13 +1776,12 @@ async function loadStanding(){
   if(standingCache.html && Date.now()-standingCache.at<120000){ el.innerHTML=standingCache.html; return; }
   if(!sb||!user){ el.innerHTML=''; return; }
   try{
-    const {data}=await timedQuery(sb.from('profiles').select('id,username,faction,level,snapshot').limit(100),NET_TIMEOUT_MS,'standing');
-    const rows=(data||[]).filter(p=>p&&!(cleanStr(p.username,'').indexOf(BOARD_TEST_PREFIX)===0))
-      .map(p=>({id:p.id,faction:p.faction,power:powerFromSnapshot(p.snapshot||{})}));
-    const myPow=calcPower();
-    const city=rows.filter(p=>String(p.id)!==String(user.id)&&p.power>myPow).length+1;
-    const fac=rows.filter(p=>String(p.id)!==String(user.id)&&p.faction===state.faction&&p.power>myPow).length+1;
-    standingCache={at:Date.now(),html:'<span>ترتيبك <b>#'+fac+' في فصيلك</b> · <b>#'+city+' في المدينة</b></span>'};
+    const myPow=calcPower(); /* v129.49 F-M6 server count over profiles_public, no 100-snapshot download */
+    const cityQ=sb.from('profiles_public').select('id',{count:'exact',head:true}).gt('power_cache',myPow);
+    const facQ=sb.from('profiles_public').select('id',{count:'exact',head:true}).gt('power_cache',myPow).eq('faction',state.faction);
+    const [c,f]=await Promise.all([timedQuery(cityQ,NET_TIMEOUT_MS,'standing:city'),timedQuery(facQ,NET_TIMEOUT_MS,'standing:fac')]);
+    if(c.error||f.error) throw (c.error||f.error);
+    standingCache={at:Date.now(),html:'<span>ترتيبك <b>#'+((f.count||0)+1)+' في فصيلك</b> · <b>#'+((c.count||0)+1)+' في المدينة</b></span>'};
     const el2=byId('standing-line'); if(el2) el2.innerHTML=standingCache.html;
   }catch(e){ const el2=byId('standing-line'); if(el2) el2.innerHTML=''; }
 }
@@ -2094,7 +2097,7 @@ const DAILY_EVENTS = [
   { title:'يوم الصندوق', desc:'تبرعات صندوق الفصيل تمنح ضعف تقدم مهمة التبرعات طوال اليوم.' },
   { title:'يوم الزعماء', desc:'غنائم الزعماء ×2 طوال اليوم — الزعيم اليومي والكاردينال وزعيم الغارة.' },
 ];
-function dailyEvent(){ return DAILY_EVENTS[new Date().getDay()] || DAILY_EVENTS[0]; }
+function dailyEvent(){ const d=new Date(Date.parse(cairoDateStr()+'T12:00:00Z')).getUTCDay(); return DAILY_EVENTS[d] || DAILY_EVENTS[0]; } /* v129.49 Cairo day */
 /* v129.28 — Fund Day: «يوم الصندوق» doubles faction-quest q3 progress. */
 function isFundDay(){ return dailyEvent().title==='يوم الصندوق'; }
 function fundDonateMult(){ return isFundDay()?2:1; }
@@ -2567,9 +2570,9 @@ function kingsBladeCardHtml(){
     if(r.holder_id){
       const mine = user && String(r.holder_id)===String(user.id);
       const prot = bladeProtectedLeftMs(r);
-      const protTxt = prot>0 ? ' · محمي '+Math.max(1, Math.ceil(prot/3600000))+' ساعة' : ' · بلا حماية — اهزمه وانتزعه';
+      const protTxt = prot>0 ? ' · محمي '+Math.max(1, Math.ceil(prot/3600000))+' ساعة' : (f.id===state.faction?' · من فصيلك':' · بلا حماية — اهزمه وانتزعه');
       const _lvlGap = Math.max(1,Math.round(num(r.holder_level,1))) - Math.max(1,Math.round(num(state.level,1)));
-      const _blocked = mine ? '' : (prot>0 ? 'محمي '+Math.max(1,Math.ceil(prot/3600000))+' ساعة' : (_lvlGap>10 ? 'فرق مستوى كبير' : (Math.round(num(state.energy,0))<4 ? 'تحتاج 4 طاقة' : '')));
+      const _rec=(state.boardChallenges||{})[r.holder_id]; const _dailyFull=_rec&&_rec.date===todayStr()&&_rec.count>=3; const _blocked = mine ? '' : (f.id===state.faction ? 'الحامل من فصيلك' : (myBladeRow() ? 'معك نصل بالفعل' : (_dailyFull ? 'حد اليوم 3/3' : (!sb||!user ? 'تحتاج اتصالاً' : (prot>0 ? 'محمي '+Math.max(1, Math.ceil(prot/3600000))+' ساعة' : (_lvlGap>10 ? 'فرق مستوى كبير' : (Math.round(num(state.energy,0))<4 ? 'تحتاج 4 طاقة' : ''))))))); /* v129.49 E-M5 */
       const _atk = mine ? '' : (_blocked ? '<button class="btn small" disabled>'+_blocked+'</button>' : '<button class="btn small primary" onclick="window.__attackBladeHolder(\''+f.id+'\')">اهجم · 4 '+energyIcon()+'</button>');
       return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
         + '<span class="blade-holder">'+escHtml(cleanStr(r.holder_name,'لاعب'))+(mine?' (أنت)':'')
@@ -2681,7 +2684,7 @@ function eventMultText(ev){
   switch((ev||{}).title){
     case 'يوم الخبرة': return 'كل الخبرة ×2';
     case 'يوم الذهب': return 'الذهب من العقود وزعيم اليوم ×2';
-    case 'يوم نقاط الحرب': return 'نقاط الحرب من العقود والمبارزات ×2';
+    case 'يوم نقاط الحرب': return 'نقاط حرب المبارزات ×2';
     case 'يوم الصيد': return 'فرصة سقوط أحجار الظل من العقود ×2';
     case 'يوم المرافقين': return 'مكافأة مرافقك النشط ×2';
     case 'يوم الصندوق': return 'تقدم مهمة التبرعات ×2';
@@ -2718,10 +2721,10 @@ function playerProfileCardHtml(showEdit){
 function eventCardsHtml(){
   const ev = dailyEvent();
   const ml = eventMultLine();
-  const tomorrow = DAILY_EVENTS[(new Date().getDay()+1)%7] || DAILY_EVENTS[0];
+  const tomorrow = DAILY_EVENTS[(new Date(Date.parse(cairoDateStr()+'T12:00:00Z')).getUTCDay()+1)%7] || DAILY_EVENTS[0];
   const frost = (typeof isFrostEventNow==='function' && isFrostEventNow()) ? ' · أسبوع الصقيع جارٍ' : '';
   const war = isFridayCairo() ? ' · حرب المدينة الليلة 20:00–22:00' : ' · حرب المدينة الجمعة 20:00';
-  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث الأسبوع: ${ev.title}${ml?' · '+ml:''}</h3><p class="muted">غداً: ${tomorrow.title}${war}${frost}</p></div></div></div>`; /* v129.47 ONE weekly event card, no competing cards */
+  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث الأسبوع: ${ev.title}${ml?' · '+ml:''}</h3><p class="muted">غداً: ${tomorrow.title}${war}${frost}</p></div></div></div>`+(typeof seasonalBossTeaserHtml==='function'?seasonalBossTeaserHtml():''); /* v129.49 E-L8 teaser wired */
 }
 /* v129.22 — Mina (2026-12-12): the full «أحداث الأسبوع» listing is
    REMOVED; only today's active event shows (banner + one line in
@@ -2898,7 +2901,7 @@ const SYSTEM_GATES = {
   arena:{ lvl:2, name:'الساحة', desc:'مبارزات حقيقية ضد لاعبين وزعماء وبرج وزنزانة.', used:s=>Math.round(num(s.realPvpWins,0))+Math.round(num(s.realPvpLosses,0))>0 },
   market:{ lvl:3, name:'السوق', desc:'أسلحة وعتاد وجرعات وتاجر متجول وشحن.', used:s=>(s.inventory||[]).length>0 },
   dungeon:{ lvl:3, name:'الزنزانة اليومية', desc:'5 غرف كل يوم لغنائم وأحجار ظل.', used:s=>!!(s.dungeon&&s.dungeon.done) },
-  hideout:{ lvl:4, name:'المخبأ', desc:'غرف تمنح فوائد دائمة وتُرقّى بالذهب.', used:s=>Object.values((s.hideout&&s.hideout.rooms)||{}).some(v=>Math.round(num(v,0))>0) },
+  hideout:{ lvl:4, name:'المخبأ', desc:'غرف تمنح فوائد دائمة وتُرقّى بالذهب.', used:s=>Object.entries((s.hideout&&s.hideout.rooms)||{}).some(([k,v])=>Math.round(num(v,0))>(['vault','watch','moon'].includes(k)?1:0)) }, /* v129.49 default rooms=1 never counted as usage */
   companions:{ lvl:5, name:'المرافقون', desc:'مرافق نشط يمنحك تعزيزاً دائماً.', used:s=>(s.companions||[]).length>0 },
   citywar:{ lvl:6, name:'حرب الفصائل والمجلس', desc:'سيطرة الأحياء ومجلس فصيلك والانتخابات ونصل الملك.', used:s=>Math.round(num(s.warPoints,0))>0 },
 };
@@ -2961,7 +2964,7 @@ function go(screen){
    behind the ؟ button. Prices/rewards/timers/requirements are untouched. */
 const SCREEN_HELP = {
   character:{ title:'الشخصية', hint:'بطلُك وقوتك وروتينك اليومي.', body:'درّب إحصائياتك بالذهب لرفع قوتك، وجهّز عتادك من زر «المعدات». بطاقتك تعرض لقبك وفصيلك وإنجازاتك. قائمة «يومك» تجمع روتين اليوم كله في مكان واحد.' },
-  contracts:{ title:'العقود', hint:'عقد واحد في المرة — اقبل، انتظر، استلم.', body:'كل عقد يكلّف طاقة ويستغرق وقتاً، ومكافأته ذهب وخبرة مع فرصة سقوط أحجار ظل. ذهب العقود يكبر مع مستواك. الإنهاء الفوري بالشظايا محدود بـ3 مرات في اليوم، وبعد انتهاء الوقت الاستلام مجاني.' },
+  contracts:{ title:'العقود', hint:'عقد واحد في المرة — اقبل، انتظر، استلم.', body:'كل عقد مكتمل يمنح +20 نقطة تذكرة موسم. كل عقد يكلّف طاقة ويستغرق وقتاً، ومكافأته ذهب وخبرة مع فرصة سقوط أحجار ظل. ذهب العقود يكبر مع مستواك. الإنهاء الفوري بالشظايا محدود بـ3 مرات في اليوم، وبعد انتهاء الوقت الاستلام مجاني.' },
   arena:{ title:'الساحة', hint:'الفوز الحقيقي يمنح نقاط حرب ودوري.', body:'تحدَّ لاعباً حقيقياً: الفوز يمنح ذهباً وشظايا وخبرة ونقاط حرب ودوري، والخصم يستلم نتيجته عند فتح اللعبة. الكاردينال الأحمر زعيم أسبوعي، وزعيم اليوم يتجدد يومياً، وزعيم الغارة مشترك بين كل اللاعبين ومكافأته بنسبة مساهمتك. برج الظل والزنزانة اليومية والغرف الجماعية من بطاقات الأعلى. تبويب «الدردشة» فيه الدردشة العالمية والأصدقاء.' },
   citywar:{ title:'المدينة', hint:'حرب الفصائل والأحياء ومجلس فصيلك.', body:'تبويب «المدينة»: السيطرة والأحياء ولوحة العداوة ونصل الملك. تبويب «مجلس الفصيل»: الزعيم والمناصب وصندوق الفصيل والإعلانات والانتخابات. كل النسب اللي شايفها هي حصة كل فصيل من نقاط السيطرة: «سيطرة المدينة» حصته من مجموع المدينة، و«سيطرة الحي» حصته جوه الحي نفسه — النقاط الخام ورا النسب دي من الغارات والعقود والمبارزات الحقيقية، وحرب المدينة الكبرى ليلة الجمعة. مهام الفصيل الأسبوعية في «المهام» تبويب الأسبوع.' },
   companions:{ title:'مقرّي — المرافقون', hint:'مرافق نشط واحد يمنحك تعزيزاً دائماً.', body:'اشترِ مرافقاً وفعّله ليمنحك تعزيزه في كل قتال وعقد. الترقية ترفع التعزيز حتى المستوى 10. مرافقو الشظايا أقوى ويُشترون بشظايا الدم.' },
@@ -2998,6 +3001,7 @@ function hubTabsHtml(hub, active){
 window.__goLbTab = tab=>{ pendingLbTab = tab; go('leaderboard'); };
 window.__setArenaTab = tab=>{ if(state) state.arenaTab = tab==='chat'?'chat':'arena'; go('arena'); }; /* v129.45 */
 window.__goWarTab = tab=>{ pendingWarTab = tab; go('citywar'); };
+window.__dayGo = (screen,tab,warTab)=>{ if(tab) pendingQuestTab=tab; if(warTab) pendingWarTab=warTab; go(screen||'character'); }; /* v129.49 B-H1 was rendered but never defined */
 /* «يومك» — today's routine in one place, real state only (item 4).
    status: 'todo' متاح · 'done' تم · 'locked' مقفل/جارٍ. */
 function dailyChecklistItems(){
@@ -3052,18 +3056,19 @@ function dailyChecklistItems(){
 function dailyChecklistHtml(){
   const items = dailyChecklistItems();
   if(!items.length) return '';
-  const left = items.filter(i=>i.status==='todo').length;
+  const left = items.filter(i=>i.ready).length; /* v129.49 badge = ready claims, not 10 obligations */
   const chip = i=> i.ready ? '<span class="day-chip ready">استلم</span>' : i.status==='done' ? '<span class="day-chip done">تم</span>' : i.status==='locked' ? '<span class="day-chip locked">جارٍ</span>' : '<span class="day-chip todo">➜</span>'; /* v129.41 text: no متاح ×10 */
   const _sorted = items.slice().sort((a,b)=>((b.ready?2:0)+(b.status==='todo'?1:0))-((a.ready?2:0)+(a.status==='todo'?1:0)));
-  const _rot = Math.floor(Date.parse(cairoDateStr()+'T12:00:00Z')/864e5) % Math.max(1,_sorted.length);
-  const _mainPool = _sorted.filter(i=>i.ready||i.status==='todo');
-  const _main = (_mainPool.slice(_rot%Math.max(1,_mainPool.length)).concat(_mainPool)).filter((v,ix,arr)=>arr.indexOf(v)===ix).slice(0,3);
+  const _ready=_sorted.filter(i=>i.ready); const _todo=_sorted.filter(i=>!i.ready&&i.status==='todo'); const _done=_sorted.filter(i=>i.status==='done');
+  const _rot = Math.floor(Date.parse(cairoDateStr()+'T12:00:00Z')/864e5) % Math.max(1,_todo.length);
+  const _fill=_todo.slice(_rot).concat(_todo.slice(0,_rot));
+  const _main=_ready.concat(_fill).slice(0,3); if(_main.length<3) _main.push(..._done.slice(0,3-_main.length)); /* v129.49 B-M1 ready never folded, done visible */
   const _opt = _sorted.filter(i=>!_main.includes(i));
   const _row = i=>`<button class="day-row${i.status==='done'?' done':''}" onclick="window.__dayGo('${i.screen}','${i.tab||''}','${i.warTab||''}')"><span class="day-label">${i.label}${i.note?' <small class="muted">'+i.note+'</small>':''}</span>${chip(i)}</button>`;
   const _lr = state.loginReward||{}; const _yest = new Date(Date.parse(cairoDateStr()+'T12:00:00Z')-864e5).toISOString().slice(0,10);
   const _grace = new Date(Date.parse(cairoDateStr()+'T12:00:00Z')-2*864e5).toISOString().slice(0,10);
   const _streakAlive = _lr.lastDate===cairoDateStr()||_lr.lastDate===_yest||_lr.lastDate===_grace;
-  const _chainDay = Math.max(0,Math.min(7,Math.round(num(_lr.day,0)))); const _dots = [1,2,3,4,5,6,7].map(d=>d<=_chainDay?'●':'○').join(' '); const _streakLine = '<p class="muted">سلسلة 7 أيام: '+_dots+' اليوم '+Math.max(1,_chainDay||1)+'/7 — مكافآت متصاعدة حتى 1,000 ذهب + 20 شظية'+(_lr.lastDate===_grace?' · يوم سماح أخير':'')+'</p>'; /* v129.47 7-day chain compact, grace day, weekly reset via login cycle */
+  const _chainDay = _streakAlive?Math.max(0,Math.min(7,Math.round(num(_lr.day,0)))):0; /* v129.49 dead chain dots reset */ const _dots = [1,2,3,4,5,6,7].map(d=>d<=_chainDay?'●':'○').join(' '); const _streakLine = '<p class="muted">سلسلة 7 أيام: '+_dots+' اليوم '+Math.max(1,_chainDay||1)+'/7 — مكافآت متصاعدة حتى 1,000 ذهب + 20 شظية'+(_lr.lastDate===_grace?' · يوم سماح أخير':'')+'</p>'; /* v129.47 7-day chain compact, grace day, weekly reset via login cycle */
   const _allMainDone = _main.length>0 && _main.every(i=>i.status==='done');
   const rows = (_allMainDone?'<p><b>أنجزت مهام اليوم الرئيسية!</b></p>':'') + _streakLine + _main.map(_row).join('') + (_opt.length?'<details><summary>اختياري ('+_opt.length+')</summary>'+_opt.map(_row).join('')+'</details>':''); /* v129.47 يومك: 3 main rotating + optional folded + streak grace */
   const evLine = ''; /* v129.46 event card below says it once */
@@ -3342,7 +3347,7 @@ async function claimPendingPvpWins(){
         state.tournamentPoints = Math.max(0, Math.round(num(state.tournamentPoints, 0))) + 10;
         trackWarToday(claimWpGain);
         addFactionQuestProgress('q2', 1); addFactionContrib(15);
-        addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); /* v129.28 — وزير الحرب target district */
+        addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); if(typeof markWarAction==='function') markWarAction(); /* v129.28 — وزير الحرب target district */
         logActivity('فزت في مبارزة حقيقية ضد '+(m.loser_name||'لاعب')+' — التصنيف '+num(m.winner_elo_after, state.elo));
       }
       claimed++;
@@ -3925,7 +3930,7 @@ const EQUIP_SLOTS = [
 ];
 function equippedPanelHtml(){
   const rows = EQUIP_SLOTS.map(s=>{ const id=state.equipped[s.slot]; const it=id?findItem(id):null;
-    return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button>${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}`:`<div class="trader-thumb gear-thumb-empty"></div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div><button class="btn small" onclick="document.getElementById('modal').classList.add('hidden');window.__goScreen('market')">السوق</button>`}</div>`; }).join('');
+    return `<div class="card trader-row gear-row">${it?`${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${s.label} · ${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''}</span></div><button class="btn small" onclick="window.__unequip('${s.slot}')">انزع</button>${enhanceBtnHtml(it,id,1)}${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}`:`<div class="trader-thumb gear-thumb-empty"></div><div class="trader-row-info"><b>${s.label}</b><span class="muted">لا يوجد عتاد مجهّز</span></div>`}</div>`; }).join('');
   /* v129.19 (Mina 2026-12-12 14:28) — the panel holds BOTH sections:
      «المجهّز» above and «الحقيبة» (owned, unequipped) below, so gear
      management lives in one place. Equip/unequip refresh in place. */
@@ -3934,7 +3939,7 @@ function equippedPanelHtml(){
   const bagRows = bag.length ? bag.map(id=>{ const it=findItem(id); if(!it) return '';
     return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${namedItemName(it)}</b><span class="muted">${itemStatLine(it)} · قوة ${effPower(it)}${enhBonus(it)>0?' (+'+enhBonus(it)+')':''}</span></div><button class="btn small" onclick="window.__equip('${id}')">جهّز</button>${enhanceBtnHtml(it, id, 1)}${sellInfo(it)?`<button class="btn small" onclick="window.__sellEquipped('${id}')">بيع</button>`:`<span class="muted">هدية — لا تُباع</span>`}</div>`; }).join('')
     : '<p class="muted">الحقيبة فارغة — اشترِ من السوق.</p>';
-  return '<h3>المعدات</h3><h4>المجهّز</h4><div class="gear-rows">'+rows+'</div><h4>الحقيبة</h4><div class="gear-rows">'+bagRows+'</div>';
+  return '<h3>المعدات</h3><button class="btn small" onclick="document.getElementById(\'modal\').classList.add(\'hidden\');window.__goScreen(\'market\')">السوق</button><h4>المجهّز</h4><div class="gear-rows">'+rows+'</div><h4>الحقيبة</h4><div class="gear-rows">'+bagRows+'</div>';
 }
 function enhanceBtnHtml(it, id, fromPanel){
   const enhLvl = Math.max(0, Math.round(num((state.enhance||{})[id], 0)));
@@ -4173,7 +4178,7 @@ function renderContracts(){
      original's order (duration / energy / gold / XP), drop chance as
      its own line. */
   const _ql=quickContractLeft();
-  const _quickHtml='<div class="card quick-contract-card"><h3>عقد سريع مجاني</h3><p class="muted">بدون طاقة · مكافأة فورية · كل 4 ساعات</p><button class="btn primary" '+((ac||_ql>0)?'disabled':'')+' onclick="window.__quickContract()">'+(ac?'لديك عقد نشط':(_ql>0?'متاح بعد '+Math.ceil(_ql/60000)+' دقيقة':'ابدأ العقد السريع'))+'</button></div>';
+  const _qd=CONTRACT_DEFS.find(c=>c.id==='m7')||CONTRACT_DEFS[0]; const _quickHtml='<div class="card quick-contract-card"><h3>عقد سريع مجاني</h3><p class="muted">بدون طاقة · +'+previewGold(_qd.reward,'contract')+' ذهب · +'+previewXp(_qd.xp,'contract')+' خبرة · كل 4 ساعات</p><button class="btn primary" '+((ac||_ql>0)?'disabled':'')+' onclick="window.__quickContract()">'+(ac?'لديك عقد نشط':(_ql>0?'متاح بعد '+Math.ceil(_ql/60000)+' دقيقة':'ابدأ العقد السريع'))+'</button></div>';
   const _last=(!ac&&state.lastContractId)?CONTRACT_DEFS.find(c=>c.id===state.lastContractId):null;
   const _againHtml=_last?'<div class="card again-contract-card"><button class="btn primary" '+(Math.round(num(state.energy,0))<_last.energy?'disabled':'')+' onclick="window.__mission(\''+_last.id+'\')">عقد تاني · '+_last.name+' ('+_last.energy+' طاقة)</button></div>':'';
   $('#screen-contracts').innerHTML = screenHead('contracts') + `
@@ -5244,7 +5249,7 @@ window.__frostShopBuy = async (itemId)=>{
   if(Math.max(0, Math.round(num((ef.shopBought||{})[itemId], 0))) >= it.limit) return toast('وصلت لحد شراء هذا الصنف');
   if(Math.max(0, Math.round(num(ef.tokens, 0))) < it.price) return toast('عملات صقيع غير كافية (تحتاج '+it.price+')');
   if(itemId==='energy' && Math.round(num(state.energy,0))>=Math.max(1,Math.round(num(state.maxEnergy,20)))) return toast('طاقتك ممتلئة — لا تحتاجها');
-  if(itemId==='title' && (state.titles||[]).includes('قاهر الصقيع')) return toast('تملك هذا اللقب بالفعل');
+  if(itemId==='title' && (state.titles||[]).includes('سيد العاصفة الثلجية')) return toast('تملك هذا اللقب بالفعل'); /* v129.49 E-M2 check granted title */
   if(!sb) return toast('تعذر الاتصال بالخادم — حاول مجدداً');
   if(!(await saveCloud())) return toast('تعذّر الحفظ — حاول مجدداً');
   let data;
@@ -5437,7 +5442,7 @@ async function finishPvp(opponent){
   let rewardsApplied=false;
   const applyOutcome = async ()=>{
     if(rewardsApplied) return; rewardsApplied=true;
-  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; frostCount('pvpWins'); /* v129.10 — event quest q3 counts real PvP wins during the event only */ const pvpGold=Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)); state.gold+=pvpGold; const winBonus=trackGold(pvpGold); state.shards+=2; /* v129.7 — council buff: leader's blessing +5% PvP win gold (on the 160 base only, not the faction-skill +50; the toast prints pvpGold so displayed == granted) */ /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +50 / loss +10 now (v129.14 L-16 — كان +30، أقل من العقود), like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(50); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warBonusMult(opponent.faction,(typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'))*sanctumWarMult()*potionWarMult()); /* v129.44 target ×2 */ /* v129.29 — عدو الأسبوع +25% لا تتراكم مع إعلان الحرب */ /* v128 — blood-banner potion +10% war points */ state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) · v125 — sanctum +2%/level, cap +20% */ addFactionContrib(15); /* v87 — war day ×2 · fix pass 2: +2 activity keys off the server-confirmed war, not the cache */ addFactionQuestProgress('q2', 1); trackWarToday(pvpWpGain); addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); /* v129.7 — war commander target district, default downtown */ state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(pvpGold+50+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(pvpGold+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('فزت في مبارزة حقيقية ضد '+(oppName||'لاعب')+' — التصنيف '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
+  if(win){ state.wins++; state.streak++; state.pqPvpWins=Math.max(0, Math.round(num(state.pqPvpWins, 0)))+1; state.realPvpWins=Math.max(0, Math.round(num(state.realPvpWins, 0)))+1; frostCount('pvpWins'); /* v129.10 — event quest q3 counts real PvP wins during the event only */ const pvpGold=Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)); state.gold+=pvpGold; const winBonus=trackGold(pvpGold); state.shards+=2; /* v129.7 — council buff: leader's blessing +5% PvP win gold (on the 160 base only, not the faction-skill +50; the toast prints pvpGold so displayed == granted) */ /* v121 (Batch 3, M-09) — ranked PvP paid 0 XP: the flagship real combat was the only fight that granted no XP. Win +50 / loss +10 now (v129.14 L-16 — كان +30، أقل من العقود), like the other fights (base, through gainXp like Nemesis 50/10). */ const pvpXpGot=gainXp(50); state.elo=myEloAfter; const pvpWpGain=Math.round(15*warEventMult()*warBonusMult(opponent.faction,(typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'))*sanctumWarMult()*potionWarMult()); /* v129.44 target ×2 */ /* v129.29 — عدو الأسبوع +25% لا تتراكم مع إعلان الحرب */ /* v128 — blood-banner potion +10% war points */ state.warPoints+=pvpWpGain; /* v119 (H-03) — declared-war ×1.5 (clan-war points stay unboosted: different counter) · v125 — sanctum +2%/level, cap +20% */ addFactionContrib(15); /* v87 — war day ×2 · fix pass 2: +2 activity keys off the server-confirmed war, not the cache */ addFactionQuestProgress('q2', 1); trackWarToday(pvpWpGain); addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); if(typeof markWarAction==='function') markWarAction(); /* v129.7 — war commander target district, default downtown */ state.seasonPoints+=10; state.tournamentPoints+=10; if(state.skillActive){ state.gold+=50; const skBonus=trackGold(50); state.skillActive=false; toast('فزت على لاعب حقيقي! +'+(pvpGold+50+winBonus+skBonus)+' ذهب (مهارة الفصيل +50'+((winBonus+skBonus)>0?'، مكافأة المرافق +'+(winBonus+skBonus):'')+')، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); } else toast('فزت على لاعب حقيقي! +'+(pvpGold+winBonus)+' ذهب'+(winBonus>0?' (شامل مكافأة المرافق +'+winBonus+')':'')+'، +2 شظايا، +'+pvpXpGot+' خبرة، التصنيف '+myEloAfter+chanceTxt); logActivity('فزت في مبارزة حقيقية ضد '+(oppName||'لاعب')+' — التصنيف '+myEloAfter+'، +'+pvpXpGot+' خبرة'); checkVoidPath(); }
   if(win){ const revBonus = grantRevengeBonus(oppId, opponent.level); if(revBonus>0) toast('ثأر محقق ضد '+oppName+'! +'+revBonus+' نقطة حرب'); /* v129.29 */
     if(Math.max(1, Math.round(num(opponent.level,1))) >= Math.max(1, Math.round(num(state.level,1))) + 5){ postWarEvent('upset', { targetFaction:opponent.faction||null, detail:oppName+' (مستوى '+Math.max(1, Math.round(num(opponent.level,1)))+')' }); deedBump('upsetWins', 1); } /* v129.30 — لقب صياد العمالقة */
     if(typeof leaderCache!=='undefined' && leaderCache.leaderId && String(leaderCache.leaderId)===String(oppId)) deedBump('leaderWins', 1); /* v129.30 — لقب قاتل الملوك */
@@ -5905,7 +5910,7 @@ function shareLoadImg(stem){
 function drawShareCard(ctx, d, emblem, avatar){
   const W=1080, H=1920;
   const bg = ctx.createLinearGradient(0,0,0,H);
-  bg.addColorStop(0,'#170B2E'); bg.addColorStop(0.55,'#2A1454'); bg.addColorStop(1,'#0D0618');
+  bg.addColorStop(0,'#170B2E'); bg.addColorStop(0.55,'#4C2A85'); bg.addColorStop(1,'#0D0618');
   ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
   ctx.strokeStyle='#D4AF37'; ctx.lineWidth=10; ctx.strokeRect(36,36,W-72,H-72);
   ctx.strokeStyle='rgba(212,175,55,.45)'; ctx.lineWidth=3; ctx.strokeRect(58,58,W-116,H-116);
@@ -6294,7 +6299,7 @@ const LIVING_CITY_ZONES = {
    tax, buy/collect/challenge — all existing logic unchanged); the
    standalone الأحياء card is gone. */
 function districtPanelHtml(d, idx){
-  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' };
+  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#A5B4FC' };
   const dp = districtPointsFor(d);
   const ctrl = D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]);
   const mine = ctrl.id===state.faction;
@@ -6307,10 +6312,10 @@ function districtPanelHtml(d, idx){
   const bonusLine = d.bonus ? `<p class="gold">${d.bonus}</p>` : '<p class="muted">لا يوجد تعزيز لهذا الحي بعد.</p>';
   const controlLine = (mine && districtBonusApplies(d.id)) ? '✓ فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.' : (mine ? '✓ فصيلك يسيطر على هذه المنطقة.' : 'فصيلك لا يسيطر على هذه المنطقة بعد.');
   const targetBanner = isTargetDistrict(d.id) ? '<p class="district-target-banner">الحي المستهدف لفصيلك — نقاط الحرب ×2</p>' : '';
-  return `<div class="district-panel" id="district-panel-${d.id}"><div class="district-panel-head"><h4>${d.name}</h4><button type="button" class="btn small" onclick="window.__toggleWarDistrict('${d.id}',true)">إغلاق</button></div><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':FACTION_ICONS[ctrl.id]+' '+ctrl.name}</span>${statusPill}</div>${targetBanner}${bonusLine}<p class="muted district-share-label">سيطرة الحي</p>${bars}<p class="${mine?'green':'muted'}">${controlLine}</p>${districtOwnerHtml(d, idx)}</div>`;
+  return `<div class="district-panel" id="district-panel-${d.id}"><div class="district-panel-head"><h4>${d.name}</h4><button type="button" class="btn small" onclick="window.__toggleWarDistrict('${d.id}',true)">إغلاق</button></div><div class="district-pills"><span class="district-pill" style="background:${fColor[ctrl.id]}22;color:${fColor[ctrl.id]};border:1px solid ${fColor[ctrl.id]};${fGlow(ctrl.id,'box-shadow')}">المسيطر: ${mine?'فصيلك':FACTION_ICONS[ctrl.id]+' '+ctrl.name}</span>${statusPill}</div>${targetBanner}${bonusLine}<p class="muted district-share-label">سيطرة الحي${(typeof districtCacheLive!=='undefined'&&districtCacheLive)?'':' — تُحمَّل من الخادم…'}</p>${bars}<p class="${mine?'green':'muted'}">${controlLine}</p>${districtOwnerHtml(d, idx)}</div>`;
 }
 function livingCityHtml(){
-  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' };
+  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#A5B4FC' };
   const ready = (!sb || districtCacheReady);
   const zones = D.districts.map(d=>{
     const z = LIVING_CITY_ZONES[d.id]; if(!z) return '';
@@ -6330,21 +6335,21 @@ function livingCityHtml(){
     const bladeRows = ((typeof kingsBladeCache!=='undefined' && kingsBladeCache.rows)||[]);
     const bladeDormant = bladeRows.some(r=> !r.holder_id && r.dormant_district===d.id);
     const bladeHeld = bladeRows.some(r=> r.holder_id && r.faction_id===ctrl.id);
-    const bladeHere = bladeDormant || bladeHeld;
+    const bladeHere = bladeDormant; /* v129.49 E-M4 ⚔ only where blade sleeps */
     const ctrlPct = (warSharePcts(dp).find(r=>r.f.id===ctrl.id)||{pct:0}).pct; /* v129.35 */
     const isTarget = isTargetDistrict(d.id); /* v129.44 */
-    return `<button type="button" class="living-chip${open?' open':''}${bladeDormant?' blade-aura':''}${isTarget?' target-chip':''}" data-district="${d.id}" data-faction="${ctrl.id}" style="left:${z.x}%;top:${z.y}%;--fc:${c}" onclick="window.__toggleWarDistrict('${d.id}',true)"><span class="living-chip-name">${FACTION_ICONS[ctrl.id]} ${d.name}${bladeHere?' <span class="blade-aura-mark">⚔</span>':''}</span><span class="living-chip-faction">${isTarget?'المستهدف ×2':ctrl.name+' · '+ctrlPct+'%'+(ctrl.id===state.faction?' · فصيلك':'')}${bladeDormant?' · نصل نائم':''}</span></button>`;
+    return `<button type="button" class="living-chip${open?' open':''}${bladeDormant?' blade-aura':''}${isTarget?' target-chip':''}" data-district="${d.id}" data-faction="${ctrl.id}" style="left:${z.x}%;top:${z.y}%;--fc:${c}" onclick="window.__toggleWarDistrict('${d.id}',true)"><span class="living-chip-name">${FACTION_ICONS[ctrl.id]} ${d.name}${bladeHere?' <span class="blade-aura-mark">⚔</span>':''}</span><span class="living-chip-faction">${ctrl.name+' · '+ctrlPct+'%'+(ctrl.id===state.faction?' · فصيلك':'')+(isTarget?' · المستهدف ×2':'')}${bladeDormant?' · نصل نائم':''}</span></button>`;
   }).join('');
   const legend = D.factions.map(f=>`<span class="living-legend-item"><i style="background:${fColor[f.id]}"></i>${f.name}</span>`).join('');
   const openIdx = D.districts.findIndex(d=>d.id===warDistrictOpen);
   const panel = (ready && openIdx>=0) ? districtPanelHtml(D.districts[openIdx], openIdx) : '';
-  return `<div class="card city-card living-city-card" data-city-part="living"><h3 class="living-city-title">المدينة الحية</h3><p class="living-city-sub">خريطة المدينة • تحكم الفصائل • 5 مناطق</p><div class="living-city-map">${imgTag('living-city-map','living-city-img','المدينة الحية')}<svg class="living-city-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zones}</svg>${ready?chips:'<p class="living-city-loading muted">جارٍ تحميل السيطرة…</p>'}</div><div class="living-legend">${legend}</div><p class="muted living-city-hint">اضغط حياً على الخريطة لعرض مالكه وأفعاله.</p><p class="muted district-rule living-district-rule">.</p>${panel}</div>`;
+  return `<div class="card city-card living-city-card" data-city-part="living"><h3 class="living-city-title">المدينة الحية</h3><p class="living-city-sub">خريطة المدينة • تحكم الفصائل • 5 مناطق</p><div class="living-city-map">${imgTag('living-city-map','living-city-img','المدينة الحية')}<svg class="living-city-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zones}</svg>${ready?chips:'<p class="living-city-loading muted">جارٍ تحميل السيطرة…</p>'}</div><div class="living-legend">${legend}</div><p class="muted living-city-hint">اضغط حياً على الخريطة لعرض مالكه وأفعاله.</p>${panel}</div>`;
 }
 function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12 screenshot: «كله بطاقة واحدة شكلها وحش… نفصل بطاقات»): السيطرة على المدينة → خريطة الحرب المباشرة → الأحياء, same order/data/actions, no logic change */
 
   const pts = factionPoints();
   const leader = D.factions.reduce((a,b)=> pts[b.id]>pts[a.id]?b:a, D.factions[0]);
-  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' }; /* v129.15 — faction colors remapped (Mina 2026-12-10 19:38): blood was purple #A855F7, shadow was red-pink #E63956, void was flat gray #6b7280; tech stays cyan. Shadow uses the brighter #8B5CF6 (not #7C3AED) so bold faction names stay legible on navy. */
+  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#A5B4FC' }; /* v129.15 — faction colors remapped (Mina 2026-12-10 19:38): blood was purple #A855F7, shadow was red-pink #E63956, void was flat gray #6b7280; tech stays cyan. Shadow uses the brighter #8B5CF6 (not #7C3AED) so bold faction names stay legible on navy. */
   const fIcon = FACTION_ICONS; /* v129.31 — Mina's emblems everywhere */
   const rawPcts = warSharePcts(pts); /* v129.17 — largest-remainder shares (playtest #1) */
   const standings = rawPcts.map(({f, pct})=>{ return `<div class="faction-row"><div class="faction-row-top"><span style="color:${fColor[f.id]};font-weight:900;${fGlow(f.id,'text-shadow')}">${fIcon[f.id]} ${f.name}${f.id===state.faction?' (أنت)':''}</span><span>${pct}%</span></div><div class="bar-track"><i class="bar-fill" style="width:${pct}%;background:${fColor[f.id]}"></i></div></div>`; }).join('');
@@ -6375,7 +6380,7 @@ function renderWarCity(){ /* v129.25.1 — THREE separate cards (Mina 2026-12-12
   ${livingCityHtml()}
   ${kingsBladeCardHtml()}
   ${rivalryCardHtml()}
-  <div class="card war-declare-card"><p>حربك الشخصية · ساعتان +50% نقاطك${warDeclaredActive()?' — معلنة! '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''}${state.king?' · أنت الملك':''}</p>${state.king?`<button class="btn primary" onclick="window.__declareWar()">أعلن الحرب</button>`:''}</div>
+  <div class="card war-declare-card"><p>حربك الشخصية · ساعتان +50% نقاطك${warDeclaredActive()?' — معلنة! '+Math.max(1, Math.ceil((state.warDeclaredUntil-Date.now())/60000))+' دقيقة':''}${state.king?' · أنت الملك':' · يعلنها ملك المدينة'}</p>${state.king?`<button class="btn primary" ${warDeclaredActive()?'disabled':''} onclick="window.__declareWar()">${warDeclaredActive()?'الحرب معلنة':'أعلن الحرب'}</button>`:''}</div>
 `;
 }
 /* --- v47 — تبويبات شاشة الحرب: حرب المدينة / حروب العشائر / التحالفات.
@@ -6418,7 +6423,7 @@ let electionRpcProbed = false;
 /* v129 — shared "the RPC does not exist yet" detector for the v129 SQL
    files (Supabase/PostgREST reports a missing function as 42883/PGRST202
    or a 'does not exist' message). Network errors are NOT missing. */
-function rpcMissingErr(e){ const m=String((e && e.message)||e||''); return m.indexOf('does not exist')>=0 || m.indexOf('42883')>=0 || m.indexOf('PGRST202')>=0; }
+function rpcMissingErr(e){ const m=String((e && e.message)||e||''); const code=String((e&&e.code)||''); return code==='42883'||code==='PGRST202'||/function .* does not exist/i.test(m); } /* v129.49 C-M2 narrow: internal table errors never latch */
 /* v129.47 phase-2 RPC migration: narrow RPCs (SQL 30-32) are the ONLY
    write path once they exist; direct table writes remain ONLY as a
    pre-SQL fallback while the RPC is missing (parent runs 29-32, then
@@ -6445,7 +6450,7 @@ async function nfChangeIdentity(newName, newFaction){
 async function nfRpcCall(name, args){
   if(!sb || !user) return { ok:false, error:'not_signed_in' };
   try{
-    const { data, error } = await sb.rpc(name, args||{});
+    const { data, error } = await withTimeout(sb.rpc(name, args||{}), NET_TIMEOUT_MS, 'rpc:'+name);
     if(error) throw error;
     return (data && typeof data==='object') ? data : { ok:false, error:'bad_reply' };
   }catch(e){
@@ -6466,7 +6471,7 @@ async function nfClaim(source, claimKey, gold, shards, scrap, onAlready){
   if(gold===0 && shards===0 && scrap===0) return true;
   if(!sb || !user || nfRpcMissing) return true;
   try{
-    const { data, error } = await sb.rpc('nf_credit', { p_source:source, p_claim_key:claimKey||null, p_gold:gold, p_shards:shards, p_scrap:scrap });
+    const { data, error } = await withTimeout(sb.rpc('nf_credit', { p_source:source, p_claim_key:claimKey||null, p_gold:gold, p_shards:shards, p_scrap:scrap }), NET_TIMEOUT_MS, 'nf_credit'); /* v129.49 F-M7 timeout */
     if(error) throw error;
     if(data && data.ok) return true;
     if(data && data.error==='already_claimed'){ if(onAlready){ try{ onAlready(); }catch(e){} } toast('استلمتها من قبل'); }
@@ -6588,7 +6593,7 @@ function electionCardHtml(){
     : (leaderCand && leaderCand.avatar)
       ? avatarImg((D.avatars||[]).find(a=>a.id===leaderCand.avatar))
       : imgTag(f.img,'leader-card-emblem',f.name);
-  const nextMon = (()=>{ const d=new Date(); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day+7); d.setHours(0,0,0,0); return d.getTime(); })();
+  const nextMon = (()=>{ const mon=cairoWeekKey(); return Date.parse(mon+'T00:00:00+02:00')+7*864e5; })(); /* v129.49 Cairo Monday */
   const leftMs = Math.max(0, nextMon - Date.now());
   const leftTxt = leftMs>=864e5 ? Math.ceil(leftMs/864e5)+' يوم' : Math.max(1, Math.ceil(leftMs/3600e3))+' ساعة';
   const metaLine = `${leaderCand?'نقاط حرب: '+fmt(leaderCand.war)+' · ':''}النتيجة الاثنين بعد ${leftTxt} · الفائز يحتاج ${Math.max(1,Math.round(num(leaderCache.threshold,3)))} أصوات على الأقل`; /* v129.44 */
@@ -6928,7 +6933,7 @@ function warCommanderPowerMult(){
 }
 /* v129.23.2 — faction colors (same v129.15 remap as renderWarCity) for
    the leader-call banner. */
-const FACTION_COLORS = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' };
+const FACTION_COLORS = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#A5B4FC' };
 /* v129.23.2 (Mina) — treasury aggregation: «Meno تبرع بـ 500» repeated
    9+ times made an endless list. Donations group by player (total +
    count) for a top-donors list; latest movements cap at a few lines
@@ -6991,7 +6996,7 @@ function leaderCallBannerHtml(place){
   const mine = !!(typeof user!=='undefined' && user && n.author_id && String(n.author_id)===String(user.id));
   const emblem = mine ? avatarImg((D.avatars||[]).find(a=>a.id===(state.avatar||'av1'))) : (f ? imgTag(f.img,'leader-call-emblem',f.name) : ic('crown'));
   const key = leaderCallKey(n).replace(/'/g,'');
-  return `<div class="leader-call-banner${war?' war':''}${place==='day'?' mini':''}" style="border-color:${color};background:linear-gradient(135deg,#3A1020,#2A1454)">
+  return `<div class="leader-call-banner${war?' war':''}${place==='day'?' mini':''}" style="border-color:${color};background:linear-gradient(135deg,#3A1020,#4C2A85)">
     <div class="leader-call-emblem-wrap">${emblem}</div>
     <div class="leader-call-body"><p class="leader-call-head">${war?ic('swords')+' نداء حرب':'نداء الزعيم'} — <b>${cleanStr(n.author_name,'لاعب')}</b> <small class="muted">متبقي ${leftH} ساعة</small></p>
     <p class="leader-call-text">${cleanStr(n.text,'')}</p></div>
@@ -7159,7 +7164,7 @@ function councilCardHtmlLoaded(){
 async function councilRpc(name, args){
   if(!sb) return { ok:false, error:'no_cloud' };
   try{
-    const { data, error } = await sb.rpc(name, args||{});
+    const { data, error } = await withTimeout(sb.rpc(name, args||{}), NET_TIMEOUT_MS, 'rpc:'+name);
     if(error) throw error;
     return data || { ok:false, error:'empty' };
   }catch(e){
@@ -7613,7 +7618,7 @@ function shopCard(it, btnHtml){
   const cantAfford = !owned && !locked && ((it.kind==='shard' && Math.round(num(state.shards,0))<num(it.price,0)) || (it.kind==='gold' && Math.round(num(state.gold,0))<num(it.price,0)) || (it.kind==='craft' && (Math.round(num(state.scrap,0))<num(it.scrap,0) || Math.round(num(state.gold,0))<forgeGoldCost(it.gold))));
   const affordBtn = cantAfford ? `<button class="btn" disabled>${it.kind==='craft' ? 'تحتاج '+it.scrap+' أحجار + '+forgeGoldCost(it.gold).toLocaleString('en-US')+' ذهب' : 'تحتاج '+Math.round(num(it.price,0)).toLocaleString('en-US')+(it.kind==='shard'?' شظية (لديك '+Math.round(num(state.shards,0))+')':' ذهب (لديك '+Math.round(num(state.gold,0)).toLocaleString('en-US')+')')}</button>` : (btnHtml||'');
   const action = owned ? `<p><b>تملكه ✓</b></p>${levelLine}` : (locked ? `${levelLine}${lockedBtn}` : `${levelLine}${affordBtn}`);
-  return `<div class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap"><span class="shop-img-click" onclick="window.__viewItem('${it.id}')">${imgTag(it.img,'shop-img',it.name)}</span><span class="tier-badge ${TIER_CLS[tier]||'t-common'}">${typeLabel.replace(' · ','')||tier}</span></div><h4>${it.name}</h4><p class="shop-power">${itemStatLine(it)}</p><p class="item-rank">قوة ${Math.round(num(it.power,0))}</p>${obtainLine}${action}</div>`;
+  return `<div data-item-id="${it.id}" class="item shop-card${isShard?' legendary':''}"><div class="shop-img-wrap"><span class="shop-img-click" onclick="window.__viewItem('${it.id}')">${imgTag(it.img,'shop-img',it.name)}</span><span class="tier-badge ${TIER_CLS[tier]||'t-common'}">${typeLabel.replace(' · ','')||tier}</span></div><h4>${it.name}</h4><p class="shop-power">${itemStatLine(it)}</p><p class="item-rank">قوة ${Math.round(num(it.power,0))}</p>${obtainLine}${action}</div>`;
 }
 /* v81 — market category icon tabs (Mina approved 2026-12-04): the
    market was one long page with all 12 sections stacked; the tab row
@@ -7654,7 +7659,7 @@ window.__goMarketTab = t => { marketTab = marketTabs().some(x=>x.id===t) ? t : '
 /* v129.14 (M-6) — سعر جرعة التعبئة الكاملة يتدرج مع طاقتك القصوى:
    max(25, ceil(maxEnergy/2)) شظية — السعر الثابت 60 ◆ كان يعطي طاقة
    كاملة أرخص كلما كبرت طاقتك (23 → ~200). */
-function potionPrice(p){ if(!p) return 0; if(p.scaleBase){ /* v129.26.1 economy audit: scaled potions follow the contract gold factor min(3,1+0.02L); single source for preview AND charge */ const f=contractLevelGoldMult(); return Math.round(num(p.scaleBase,0)*f/10)*10; } if(p.refill){ const me=Math.max(1, Math.round(num((typeof calcMaxEnergy==='function'?calcMaxEnergy(state):state.maxEnergy), 20))); return Math.max(25, Math.ceil(me/2)); } return Math.max(0, Math.round(num(p.price, 0))); }
+function potionPrice(p){ if(!p) return 0; if(p.scaleBase){ /* v129.26.1 economy audit: scaled potions follow the contract gold factor min(3,1+0.02L); single source for preview AND charge */ const f=contractLevelGoldMult(); return Math.round(num(p.scaleBase,0)*f/10)*10; } if(p.refill){ const me=Math.max(1, Math.round(num(state.maxEnergy, 20))); return Math.max(60, Math.ceil(me*1.2)); } /* v129.49 D-M3 */ return Math.max(0, Math.round(num(p.price, 0))); }
 function potionTabHtml(){
   const cats = [
     { id:'energy', label:'طاقة — فورية', desc:'تمنح طاقتها فوراً، بحد أقصى طاقتك القصوى.' },
@@ -7674,8 +7679,8 @@ function potionTabHtml(){
       else if(locked) action=`<button class="btn" disabled>يتطلب مستوى ${p.level}</button>`;
       else if(p.cat==='energy' && potionEnergyLeft()<=0) action=`<button class="btn" disabled>وصلت للحد اليومي — 5/5</button>`; /* v129.1 — daily cap reached */
       else if(p.kind==='shard' ? Math.round(num(state.shards,0))<potionPrice(p) : Math.round(num(state.gold,0))<potionPrice(p)) action=`<button class="btn" disabled>تحتاج ${priceHtml} (لديك ${p.kind==='shard'?Math.round(num(state.shards,0)):fmt(Math.round(num(state.gold,0)))})</button>`;
-      else action=`<button class="btn primary buy-btn" onclick="window.__buyPotion('${p.id}')">شراء · ${priceHtml}</button>`;
-      return `<div class="item shop-card potion-card"><div class="shop-img-wrap"><span class="shop-img-click">${imgTag(p.img,'shop-img',p.name)}</span></div><h4>${p.name}</h4><p class="shop-power">${p.effect}</p>${state.level<p.level?'<p class="item-rank">مستوى '+p.level+'</p>':''}${p.cat==='energy'?'<p class="muted">متبقٍ '+potionEnergyLeft()+'/5 اليوم</p>':''}${action}</div>`;
+      else action=`<button class="btn buy-gold buy-btn" onclick="window.__buyPotion('${p.id}')">شراء · ${priceHtml}</button>`;
+      return `<div data-item-id="${p.id}" class="item shop-card potion-card"><div class="shop-img-wrap"><span class="shop-img-click">${imgTag(p.img,'shop-img',p.name)}</span></div><h4>${p.name}</h4><p class="shop-power">${p.effect}</p>${state.level<p.level?'<p class="item-rank">مستوى '+p.level+'</p>':''}${p.cat==='energy'?'<p class="muted">متبقٍ '+potionEnergyLeft()+'/5 اليوم</p>':''}${action}</div>`;
     }).join('')}</div>`;
   }).join('');
 }
@@ -7702,8 +7707,8 @@ function renderMarket(){
      button. Weapons keep their two separate sections.
      v81 — the same sections now live in icon-tab panes (one category
      visible at a time); order inside each pane is unchanged. */
-  const catCards = list=>{ const g=[...list].filter(a=>(!a.kind||a.kind==='gold')&&marketFilterPass(a)).sort(byPower), s=[...list].filter(a=>a.kind==='shard'&&marketFilterPass(a)).sort(byPower); const all0=g.concat(s); const all=marketShowAll?all0:(marketFilter==='level'?all0.slice(-15):all0.slice(0,15)); /* v129.47 near-level window */ if(!all.length) return '<p class="muted">لا شيء يطابق الفلتر — جرّب «الكل».</p>'; return all.map(a=>shopCard(a, a.kind==='shard' ? `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}')">${fmt(a.price)} ${SHARD_GEM}</button>` : `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}')">${fmt(a.price)} ${goldIcon()}</button>`)).join('') + (!marketShowAll&&all0.length>15?'<button class="btn market-more" onclick="window.__marketMore()">اعرض المزيد ('+(all0.length-15)+')</button>':''); };
-  const goldW0 = D.weapons.filter(w=>w.kind==='gold'&&marketFilterPass(w)).sort(byPower); const goldW = marketShowAll?goldW0:(marketFilter==='level'?goldW0.slice(-12):goldW0.slice(0,12));
+  const _dom=(arr)=>arr.filter(a=>!arr.some(b=>b!==a&&b.power>=a.power&&b.price<a.price)); const catCards = list=>{ const g0=[...list].filter(a=>(!a.kind||a.kind==='gold')&&marketFilterPass(a)).sort(byPower), s=[...list].filter(a=>a.kind==='shard'&&marketFilterPass(a)).sort(byPower); const g=marketShowAll?g0:_dom(g0); const all0=g.concat(s); /* v129.49 D-H2 dominated hidden until اعرض المزيد */ const all=marketShowAll?all0:(marketFilter==='level'?all0.slice(-15):all0.slice(0,15)); /* v129.47 near-level window */ if(!all.length) return '<p class="muted">لا شيء يطابق الفلتر — جرّب «الكل».</p>'; return all.map(a=>shopCard(a, a.kind==='shard' ? `<button class="btn buy-gold buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}')">${fmt(a.price)} ${SHARD_GEM}</button>` : `<button class="btn buy-gold buy-btn ${tierBtnCls(a)}" onclick="window.__buy('${a.id}')">${fmt(a.price)} ${goldIcon()}</button>`)).join('') + (!marketShowAll&&all0.length>15?'<button class="btn market-more" onclick="window.__marketMore()">اعرض المزيد ('+(all0.length-15)+')</button>':''); };
+  const goldWall = D.weapons.filter(w=>w.kind==='gold'&&marketFilterPass(w)).sort(byPower); const goldW0 = marketShowAll?goldWall:goldWall.filter(a=>!goldWall.some(b=>b!==a&&b.power>=a.power&&b.price<a.price)); const goldW = marketShowAll?goldW0:(marketFilter==='level'?goldW0.slice(-12):goldW0.slice(0,12)); /* v129.49 domination */
   const shardW0 = D.weapons.filter(w=>w.kind==='shard'&&marketFilterPass(w)).sort(byPower); const shardW = marketShowAll?shardW0:(marketFilter==='level'?shardW0.slice(-6):shardW0.slice(0,6));
   const exclusive = D.weapons.filter(w=>(w.kind==='exclusive'||w.kind==='nemesis')&&marketFilterPass(w)).sort(byPower);
   /* v45 — the deal rotates daily among the 3 original deals (D.deals):
@@ -7727,8 +7732,8 @@ function renderMarket(){
   if(marketTab==='frost' && !marketTabs().some(x=>x.id==='frost')) marketTab='weapons'; /* v129.24 — event tab vanished (Friday/after Dec 21) */
   const tabRow = `<div class="market-tabs" role="tablist">${marketTabs().map(t=>`<button class="market-tab${t.id===marketTab?' active':''}" role="tab" aria-selected="${t.id===marketTab}" onclick="window.__setMarketTab('${t.id}')"><span class="market-tab-label">${t.label}</span></button>`).join('')}</div>`;
   const panes = {
-    weapons:`<p class="muted shop-sub">ذهب</p><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}')">${fmt(w.price)} ${goldIcon()}</button>`)).join('')}</div>
-  <p class="muted shop-sub">شظايا</p><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn primary buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}')">${fmt(w.price)} ${SHARD_GEM}</button>`)).join('')}</div>
+    weapons:`<p class="muted shop-sub">ذهب</p><div class="grid shop-grid">${goldW.map(w=>shopCard(w, `<button class="btn buy-gold buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}')">${fmt(w.price)} ${goldIcon()}</button>`)).join('')}</div>
+  <p class="muted shop-sub">شظايا</p><div class="grid shop-grid">${shardW.map(w=>shopCard(w, `<button class="btn buy-gold buy-btn ${tierBtnCls(w)}" onclick="window.__buy('${w.id}')">${fmt(w.price)} ${SHARD_GEM}</button>`)).join('')}</div>
   ${(!marketShowAll&&(goldW0.length>12||shardW0.length>6))?'<button class="btn market-more" onclick="window.__marketMore()">اعرض المزيد</button>':''}
   <p class="muted shop-sub">جوائز</p><div class="grid shop-grid">${exclusive.map(w=>shopCard(w, '')).join('')}</div>`,
     armors:`<div class="grid shop-grid">${catCards(D.armors)}</div>`,
@@ -7736,7 +7741,7 @@ function renderMarket(){
     boots:`<div class="grid shop-grid">${catCards(D.boots)}</div>`,
     helmets:`<div class="grid shop-grid">${catCards(D.helmets)}</div>`,
     potions: potionTabHtml(),
-    craft:`  <h3 class="shop-section">صناعة — أحجار الظل + ذهب</h3>${[...D.crafted].filter(marketFilterPass).length?'':'<p class="muted">قطع الصناعة تُفتح من مستوى 4 — بدّل إلى «الكل» للمعاينة.</p>'}<div class="grid shop-grid">${[ ...D.crafted].filter(marketFilterPass).sort(byPower).map(a=>shopCard(a, `<button class="btn primary buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}')">اصنع · (${a.scrap} ${stoneIcon()} + ${forgeGoldCost(a.gold)} ${goldIcon()})</button>`)).join('')}</div>
+    craft:`  <h3 class="shop-section">صناعة — أحجار الظل + ذهب</h3>${[...D.crafted].filter(marketFilterPass).length?'':'<p class="muted">قطع الصناعة تُفتح من مستوى 4 — بدّل إلى «الكل» للمعاينة.</p>'}<div class="grid shop-grid">${[ ...D.crafted].filter(marketFilterPass).sort(byPower).map(a=>shopCard(a, `<button class="btn buy-gold buy-btn ${tierBtnCls(a)}" onclick="window.__craft('${a.id}')">اصنع · (${a.scrap} ${stoneIcon()} + ${forgeGoldCost(a.gold)} ${goldIcon()})</button>`)).join('')}</div>
   <div class="card"><h3>صرف أحجار الظل</h3><p class="muted">لديك ${Math.round(num(state.scrap,0))} ${stoneIcon()}</p><button class="btn" ${Math.round(num(state.scrap,0))<10?'disabled':''} onclick="window.__exchangeStones()">استبدل 10 ${stoneIcon()} بـ ${previewGold(500,'plain')} ${goldIcon()}</button></div>`,
     players:`<div class="card"><h3>سوق اللاعبين</h3><div id="player-market"><p class="muted">جارٍ التحميل…</p></div></div>`,
     frost: frostShopHtml(),
@@ -7750,6 +7755,7 @@ function renderMarket(){
   ${_strip}
   <div class="market-pane">${paneHtml}</div>`; /* v129.47 deal/trader strip on top */
   loadPlayerMarket();
+  if(pendingMarketItem){ const el=document.querySelector('[data-item-id="'+pendingMarketItem+'"]'); pendingMarketItem=null; if(el){ el.classList.add('goal-highlight'); setTimeout(()=>el.scrollIntoView({block:'center'}),60); } }
 }
 let marketTableMissing = false;
 async function loadPlayerMarket(){
@@ -7758,7 +7764,7 @@ async function loadPlayerMarket(){
   if(sb){ try{ const { data } = await sb.from('market_listings').select('*').order('created_at',{ascending:false}).limit(10); marketTableMissing=false; rows=(data||[]).map(l=>{ const it=findItem(l.item_id); const mine = !!(user && l.seller_id && String(l.seller_id)===String(user.id)); /* v112 — a trader weapon listed BEFORE the resale block: hidden from buyers (no buy button anywhere), but the seller still sees their own row so they can cancel it and reclaim the item. The row itself is NEVER deleted by this client. */ if(it && it.kind==='trader' && !mine) return ''; return `<div class="market-row"><span class="market-row-text">${it?it.name:'عنصر'} — ${fmt(l.price)} ${goldIcon()} <span class="market-seller">(البائع: ${l.seller_name||'لاعب'})</span>${mine?' — عرضك':''}${(it && it.kind==='trader')?' — سلاح تاجر: لا يُباع هنا':''}</span> ${mine?`<button class="btn small ghost" onclick="window.__cancelListing('${l.id}')">إلغاء العرض</button>`:`<button class="btn small" onclick="window.__buyListing('${l.id}')" ${Math.round(num(state.gold,0))<Math.round(num(l.price,0))?'disabled':''}>${Math.round(num(state.gold,0))<Math.round(num(l.price,0))?'تحتاج '+fmt(l.price)+' ذهب':'شراء'}</button>`}</div>`; }).join(''); }catch(e){ console.warn('[v83] table missing — run schema.sql:', e && e.message); marketTableMissing=true; } }
   else note='<p class="muted">السوق غير متاح حالياً.</p>';
   if(marketTableMissing) note='<p class="muted">السوق غير متاح حالياً.</p>';
-  el.innerHTML = (rows || '<p class="muted">لا توجد عروض من لاعبين آخرين الآن.</p>') + note +
+  el.innerHTML = (rows || (note || '<p class="muted">لا توجد عروض من لاعبين آخرين الآن.</p>')) + (rows?note:'') +
     `<details class="notices-old"><summary>اعرض للبيع</summary><p>${state.inventory.map(id=>{ const it=findItem(id); if(!it || it.kind==='trader' || storeGoldValue(it)<=0) return ''; return `<button class="btn small" onclick="window.__listItem('${id}')">${it.name}</button>`; }).join(' ').trim()||'لا شيء قابل للعرض'}</p></details>`;
 }
 window.__buy = async (id)=>{ /* v129.41 C2: price/kind from catalog, deal recomputed */
@@ -7903,7 +7909,7 @@ function renderCompanions(){
      the v109 skins filter). */
   const fc = compByRole(state.faction, 'attack') || D.companions[2];
   const flashOwned = (state.companions||[]).includes(fc.id);
-  $('#screen-companions').innerHTML = screenHead('companions') + hubTabsHtml('maqarr','companions') + (flashOwned?'':`<div class="card event-card event-flash"><div class="flash-head"><h3>عرض المرافق</h3></div><div class="flash-body">${imgTag(fc.img,'flash-thumb',fc.name)}<div class="flash-text"><p>«${fc.name}» (${ic('swords')} +8 قوة هجوم)</p><p class="flash-price">${flashOwned?'لديك هذا المرافق بالفعل ✓':'عرض — بدل <s>900</s>: 600 '+goldIcon()+' + 4 '+stoneIcon()}</p></div></div>${flashOwned?'':((Math.round(num(state.gold,0))<600||Math.round(num(state.scrap,0))<4)?'<button class="btn" disabled>تحتاج 600 ذهب + 4 أحجار</button>':'<button class="btn" onclick="window.__flash()">احصل على العرض</button>')}</div>`) + `
+  $('#screen-companions').innerHTML = screenHead('companions') + hubTabsHtml('maqarr','companions') + '' + `
   <div class="companion-list">` +
     D.companions.filter(c=>c.faction===state.faction || (c.faction==='trader' && (state.companions||[]).includes(c.id))).map(c=>{ /* v129.22 — owned بومة القافلة shows in مقرّي too (faction-neutral) */ const owned=state.companions.includes(c.id); const lvl=state.companionLevels[c.id]||1; const power=c.faction==='trader'?0:companionPower(c, lvl);
       /* v112 — the «حصري للشحن» badge is gone: the price in gems is now
@@ -7915,8 +7921,8 @@ function renderCompanions(){
          prices on buttons); gate-locked = disabled + one small line. */
       if(owned){ const upCost = lvl>=10 ? null : compUpgradeCost(lvl+1); const gateLocked = !!upCost && Math.max(1, Math.round(num(state.level, 1))) < upCost.reqLevel;
         action=`<div class="equip-actions"><button class="btn" ${state.activeCompanion===c.id?'disabled':''} onclick="window.__activateComp('${c.id}')">${state.activeCompanion===c.id?'نشط':'تفعيل'}</button>${lvl>=10?'<button class="btn small" disabled>الحد الأقصى</button>':`<button class="btn small" ${gateLocked?'disabled ':''}onclick="window.__upgradeComp('${c.id}')">ترقية</button>`}</div>${gateLocked?`<p class="req-level comp-gate">يتطلب مستوى لاعب ${upCost.reqLevel}</p>`:''}`; }
-      else if(c.id===fc.id && !flashOwned){ action=(Math.round(num(state.gold,0))<600||Math.round(num(state.scrap,0))<4)?'<button class="btn" disabled>عرض: تحتاج 600 ذهب + 4 أحجار</button>':'<button class="btn primary buy-btn" onclick="window.__flash()">عرض · <s>900</s> 600 '+goldIcon()+' + 4 أحجار</button>'; }
-      else { const bal=c.kind==='shard'?Math.round(num(state.shards,0)):Math.round(num(state.gold,0)); action= bal<c.price ? `<button class="btn" disabled>تحتاج ${fmt(c.price)} ${c.kind==='shard'?'شظية':'ذهب'}</button>` : `<button class="btn primary buy-btn" onclick="window.__recruit('${c.id}')">تجنيد · ${fmt(c.price)} ${c.kind==='shard'?SHARD_GEM:goldIcon()}</button>`; }
+      else if(c.id===fc.id && !flashOwned){ action=(Math.round(num(state.gold,0))<600||Math.round(num(state.scrap,0))<4)?'<button class="btn" disabled>عرض: تحتاج 600 ذهب + 4 أحجار</button>':'<button class="btn buy-gold buy-btn" onclick="window.__flash()">عرض · <s>900</s> 600 '+goldIcon()+' + 4 أحجار</button>'; }
+      else { const bal=c.kind==='shard'?Math.round(num(state.shards,0)):Math.round(num(state.gold,0)); action= bal<c.price ? `<button class="btn" disabled>تحتاج ${fmt(c.price)} ${c.kind==='shard'?'شظية':'ذهب'}</button>` : `<button class="btn buy-gold buy-btn" onclick="window.__recruit('${c.id}')">تجنيد · ${fmt(c.price)} ${c.kind==='shard'?SHARD_GEM:goldIcon()}</button>`; }
       return `<div class="card comp-card${c.kind==='shard'?' legendary':''}"><div class="comp-img-wrap">${imgTag(c.img,'comp-img',c.name)}${badges}${power>0?`<span class="power-chip">${ic('swords')} قوة ${power}</span>`:'<span class="power-chip">+'+Math.round(stoneBonusRate()*100)+'% أحجار</span>'}</div>
       <h3 class="comp-name">${c.name}</h3><p class="comp-bonus">${compBonusText(c, lvl)}${owned?' · مستوى '+lvl:''}</p>
       ${action}</div>`; }).join('') + `</div>`;
@@ -8316,7 +8322,7 @@ function topupHtml(){
     <button class="btn vip-renew-btn" ${(vipActive||state.vipFreeClaimed)?'disabled':''} onclick="window.__vip()">${vipActive ? 'VIP مفعّل ✓' : (state.vipFreeClaimed ? 'انتهى — يعود مع الدفع الحقيقي' : 'فعّل VIP المجاني · 30 يوماً')}</button>
   </div>
   <h3 class="shop-section">باقات شظايا الدم</h3>
-  <div class="pack-grid">${D.shardPacks.map(p=>{ const claimed=(state.topupPacksClaimed||[]).includes(p.id); return `<div class="pack-card${p.best?' popular':''}"><span class="pack-drop">${SHARD_GEM}</span><b class="pack-num">${p.shards} شظية</b><button class="btn pack-price-btn" ${claimed?'disabled':''} onclick="window.__topup('${p.id}')">${claimed?'تم الحصول عليها ✓':'$'+p.usd.toFixed(2)}</button></div>`; }).join('')}</div>
+  <div class="pack-grid">${D.shardPacks.map(p=>{ const claimed=(state.topupPacksClaimed||[]).includes(p.id); return `<div class="pack-card${p.best?' popular':''}"><span class="pack-drop">${SHARD_GEM}</span><b class="pack-num">${p.shards} شظية</b><button class="btn pack-price-btn" ${claimed?'disabled':''} onclick="window.__topup('${p.id}')">${claimed?'تم الحصول عليها ✓':p.egp+' ج.م · $'+p.usd.toFixed(2)}</button></div>`; }).join('')}</div>
   <h3 class="shop-section">تخصيص — إطارات وسكنات وثيمات</h3>
   ${cosmeticsHtml()}
   ${/* v69 — the shard→gold exchange was REMOVED (it was a trap: 200 ◆ = 3000 🪙
@@ -8325,6 +8331,7 @@ function topupHtml(){
 }
 function renderTopup(){ marketTab='topup'; renderMarket(); } /* v129.45 */
 window.__topup = async (packId)=>{ const pack=(D.shardPacks||[]).find(p=>p.id===packId); if(!pack) return toast('باقة غير موجودة'); const n=Math.max(0,Math.round(num(pack.shards,0)));
+  if(sb&&user){ const r=await nfRpcCall('nf_monetization_claim',{p_key:'pack:'+packId}); if(!r.missing){ if(r.error==='already_claimed'){ state.topupPacksClaimed=[...new Set([...(state.topupPacksClaimed||[]),packId])]; renderTopup(); return toast('حصلت على هذه الباقة من قبل'); } if(!r.ok) return toast('تعذّر الشحن التجريبي — حاول لاحقاً'); } } /* v129.49 H-10 server claim row */
   state.topupPacksClaimed = Array.isArray(state.topupPacksClaimed) ? state.topupPacksClaimed : [];
   if(state.topupPacksClaimed.includes(packId)) return toast('حصلت على هذه الباقة من قبل (تجريبي — مرة واحدة للحساب)');
   state.topupPacksClaimed.push(packId);
@@ -8339,9 +8346,10 @@ window.__vip = async ()=>{
      لا إعادة تفعيل حتى إطلاق الدفع الحقيقي. */
   if(state.vipUntil && state.vipUntil>Date.now()) return toast('VIP مفعّل بالفعل');
   if(state.vipFreeClaimed) return toast('انتهت فترة VIP المجانية — سيعود الاشتراك مع إطلاق الدفع الحقيقي');
+  if(sb&&user){ const r=await nfRpcCall('nf_monetization_claim',{p_key:'vip_free'}); if(!r.missing&&!r.ok){ if(r.error==='already_claimed') state.vipFreeClaimed=true; return toast('انتهت فترة VIP المجانية — سيعود الاشتراك مع إطلاق الدفع الحقيقي'); } }
   state.vipFreeClaimed=true; state.vipUntil=Date.now()+30*864e5; refreshMaxEnergy(); await saveCloud(); renderTop(); if(currentScreen==='market') renderMarket(); toast('تم تفعيل VIP المجاني لمدة 30 يوماً (مرة واحدة للحساب) — +10 طاقة قصوى، +25% ذهب من العقود والمكافآت، إنهاء فوري بـ 2 شظايا بدل 5'); /* v129.17 (market audit نصوص-م4/م5) */
 };
-window.__pass = async ()=>{ if(state.passPremium) return toast('المدفوع مفعّل بالفعل'); state.passPremium=true; await saveCloud(); if(currentScreen==='quests') renderQuests(); else if(currentScreen==='market') renderMarket(); toast('تم تفعيل تذكرة الموسم المميزة (تجريبي)'); };
+window.__pass = async ()=>{ if(state.passPremium) return toast('المدفوع مفعّل بالفعل'); if(sb&&user){ const r=await nfRpcCall('nf_monetization_claim',{p_key:'pass_premium'}); if(!r.missing&&!r.ok){ if(r.error==='already_claimed'){ state.passPremium=true; renderMarket(); } return toast('تعذّر التفعيل — حاول لاحقاً'); } } state.passPremium=true; await saveCloud(); if(currentScreen==='quests') renderQuests(); else if(currentScreen==='market') renderMarket(); toast('تم تفعيل تذكرة الموسم المميزة (تجريبي)'); };
 /* v32 — Battle Pass rewards exactly like the original (seen in Mina's
    2026-12-01 screenshot): free and paid rewards rotate gold/scrap/shards
    across levels, amounts growing every 3 levels. L1 free 100🪙 / paid
@@ -8485,7 +8493,7 @@ function renderLeaderboard(){
   <p class="muted">فوز مبارزة +10 · قتل زعيم الغارة +3 · تتصفّر الاثنين</p>
   <p class="training-note">الأسماء الموسومة «منافس تدريبي» من المدينة — ليسوا لاعبين حقيقيين.</p>
   ${last && last.pts>0?`<p><b>نتيجة الأسبوع الماضي:</b> ترتيبك #${last.rank} بنقاط ${last.pts}${last.gold?` — +${last.gold} ${goldIcon()}، +${last.shards} ${SHARD_GEM}`:' — لم تصل للمراكز الثلاثة الأولى'}</p>`:''}
-  ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${i+1}</span><span class="lb-name">${r.name}${r.me?'':' <span class="training-badge">تدريبي</span>'}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>`;
+  ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${i+1}</span><span class="lb-name">${r.name}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>`;
     return;
   }
   if(tab==='hall'){
@@ -8860,8 +8868,8 @@ window.__claimWeekly = async id=>{ const q=(D.weeklyQuests||[]).find(x=>x.id===i
    shows a different prize than the one awarded. Spin stays 5 turns /
    4.2s, once per day via state.wheelDate. */
 const WHEEL_PRIZES = [
-  { kind:'gold', amt:100, w:20, label:'100', label2:'ذهب', color:'#D4AF37', text:'#2A1454' },
-  { kind:'gold', amt:200, w:20, label:'200', label2:'ذهب', color:'#2A1454', text:'#E9D5FF' },
+  { kind:'gold', amt:100, w:20, label:'100', label2:'ذهب', color:'#D4AF37', text:'#4C2A85' },
+  { kind:'gold', amt:200, w:20, label:'200', label2:'ذهب', color:'#4C2A85', text:'#E9D5FF' },
   { kind:'gold', amt:300, w:15, label:'300', label2:'ذهب', color:'#8E6B1F', text:'#E9D5FF' },
   { kind:'energy', amt:10, w:15, label:'10', label2:'طاقة', color:'#7C3AED', text:'#FFFFFF' },
   { kind:'scrap', amt:5, w:10, label:'5', label2:'أحجار ظل', color:'#6C3483', text:'#FFFFFF' },
@@ -9063,7 +9071,7 @@ let hallCache = { legends:[], live:false, loaded:false, tableMissing:false };
    players — the hall labels them by season, never as players online now. */
 const SEEDED_LEGENDS = [
   { id:'petra', name:'بيترا هيل', title:'ملك المدينة', season:741, achievement:'توج ملكاً للمدينة في الموسم 741', avatar:'av5', power:700 },
-  { id:'rook', name:'روك تاناكا', title:'بطل الدوري', season:741, achievement:'بطل البطولة الأسبوعية في الموسم 741', avatar:'av1', power:650 },
+  { id:'rook', name:'روك تاناكا', title:'بطل الدوري', season:741, achievement:'بطل دوري النقاط في الموسم 741', avatar:'av1', power:650 },
   { id:'lilith', name:'ليليث مورفين', title:'ملكة الظل', season:740, achievement:'ملكة الظل في الموسم 740', avatar:'av3', power:620 },
   { id:'mira', name:'ميرا كاستيلان', title:'صائدة الزعماء', season:740, achievement:'صائدة الزعماء في الموسم 740', avatar:'av2', power:580 },
   { id:'dario', name:'داريو فولت', title:'أسطورة الساحة', season:739, achievement:'أسطورة الساحة في الموسم 739', avatar:'av6', power:500 },
@@ -9111,6 +9119,7 @@ function districtPointsFor(d){
    ضرر مهارات» has no skill-damage path anywhere in combat, so its
    bonus text is removed (data.js) instead of faked. v129.14 (M-13) — the cathedral now grants +5% contract XP (same kind as the plaza, no stacking). */
 function districtControls(districtId){
+  if(typeof districtCacheLive==='undefined'||!districtCacheLive) return ''; /* v129.49 E-M3 seed numbers never crown a controller */
   const d = D.districts.find(x=>x.id===districtId); if(!d) return '';
   const dp = districtPointsFor(d);
   return D.factions.reduce((a,b)=> dp[b.id]>dp[a.id]?b:a, D.factions[0]).id;
@@ -9332,7 +9341,7 @@ function districtOwnerHtml(d, idx){
     if(op>0){ const myPowPrev = Math.round(calcPower()*(typeof warCommanderPowerMult==='function'?warCommanderPowerMult():1)); const p = Math.max(0.2, Math.min(0.8, 0.5 + (myPowPrev-op)/2000)); watchLine = `<p class="gold">${hideoutRoomName('watch')}: قوة المالك ${op} · فرصة فوزك ${Math.round(p*100)}%</p>`; }
     else watchLine = `<p class="muted">${hideoutRoomName('watch')}: قوة المالك غير معروفة بعد.</p>`;
   }
-  return `<div class="district-own"><p>المالك: <b>${String(o.owner_name||'لاعب').replace(/</g,'&lt;')} (${fName(o.faction_id)})</b></p><p class="muted">مبارزة تحدٍّ على الحي — ليست مبارزة حقيقية.</p>${watchLine}<button class="btn" ${Math.round(num(state.gold,0))<1000?'disabled':''} onclick="window.__challengeDistrict('${d.id}',${idx})">${Math.round(num(state.gold,0))<1000?'تحتاج 1,000 ذهب':'تحدَّ المالك · 1,000 '+goldIcon()}</button></div>`;
+  const _sameFac=o.faction_id===state.faction; return `<div class="district-own"><p>المالك: <b>${String(o.owner_name||'لاعب').replace(/</g,'&lt;')} (${fName(o.faction_id)})</b></p><p class="muted">مبارزة تحدٍّ على الحي — ليست مبارزة حقيقية.</p>${watchLine}<button class="btn" ${(_sameFac||Math.round(num(state.gold,0))<1000)?'disabled':''} onclick="window.__challengeDistrict('${d.id}',${idx})">${_sameFac?'المالك من فصيلك':(Math.round(num(state.gold,0))<1000?'تحتاج 1,000 ذهب':'تحدَّ المالك · 1,000 '+goldIcon())}</button></div>`; /* v129.49 E-L6 */
 }
 let districtOwnersLoading = false;
 async function loadDistrictOwners(){ const _done=loaderGate('districtOwners'); if(!_done) return; try{ await _loadDistrictOwnersBody(); } finally{ _done(); } }
@@ -9505,7 +9514,18 @@ window.__challengeDistrict = async (districtId, idx)=>{
   const p = Math.max(0.2, Math.min(0.8, 0.5 + (myPower-ownerPower)/2000));
   if(!confirm('تحدَّ '+(o.owner_name||'مالك الحي')+' على حي «'+d.name+'» مقابل 1000 ذهب؟\nقوتك '+myPower+' · قوة المالك '+ownerPower+' · فرصة الفوز '+Math.round(p*100)+'%\nالفوز يمنحك الحي وضريبته اليومية، والخسارة تخسر المبلغ و10 صحة.')) return;
   state.gold-=1000;
-  const win = Math.random()<p;
+  let win = Math.random()<p; let _serverRolled=false;
+  if(sb && user){
+    /* v129.49 C-4: server rolls (SQL34) + cooldown; stake debited there, mirrored here. */
+    try{
+      const { data, error } = await sb.rpc('district_challenge_transfer', { p_district_id:districtId, p_expected_owner:o.owner_id, p_owner_name:state.name, p_faction_id:state.faction, p_owner_power:myPower });
+      if(error) throw error;
+      if(data && data.ok===true && typeof data.won==='boolean'){ _serverRolled=true; win=data.won; }
+      else if(data && data.error==='cooldown'){ state.gold+=1000; return toast('تحديت هذا الحي اليوم — المحاولة التالية بعد 24 ساعة'); }
+      else if(data && data.error==='owner_changed'){ state.gold+=1000; loaderInvalidate('districtOwners'); return toast('تغيّر مالك الحي أثناء التحدي — استرددت الـ 1000 ذهب'); }
+      else if(!data || data.ok!==true){ state.gold+=1000; return toast('تعذّر التحدي — استرددت الـ 1000 ذهب، حاول مجدداً'); }
+    }catch(e){ state.gold+=1000; return toast('تعذّر التحدي — تحقق من الاتصال'); }
+  }
   if(win){
     /* v129.46.3 (Mina bug) — نقل الملكية عبر RPC خادمي ذري: التحديث
        المباشر لصف مالك آخر كانت RLS (SQL17: تحديث صفك فقط) تصفّيه إلى
@@ -9514,7 +9534,8 @@ window.__challengeDistrict = async (districtId, idx)=>{
        المتوقع؛ owner_changed الحقيقي وحده يسترد، وأي خطأ آخر رسالته
        صادقة مختلفة. */
     let wrote = true, ownerChanged = false;
-    if(sb && user){
+    if(_serverRolled){ wrote=true; }
+    else if(sb && user){
       wrote = false;
       try{
         const { data, error } = await sb.rpc('district_challenge_transfer', { p_district_id:districtId, p_expected_owner:o.owner_id, p_owner_name:state.name, p_faction_id:state.faction, p_owner_power:myPower });
@@ -9588,7 +9609,7 @@ async function addDistrictPoints(districtId, factionId, pts){
 function liveWarMapHtml(){
   const live = districtCacheLive;
   const updated = districtCacheUpdatedAt ? new Date(districtCacheUpdatedAt).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}) : '';
-  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#7C6FF0' }; /* v129.15 — same remap as renderWarCity (blood red, shadow deep purple, void glowing violet, tech cyan) */
+  const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#A5B4FC' }; /* v129.15 — same remap as renderWarCity (blood red, shadow deep purple, void glowing violet, tech cyan) */
   /* v70 — same loading gate as the district cards: never show seed
      numbers before the first server load resolves. */
   const rows = (!sb || districtCacheReady) ? D.districts.map(d=>{
@@ -10756,7 +10777,7 @@ if('serviceWorker' in navigator){
   /* v40 — auto-reload on update: Mina's phone kept running stale cached
      versions because nothing ever reloaded when a new SW took over.
      Reload once per session when the new worker activates. */
-  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ const v='nf-sw-'+(window.__NF_VERSION||'129.47'); if(!sessionStorage.getItem(v)){ sessionStorage.setItem(v,'1'); setTimeout(()=>location.reload(), saveTimer?1500:0); } }catch(e){} }); /* v129.47 reload per version, defer pending save */
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ const v='nf-sw-'+(window.__NF_VERSION||'129.49'); if(sessionStorage.getItem(v)) return; sessionStorage.setItem(v,'1'); const wait=()=>{ if(saveTimer||__saveInFlight>0){ setTimeout(wait,1000); return; } location.reload(); }; setTimeout(wait,300); }catch(e){} }); /* v129.49 B-M5/F-M4 version key + never reload mid-save */
 }
 // Energy regen + in-app notifications while open.
 /* v73 — regen is level-aware. The v69 flat 1-per-2-minutes stays for
@@ -10803,7 +10824,7 @@ setInterval(()=>{
     if(k.indexOf('__')!==0 || typeof window[k]!=='function') return;
     const orig=window[k];
     window[k]=function(){
-      const key=/^__(go|set|view|retry|dayGo|merchant)/.test(k) ? k+':'+Array.prototype.map.call(arguments,a=>{ try{return JSON.stringify(a);}catch(e){return String(a);} }).join(',') : k; /* v129.47 money handlers lock by name */
+      const _money=/^__(buy|sell|claim|topup|vip|pass|quick|trainDuel|enhance|craft|exchange|finish|challenge|collect|donate|flash|merchant)/.test(k); const key=_money?k:k+':'+Array.prototype.map.call(arguments,a=>{ try{return JSON.stringify(a);}catch(e){return String(a);} }).join(','); /* v129.49 F-M7 args-key non-money */
       if(__nfBusy[key]) return;
       __nfBusy[key]=1;
       let r;

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0D0618">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v129.48.1">
+<link rel="stylesheet" href="styles.css?v129.49">
 <style>
 /* v129.5 — splash critical CSS: paints before styles.css loads, so the
    loading screen is the first thing the player sees. The full rules live
@@ -37,8 +37,9 @@
      slow/blocked mobile networks with no external CDN dependency.
      Google Fonts loads non-blocking; system fonts are the fallback. -->
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script src="supabase-js.js"></script>
-<script src="config.js"></script>
+<script>window.__NF_VERSION="129.49";</script>
+<script src="supabase-js.js?v129.49"></script>
+<script src="config.js?v129.49"></script>
 </head>
 <body>
 <div id="app">
@@ -61,7 +62,7 @@
         <div class="splash-bar"><i id="splash-bar-fill" style="width:8%"></i></div>
         <div id="splash-pct" class="splash-pct">8%</div>
         <button id="btn-splash-start" class="btn primary splash-start" disabled>جارٍ التحميل…</button>
-        <div class="splash-version">الإصدار 129.48.1</div>
+        <div class="splash-version">الإصدار 129.49</div>
       </div>
     </div>
   </div>
@@ -89,7 +90,7 @@
         <button id="btn-retry-auth" class="btn ghost hidden">إعادة المحاولة</button>
         <button id="btn-repair-auth" class="btn ghost hidden">إصلاح وإعادة التحميل</button>
       </div>
-      <div class="auth-version">الإصدار 129.48.1</div>
+      <div class="auth-version">الإصدار 129.49</div>
     </div>
   </div>
 
@@ -216,15 +217,15 @@
     <button onclick="location.href=location.pathname+'?cb='+Date.now()" style="min-height:52px;font-size:18px;font-weight:900;padding:12px 28px;border:none;border-radius:10px;cursor:pointer;background:linear-gradient(180deg,#9333EA,#6D28D9);color:#fff;border:1px solid #C084FC;font-family:inherit">إعادة التحميل</button>
   </div>
 </div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v129.49"></script>
+<script src="app.js?v129.49"></script>
 <script>
 /* v129.13 (audit HIGH-2c) — boot watchdog: runs even if app.js is dead
    (parse error / failed download). If the app never signalled boot
    within 15s, show #boot-fail. When app.js loads fine the flag is set
    during its first synchronous run, so this never fires. */
 setTimeout(function(){
-  if(window.__nightfallBooted) return;
+  if(window.__nightfallBooted){ try{sessionStorage.removeItem('nf-boot-healed');}catch(e){} return; }
   /* v129.46 — self-heal once: stale/mixed SW cache is the usual cause;
      clear caches + unregister SW + reload cache-busted before failing. */
   try{
@@ -242,7 +243,7 @@ setTimeout(function(){
   var el = document.getElementById('boot-fail');
   if(el) el.style.display = 'flex';
   try{ console.error('[boot] app.js did not signal boot within 15s'); }catch(e){}
-}, 15000);
+}, 30000); /* v129.49 F-L11 slow 4G */
 </script>
 </body>
 </html>
