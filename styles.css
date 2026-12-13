@@ -2432,3 +2432,11 @@ button:disabled,.btn:disabled,.train-btn:disabled,.pass-btn:disabled{opacity:.45
 .player-meta{flex:0 1 auto;gap:6px}
 #player-name{max-width:36vw}
 .player-badges{gap:5px}
+
+/* v129.46.2 — faction emblem as overlay badge on avatar corner
+   (Mina: emblem between level and VIP still looked detached).
+   Belonging is clearest on the avatar itself; bottom inline-end
+   corner, gold ring, face stays visible. */
+.avatar-wrap{position:relative;display:inline-flex;flex:0 0 auto;line-height:0}
+#topbar .faction-emblem{position:absolute;bottom:-3px;inset-inline-end:-5px;width:18px;height:18px;border-radius:50%;overflow:hidden;border:1.5px solid #D4AF37;background:#0e1220;z-index:2;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+#topbar .faction-emblem .faction-ic{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
