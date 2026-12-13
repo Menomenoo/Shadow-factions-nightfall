@@ -2380,3 +2380,14 @@ span.council-chip{cursor:default}
 .play-now-btn{width:100%;font-size:1.08em;padding:12px}
 .day-strip{margin:6px 0}
 .market-more{width:100%;margin:8px 0}
+
+/* v129.43 — header HP/energy never clip worst-case; arena empty-space trim;
+   disabled buttons grey everywhere (unaffordable pattern). */
+.stat-health,.stat-energy{flex:1.35 1 0}
+.stat-gold,.stat-shards{flex:.85 1 0}
+.stat-health .stat-num,.stat-energy .stat-num{font-size:.8em;overflow:visible;text-overflow:clip;letter-spacing:-.02em}
+#screen-arena .card{margin-bottom:8px}
+#screen-arena .entry-grid{margin:6px 0;gap:8px}
+#screen-arena .entry-card{padding:9px 6px}
+#screen-arena .entry-card .entry-ic{font-size:1.35em;margin-bottom:2px}
+button:disabled,.btn:disabled,.train-btn:disabled,.pass-btn:disabled{opacity:.45;filter:grayscale(.7);cursor:not-allowed}
