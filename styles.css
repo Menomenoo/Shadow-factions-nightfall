@@ -2681,3 +2681,54 @@ input[type="checkbox"]{width:20px;height:20px;accent-color:#9333EA}
 .res-num,.stat-num{color:var(--text)!important}
 .btn.buy-gold{background:linear-gradient(180deg,#713F12,#92400E)!important;border:1px solid var(--gold)!important;color:#FFF7DB!important}
 .train-duel-row .btn,.contract-card .btn.primary{box-shadow:none!important}
+
+/* v129.49.1 — header like theme-2 preview (Mina): avatar circle +
+   name + level under, then 4 resource columns gold/shards/energy/
+   health (icon top, number, small label under). One row, worst-case
+   numbers scale via fitHeaderNum — never truncate/wrap. */
+#topbar{padding:7px 8px 5px!important;gap:4px}
+.top-row.header-v2{display:flex;align-items:center;gap:6px;width:100%;flex-wrap:nowrap;justify-content:flex-start}
+.header-v2 .player-widget{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;cursor:pointer}
+#topbar .header-v2 #player-avatar{width:50px;height:50px;flex:0 0 auto;border:2px solid var(--violet-hi);border-radius:50%;box-shadow:0 0 14px rgba(168,85,247,.65);overflow:hidden}
+#topbar .header-v2 #player-avatar .avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.header-v2 .player-meta{display:flex;flex-direction:column;justify-content:center;gap:1px;flex:0 1 auto;min-width:0;line-height:1.25}
+.header-v2 #player-name{font-weight:900;font-size:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:76px}
+.header-v2 .player-sub{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.header-v2 .level-badge{background:none!important;border:none!important;box-shadow:none!important;color:var(--violet-hi)!important;font-size:11.5px;font-weight:800;padding:0}
+.header-v2 .vip-badge{padding:0 6px;font-size:10px;line-height:1.6}
+.header-v2 .res-cols{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:1.32fr 1fr 1.05fr 1.18fr;gap:2px;align-items:start}
+.header-v2 .res-col{display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;text-align:center}
+.header-v2 .res-col .stat-ic{line-height:0}
+.header-v2 .res-col .stat-ic img{width:25px;height:25px;object-fit:contain}
+.header-v2 .res-col .stat-num{font-weight:900;color:#fff;white-space:nowrap;line-height:1.3;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.header-v2 .stat-gold .stat-num{color:var(--gold)}
+.header-v2 .res-label{font-size:10.5px;color:var(--muted);line-height:1.25;white-space:nowrap}
+.header-v2 .res-col .stat-track{width:82%;height:3px;margin-top:2px}
+.header-v2 #btn-settings-top{flex:0 0 auto;padding:2px 3px!important}
+.header-v2 .ic-settings-img{width:26px;height:26px}
+@media (max-width:380px){
+  .header-v2{gap:4px}
+  #topbar .header-v2 #player-avatar{width:44px;height:44px}
+  .header-v2 #player-name{font-size:14.5px;max-width:62px}
+  .header-v2 .level-badge{font-size:10.5px}
+  .header-v2 .res-col .stat-ic img{width:22px;height:22px}
+  .header-v2 .res-label{font-size:10px}
+  .header-v2 .ic-settings-img{width:23px;height:23px}
+}
+/* v129.49.1b — resource columns full-width row under identity
+   (one-row squeezed worst-case numbers into each other at 360). */
+#topbar .res-cols{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.1fr;gap:2px;width:100%;align-items:start}
+#topbar .res-col{display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;text-align:center}
+#topbar .res-col .stat-ic{line-height:0}
+#topbar .res-col .stat-ic img{width:26px;height:26px;object-fit:contain}
+#topbar .res-col .stat-num{font-weight:900;color:#fff;white-space:nowrap;line-height:1.3;font-variant-numeric:tabular-nums}
+#topbar .stat-gold .stat-num{color:var(--gold)}
+#topbar .res-label{font-size:11px;color:var(--muted);line-height:1.25;white-space:nowrap}
+#topbar .res-col .stat-track{width:70%;height:3px;margin-top:2px}
+.header-v2 .player-meta{flex:1 1 auto}
+.header-v2 #player-name{max-width:180px}
+@media (max-width:380px){#topbar .res-col .stat-ic img{width:24px;height:24px}}
+/* v129.49.1c — header height trim */
+#topbar{gap:3px}
+#topbar .header-v2 #player-avatar{width:46px;height:46px}
+#topbar .res-col .stat-ic img{width:24px;height:24px}

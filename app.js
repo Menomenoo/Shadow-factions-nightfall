@@ -1786,6 +1786,7 @@ async function loadStanding(){
   }catch(e){ const el2=byId('standing-line'); if(el2) el2.innerHTML=''; }
 }
 
+function fitHeaderNum(el){ if(!el) return; const n=(el.textContent||'').length; el.style.fontSize = n<=5?'16px':n<=7?'15px':n<=9?'14px':n<=11?'13px':'12px'; } /* v129.49.1 worst-case numbers scale, never truncate/wrap */
 function renderTop(){
   if(!state) return;
   sanitizeState(state, profile);
@@ -1812,8 +1813,8 @@ function renderTop(){
      lvl 6) = 4x95 + 72 = 452; Mira Castellan (16/13/14/16/17, lvl 4)
      = 4x76 + 48 = 352; Meno (38/14/25/14/23, lvl 4) = 4x114 + 48
      = 504. The 🏆 chip is war points (76 for Meno). */
-  byId('res-gold').textContent=fmt(state.gold); byId('res-gold').title=fmt(state.gold); /* v129.46 full readable gold */
-  byId('res-shards').textContent=fmt(state.shards); byId('res-shards').title=fmt(state.shards);
+  byId('res-gold').textContent=fmt(state.gold); byId('res-gold').title=fmt(state.gold); fitHeaderNum(byId('res-gold')); /* v129.46 full readable gold */
+  byId('res-shards').textContent=fmt(state.shards); byId('res-shards').title=fmt(state.shards); fitHeaderNum(byId('res-shards'));
   /* v129.48 header = gold/shards only; scrap/war/power live in their screens */
   const _rs=byId('res-scrap'); if(_rs) _rs.textContent=fmt(state.scrap||state.puzzle||state.pieces||0);
   const _rt=byId('res-trophies'); if(_rt) _rt.textContent=fmt(state.warPoints);
@@ -1831,7 +1832,7 @@ function renderTop(){
   pa.classList.remove('frame-gold','frame-blood','frame-neon');
   if(state.cosmetics && state.cosmetics.frame) pa.classList.add('frame-'+state.cosmetics.frame);
   const sa = byId('slim-avatar'); if(sa) sa.innerHTML = avHtml;
-  byId('level-badge').textContent='مستوى '+lvl;
+  byId('level-badge').textContent='المستوى: '+lvl; /* v129.49.1 preview header */
   /* v129.46 slim header (Mina): title/blade/faction chips removed —
      they live on character screen + share card; emblem only here. */
   const fe = byId('faction-emblem');
@@ -1841,11 +1842,11 @@ function renderTop(){
   const vb = byId('vip-badge');
   if(state.vipUntil>Date.now()){ vb.innerHTML='VIP'; vb.classList.remove('hidden'); } else vb.classList.add('hidden');
   /* Bars — health (red) + XP (purple) side by side, energy (cyan) full width. */
-  byId('bar-health-num').textContent=health+'/'+maxH;
+  byId('bar-health-num').textContent=health+'/'+maxH; fitHeaderNum(byId('bar-health-num'));
   byId('bar-health').style.width=Math.min(100, Math.round((health/maxH)*100))+'%';
   byId('bar-xp-num').textContent=xp+'/'+xpNeed;
   byId('bar-xp').style.width=Math.min(100, Math.round((xp/xpNeed)*100))+'%';
-  byId('bar-energy-num').textContent=energy+'/'+maxE;
+  byId('bar-energy-num').textContent=energy+'/'+maxE; fitHeaderNum(byId('bar-energy-num'));
   byId('bar-energy').style.width=Math.min(100, Math.round((energy/maxE)*100))+'%';
   updateQuestsDot(); /* v105 — refresh the المهام red-dot badge (moved from المزيد) */
   /* v128 — active potion buffs in the top bar (full text chips in the main
@@ -10777,7 +10778,7 @@ if('serviceWorker' in navigator){
   /* v40 — auto-reload on update: Mina's phone kept running stale cached
      versions because nothing ever reloaded when a new SW took over.
      Reload once per session when the new worker activates. */
-  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ const v='nf-sw-'+(window.__NF_VERSION||'129.49'); if(sessionStorage.getItem(v)) return; sessionStorage.setItem(v,'1'); const wait=()=>{ if(saveTimer||__saveInFlight>0){ setTimeout(wait,1000); return; } location.reload(); }; setTimeout(wait,300); }catch(e){} }); /* v129.49 B-M5/F-M4 version key + never reload mid-save */
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ try{ const v='nf-sw-'+(window.__NF_VERSION||'129.49.1'); if(sessionStorage.getItem(v)) return; sessionStorage.setItem(v,'1'); const wait=()=>{ if(saveTimer||__saveInFlight>0){ setTimeout(wait,1000); return; } location.reload(); }; setTimeout(wait,300); }catch(e){} }); /* v129.49 B-M5/F-M4 version key + never reload mid-save */
 }
 // Energy regen + in-app notifications while open.
 /* v73 — regen is level-aware. The v69 flat 1-per-2-minutes stays for
