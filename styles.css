@@ -2360,3 +2360,9 @@ span.council-chip{cursor:default}
   .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .deal-card{max-width:520px;margin-inline:auto}
 }
+
+/* v129.39 — animated combat faction line + result buttons + share */
+.battle-faction{margin:.15em 0;color:#D4AF37;font-weight:800;font-size:.92em}
+.battle-result-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.share-hero-btn{margin-top:10px}
+.seasonal-teaser-img{width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #D4AF37;flex-shrink:0}

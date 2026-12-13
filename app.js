@@ -2533,7 +2533,7 @@ function eventCardsHtml(){
   /* v129.24.1 — Mina: the permanent «أسبوع الصقيع» card is REMOVED
      from the character screen; the event announces itself as a live
      splash on game open once per Cairo day (maybeShowFrostSplash). */
-  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p>${ml?`<p class="event-mult">${ml}</p>`:''}</div></div></div>`;
+  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث: ${ev.title}</h3><p>${ev.desc}</p>${ml?`<p class="event-mult">${ml}</p>`:''}</div></div></div>` + seasonalBossTeaserHtml();
 }
 /* v129.22 — Mina (2026-12-12): the full «أحداث الأسبوع» listing is
    REMOVED; only today's active event shows (banner + one line in
@@ -3681,7 +3681,7 @@ function renderCharacter(){
   }
   /* default tab: hero — frame + training + equipped gear. */
   $('#screen-character').innerHTML = tabsHtml + `
-  <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name}</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ${ic('swords')} ${power}</div></div>
+  <div class="card hero-frame"><div class="hero-img-wrap">${imgTag(heroStem,'hero-img','بطل الظل')}</div><div class="hero-title">${f.name}</div><div class="hero-stars">★★★★★</div><div class="muted hero-sub">${state.name} · المستوى ${lvl} · ${ic('swords')} ${power}</div><button class="btn small share-hero-btn" onclick="window.__shareCard()">شارك</button></div>
   ${/* v54 — your faction's story under your picture (verbatim v51 lore) + its bonus, which was nowhere on this screen. Lore clamps to 2 lines. */''}
   <p class="hero-bonus">ميزة فصيلك: ${f.bonus}</p>
   ${voidPathPanelHtml()}
@@ -4416,6 +4416,23 @@ function isFrostEventNow(d){
 /* v129.14 (M-9) — فترة استلام 48 ساعة بعد إغلاق الحدث (حتى 21 ديسمبر
    00:00 القاهرة): العدادات مجمدة (frostCount لا يعمل خارج النافذة)،
    بطاقة الزعيم مخفية، وبطاقة المهام تظهر للاستلام فقط. */
+/* v129.40 — seasonal boss rotation schedule helpers (data: SEASONAL_BOSSES).
+   Current frost window untouched; helpers only identify windows + teaser. */
+function seasonalBossAt(d){
+  const t = (d ? new Date(d) : new Date()).getTime();
+  return (typeof SEASONAL_BOSSES!=='undefined' ? SEASONAL_BOSSES : []).find(b=> t >= Date.parse(b.start) && t < Date.parse(b.claimEnd || b.end)) || null;
+}
+function nextSeasonalBoss(d){
+  const t = (d ? new Date(d) : new Date()).getTime();
+  return (typeof SEASONAL_BOSSES!=='undefined' ? SEASONAL_BOSSES : []).filter(b=> Date.parse(b.start) > t)
+    .sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0] || null;
+}
+function seasonalBossTeaserHtml(){
+  if(isFrostEventNow() || isFrostClaimGrace()) return '';
+  const nx = nextSeasonalBoss(); if(!nx) return '';
+  const when = new Date(Date.parse(nx.start)).toLocaleDateString('ar-EG', { day:'numeric', month:'long', timeZone:'Africa/Cairo' });
+  return `<div class="card event-card seasonal-teaser"><div class="event-strip">${nx.img?imgTag(nx.img,'seasonal-teaser-img',nx.bossName):''}<div class="event-txt"><h3>الزعيم الموسمي القادم: ${nx.bossName}</h3><p>${nx.name} يبدأ ${when} — زعيم مشترك لكل اللاعبين، و${nx.currency} ومتجر حدث.</p></div></div></div>`;
+}
 function isFrostClaimGrace(){
   const t = Date.now();
   return t >= Date.parse(EVENT_FROST.end) && t < Date.parse(EVENT_FROST.claimEnd || EVENT_FROST.end);
@@ -5217,7 +5234,7 @@ async function finishPvp(opponent){
     const mp = calcPower();
     const op = Math.max(0, Math.round(num(opponent.power, mp)));
     try{
-      await playBattleScene({ title:'تحدٍّ في الساحة', meName:state.name, meAvatar:avatarImg(D.avatars.find(a=>a.id===(state.avatar||'av1'))), mePower:mp, oppName:oppName, oppAvatar:battleAvatarFor(opponent), oppPower:op, win, plan:battlePlan(mp, op, win, state.maxHealth), lines:[], onResult: async ()=>{ await applyOutcome(); } });
+      await playBattleScene({ title:'تحدٍّ في الساحة', meFaction:state.faction, oppFaction:opponent.faction, meName:state.name, meAvatar:avatarImg(D.avatars.find(a=>a.id===(state.avatar||'av1'))), mePower:mp, oppName:oppName, oppAvatar:battleAvatarFor(opponent), oppPower:op, win, plan:battlePlan(mp, op, win, state.maxHealth), lines:[], onResult: async ()=>{ await applyOutcome(); } });
     }catch(e){ if(!rewardsApplied) await applyOutcome(); }
     /* Safety net: if the scene resolved without ever showing the result,
        the rewards still land. Any toasts left in the buffer after the
@@ -5481,9 +5498,9 @@ window.__joinVoid = async ()=>{
    the result was already applied + saved before the scene, so it is
    never lost. The scene is off when state.battleAnim === false
    (Settings toggle); then the old instant toast path runs unchanged. */
-function battleAnimOn(){ return !state || state.battleAnim!==false; }
+function battleAnimOn(){ if(state && state.battleAnim===false) return false; try{ if(typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return false; }catch(e){} return true; } /* v129.39 — reduced-motion: instant result, no scene */
 const BATTLE_EXCHANGES = 5;
-const BATTLE_STEP_MS = 650;
+const BATTLE_STEP_MS = 900; /* v129.39 — scene 400+5×900+900 ≈ 5.8s (Mina approved 5–8s) */
 const BATTLE_FLAVOR = ['ضربة قوية!','هجمة مباغتة!','طعنة سريعة!','لكمة مباشرة!','ضربة ثقيلة!'];
 function battlePlan(mePower, oppPower, win, meMaxHp){
   /* Display-only HP + damage. The OPPONENT's HP still grows with combat
@@ -5542,12 +5559,12 @@ function battleSceneHtml(o){
      used to print the swords SVG as raw source text (Mina 2026-12-07).
      Fighter NAMES stay esc()'d (user-controlled). */
   const esc = s=> String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const fighter = (side, name, avHtml, power, hp)=>`<div class="battle-fighter battle-${side}"><div class="battle-avatar">${avHtml}</div><h3>${esc(name)}</h3><p class="muted">${ic('swords')} قوة ${Math.max(0, Math.round(num(power, 0)))}</p><div class="bar-track battle-hp"><i id="battle-hp-${side}" class="bar-fill battle-hp-${side}" style="width:100%"></i></div><p class="battle-hpnum"><b id="battle-hpnum-${side}">${hp}</b>/${hp}</p></div>`;
-  return `<div class="battle-stage"><div class="battle-head"><h3>${o.title||'قتال'}</h3><button class="btn small ghost" onclick="window.__battleSkip()">تخطَّ</button></div><div class="battle-fighters">${fighter('me', o.meName, o.meAvatar, o.mePower, o.plan.meHp)}<div class="battle-vs">${ic('swords')}</div>${fighter('opp', o.oppName, o.oppAvatar, o.oppPower, o.plan.oppHp)}</div><p class="battle-log" id="battle-log">بدأ القتال!</p><div class="battle-result hidden" id="battle-result"></div></div>`;
+  const fighter = (side, name, avHtml, power, hp, factionId)=>`<div class="battle-fighter battle-${side}"><div class="battle-avatar">${avHtml}</div><h3>${esc(name)}</h3>${factionId && FACTION_ICONS[factionId] ? `<p class="battle-faction">${FACTION_ICONS[factionId]} ${esc(factionNameById(factionId))}</p>` : ''}<p class="muted">${ic('swords')} قوة ${Math.max(0, Math.round(num(power, 0)))}</p><div class="bar-track battle-hp"><i id="battle-hp-${side}" class="bar-fill battle-hp-${side}" style="width:100%"></i></div><p class="battle-hpnum"><b id="battle-hpnum-${side}">${hp}</b>/${hp}</p></div>`;
+  return `<div class="battle-stage"><div class="battle-head"><h3>${o.title||'قتال'}</h3><button class="btn small ghost" onclick="window.__battleSkip()">تخطَّ</button></div><div class="battle-fighters">${fighter('me', o.meName, o.meAvatar, o.mePower, o.plan.meHp, o.meFaction)}<div class="battle-vs">${ic('swords')}</div>${fighter('opp', o.oppName, o.oppAvatar, o.oppPower, o.plan.oppHp, o.oppFaction)}</div><p class="battle-log" id="battle-log">بدأ القتال!</p><div class="battle-result hidden" id="battle-result"></div></div>`;
 }
 function battleResultHtml(st){
   const esc = s=> String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  return `<h3>${st.win?'فزت!':'خسرت…'}</h3>${(st.lines||[]).map(l=>`<p>${esc(l)}</p>`).join('')}<p class="muted">صحتك تعود كاملة بعد القتال.</p><button class="btn primary" onclick="window.__battleClose()">متابعة</button>`; /* v129.38 — fight HP is presentation; header HP never drops, say so */
+  return `<h3>${st.win?'فزت!':'خسرت…'}</h3>${(st.lines||[]).map(l=>`<p>${esc(l)}</p>`).join('')}<p class="muted">صحتك تعود كاملة بعد القتال.</p><div class="battle-result-btns"><button class="btn primary" onclick="window.__battleClose()">متابعة</button><button class="btn" onclick="window.__shareCard()">شارك</button></div>`; /* v129.38 — fight HP is presentation; header HP never drops, say so */
 }
 let battleState = null;
 function playBattleScene(o){
@@ -5616,6 +5633,86 @@ window.__battleClose = ()=>{
   if(st.resolveDone) st.resolveDone();
 };
 window.__battleStep = ()=>{ battleStep(); };
+
+/* ================= v129.39 — Share card (Mina approved 2026-12-13) =================
+   One «شارك» door: character hero + battle result. Draws a 1080×1920
+   Arabic story card on canvas from REAL state (name, faction emblem,
+   title, level/power, King's Blade badge only when actually held),
+   shares via Web Share API when available, else downloads the PNG. */
+const SHARE_GAME_URL = 'menomenoo.github.io/Shadow-factions-nightfall';
+function shareCardData(){
+  const f = D.factions.find(x=>x.id===(state&&state.faction)) || D.factions[0];
+  const av = D.avatars.find(a=>a.id===((state&&state.avatar)||'av1')) || D.avatars[0];
+  return { name:cleanStr(state&&state.name, 'لاعب'), factionId:f.id, factionName:f.name,
+    title:cleanStr(state&&state.activeTitle, ''), level:Math.max(1, Math.round(num(state&&state.level, 1))),
+    power:Math.max(0, Math.round(calcPower())), blade:!!(state&&state.kingsBlade),
+    avatarStem:av?av.img:'', emblemStem:'faction-icon-'+f.id, url:SHARE_GAME_URL };
+}
+function shareLoadImg(stem){
+  return new Promise(resolve=>{
+    if(!stem || typeof Image==='undefined'){ resolve(null); return; }
+    const im = new Image();
+    im.onload = ()=>resolve(im); im.onerror = ()=>resolve(null);
+    im.src = 'assets/'+stem+'.webp';
+  });
+}
+function drawShareCard(ctx, d, emblem, avatar){
+  const W=1080, H=1920;
+  const bg = ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#101B33'); bg.addColorStop(0.55,'#16233F'); bg.addColorStop(1,'#0A0F1F');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#D4AF37'; ctx.lineWidth=10; ctx.strokeRect(36,36,W-72,H-72);
+  ctx.strokeStyle='rgba(212,175,55,.45)'; ctx.lineWidth=3; ctx.strokeRect(58,58,W-116,H-116);
+  ctx.textAlign='center'; ctx.direction='rtl';
+  ctx.fillStyle='#D4AF37'; ctx.font='900 64px system-ui, sans-serif';
+  ctx.fillText('فصائل الظل: هبوط الليل', W/2, 190);
+  ctx.fillStyle='#C9BFA6'; ctx.font='700 40px system-ui, sans-serif';
+  ctx.fillText('حرب الفصائل على المدينة', W/2, 255);
+  const circle=(img,cx,cy,r)=>{ if(!img) return; ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.closePath(); ctx.clip(); ctx.drawImage(img,cx-r,cy-r,r*2,r*2); ctx.restore(); ctx.strokeStyle='#D4AF37'; ctx.lineWidth=8; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke(); };
+  circle(avatar, W/2, 620, 250);
+  circle(emblem, W/2, 1010, 95);
+  ctx.fillStyle='#F7F1E3'; ctx.font='900 92px system-ui, sans-serif';
+  ctx.fillText(d.name, W/2, 1250);
+  ctx.fillStyle='#D4AF37'; ctx.font='800 56px system-ui, sans-serif';
+  ctx.fillText(d.factionName, W/2, 1345);
+  let y=1445;
+  if(d.title){ ctx.fillStyle='#F7F1E3'; ctx.font='700 52px system-ui, sans-serif'; ctx.fillText('«'+d.title+'»', W/2, y); y+=95; }
+  ctx.fillStyle='#C9BFA6'; ctx.font='700 50px system-ui, sans-serif';
+  ctx.fillText('المستوى '+d.level+' · القوة '+d.power.toLocaleString('en-US'), W/2, y); y+=100;
+  if(d.blade){
+    ctx.fillStyle='#713F12'; const bw=560, bh=92;
+    ctx.beginPath(); ctx.roundRect(W/2-bw/2, y-68, bw, bh, 46); ctx.fill();
+    ctx.strokeStyle='#D4AF37'; ctx.lineWidth=4; ctx.stroke();
+    ctx.fillStyle='#F5C542'; ctx.font='900 52px system-ui, sans-serif';
+    ctx.fillText('حامل نصل الملك', W/2, y); y+=110;
+  }
+  ctx.fillStyle='#D4AF37'; ctx.font='800 46px system-ui, sans-serif';
+  ctx.fillText('العب معي', W/2, H-190);
+  ctx.direction='ltr'; ctx.fillStyle='#C9BFA6'; ctx.font='600 38px system-ui, sans-serif';
+  ctx.fillText(d.url, W/2, H-120);
+}
+window.__shareCard = async ()=>{
+  try{
+    const d = shareCardData();
+    const canvas = document.createElement('canvas'); canvas.width=1080; canvas.height=1920;
+    const ctx = canvas.getContext('2d'); if(!ctx) return toast('تعذّرت المشاركة على هذا الجهاز');
+    const [emblem, avatar] = await Promise.all([shareLoadImg(d.emblemStem), shareLoadImg(d.avatarStem)]);
+    drawShareCard(ctx, d, emblem, avatar);
+    const blob = await new Promise(r=>canvas.toBlob(r, 'image/png'));
+    if(!blob) return toast('تعذّرت المشاركة على هذا الجهاز');
+    const file = (typeof File!=='undefined') ? new File([blob], 'nightfall-share.png', { type:'image/png' }) : null;
+    if(file && navigator.share && navigator.canShare && navigator.canShare({ files:[file] })){
+      await navigator.share({ files:[file], title:'فصائل الظل: هبوط الليل', text:'أنا '+d.name+' من '+d.factionName+' — العب معي: https://'+d.url });
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'nightfall-share.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    toast('حُفظت بطاقة المشاركة — شاركها من صورك');
+  }catch(e){ if(e && e.name!=='AbortError') toast('تعذّرت المشاركة — حاول مجدداً'); }
+};
+
 /* --- v86 — Arena board of REAL players (replaces the matchmaking queue).
    Reads public.profiles (same table the leaderboard reads): every profile
    except self and the test accounts (usernames starting with موس_تجربة).
