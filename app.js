@@ -300,7 +300,7 @@ function notify(title, body){ try{ if('Notification' in window && Notification.p
 function showModal(html){ byId('modal-body').innerHTML=html; byId('modal').classList.remove('hidden'); const mc=document.querySelector('.modal-card'); if(mc) mc.scrollTop=0; const mclose=byId('modal-close'); if(mclose){ mclose.className='btn ghost modal-close-ghost'; if(mclose.style) mclose.style.display = /إلغاء/.test(html) ? 'none' : ''; } /* v129.51.1 one primary */ /* v129.36 no 3-button confirms */ const mb=byId('modal-body'); if(mb) mb.scrollTop=0; } /* v129.36 tester HIGH: modals open at top */
 let __nfConfirmResolve=null;
 function nfConfirm(title, body, yesLabel){ return new Promise(res=>{ __nfConfirmResolve=res; showModal('<h3>'+title+'</h3><p>'+body+'</p><button class="btn primary" onclick="window.__nfConfirmAnswer(1)">'+(yesLabel||'تأكيد')+'</button> <button class="btn" onclick="window.__nfConfirmAnswer(0)">إلغاء</button>'); }); }
-window.__nfConfirmAnswer = v=>{ try{ byId('modal').classList.add('hidden'); }catch(e){} const r=__nfConfirmResolve; __nfConfirmResolve=null; if(r) r(!!v); }; /* v129.52.3 in-game confirm, native confirm() auto-dismissed = dead button */
+window.__nfConfirmAnswer = v=>{ try{ byId('modal').classList.add('hidden'); }catch(e){} const r=__nfConfirmResolve; __nfConfirmResolve=null; if(r) r(!!v); }; /* v129.52.4 in-game confirm, native confirm() auto-dismissed = dead button */
 /* Top-level screens: #auth-screen, #onboarding-screen, #game-screen.
    This was missing in the standalone build, so every call to it threw
    and checkSession() wrongly reported "server unavailable". */
@@ -379,7 +379,7 @@ function offlineEnergyGrant(s, nowMs, fallbackMs){
   if(!s || typeof s!=='object') return 0;
   let last = Math.max(0, Math.round(num(s.energyAt, 0)));
   const now = Math.max(0, Math.round(num(nowMs, 0)));
-  /* v129.52.3 — a future energyAt (device clock skew at last save)
+  /* v129.52.4 — a future energyAt (device clock skew at last save)
      must not kill the grant: fall back to the server updated_at. */
   if(!last || (now && last > now + 5*60000)){ const fb = Math.max(0, Math.round(num(fallbackMs, 0))); if(fb>0 && Number.isFinite(fb)) last = fb; else if(last > now + 5*60000) last = 0; }
   if(!last) return 0;
@@ -648,12 +648,12 @@ function sanitizeState(s, row){
     const _cap=(o,hpK,maxK,cap)=>{ if(o&&typeof o==='object'&&num(o[maxK],0)>cap&&cap>0){ const f=Math.max(0,Math.min(1,num(o[hpK],0)/num(o[maxK],1))); o[maxK]=cap; o[hpK]=Math.round(cap*f); } };
     _cap(s.boss,'hp','maxHp',4*(420+_lvl*20)*2);
     _cap(s.dungeon,'roomHp','roomMaxHp',(600+_lvl*80)*2);
-    /* v129.52.3 — tower cap from the honest formula for THIS floor+level
+    /* v129.52.4 — tower cap from the honest formula for THIS floor+level
        (towerBossHp x2): the old flat 5300 cut honest high-floor HP
        (floor100/L14 honest 17,490) while inflated 3.5M survived at 5300. */
     const _floor=Math.max(1,Math.round(num(s.tower&&s.tower.floor,1)));
     _cap(s.tower,'bossHp','bossMaxHp',Math.round((150+_floor*25)*(1+(_lvl-1)*0.05))*4*2);
-    /* v129.52.3 — season-story chapter bosses were never deflated:
+    /* v129.52.4 — season-story chapter bosses were never deflated:
        cap each chapter at 2x storyBossHp(chapter, level). */
     if(s.seasonStory&&typeof s.seasonStory==='object'&&s.seasonStory.bossMaxHp&&typeof s.seasonStory.bossMaxHp==='object'){
       Object.keys(s.seasonStory.bossMaxHp).forEach(k=>{ const ch=Math.max(0,Math.round(num(k,0)));
@@ -829,7 +829,8 @@ function sanitizeState(s, row){
   s.warTab = s.warTab==='council' ? 'council' : 'city'; /* v129.32 — city|council; legacy saves land on city */
   s.leaderCallDismissed = cleanStr(s.leaderCallDismissed, ''); /* v129.23.2 — key of the leader-call banner this player dismissed; a NEW call has a new key and reappears */
   s.leaderCallSeen = cleanStr(s.leaderCallSeen, ''); /* v129.23.2 — key of the leader-call splash already seen on open; closing it marks seen, a NEW call splashes again */
-  s.frostSplashSeenDate = cleanStr(s.frostSplashSeenDate, ''); /* v129.24.1 — Cairo date the frost event splash was last closed; it splashes once per day on open */
+  s.frostSplashSeenDate = cleanStr(s.frostSplashSeenDate, '');
+  s.frostFinalDismissed = cleanStr(s.frostFinalDismissed, ''); /* v129.52.4 final-days announcement dismissed key */ /* v129.24.1 — Cairo date the frost event splash was last closed; it splashes once per day on open */
   /* v98 — Leaderboard tabs (players / points / hall): sanitize like warTab. */
   s.lbTab = (s.lbTab==='points'||s.lbTab==='hall') ? s.lbTab : 'players';
   /* v100 — Quests tabs: sanitize like lbTab. Default is the daily tab. */
@@ -1413,8 +1414,8 @@ function personalQuestDefs(){
      inPool is consulted ONLY on the day's first generation (see below);
      the stored ids keep a quest visible all day even after its gap closes. */
   const gaps=[
-    { id:'pq-train-'+weakest, name:'درّب '+statNames[weakest]+' — 5 تدريبات اليوم', target:5, prog:()=>Math.max(0, Math.round(num(state.quests.q3, 0))), reward:{ gold:200, shards:0 }, inPool:true } /* v129.52.3 was identical to daily q3 */,
-    { id:'pq-raid2', name:'اربح غارتين اليوم', target:2, prog:()=>Math.max(0, Math.round(num(state.quests.q2, 0))), reward:{ gold:250, shards:0 }, inPool:Math.max(0, Math.round(num(state.raidWins, 0)))<3 } /* v129.52.3 was identical to daily q2 */,
+    { id:'pq-train-'+weakest, name:'درّب '+statNames[weakest]+' — 5 تدريبات اليوم', target:5, prog:()=>Math.max(0, Math.round(num(state.quests.q3, 0))), reward:{ gold:200, shards:0 }, inPool:true } /* v129.52.4 was identical to daily q3 */,
+    { id:'pq-raid2', name:'اربح غارتين اليوم', target:2, prog:()=>Math.max(0, Math.round(num(state.quests.q2, 0))), reward:{ gold:250, shards:0 }, inPool:Math.max(0, Math.round(num(state.raidWins, 0)))<3 } /* v129.52.4 was identical to daily q2 */,
     { id:'pq-pvp', name:'اربح مبارزة حقيقية واحدة', target:1, prog:()=>Math.max(0, Math.round(num(state.pqPvpWins, 0))), reward:{ gold:0, shards:5 }, inPool:Math.max(0, Math.round(num(state.wins, 0)))===0 },
     { id:'pq-war', name:'اجمع 50 نقطة حرب اليوم', target:50, prog:()=>pqWarTodayAmount(), reward:{ gold:200, shards:0 }, inPool:Math.max(0, Math.round(num(state.warPoints, 0)))<100 },
     { id:'pq-tower', name:'اصعد إلى الطابق 5 في برج الظل', target:5, prog:()=>Math.max(0, Math.round(num((state.tower||{}).best, 0))), reward:{ gold:0, shards:5 }, inPool:towerBest<5 },
@@ -1424,8 +1425,8 @@ function personalQuestDefs(){
     { id:'pq-dungeon', name:'طهّر غرفة في الزنزانة اليومية', target:1, prog:()=>Math.max(0, Math.round(num((state.dungeon||{}).rooms, 0))), reward:{ gold:100, shards:0 }, inPool:!(state.dungeon||{}).done },
   ];
   const generics=[
-    { id:'pq-contracts4', name:'أكمل 4 عقود اليوم', target:4, prog:()=>Math.max(0, Math.round(num(state.quests.q1, 0))), reward:{ gold:220, shards:0 } } /* v129.52.3 was identical to daily q1 (double claim) */,
-    { id:'pq-train6', name:'درّب 6 مرات اليوم', target:6, prog:()=>Math.max(0, Math.round(num(state.quests.q3, 0))), reward:{ gold:180, shards:0 } } /* v129.52.3 was identical to daily q3 */,
+    { id:'pq-contracts4', name:'أكمل 4 عقود اليوم', target:4, prog:()=>Math.max(0, Math.round(num(state.quests.q1, 0))), reward:{ gold:220, shards:0 } } /* v129.52.4 was identical to daily q1 (double claim) */,
+    { id:'pq-train6', name:'درّب 6 مرات اليوم', target:6, prog:()=>Math.max(0, Math.round(num(state.quests.q3, 0))), reward:{ gold:180, shards:0 } } /* v129.52.4 was identical to daily q3 */,
     { id:'pq-gold2', name:'اكسب 400 ذهب', target:400, prog:()=>pqGoldTodayAmount(), reward:{ gold:0, shards:2 } },
   ];
   return { gaps, generics };
@@ -1440,7 +1441,7 @@ function generatePersonalQuests(){
      since the weakest stat itself can shift during the day. */
   if(state.pqDay && state.pqDay.date===today && Array.isArray(state.pqDay.ids) && state.pqDay.ids.length===3){
     const chosen = state.pqDay.ids.map(id=>{
-      if(id==='pq-raid') id='pq-raid2'; if(id==='pq-contracts') id='pq-contracts4'; if(id==='pq-train3') id='pq-train6'; /* v129.52.3 renamed generics */
+      if(id==='pq-raid') id='pq-raid2'; if(id==='pq-contracts') id='pq-contracts4'; if(id==='pq-train3') id='pq-train6'; /* v129.52.4 renamed generics */
       if(byId[id]) return byId[id];
       if(typeof id==='string' && id.indexOf('pq-train-')===0) return defs.gaps.find(q=>q.id.indexOf('pq-train-')===0) || null;
       return null;
@@ -1775,7 +1776,7 @@ async function loadStanding(){
 }
 
 function fitHeaderNum(el){ if(!el) return; const n=(el.textContent||'').length; el.style.fontSize = n<=5?'16px':n<=7?'15px':n<=9?'14px':n<=11?'13px':'12px'; } /* v129.50 worst-case numbers scale, never truncate/wrap */
-const SHARDS_CAP = 100000; /* v129.52.3 mirror server clamp, never silent */
+const SHARDS_CAP = 100000; /* v129.52.4 mirror server clamp, never silent */
 function renderTop(){
   if(!state) return;
   sanitizeState(state, profile);
@@ -2217,7 +2218,7 @@ function revengeEntriesFrom(matches, profilesById, now){
     if(seen[m.winner_id]) continue;
     seen[m.winner_id] = true;
     out.push({ id:m.winner_id, name:cleanStr(m.winner_name || prof.username, 'لاعب'),
-      faction:wf, level:Math.max(1, Math.round(num(prof.level!=null?prof.level:m.winner_level, 1))), /* v129.52.3 current level, matches arena */
+      faction:wf, level:Math.max(1, Math.round(num(prof.level!=null?prof.level:m.winner_level, 1))), /* v129.52.4 current level, matches arena */
       elo:Math.max(1000, Math.round(num(prof.elo, 1000))), power:Math.max(0, Math.round(num(prof.power, 0))),
       avatar:cleanStr(prof.avatar,'av1'), at:t, expiresAt:t + REVENGE_TTL_MS });
     if(out.length >= REVENGE_MAX) break;
@@ -2304,7 +2305,7 @@ window.__revengeFight = async (oppId)=>{
   if(typeof frostDailyCount==='function') frostDailyCount('d8', 1);
   rec.count++;
   state.boardChallenges[oppId] = rec;
-  if(currentScreen==='arena') renderArena(); /* v129.52.3 counter stale */
+  if(currentScreen==='arena') renderArena(); /* v129.52.4 counter stale */
   await saveCloud();
 };
 /* --- لوحة العداوة --- */
@@ -2538,7 +2539,7 @@ window.__attackBladeHolder = async (factionId)=>{
   let opp=null;
   try{ const {data,error}=await sb.from('profiles').select('id,username,faction,level,snapshot').eq('id',r.holder_id).maybeSingle(); if(error) throw error; opp=data; }catch(e){ return toast('تعذّر تحميل بيانات الحامل — حاول لاحقاً'); }
   if(!opp) return toast('تعذّر تحميل بيانات الحامل — حاول لاحقاً');
-  if(factionId===state.faction) return toast('هذا نصل فصيلك — اهجم على نصال الفصائل الأخرى'); /* v129.52.3 holder may be same-faction holding enemy blade */
+  if(factionId===state.faction) return toast('هذا نصل فصيلك — اهجم على نصال الفصائل الأخرى'); /* v129.52.4 holder may be same-faction holding enemy blade */
   const snap=(opp.snapshot&&typeof opp.snapshot==='object')?opp.snapshot:{};
   const today=todayStr();
   state.boardChallenges=(state.boardChallenges&&typeof state.boardChallenges==='object')?state.boardChallenges:{};
@@ -2711,13 +2712,24 @@ function playerProfileCardHtml(showEdit){
   return `<div class="card player-king-card"><div class="king-top"><div class="king-text"><h3 class="player-king-name">${cleanStr(state.name, 'لاعب')}</h3><p>${av?av.name:''} · ${FACTION_ICONS[f.id]} ${f.name} · المستوى ${Math.max(1, Math.round(num(state.level, 1)))}</p>${roleBadge}</div><div class="king-avatar${frameClass()}">${avatarImg(av)}</div></div>${showEdit===false?'':'<button class="btn edit-profile-btn" onclick="window.__goScreen(\'settings\')">تعديل الاسم والصورة</button>'}</div>`;
 }
 
+/* v129.52.4 — Mina approved frost final-days announcement in-game.
+   Short version of nightfall-frost-final-days-announcement.md.
+   Playable to Thu 17 Dec, Fri 18 city war, claims before Mon 21 Dec
+   (claimEnd = 21 Dec 00:00 Cairo, so last claim day is Sun 20). */
+function frostFinalBannerHtml(){
+  if(!state || state.frostFinalDismissed==='frost-742-final') return '';
+  if(!(isFrostEventNow() || isFrostClaimGrace())) return '';
+  return `<div class="card event-card frost-final-card"><button class="leader-call-dismiss frost-final-dismiss" aria-label="إخفاء الإعلان" onclick="window.__dismissFrostFinal()">✕</button><div class="event-strip"><div class="event-txt"><h3>${ic('snowflake')} آخر أيام أسبوع الصقيع!</h3><p>ملك الصقيع بيودّع <b>الخميس 17 ديسمبر</b> — اضرب، اجمع عملات الصقيع، واصرفها في متجر الحدث قبل القفل، ومتخليش مهامك اليومية تروح عليك.</p><p class="muted">الجمعة 18 ديسمبر حرب المدينة، والجوائز تُستلم قبل الاثنين 21 ديسمبر.</p></div></div></div>`;
+}
+window.__dismissFrostFinal = ()=>{ if(state){ state.frostFinalDismissed='frost-742-final'; saveSoon(); } if(typeof renderCharacter==='function') renderCharacter(); };
+
 function eventCardsHtml(){
   const ev = dailyEvent();
   const ml = eventMultLine();
   const tomorrow = DAILY_EVENTS[(new Date(Date.parse(cairoDateStr()+'T12:00:00Z')).getUTCDay()+1)%7] || DAILY_EVENTS[0];
   const frost = (typeof isFrostEventNow==='function' && isFrostEventNow()) ? ' · أسبوع الصقيع جارٍ' : '';
   const war = isFridayCairo() ? ' · حرب المدينة الليلة 20:00–22:00' : ' · حرب المدينة الجمعة 20:00';
-  return `<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث الأسبوع: ${ev.title}${ml?' · '+ml:''}</h3><p class="muted">غداً: ${tomorrow.title}${war}${frost}</p></div></div></div>`+(typeof seasonalBossTeaserHtml==='function'?seasonalBossTeaserHtml():''); /* v129.49 E-L8 teaser wired */
+  return (typeof frostFinalBannerHtml==='function'?frostFinalBannerHtml():'')+`<div class="card event-card event-xp"><div class="event-strip"><div class="event-txt"><h3>حدث الأسبوع: ${ev.title}${ml?' · '+ml:''}</h3><p class="muted">غداً: ${tomorrow.title}${war}${frost}</p></div></div></div>`+(typeof seasonalBossTeaserHtml==='function'?seasonalBossTeaserHtml():''); /* v129.49 E-L8 teaser wired */
 }
 /* v129.22 — Mina (2026-12-12): the full «أحداث الأسبوع» listing is
    REMOVED; only today's active event shows (banner + one line in
@@ -4153,7 +4165,7 @@ window.__claimLegend = async chainId=>{
   if((state.inventory||[]).includes(ch.reward)) return toast('استلمت هذا السلاح من قبل');
   if(legendDoneCount(chainId)<3) return toast('أكمل المراحل الثلاث أولاً');
   state.inventory.push(ch.reward); state.legendQuests[chainId]=3; state.legendClaimed=state.legendClaimed||{}; state.legendClaimed[chainId]=true; checkVoidPath();
-  renderTop(); renderQuests(); renderCharacter(); toast('حصلت على «'+ch.rewardName+'»!'); saveOrWarn(); /* v129.52.3 */
+  renderTop(); renderQuests(); renderCharacter(); toast('حصلت على «'+ch.rewardName+'»!'); saveOrWarn(); /* v129.52.4 */
 };
 /* __legacyReset removed 2026-12-12 (Mina: «شيل الإرث خالص»). */
 
@@ -4912,7 +4924,7 @@ function maybeShowFrostSplash(){
     if(frostSplashShownDate===today) return false; /* never double-fire in one session */
     const m = byId('modal');
     if(m && !m.classList.contains('hidden')) return false; /* queue: leader call (or any modal) first; its close retries us */
-    if(typeof frostBossFresh!=='undefined' && !frostBossFresh && typeof window!=='undefined' && !window.__nfFrostSplashWaited){ window.__nfFrostSplashWaited=true; loadFrostBossState().then(()=>maybeShowFrostSplash()); return false; } /* v129.52.3 fetch before printing HP */
+    if(typeof frostBossFresh!=='undefined' && !frostBossFresh && typeof window!=='undefined' && !window.__nfFrostSplashWaited){ window.__nfFrostSplashWaited=true; loadFrostBossState().then(()=>maybeShowFrostSplash()); return false; } /* v129.52.4 fetch before printing HP */
     frostSplashShownDate = today;
     showModal(frostSplashHtml());
     const mc = byId('modal-close');
@@ -4935,7 +4947,7 @@ window.__closeFrostSplash = (goEvent)=>{
    the global pool; ef.bossCache keeps the last known state for display
    when offline (spec §7: no local HP simulation, attack disabled). */
 let frostBossOffline = false;
-let frostBossFresh = false; /* v129.52.3 splash must not print persisted stale HP */
+let frostBossFresh = false; /* v129.52.4 splash must not print persisted stale HP */
 let frostLbCache = null;
 function frostBossCache(){
   const ef = state && state.eventFrost;
@@ -5027,7 +5039,7 @@ function frostLeaderboardHtml(){
     const me = frostLbCache.me;
     body = top.map(r=>`<div class="lb-rank-row${r.rank<=3?' top3':''}${me && r.name===me.name && r.rank===me.rank?' lb-me':''}"><span class="lb-medal">${r.rank}</span><span class="lb-name">${escHtml(cleanStr(r.name,'لاعب'))}<small class="muted">آخر درجة ساهم فيها: ${r.tier}</small></span><b class="lb-pts">${fmt(r.damage)} ضرر</b></div>`).join('')
       || '<p class="muted">لا مساهمات بعد — كن أول من يضرب.</p>';
-    if(me && !top.some(r=>r.name===me.name && r.rank===me.rank)) body += /* v129.52.3 test/tie self hidden */ `<div class="lb-rank-row lb-me"><span class="lb-medal">${me.rank}</span><span class="lb-name">${escHtml(cleanStr(me.name,'أنت'))} (أنت)</span><b class="lb-pts">${fmt(me.damage)} ضرر</b></div>`;
+    if(me && !top.some(r=>r.name===me.name && r.rank===me.rank)) body += /* v129.52.4 test/tie self hidden */ `<div class="lb-rank-row lb-me"><span class="lb-medal">${me.rank}</span><span class="lb-name">${escHtml(cleanStr(me.name,'أنت'))} (أنت)</span><b class="lb-pts">${fmt(me.damage)} ضرر</b></div>`;
   }
   const meRank = frostLbCache && frostLbCache.me ? Math.round(num(frostLbCache.me.rank, 0)) : 0;
   const claimBtn = (isFrostClaimGrace() && meRank>=1 && meRank<=10 && !ef.lbClaimed)
@@ -5877,7 +5889,7 @@ async function battleShowResult(){
   const st = battleState; if(!st || st.phase==='result') return;
   st.phase = 'result';
   if(st.timer) clearTimeout(st.timer);
-  /* v129.52.3 skip froze mid-scene HP (loser 47 vs winner 30) — snap to final exchange */
+  /* v129.52.4 skip froze mid-scene HP (loser 47 vs winner 30) — snap to final exchange */
   try{ const ex=st.plan.exchanges[st.plan.exchanges.length-1]; if(ex){ const sb2=(el,n,cur,max)=>{ if(el) el.style.width=Math.max(0,Math.round(cur/max*100))+'%'; if(n) n.textContent=String(cur); }; sb2(st.hpMeEl,st.hpMeNum,ex.meHp,st.plan.meHp); sb2(st.hpOppEl,st.hpOppNum,ex.oppHp,st.plan.oppHp); } }catch(e){}
   /* v129.6 (#8) — the fight's rewards are applied at the RESULT, not at
      fight start: the resolver passes onResult, which runs here (once)
@@ -6313,7 +6325,7 @@ const LIVING_CITY_ZONES = {
    district chip/zone opens this panel under the map (controller, owner,
    tax, buy/collect/challenge — all existing logic unchanged); the
    standalone الأحياء card is gone. */
-function districtControllerId(d){ const dp=districtPointsFor(d); let best='',bestPts=0; D.factions.forEach(f=>{ if(dp[f.id]>bestPts){bestPts=dp[f.id];best=f.id;} }); return best; } /* v129.52.3 zero points = no controller */
+function districtControllerId(d){ const dp=districtPointsFor(d); let best='',bestPts=0; D.factions.forEach(f=>{ if(dp[f.id]>bestPts){bestPts=dp[f.id];best=f.id;} }); return best; } /* v129.52.4 zero points = no controller */
 function districtPanelHtml(d, idx){
   const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#A5B4FC' };
   const dp = districtPointsFor(d);
@@ -6327,7 +6339,7 @@ function districtPanelHtml(d, idx){
   const ctrlMargin = sortedPts.length>1 ? sortedPts[0][1]-sortedPts[1][1] : 999;
   const statusPill = ctrlMargin<=50 ? '<span class="district-pill status">مدمرة / متنازع عليها</span>' : (mine ? '<span class="district-pill" style="background:#D4AF3722;color:#D4AF37;border:1px solid #D4AF37">آمنة — فصيلك يسيطر</span>' : '<span class="district-pill" style="background:#6b728022;color:#6b7280;border:1px solid #6b7280">مسيطر عليها</span>');
   const bonusLine = d.bonus ? `<p class="gold">${d.bonus}</p>` : '<p class="muted">لا يوجد تعزيز لهذا الحي بعد.</p>';
-  const controlLine = !ctrlId ? 'لا مسيطر على هذا الحي بعد — نقاط الحرب تصنع السيطرة.' : (typeof districtControls==='function' && districtControls(d.id)===state.faction ? 'فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.' : (mine ? 'فصيلك متقدم هنا — التعزيز يُفعَّل عند تأكيد السيطرة من الخادم.' : 'فصيلك لا يسيطر على هذه المنطقة بعد.')); /* v129.52.3 */
+  const controlLine = !ctrlId ? 'لا مسيطر على هذا الحي بعد — نقاط الحرب تصنع السيطرة.' : (typeof districtControls==='function' && districtControls(d.id)===state.faction ? 'فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.' : (mine ? 'فصيلك متقدم هنا — التعزيز يُفعَّل عند تأكيد السيطرة من الخادم.' : 'فصيلك لا يسيطر على هذه المنطقة بعد.')); /* v129.52.4 */
   const targetBanner = isTargetDistrict(d.id) ? '<p class="district-target-banner">الحي المستهدف لفصيلك — نقاط الحرب ×2</p>' : '';
   return `<div class="district-panel" id="district-panel-${d.id}"><div class="district-panel-head"><h4>${d.name}</h4><button type="button" class="btn small" onclick="window.__toggleWarDistrict('${d.id}',true)">إغلاق</button></div><div class="district-pills"><span class="district-pill" style="background:${(fColor[ctrl.id]||'#6b7280')}22;color:${fColor[ctrl.id]||'#6b7280'};border:1px solid ${fColor[ctrl.id]||'#6b7280'};${ctrl.id?fGlow(ctrl.id,'box-shadow'):''}">المسيطر: ${!ctrlId?'لا مسيطر بعد':(mine?'فصيلك':FACTION_ICONS[ctrl.id]+' '+ctrl.name)}</span>${statusPill}</div>${targetBanner}${bonusLine}<p class="muted district-share-label">سيطرة الحي${(typeof districtCacheLive!=='undefined'&&districtCacheLive)?'':' — تُحمَّل من الخادم…'}</p>${bars}<p class="${mine?'green':'muted'}">${controlLine}</p>${districtOwnerHtml(d, idx)}</div>`;
 }
@@ -7808,7 +7820,7 @@ window.__buy = async (id)=>{ /* v129.41 C2: price/kind from catalog, deal recomp
   state.inventory.push(id);
   if((D.weapons||[]).find(w=>w.id===id)) state.boughtWeapon=true;
   logActivity('اشتريت «'+it.name+'»');
-  renderTop(); renderMarket(); toast('تم الشراء!'); saveOrWarn(); /* v129.52.3 render-first */
+  renderTop(); renderMarket(); toast('تم الشراء!'); saveOrWarn(); /* v129.52.4 render-first */
 };
 /* v128 — buy a potion. Energy potions grant instantly (capped at max
    energy). Timed potions set state.potions[cat] = { id, until } for 4h —
@@ -9493,7 +9505,7 @@ window.__collectDistrictTax = async (districtId, idx)=>{
 };
 window.__challengeDistrict = async (districtId, idx)=>{
   const d = D.districts.find(x=>x.id===districtId); if(!d) return toast('حي غير موجود');
-  toast('جارٍ التحقق من مالك الحي…'); /* v129.52.3 feedback */
+  toast('جارٍ التحقق من مالك الحي…'); /* v129.52.4 feedback */
   const o = districtOwnerOf(d);
   if(!o) return toast('هذا الحي بلا مالك — اشترِه مباشرة');
   const mine = (user && o.owner_id && String(o.owner_id)===String(user.id)) || (!o.owner_id && (state.districtOwned||{})[districtId]);

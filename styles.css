@@ -2563,5 +2563,9 @@ button:disabled,.btn:disabled{background:#8A8FA3!important;color:#2B2F3A!importa
 .header-v2 .ic-settings-img{width:34px;height:34px;border-radius:9px;display:block}
 @media (max-width:380px){.header-v2 .ic-settings-img{width:30px;height:30px}}
 
-/* v129.52.3 missing-glyph buttons */
+/* v129.52.4 missing-glyph buttons */
 button{font-family:inherit}
+
+/* v129.52.4 frost final-days announcement */
+.frost-final-card{position:relative;border:1px solid #7dd3fc;background:linear-gradient(135deg,#0c2a3f,#16233F)}
+.frost-final-dismiss{position:absolute;top:8px;inset-inline-end:8px}
