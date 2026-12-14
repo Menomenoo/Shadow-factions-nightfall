@@ -2562,3 +2562,6 @@ button:disabled,.btn:disabled{background:#8A8FA3!important;color:#2B2F3A!importa
 .header-v2 #btn-settings-top{margin-inline-start:auto;padding:0;background:none;border:none;box-shadow:none;display:flex;align-items:center;align-self:center;line-height:0}
 .header-v2 .ic-settings-img{width:34px;height:34px;border-radius:9px;display:block}
 @media (max-width:380px){.header-v2 .ic-settings-img{width:30px;height:30px}}
+
+/* v129.52.3 missing-glyph buttons */
+button{font-family:inherit}
