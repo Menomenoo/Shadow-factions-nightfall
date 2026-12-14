@@ -2569,3 +2569,31 @@ button{font-family:inherit}
 /* v129.52.4 frost final-days announcement */
 .frost-final-card{position:relative;border:1px solid #7dd3fc;background:linear-gradient(135deg,#0c2a3f,#16233F)}
 .frost-final-dismiss{position:absolute;top:8px;inset-inline-end:8px}
+
+/* v129.53 arena scaling tools */
+.arena-tools{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.arena-find-btn{width:100%}
+.arena-search{display:flex;gap:8px}
+.arena-search input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #2C3E63;background:#0F1830;color:#FFF7DB;font-family:inherit}
+.arena-filters{display:flex;gap:8px;flex-wrap:wrap}
+.arena-filters select{flex:1;min-width:120px;padding:9px;border-radius:10px;border:1px solid #2C3E63;background:#0F1830;color:#FFF7DB;font-family:inherit}
+.arena-chip{opacity:.75}
+.arena-chip.on{opacity:1;border-color:#D4AF37;color:#D4AF37}
+.arena-sec{margin:14px 0 8px;color:#D4AF37}
+.arena-top-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #2C3E63;border-radius:10px;margin:6px 0;background:rgba(255,255,255,.03)}
+.arena-top-rank{color:#D4AF37;font-weight:700;min-width:34px}
+.arena-top-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.arena-top-btn{padding:6px 14px}
+
+/* v129.53 map labels readable (Mina screenshot) */
+.living-chip{background:rgba(22,35,63,.94);border-width:2px}
+.living-chip-name{color:#FFFFFF}
+.living-chip-faction{color:#FFF7DB;font-size:.72em}
+.living-city-img{filter:brightness(1.12)}
+.district-panel{background:#16233F;color:#FFF7DB;border:1px solid #D4AF37;border-radius:12px;padding:12px;margin-top:10px}
+.arena-search .btn{width:auto;flex:0 0 auto;padding:10px 18px}
+.arena-chip{width:auto;flex:1}
+.arena-search input::placeholder{color:#C9BFA6}
+.dungeon-choices{display:flex;flex-direction:column;gap:8px}
+.dungeon-choices .btn{width:100%}
+.dungeon-loot{border:1px solid #D4AF37}
