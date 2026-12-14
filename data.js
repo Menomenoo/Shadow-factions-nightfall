@@ -426,6 +426,8 @@ window.NIGHTFALL_DATA = {
     { id:'c4', name:'هيكل الشبح الخارجي', power:24, price:0, kind:'craft', img:'c4-ghost-exoskeleton', scrap:12, gold:8000, /* v129.26.1 economy audit: 2000->8000 (power 24 vs market armor 33,620; still ~50% craft discount after stones) */ slot:'armor', tier:'ملحمي', stats:[['speed',15],['defense',5]], quote:'ترتديه فتصبح المدينة أبطأ منك.' },
     { id:'c1', name:'نصل ملك الليل', power:16, price:0, kind:'craft', img:'c1-night-king-blade', scrap:8, gold:1000, slot:'weapon', tier:'ملحمي', stats:[['attack',16],['crit',5]], quote:'صانعه حدّاد لم يرَ الشمس منذ عقد. أُصنع فقط — من صنع يديك.' },
     { id:'c2', name:'درع قلب المدينة', power:16, price:0, kind:'craft', img:'c2-city-heart-armor', scrap:8, gold:1000, slot:'armor', tier:'ملحمي', stats:[['defense',16],['stamina',6]], quote:'ألواح مصهورة من خزائن الفصائل الثلاث معًا.' },
+    { id:'c5', name:'نصل نايتفل المصنوع', power:34, price:0, kind:'craft', img:'c1-night-king-blade', scrap:20, gold:9000, slot:'weapon', tier:'أسطوري', stats:[['attack',30],['crit',8]], quote:'صناعة نهاية اللعبة — لمن جمع أحجار الظل.' },
+    { id:'c6', name:'درع قلب المدينة الأعظم', power:36, price:0, kind:'craft', img:'c2-city-heart-armor', scrap:24, gold:12000, slot:'armor', tier:'أسطوري', stats:[['defense',30],['stamina',10]], quote:'أقوى ما تصنعه يداك.' },
   ],
   /* v45 — deal of the day (عروض اليوم المحدودة, −40%, rotates daily):
      the 3 deals from the original's screenshots, in the screenshots'
@@ -571,10 +573,10 @@ window.NIGHTFALL_DATA = {
   ],
   giftCodes: { NIGHTFALL: { gold:500, shards:20 }, MOON: { gold:300, shards:15 } },
   factionSkills: {
-    shadow: { name:'ضربة الاغتيال', desc:'فعّلها قبل قتالك القادم: إن فزت في مبارزة حقيقية تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
-    tech: { name:'تفجير النيون', desc:'فعّلها قبل قتالك القادم: إن فزت في مبارزة حقيقية تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
-    blood: { name:'نزيف الدم القرمزي', desc:'فعّلها قبل قتالك القادم: إن فزت في مبارزة حقيقية تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
-    void: { name:'قبضة العدم', desc:'فعّلها قبل قتالك القادم: إن فزت في مبارزة حقيقية تحصل على +50 ذهب إضافي. تحتاج دقيقة انتظار بين كل استخدام.' },
+    shadow: { name:'ضربة الاغتيال', desc:'إن فزت في مبارزة حقيقية: +80 ذهب. انتظار دقيقة.' },
+    tech: { name:'تفجير النيون', desc:'إن فزت: +50 ذهب +1 شظية. انتظار دقيقة.' },
+    blood: { name:'نزيف الدم القرمزي', desc:'إن فزت: +50 ذهب و+30 صحة. انتظار دقيقة.' },
+    void: { name:'قبضة العدم', desc:'إن فزت: +50 ذهب و+5 طاقة. انتظار دقيقة.' },
   },
   legendChains: [
     { id:'void-blade', name:'سلسلة نصل بُعد الفراغ', reward:'w13', rewardName:'نصل بُعد الفراغ',
@@ -611,6 +613,11 @@ window.NIGHTFALL_DATA = {
     { id:'war-1000', name:'محارب الفصيل', desc:'اجمع 1000 نقطة حرب', reward:{ gold:400, shards:0 } },
     { id:'companion', name:'صديق وفي', desc:'امتلك مرافقاً', reward:{ gold:150, shards:0 } },
     { id:'premium-weapon', name:'سيد الشظايا', desc:'امتلك سلاحاً مميزاً من الشحن (شظايا)', reward:{ gold:300, shards:5 } },
+    { id:'level-25', name:'محارب المستوى 25', desc:'وصول إلى المستوى 25', reward:{ gold:2000, shards:20 } },
+    { id:'level-50', name:'أسطورة المستوى 50', desc:'وصول إلى المستوى 50', reward:{ gold:10000, shards:50 } },
+    { id:'contracts-100', name:'صياد العقود الأعظم', desc:'أكمل 100 عقد', reward:{ gold:3000, shards:15 } },
+    { id:'pvp-25', name:'رعب الساحة', desc:'اربح 25 مبارزة حقيقية', reward:{ gold:3000, shards:25 } },
+    { id:'tower-50', name:'صاعد البرج', desc:'اصعد إلى الطابق 50', reward:{ gold:2500, shards:20 } },
   ],
   weeklyQuests: [
     { id:'wq1', name:'أسبوع العقود: أكمل 10 عقود', target:10, reward:{ gold:600, shards:0 } },
