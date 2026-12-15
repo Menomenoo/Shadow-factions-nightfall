@@ -2597,3 +2597,11 @@ button{font-family:inherit}
 .dungeon-choices{display:flex;flex-direction:column;gap:8px}
 .dungeon-choices .btn{width:100%}
 .dungeon-loot{border:1px solid #D4AF37}
+
+/* v129.55 playtest 2026-12-15: top-10 row collapse (.btn width:100% squeezed name vertical) + glyph font fallback */
+.arena-top-btn{width:auto;flex:0 0 auto;margin:0;white-space:nowrap}
+.arena-top-name{overflow-wrap:normal;word-break:normal}
+.arena-top-name small{display:block}
+.arena-top-rank{flex:0 0 auto}
+.market-filter-btn,.arena-chip,.district-pill{font-family:inherit}
+button,select,input{font-family:'Cairo',system-ui,'Segoe UI Symbol','Noto Sans Symbols 2',sans-serif}

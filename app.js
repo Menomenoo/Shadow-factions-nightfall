@@ -202,7 +202,7 @@ function bumpDayAction(){ if(!state) return; const t=todayStr(); if(!state.dayAc
   DAY_MILESTONES.forEach(m=>{ if(state.dayActions.count>=m.n && !state.dayActions.claimed[m.n]){ state.dayActions.claimed[m.n]=true;
     if(m.shards) state.shards=Math.max(0,Math.round(num(state.shards,0)))+m.shards; else state.gold=Math.max(0,Math.round(num(state.gold,0)))+m.gold;
     if(typeof nfClaimRollback==='function') nfClaimRollback('milestone','mile:'+cairoDateStr()+':'+m.n, m.gold||0, m.shards||0, 0); /* v129.43 */
-    setTimeout(()=>toast('مكافأة نشاط: +'+(m.shards?m.shards+' شظايا':m.gold+' ذهب')),50); } }); }
+    __mileNote='مكافأة نشاط +'+(m.shards?m.shards+' شظايا':m.gold+' ذهب'); setTimeout(()=>{ if(__mileNote){ const t=__mileNote; __mileNote=''; toast(t); } },600); /* v129.55 rides the action toast, never dropped */ } }); }
 function logActivity(text){ if(!state) return; bumpDayAction(); state.activity = Array.isArray(state.activity) ? state.activity : []; state.activity.push({ t: Date.now(), text: cleanStr(text, '') }); if(state.activity.length>20) state.activity = state.activity.slice(-20); }
 function activityTime(t){ try{ return new Date(t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 let serverTimeOffsetMs = 0; /* v129.41 H8 */
@@ -295,7 +295,8 @@ let kingCache = null;
    only reroutes the message — never the rewards or any math. */
 let battleToastBuffer = null;
 let __saveFailedAt=0;
-function toast(msg){ if(typeof __saveFailedAt!=='undefined' && __saveFailedAt && !/تعذّر|لم يُحفظ|غير كاف|بالفعل|لم ت|لا |وصلت|تحتاج/.test(String(msg))){ msg='لم يُحفظ بعد — ابقَ في اللعبة وسيُحاول تلقائياً'; __saveFailedAt=0; } if(battleToastBuffer){ battleToastBuffer.push(String(msg)); return; } /* v129.47 no false success after failed save */ const t=byId('toast'); if(!t) return; toast._q = toast._q || []; /* v129.17 (playtest 2026-12-10 #3) — a toast queue: the old single-slot toast was overwritten by the next toast, so gainXp's level-up toast («مستوى جديد! +200 ذهب، +2 شظايا») vanished the instant __claimContract toasted the contract completion — the reward landed but the player only ever saw the contract toast. A toast that arrives while one is showing now queues (max 3, oldest dropped) and plays after the current one hides, in call order — every grant toast is actually seen. */ if(!t.classList.contains('hidden')){ if(toast._q.length>=5) toast._q.shift(); toast._q.push(String(msg)); return; } t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>{ t.classList.add('hidden'); const nx=(toast._q||[]).shift(); if(nx) toast(nx); },2200); }
+let __lvlNote=''; let __mileNote=''; /* v129.55 level-up reward merged into the action toast so balances match the message */
+function toast(msg){ try{ if(typeof state!=='undefined' && state && typeof renderTop==='function') renderTop(); }catch(e){} /* v129.55 header never lags behind the toast numbers */ if(typeof __lvlNote!=='undefined' && __lvlNote && !/^مستوى جديد/.test(String(msg))){ msg=String(msg)+' — '+__lvlNote; __lvlNote=''; } if(typeof __mileNote!=='undefined' && __mileNote && !/^مكافأة نشاط/.test(String(msg))){ msg=String(msg)+' — '+__mileNote; __mileNote=''; } if(typeof __saveFailedAt!=='undefined' && __saveFailedAt && !/تعذّر|لم يُحفظ|غير كاف|بالفعل|لم ت|لا |وصلت|تحتاج/.test(String(msg))){ msg='لم يُحفظ بعد — ابقَ في اللعبة وسيُحاول تلقائياً'; __saveFailedAt=0; } if(battleToastBuffer){ battleToastBuffer.push(String(msg)); return; } /* v129.47 no false success after failed save */ const t=byId('toast'); if(!t) return; toast._q = toast._q || []; /* v129.17 (playtest 2026-12-10 #3) — a toast queue: the old single-slot toast was overwritten by the next toast, so gainXp's level-up toast («مستوى جديد! +200 ذهب، +2 شظايا») vanished the instant __claimContract toasted the contract completion — the reward landed but the player only ever saw the contract toast. A toast that arrives while one is showing now queues (max 3, oldest dropped) and plays after the current one hides, in call order — every grant toast is actually seen. */ if(!t.classList.contains('hidden')){ if(toast._q.length>=5) toast._q.shift(); toast._q.push(String(msg)); return; } t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>{ t.classList.add('hidden'); const nx=(toast._q||[]).shift(); if(nx) toast(nx); },2200); }
 function notify(title, body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} toast(title+' — '+body); }
 function showModal(html){ byId('modal-body').innerHTML=html; byId('modal').classList.remove('hidden'); const mc=document.querySelector('.modal-card'); if(mc) mc.scrollTop=0; const mclose=byId('modal-close'); if(mclose){ mclose.className='btn ghost modal-close-ghost'; if(mclose.style) mclose.style.display = /إلغاء/.test(html) ? 'none' : ''; } /* v129.51.1 one primary */ /* v129.36 no 3-button confirms */ const mb=byId('modal-body'); if(mb) mb.scrollTop=0; } /* v129.36 tester HIGH: modals open at top */
 let __nfConfirmResolve=null;
@@ -948,6 +949,7 @@ function sanitizeState(s, row){
   s.dungeon.lootGold = Math.max(0, Math.min(3000, Math.round(num(s.dungeon.lootGold, 0))));
   s.dungeon.lootStones = Math.max(0, Math.min(20, Math.round(num(s.dungeon.lootStones, 0))));
   s.dungeon.decision = !!s.dungeon.decision;
+  s.dungeon.outcome = ['complete','fell','exit'].includes(s.dungeon.outcome) ? s.dungeon.outcome : (s.dungeon.done?'complete':'');
   s.dungeon.nextMult = Math.max(0.5, Math.min(2, num(s.dungeon.nextMult, 1) || 1));
   s.dungeon.lootMult = Math.max(0.5, Math.min(3, num(s.dungeon.lootMult, 1) || 1));
   s.dungeon.path = cleanStr(s.dungeon.path, '').slice(0, 20);
@@ -1287,7 +1289,7 @@ function weaponEffPower(w, s){
    formula are rescaled ×4 with it (see the rescale table in
    v119-summary.md); hits-to-kill stay within ±1–2 for the solo content. */
 function totalPower(){ return calcPowerFor(state); }
-function gainXp(n){ /* v119 (M-07) — the computation is xpGainFor, shared with previewXp, so displayed XP == granted XP. */ const applied=xpGainFor(n); state.xp += applied; const beforeLvl=Math.max(1, Math.round(num(state.level, 1))); let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); } if(leveled){ /* v129.16 — level-up reward at EVERY level (Mina 2026-12-10 19:58): 100×level gold + 2 shards per level gained, auto-granted once per level (lvlRewardUpTo marker — sanitizeState inits it to the current level, so existing players get nothing retroactive). Total L1→L100: 504,900 gold + 198 shards — modest vs contract income (~11–25 days of active gold income spread over the whole journey). The grant rides the level transition itself, so it can never double-claim: the level only ever moves forward and the marker only moves forward with it. */ const upTo=Math.max(0, Math.round(num(state.lvlRewardUpTo, 0))); const start=Math.max(beforeLvl, upTo); let rg=0, rs=0; for(let L=start+1; L<=state.level; L++){ rg+=100*L; rs+=2; } let lvlTotal=rg; if(rg>0||rs>0){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+rg; const lvlBonus=trackGold(rg); lvlTotal=rg+lvlBonus; /* v129.17 (E-7) — level-reward gold now counts toward daily q4 (5,000 gold) and weekly wq3 via trackGold, like every other gold gain; the companion bonus lands on top like everywhere else. */ state.shards=Math.max(0, Math.round(num(state.shards, 0)))+rs; state.lvlRewardUpTo=state.level; if(typeof logActivity==='function') logActivity('مكافأة المستوى '+state.level+' +'+lvlTotal+' ذهب، +'+rs+' شظايا'); } if(typeof SYSTEM_GATES!=='undefined')Object.keys(SYSTEM_GATES).forEach(k=>{ const g=SYSTEM_GATES[k]; if(beforeLvl<g.lvl && state.level>=g.lvl) setTimeout(()=>toast('فتح نظام جديد: '+g.name+'!'),600); }); toast('مستوى جديد! أنت الآن مستوى '+state.level+' — خبرة '+Math.max(0,Math.round(num(state.xp,0)))+'/'+xpNeedFor(state.level)+(rg>0?' — مكافأة المستوى: +'+lvlTotal+' ذهب، +'+rs+' شظايا':'')); /* v129.38 — toast xp/need from same xpNeedFor as header */ /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); state.health = Math.max(1, Math.round(num(state.maxHealth, 100))); /* fix pass 2 — level-up heals HP fully, like energy */ } checkVoidPath(); if(state.level>=2 && !state.founderChecked && typeof checkFounder==='function') setTimeout(()=>checkFounder(),800); return applied; } /* v129.52 founder at L2 */
+function gainXp(n){ /* v119 (M-07) — the computation is xpGainFor, shared with previewXp, so displayed XP == granted XP. */ const applied=xpGainFor(n); state.xp += applied; const beforeLvl=Math.max(1, Math.round(num(state.level, 1))); let need = xpNeedFor(state.level); let leveled=false; while(state.xp>=need){ state.level++; leveled=true; state.xp-=need; need = xpNeedFor(state.level); } if(leveled){ /* v129.16 — level-up reward at EVERY level (Mina 2026-12-10 19:58): 100×level gold + 2 shards per level gained, auto-granted once per level (lvlRewardUpTo marker — sanitizeState inits it to the current level, so existing players get nothing retroactive). Total L1→L100: 504,900 gold + 198 shards — modest vs contract income (~11–25 days of active gold income spread over the whole journey). The grant rides the level transition itself, so it can never double-claim: the level only ever moves forward and the marker only moves forward with it. */ const upTo=Math.max(0, Math.round(num(state.lvlRewardUpTo, 0))); const start=Math.max(beforeLvl, upTo); let rg=0, rs=0; for(let L=start+1; L<=state.level; L++){ rg+=100*L; rs+=2; } let lvlTotal=rg; if(rg>0||rs>0){ state.gold=Math.max(0, Math.round(num(state.gold, 0)))+rg; const lvlBonus=trackGold(rg); lvlTotal=rg+lvlBonus; /* v129.17 (E-7) — level-reward gold now counts toward daily q4 (5,000 gold) and weekly wq3 via trackGold, like every other gold gain; the companion bonus lands on top like everywhere else. */ state.shards=Math.max(0, Math.round(num(state.shards, 0)))+rs; state.lvlRewardUpTo=state.level; if(typeof logActivity==='function') logActivity('مكافأة المستوى '+state.level+' +'+lvlTotal+' ذهب، +'+rs+' شظايا'); } if(typeof SYSTEM_GATES!=='undefined')Object.keys(SYSTEM_GATES).forEach(k=>{ const g=SYSTEM_GATES[k]; if(beforeLvl<g.lvl && state.level>=g.lvl) setTimeout(()=>toast('فتح نظام جديد: '+g.name+'!'),600); }); __lvlNote='مستوى جديد '+state.level+(rg>0?' ومكافأته +'+lvlTotal+' ذهب، +'+rs+' شظايا':''); toast('مستوى جديد! أنت الآن مستوى '+state.level+' — خبرة '+Math.max(0,Math.round(num(state.xp,0)))+'/'+xpNeedFor(state.level)+(rg>0?' — مكافأة المستوى: +'+lvlTotal+' ذهب، +'+rs+' شظايا':'')); /* v129.38 — toast xp/need from same xpNeedFor as header */ /* v73 — a level-up refills energy to full (the classic mobile-RPG trick: levels slow down, so it costs nothing long-term, and a new player stops hitting an empty bar after 4 actions). Max is recomputed first, since it grows with level. */ if(typeof refreshMaxEnergy==='function') refreshMaxEnergy(); state.energy = Math.max(1, Math.round(num(state.maxEnergy, 20))); state.health = Math.max(1, Math.round(num(state.maxHealth, 100))); /* fix pass 2 — level-up heals HP fully, like energy */ } checkVoidPath(); if(state.level>=2 && !state.founderChecked && typeof checkFounder==='function') setTimeout(()=>checkFounder(),800); return applied; } /* v129.52 founder at L2 */
 /* v73 — one place that awards Battle Pass XP. The Top-up card promises
    XP from contracts, raids, challenges and the boss, but only contracts
    and boss kills ever awarded it — raids and daily-quest claims gave 0,
@@ -2305,11 +2307,15 @@ function revengeCardHtml(){
       const hrs = Math.max(1, Math.ceil((r.expiresAt - Date.now())/3600000));
       const rec = (state.boardChallenges||{})[r.id] || {};
       const used = (rec.date===todayStr()) ? Math.max(0, Math.round(num(rec.count,0))) : 0;
-      return '<div class="revenge-row"><span class="revenge-name"><b>'+escHtml(r.name)+'</b> <small class="muted">'+escHtml(factionNameById(r.faction))+' · مستوى '+r.level+' · ينتهي بعد '+hrs+' ساعة</small></span>'
-        + '<button class="btn small primary" '+((used>=3||Math.round(num(state.energy,0))<4)?'disabled':'')+' onclick="window.__revengeFight(\''+r.id+'\')">'+(used>=3?'انتهت تحديات اليوم':(Math.round(num(state.energy,0))<4?'تحتاج 4 طاقة':'انتقم · 4 '+energyIcon()))+'</button></div>';
+      const cdLeft=Math.max(0,Math.ceil(((r.at||0)+30*60*1000-Date.now())/60000)); return '<div class="revenge-row"><span class="revenge-name"><b>'+escHtml(r.name)+'</b> <small class="muted">'+escHtml(factionNameById(r.faction))+' · مستوى '+r.level+' · ينتهي بعد '+hrs+' ساعة</small></span>'
+        + '<button class="btn small primary" '+((used>=3||cdLeft>0||Math.round(num(state.energy,0))<4)?'disabled':'')+' onclick="window.__revengeFight(\''+r.id+'\')">'+(used>=3?'انتهت تحديات اليوم':cdLeft>0?('الثأر متاح بعد '+cdLeft+' دقيقة'):(Math.round(num(state.energy,0))<4?'تحتاج 4 طاقة':'انتقم · 4 '+energyIcon()))+'</button></div>'; /* v129.55 pair cooldown shown, not dead button */
     }).join('') + '</div>';
 }
 window.__revengeFight = async (oppId)=>{
+  if(!nfBusyStart('revenge')) return toast('الثأر جارٍ الآن…');
+  try{ return await revengeFightInner(oppId); } finally { nfBusyEnd('revenge'); }
+};
+async function revengeFightInner(oppId){
   const r = (revengeCache.rows||[]).find(x=>x.id===oppId);
   if(!r) return toast('انتهى هذا الثأر — افتح الساحة من جديد');
   if(state.energy<4) return toast('طاقة غير كافية (تحتاج 4)');
@@ -2318,6 +2324,7 @@ window.__revengeFight = async (oppId)=>{
   const rec = state.boardChallenges[oppId] || { date:'', count:0 };
   if(rec.date!==today){ rec.date=today; rec.count=0; }
   if(rec.count>=3) return toast('وصلت للحد اليومي ضد '+r.name+' (3 تحديات) — جرّب غداً');
+  toast('بدأ الثأر ضد '+r.name+'…');
   const started = await finishPvp({ player_id:r.id, player_name:r.name, elo:r.elo, power:r.power, faction:r.faction, level:r.level, avatar:r.avatar, revenge:true });
   if(!started) return;
   if(typeof frostDailyCount==='function') frostDailyCount('d8', 1);
@@ -2738,7 +2745,7 @@ function playerProfileCardHtml(showEdit){
 function frostFinalBannerHtml(){
   if(!state || state.frostFinalDismissed==='frost-742-final') return '';
   if(!(isFrostEventNow() || isFrostClaimGrace())) return '';
-  return `<div class="card event-card frost-final-card"><button class="leader-call-dismiss frost-final-dismiss" aria-label="إخفاء الإعلان" onclick="window.__dismissFrostFinal()">✕</button><div class="event-strip"><div class="event-txt"><h3>${ic('snowflake')} آخر أيام أسبوع الصقيع!</h3><p>ملك الصقيع بيودّع <b>الخميس 17 ديسمبر</b> — اضرب، اجمع عملات الصقيع، واصرفها في متجر الحدث قبل القفل، ومتخليش مهامك اليومية تروح عليك.</p><p class="muted">الجمعة 18 ديسمبر حرب المدينة، والجوائز تُستلم قبل الاثنين 21 ديسمبر.</p></div></div></div>`;
+  return `<div class="card event-card frost-final-card"><button class="leader-call-dismiss frost-final-dismiss" aria-label="إخفاء الإعلان" onclick="window.__dismissFrostFinal()">×</button><div class="event-strip"><div class="event-txt"><h3>${ic('snowflake')} آخر أيام أسبوع الصقيع!</h3><p>ملك الصقيع بيودّع <b>الخميس 17 ديسمبر</b> — اضرب، اجمع عملات الصقيع، واصرفها في متجر الحدث قبل القفل، ومتخليش مهامك اليومية تروح عليك.</p><p class="muted">الجمعة 18 ديسمبر حرب المدينة، والجوائز تُستلم قبل الاثنين 21 ديسمبر.</p></div></div></div>`;
 }
 window.__dismissFrostFinal = ()=>{ if(state){ state.frostFinalDismissed='frost-742-final'; saveSoon(); } if(typeof renderCharacter==='function') renderCharacter(); };
 
@@ -2868,6 +2875,8 @@ function startEmbers(){
   if(!emberVisHandler && typeof document!=='undefined' && typeof document.addEventListener==='function'){
     emberVisHandler = true;
     document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && currentScreen==='character') startEmbers(); });
+    document.addEventListener('visibilitychange', ()=>{ if(document.hidden && typeof state!=='undefined' && state) saveCloud(); }); /* v129.55 persist before reload/close */
+    window.addEventListener('pagehide', ()=>{ if(typeof state!=='undefined' && state) saveCloud(); });
   }
   const gen = ++emberGen;
   if(emberRaf && typeof cancelAnimationFrame==='function') cancelAnimationFrame(emberRaf);
@@ -3081,7 +3090,7 @@ function dailyChecklistHtml(){
   const items = dailyChecklistItems();
   if(!items.length) return '';
   const left = items.filter(i=>i.ready).length; /* v129.49 badge = ready claims, not 10 obligations */
-  const chip = i=> i.ready ? '<span class="day-chip ready">استلم</span>' : i.status==='done' ? '<span class="day-chip done">تم</span>' : i.status==='locked' ? '<span class="day-chip locked">جارٍ</span>' : '<span class="day-chip todo">➜</span>'; /* v129.41 text: no متاح ×10 */
+  const chip = i=> i.ready ? '<span class="day-chip ready">استلم</span>' : i.status==='done' ? '<span class="day-chip done">تم</span>' : i.status==='locked' ? '<span class="day-chip locked">جارٍ</span>' : '<span class="day-chip todo"></span>'; /* v129.41 text: no متاح ×10 */
   const _sorted = items.slice().sort((a,b)=>((b.ready?2:0)+(b.status==='todo'?1:0))-((a.ready?2:0)+(a.status==='todo'?1:0)));
   const _ready=_sorted.filter(i=>i.ready); const _todo=_sorted.filter(i=>!i.ready&&i.status==='todo'); const _done=_sorted.filter(i=>i.status==='done');
   const _rot = Math.floor(Date.parse(cairoDateStr()+'T12:00:00Z')/864e5) % Math.max(1,_todo.length);
@@ -3099,7 +3108,7 @@ function dailyChecklistHtml(){
   /* v129.23.2 — leader-call banner line inside «يومك» (Mina: the call
      looked like chat and players could miss it). */
   const callLine = ''; /* v129.47 dedupe: leader call = splash + city banner only, not يومك */
-  const targetLine = targetDistrictId() ? `<button class="day-row target-day-row" onclick="window.__dayGo('citywar','','')"><span class="day-label">${districtNameSafe(targetDistrictId())} <small class="muted">×2</small></span><span class="day-chip todo">➜</span></button>` : '';
+  const targetLine = targetDistrictId() ? `<button class="day-row target-day-row" onclick="window.__dayGo('citywar','','')"><span class="day-label">${districtNameSafe(targetDistrictId())} <small class="muted">×2</small></span><span class="day-chip todo"></span></button>` : '';
   return `<div class="card day-card"><h3>يومك ${left>0?'<span class="day-badge">'+left+'</span>':'<span class="day-badge done">✓</span>'}</h3>${dayMilestoneHtml()}${callLine}${targetLine}${evLine}${rows}</div>`;
 }
 function playNowHtml(){ const en=Math.round(num(state.energy,0));
@@ -3865,7 +3874,7 @@ function nextGoal(){
 function nextGoalHtml(){
   const g = nextGoal();
   if(!g) return '';
-  return `<div class="card next-goal-bar" onclick="window.__nextGoalGo('${g.screen}','${g.tab||''}')"><span class="next-goal-txt"><b>اعمل إيه دلوقتي؟</b> ${g.text}</span><span class="next-goal-arrow">➜</span></div>`;
+  return `<div class="card next-goal-bar" onclick="window.__nextGoalGo('${g.screen}','${g.tab||''}')"><span class="next-goal-txt"><b>اعمل إيه دلوقتي؟</b> ${g.text}</span><span class="next-goal-arrow"></span></div>`;
 }
 window.__nextGoalGo = (screen, tab)=>{
   if(screen==='character'){ go('character'); setTimeout(()=>{ const el=document.getElementById('train-card'); if(el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 60); return; }
@@ -3955,7 +3964,7 @@ function renderCharacter(){
     equipped count, the weapon, and a warning dot on empty slots. */''}
   ${(()=>{ const eqCount = slots.filter(s=>state.equipped[s.slot]).length;
     const wid = state.equipped.weapon; const wit = wid?findItem(wid):null;
-    return `<button class="card equip-open-btn" onclick="window.__openEquipment()"><span class="equip-open-ic">${ic('swords')}${eqCount<slots.length?'<i class="equip-warn-dot"></i>':''}</span><span class="equip-open-txt"><b>المعدات</b> <span class="muted">${eqCount}/${slots.length}</span></span><span class="equip-open-arrow">➜</span></button>`; })()}
+    return `<button class="card equip-open-btn" onclick="window.__openEquipment()"><span class="equip-open-ic">${ic('swords')}${eqCount<slots.length?'<i class="equip-warn-dot"></i>':''}</span><span class="equip-open-txt"><b>المعدات</b> <span class="muted">${eqCount}/${slots.length}</span></span><span class="equip-open-arrow"></span></button>`; })()}
   ${/* v62 — the activity card is gone (Mina: it was useless — 7 identical training lines in one minute). logActivity() itself stays; other code still calls it. */''}
   ` + topHtml; /* v129.17 fix pass 2 — Legacy (prestige) removed entirely per Mina 2026-12-12 «شيل الإرث خالص»: no entry card, no reset path. An already-earned state.legacy gold bonus keeps applying via legacyMult (not stripped). */
   startEmbers(); /* v94 — (re)bind the living-background canvas after the screen's innerHTML was replaced */
@@ -4107,7 +4116,8 @@ window.__gift = async ()=>{
   if(!preSaved) return toast('تعذّر الاتصال بالسيرفر — لم يُستبدل الكود، حاول لاحقاً');
   let res;
   try{
-    const { data, error } = await sb.rpc('redeem_gift_code', { p_code:code });
+    toast('جارٍ التحقق من الكود…');
+    const { data, error } = await withTimeout(sb.rpc('redeem_gift_code', { p_code:code }), 10000, 'gift'); /* v129.55 invalid code never hangs silently */
     if(error) throw error;
     res=data;
   }catch(e){
@@ -4240,13 +4250,13 @@ function renderContracts(){
    label uses that days-until-buyable, so "يظهر غداً" really means tomorrow. */
 /* v129.22 — wandering trader EXCLUSIVES rework (Mina 2026-12-12
    «عاوز تطورو بالحصرية», spec trader-exclusives-2026-12-12): four
-   shelves — daily deal (−45%, 1/day, Cairo midnight) · exclusives
+   shelves — daily deal (-45%, 1/day, Cairo midnight) · exclusives
    (tx1–tx10 + بومة القافلة, 3-day rotation, once per lifetime) ·
    materials (shadow-stone bundles, cap 10 stones/cycle) · legacy wt*
    shelf (3 rotating, 1/day each). The old global 1-buy/day cap is
    gone; limits are per shelf. Mixed prices pay gold+stones atomically;
    sell-back is half the gold part only (stones never refunded), so
-   even the −45% deal cannot loop (pay 55% → sell 50%). */
+   even the -45% deal cannot loop (pay 55% → sell 50%). */
 function traderCycleNow(){ return Math.floor(Math.floor(Date.now()/864e5)/3); }
 function traderEnsureState(){
   const cycle = traderCycleNow();
@@ -4612,7 +4622,7 @@ function renderArena(){ /* v129.47 target line in players card below */
   $('#screen-arena').innerHTML = screenHead('arena') + hubTabsHtml('arena','arena') + `
   <div class="entry-grid">
     <div class="card entry-card" onclick="window.__goScreen('tower')"><span class="entry-ic">${ic('tower')}</span><b>برج الظل</b><span class="muted">أفضل طابق: ${Math.max(Math.max(0, Math.round(num(tw.best, 0))), Math.max(1, Math.round(num(tw.floor, 1))))}/100</span></div>
-    <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">${ic('hole')}</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?'أكملتها اليوم':(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
+    <div class="card entry-card" onclick="window.__goScreen('dungeon')"><span class="entry-ic">${ic('hole')}</span><b>الزنزانة اليومية</b><span class="muted">${dg.done?(dg.outcome==='fell'?'سقطت عند '+dg.rooms+'/5':dg.outcome==='exit'?'خرجت بالغنائم':'أكملتها اليوم'):(dg.rooms>0?'الغرفة '+(dg.rooms+1)+' من 5':'5 غرف بانتظارك')}</span></div>
   </div>
   ${frostBossCardHtml()}
   <div class="card board-card"><h3>لاعبون حقيقيون</h3><p class="muted">الفوز: +${previewGold(Math.round(160*(typeof factionBuffMult==='function'?factionBuffMult('pvp'):1)),'plain')} ${goldIcon()} · +2 ${SHARD_GEM} · +${previewXp(50)} خبرة · نقاط حرب ودوري</p>
@@ -4784,6 +4794,11 @@ function frostEnsureDaily(){
   if(!ef.daily || typeof ef.daily!=='object') ef.daily = { date:'', prog:{}, claimed:{} };
   const today = frostCairoDateStr();
   if(isFrostEventNow() && ef.daily.date!==today) ef.daily = { date:today, prog:{}, claimed:{} };
+  /* v129.55 d10 shield already broken today -> counts done (server mirrors in SQL42) */
+  try{ const c=(typeof frostBossCache==='function')?frostBossCache():null;
+    if(c && ef.daily.date===today && (c.enraged || c.finished || Math.round(num(c.tier,1))>1 || (Math.round(num(c.shield_max,0))>0 && Math.round(num(c.shield,0))===0 && c.spawned))){
+      ef.daily.prog=ef.daily.prog||{}; if(Math.round(num(ef.daily.prog.d10,0))<1) ef.daily.prog.d10=1;
+    } }catch(e){}
   return ef.daily;
 }
 function frostDailyCount(id, amt){
@@ -5110,7 +5125,7 @@ function frostBossCardHtml(){
      Shop → Market tab, damage board → leaderboard tab, quests →
      Quests «اليوم» only. Details behind the ؟ help modal. */
   const tokenChip = `<button class="frost-token-chip" onclick="window.__goMarketTab('frost')">${ic('snowflake')} عملاتي: <b>${fmt(Math.max(0, Math.round(num(ef.tokens, 0))))}</b> · المتجر</button>`;
-  return `<div class="card boss-card frost-boss-card"><div class="frost-boss-head"><p class="boss-weekly-tag frost-boss-tag">أسبوع الصقيع · الدرجة ${tier} من 3</p><button class="help-btn frost-help-btn" onclick="window.__frostBossHelp()" aria-label="مساعدة">؟</button></div><h3>${tierDef.name}</h3>${imgTag('event-frost-king','item-img','ملك الصقيع')}${banner}${shield>0?`<div class="bar-track frost-shield-track"><i class="bar-fill frost-shield-fill" style="width:${shieldPct}%"></i></div><p class="boss-hp-num">الدرع الجليدي: ${fmt(shield)}/${fmt(shieldMax)}</p>`:''}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${pct}%"></i></div>${hpLine}<p class="frost-my-line">مساهمتك: <b>${num(c.my_pct, 0)}%</b> من الصحة والدرع · ضرر ${fmt(c.my_damage||0)} · ${fmt(c.my_hits||0)} ضربة${enraged&&!finished?' · <span class="frost-enrage">غضب: الضربة 4 طاقة</span>':''}</p>${claimBtns}${attackBtn}<p class="frost-chip-row">${tokenChip}</p></div>`;
+  return `<div class="card boss-card frost-boss-card"><div class="frost-boss-head"><p class="boss-weekly-tag frost-boss-tag">أسبوع الصقيع · الدرجة ${tier} من 3</p><button class="help-btn frost-help-btn" onclick="window.__frostBossHelp()" aria-label="مساعدة">؟</button></div><h3>${tierDef.name}</h3>${imgTag('event-frost-king','item-img','ملك الصقيع')}${banner}${shield>0?`<div class="bar-track frost-shield-track"><i class="bar-fill frost-shield-fill" style="width:${shieldPct}%"></i></div><p class="boss-hp-num">الدرع الجليدي: ${fmt(shield)}/${fmt(shieldMax)}</p>`:''}<div class="bar-track boss-hp-track"><i class="bar-fill boss-hp-fill" style="width:${pct}%"></i></div>${hpLine}<p class="frost-my-line">مساهمتك: <b>${num(c.my_pct,0)<1?num(c.my_pct,0).toFixed(2):num(c.my_pct,0)}%</b> من الصحة والدرع · ضرر ${fmt(c.my_damage||0)} · ${fmt(c.my_hits||0)} ضربة${enraged&&!finished?' · <span class="frost-enrage">غضب: الضربة 4 طاقة</span>':''}</p>${claimBtns}${attackBtn}<p class="frost-chip-row">${tokenChip}</p></div>`;
 }
 window.__frostBossHelp = ()=>{
   const c = frostBossCache();
@@ -5184,7 +5199,7 @@ window.__attackFrostBoss = async ()=>{
   frostDailyCount('d1', 1);
   if(nova) frostDailyCount('d2', 1);
   frostDailyCount('d5', 1);
-  if(data.shield_broken || data.killed_tier) frostDailyCount('d10', 1);
+  if(data.shield_broken || data.killed_tier || Math.round(num(data.shield,0))>0) frostDailyCount('d10', 1); /* v129.55 any shield hit counts, not only the breaker */
   const hitGold = wasEnraged ? 25 : 15;
   state.gold += hitGold; const hitBonus = trackGold(hitGold); const hitTotal = hitGold + hitBonus;
   /* Refresh the shared cache from the hit response itself (no extra
@@ -5474,20 +5489,20 @@ async function finishPvp(opponent){
        match never fails over the new columns. */
     try{ const { data:rpcData, error:rpcErr } = await sb.rpc('pvp_record_match', { p_winner_id:baseRow.winner_id, p_loser_id:baseRow.loser_id, p_winner_name:baseRow.winner_name, p_loser_name:baseRow.loser_name, p_winner_elo_after:baseRow.winner_elo_after, p_loser_elo_after:baseRow.loser_elo_after, p_winner_gold:baseRow.winner_gold, p_loser_gold:baseRow.loser_gold });
       if(rpcErr) throw rpcErr;
-      if(rpcData && rpcData.ok===false && rpcData.error==='rate_limited'){ toast('وصلت لحد المبارزات المؤقت — حاول لاحقاً'); return false; }
-      if(rpcData && rpcData.ok===false && rpcData.error==='pair_cooldown'){ toast('قاتلت هذا اللاعب مؤخراً — التحدي التالي ضده بعد 30 دقيقة من آخر مباراة بينكما'); return false; }
+      if(rpcData && rpcData.ok===false && rpcData.error==='rate_limited'){ battleToastBuffer=null; toast('وصلت لحد المبارزات المؤقت — حاول لاحقاً'); return false; }
+      if(rpcData && rpcData.ok===false && rpcData.error==='pair_cooldown'){ battleToastBuffer=null; toast('قاتلت هذا اللاعب مؤخراً — التحدي التالي ضده بعد 30 دقيقة من آخر مباراة بينكما'); return false; }
       if(rpcData && rpcData.ok){ matchId = rpcData.id;
         /* v129.47 SQL31 derives Elo/gold server-side: adopt its Elo so
            toast, snapshot and the other side's claim all agree. */
         const _srvElo = win ? rpcData.winner_elo_after : rpcData.loser_elo_after;
         if(_srvElo!=null && isFinite(num(_srvElo, NaN))) myEloAfter = Math.round(num(_srvElo, myEloAfter));
       }
-    }catch(e){ if(e && /pair_cooldown/.test(String(e.message||e))){ toast('قاتلت هذا اللاعب مؤخراً — التحدي التالي ضده بعد 30 دقيقة من آخر مباراة بينكما'); return false; } if(rpcMissingErr(e)){ try{ const { data:insRows } = await sb.from('pvp_matches').insert({ ...baseRow, winner_faction: win?state.faction:(opponent.faction||null), loser_faction: win?(opponent.faction||null):state.faction, winner_level: win?myLevel:oppLevel, loser_level: win?oppLevel:myLevel }).select('id'); matchId = insRows && insRows[0] && insRows[0].id; }catch(e2){} } } }
+    }catch(e){ if(e && /pair_cooldown/.test(String(e.message||e))){ battleToastBuffer=null; toast('قاتلت هذا اللاعب مؤخراً — التحدي التالي ضده بعد 30 دقيقة من آخر مباراة بينكما'); return false; } if(rpcMissingErr(e)){ try{ const { data:insRows } = await sb.from('pvp_matches').insert({ ...baseRow, winner_faction: win?state.faction:(opponent.faction||null), loser_faction: win?(opponent.faction||null):state.faction, winner_level: win?myLevel:oppLevel, loser_level: win?oppLevel:myLevel }).select('id'); matchId = insRows && insRows[0] && insRows[0].id; }catch(e2){} } } }
   /* v129.11 (L-20) — رسم الدخول 4 طاقة يُخصم هنا فقط، بعد نجاح إدخال صف
      المباراة. فشل الإدخال (بلا اتصال/RLS) يُجهض المباراة قبل المشهد
      وقبل أي خصم، فلا تُفقد طاقة على مباراة غير مسجلة. */
   if(!matchId){
-    toast(sb ? 'تعذّر بدء المباراة — تحقق من الاتصال وحاول مجدداً' : 'تعذّر بدء المباراة — لا يوجد اتصال بالسحابة');
+    battleToastBuffer=null; toast(sb ? 'تعذّر بدء المباراة — تحقق من الاتصال وحاول مجدداً' : 'تعذّر بدء المباراة — لا يوجد اتصال بالسحابة');
     return false;
   }
   state.energy = Math.max(0, Math.round(num(state.energy, 0)) - 4);
@@ -6057,16 +6072,16 @@ function arenaNormalize(rows){
     avatar:cleanStr(p.avatar||'av1','av1'), updated_at:p.updated_at
   }));
 }
-function arenaQuery(){
+function arenaQuery(forSearch){
   let q = sb.from('profiles_public').select('id, username, faction, level, elo, power_cache, pvp_wins, pvp_losses, avatar, updated_at').neq('id', user.id);
-  if(arenaFilter.faction) q=q.eq('faction', arenaFilter.faction);
-  if(arenaFilter.online) q=q.gte('updated_at', new Date(Date.now()-15*60*1000).toISOString());
-  if(arenaFilter.near){ const lv=Math.max(1,Math.round(num(state.level,1))); q=q.gte('level', Math.max(1,lv-3)).lte('level', lv+3); }
+  if(!forSearch && arenaFilter.faction) q=q.eq('faction', arenaFilter.faction);
+  if(!forSearch && arenaFilter.online) q=q.gte('updated_at', new Date(Date.now()-15*60*1000).toISOString());
+  if(!forSearch && arenaFilter.near){ const lv=Math.max(1,Math.round(num(state.level,1))); q=q.gte('level', Math.max(1,lv-3)).lte('level', lv+3); }
   return q;
 }
-window.__arenaFind = ()=>{ arenaFilter.mode='find'; arenaFilter.query=''; loadBoardPlayers(); };
+window.__arenaFind = ()=>{ arenaFilter.mode='find'; arenaFilter.query=''; arenaSeenIds=[]; const el=$('#board-players'); if(el) el.innerHTML='<p class="muted">جارٍ البحث عن خصوم مناسبين…</p>'; loadBoardPlayers(); }; /* v129.55 visible feedback */
 window.__arenaSearch = ()=>{ const inp=document.getElementById('arena-search-input'); arenaFilter.query=inp?cleanStr(inp.value,'').trim():''; arenaFilter.mode=arenaFilter.query?'search':'find'; loadBoardPlayers(); };
-window.__arenaFilter = (k,v)=>{ arenaFilter[k]=v; arenaSeenIds=[]; renderArena(); };
+window.__arenaFilter = (k,v)=>{ arenaFilter[k]=v; arenaSeenIds=[]; renderArena(); const el=$('#board-players'); if(el) el.innerHTML='<p class="muted">جارٍ تطبيق الفلتر…</p>'; loadBoardPlayers(); }; /* v129.55 filter visibly reloads list */
 function arenaPlayerCard(p, myPow, today){
   const f = D.factions.find(x=>x.id===p.faction) || D.factions[0];
   const online = p.updated_at && (Date.now() - new Date(p.updated_at).getTime() < 15*60*1000);
@@ -6086,19 +6101,19 @@ async function loadBoardPlayers(){
     const myPow=Math.round(calcPower()*potionCombatMult());
     const today=todayStr();
     let myRank=1;
-    try{ const rc=await sb.from('profiles_public').select('id',{count:'exact',head:true}).gt('elo',myElo).neq('id',user.id); if(rc && typeof rc.count==='number') myRank=rc.count+1; }catch(e){}
+    try{ const rc=await sb.from('profiles_public').select('id',{count:'exact',head:true}).gt('elo',myElo).neq('id',user.id).not('username','like',BOARD_TEST_PREFIX+'%'); /* v129.55 same population as general leaderboard */ if(rc && typeof rc.count==='number') myRank=rc.count+1; }catch(e){}
     const myWins=Math.max(0,Math.round(num(state.realPvpWins,0))), myLosses=Math.max(0,Math.round(num(state.realPvpLosses,0)));
     const myRow = `<div class="card board-player-card lb-me"><div class="rival-top"><div class="rival-info"><h3>${escHtml(cleanStr(state.name,'لاعب'))} (أنت)</h3><p class="rival-faction">ترتيبك #${myRank} · تقييم القتال ${myElo}</p><p>${ic('swords')} قوتك ${myPow}${potionCombatMult()>1?' (مع الجرعة)':''}</p><p class="muted">${myWins} فوز/${myLosses} خسارة</p></div></div></div>`;
     let mainRows=[];
     if(arenaFilter.mode==='search' && arenaFilter.query){
       const safe=arenaFilter.query.replace(/[%_\\]/g,'');
-      const r=await arenaQuery().ilike('username','%'+safe+'%').order('elo',{ascending:false}).limit(20);
+      const r=await arenaQuery(true).ilike('username' /* v129.55 name search ignores near/online/faction filters */,'%'+safe+'%').order('elo',{ascending:false}).limit(20);
       mainRows=arenaNormalize(r&&r.data).slice(0,10);
     } else {
       const r=await arenaQuery().order('updated_at',{ascending:false}).limit(20);
       mainRows=arenaPickThree(arenaNormalize(r&&r.data), myLevel, myElo, myPow);
     }
-    const tr=await sb.from('profiles_public').select('id, username, faction, level, elo, power_cache, pvp_wins, pvp_losses, avatar, updated_at').neq('id',user.id).order('elo',{ascending:false}).limit(10);
+    const tr=await sb.from('profiles_public').select('id, username, faction, level, elo, power_cache, pvp_wins, pvp_losses, avatar, updated_at').neq('id',user.id).not('username','like',BOARD_TEST_PREFIX+'%').order('elo',{ascending:false}).limit(10); /* v129.55 top10 not silently top9 */
     const topRows=arenaNormalize(tr&&tr.data);
     const seen={}; boardPlayersCache=[];
     mainRows.concat(topRows).forEach(p=>{ if(!seen[p.id]){ seen[p.id]=1; boardPlayersCache.push({id:p.id,username:p.username,elo:p._elo,power:p._power,faction:p.faction,level:p._level,avatar:p.avatar}); } });
@@ -6408,11 +6423,11 @@ function districtPanelHtml(d, idx){
   const bars = ['shadow','blood','void','tech'].map(fid=>{ const f=D.factions.find(x=>x.id===fid); return `<div class="district-bar-row"><span class="db-name" style="color:${fColor[f.id]};${fGlow(f.id,'text-shadow')}">${f.name}</span><div class="bar-track district-bar"><i class="bar-fill" style="width:${pctOf[f.id]}%;background:${fColor[f.id]}"></i></div><b class="db-num">${pctOf[f.id]}%</b></div>`; }).join('');
   const sortedPts = Object.entries(dp).sort((a,b)=>b[1]-a[1]);
   const ctrlMargin = sortedPts.length>1 ? sortedPts[0][1]-sortedPts[1][1] : 999;
-  const statusPill = ctrlMargin<=50 ? '<span class="district-pill status">مدمرة / متنازع عليها</span>' : (mine ? '<span class="district-pill" style="background:#D4AF3722;color:#D4AF37;border:1px solid #D4AF37">آمنة — فصيلك يسيطر</span>' : '<span class="district-pill" style="background:#6b728022;color:#6b7280;border:1px solid #6b7280">مسيطر عليها</span>');
+  const statusPill = !ctrlId ? '<span class="district-pill status">بلا نقاط سيطرة بعد</span>' : ctrlMargin<=50 ? '<span class="district-pill status">مدمرة / متنازع عليها</span>' : (mine ? '<span class="district-pill" style="background:#D4AF3722;color:#D4AF37;border:1px solid #D4AF37">آمنة — فصيلك يسيطر</span>' : '<span class="district-pill" style="background:#6b728022;color:#6b7280;border:1px solid #6b7280">مسيطر عليها</span>');
   const bonusLine = d.bonus ? `<p class="gold">${d.bonus}</p>` : '<p class="muted">لا يوجد تعزيز لهذا الحي بعد.</p>';
   const controlLine = !ctrlId ? 'لا مسيطر على هذا الحي بعد — نقاط الحرب تصنع السيطرة.' : (typeof districtControls==='function' && districtControls(d.id)===state.faction ? 'فصيلك يسيطر على هذه المنطقة — التعزيز مفعّل لك.' : (mine ? 'فصيلك متقدم هنا — التعزيز يُفعَّل عند تأكيد السيطرة من الخادم.' : 'فصيلك لا يسيطر على هذه المنطقة بعد.')); /* v129.53 */
   const targetBanner = isTargetDistrict(d.id) ? '<p class="district-target-banner">الحي المستهدف لفصيلك — نقاط الحرب ×2</p>' : '';
-  return `<div class="district-panel" id="district-panel-${d.id}"><div class="district-panel-head"><h4>${d.name}</h4><button type="button" class="btn small" onclick="window.__toggleWarDistrict('${d.id}',true)">إغلاق</button></div><div class="district-pills"><span class="district-pill" style="background:${(fColor[ctrl.id]||'#6b7280')}22;color:${fColor[ctrl.id]||'#6b7280'};border:1px solid ${fColor[ctrl.id]||'#6b7280'};${ctrl.id?fGlow(ctrl.id,'box-shadow'):''}">المسيطر: ${!ctrlId?'لا مسيطر بعد':(mine?'فصيلك':FACTION_ICONS[ctrl.id]+' '+ctrl.name)}</span>${statusPill}</div>${targetBanner}${bonusLine}<p class="muted district-share-label">سيطرة الحي${(typeof districtCacheLive!=='undefined'&&districtCacheLive)?'':' — تُحمَّل من الخادم…'}</p>${bars}<p class="${mine?'green':'muted'}">${controlLine}</p>${districtOwnerHtml(d, idx)}</div>`;
+  return `<div class="district-panel" id="district-panel-${d.id}"><div class="district-panel-head"><h4>${d.name}</h4><button type="button" class="btn small" onclick="window.__toggleWarDistrict('${d.id}',true)">إغلاق</button></div><div class="district-pills"><span class="district-pill" style="background:${(fColor[ctrl.id]||'#6b7280')}22;color:${fColor[ctrl.id]||'#6b7280'};border:1px solid ${fColor[ctrl.id]||'#6b7280'};${ctrl.id?fGlow(ctrl.id,'box-shadow'):''}">سيطرة الفصائل: ${!ctrlId?'لا فصيل مسيطر بعد':(mine?'فصيلك':FACTION_ICONS[ctrl.id]+' '+ctrl.name)}</span>${statusPill}</div>${targetBanner}${bonusLine}<p class="muted">الملكية شخصية (المالك يجمع الضريبة) والسيطرة للفصائل بنقاط الحرب — قد يوجد مالك بلا فصيل مسيطر.</p><p class="muted district-share-label">سيطرة الحي${(typeof districtCacheLive!=='undefined'&&districtCacheLive)?'':' — تُحمَّل من الخادم…'}</p>${bars}<p class="${mine?'green':'muted'}">${controlLine}</p>${districtOwnerHtml(d, idx)}</div>`;
 }
 function livingCityHtml(){
   const fColor = { shadow:'#8B5CF6', tech:'#22D3EE', blood:'#E63956', void:'#A5B4FC' };
@@ -7108,7 +7123,7 @@ function leaderCallBannerHtml(place){
     <div class="leader-call-emblem-wrap">${emblem}</div>
     <div class="leader-call-body"><p class="leader-call-head">${war?ic('swords')+' نداء حرب':'نداء الزعيم'} — <b>${cleanStr(n.author_name,'لاعب')}</b> <small class="muted">متبقي ${leftH} ساعة</small></p>
     <p class="leader-call-text">${cleanStr(n.text,'')}</p></div>
-    <button class="leader-call-dismiss" aria-label="إخفاء النداء" onclick="window.__dismissLeaderCall('${key}')">✕</button>
+    <button class="leader-call-dismiss" aria-label="إخفاء النداء" onclick="window.__dismissLeaderCall('${key}')">×</button>
   </div>`;
 }
 window.__dismissLeaderCall = (key)=>{
@@ -7991,6 +8006,7 @@ window.__buyListing = async (lid)=>{ /* v129.41 C2/M6: everything from server ro
   if(!it) return toast('عنصر غير معروف');
   if(it.kind==='trader') return toast('أسلحة التاجر لا تُباع في سوق اللاعبين');
   if(String(row.seller_id)===String(user.id)) return toast('لا يمكنك شراء عرضك الخاص');
+  if((state.inventory||[]).includes(row.item_id)) return toast('تملك هذا العنصر بالفعل');
   const price = Math.round(num(row.price, 0));
   if(price<=0 || price > storeGoldValue(it)*2) return toast('سعر العرض غير صالح');
   if(Math.round(num(state.gold,0))<price) return toast('ذهب غير كافٍ');
@@ -8000,7 +8016,7 @@ window.__buyListing = async (lid)=>{ /* v129.41 C2/M6: everything from server ro
   try{ const { data:rpcData, error:rpcErr } = await sb.rpc('market_buy_listing', { p_listing_id: lid });
     if(rpcErr) throw rpcErr;
     if(rpcData && rpcData.ok && rpcData.item_id===row.item_id && Math.round(num(rpcData.price,0))===price) bought=true;
-    else { state.pendingMarket=null; await saveCloud(); loadPlayerMarket(); return toast('بِيع هذا العرض بالفعل — جرّب عرضاً آخر'); }
+    else { state.pendingMarket=null; await saveCloud(); loadPlayerMarket(); return toast(rpcData && rpcData.error==='already_owned' ? 'تملك هذا العنصر بالفعل' : rpcData && rpcData.error==='insufficient' ? 'ذهب غير كافٍ' : 'بِيع هذا العرض بالفعل — جرّب عرضاً آخر'); }
   }catch(e){ state.pendingMarket=null; await saveCloud(); loadPlayerMarket(); return toast('تعذّر إتمام الشراء — حاول لاحقاً'); } /* v129.47 no direct-delete fallback */
   if(!bought) return toast('تعذّر إتمام الشراء — حاول لاحقاً');
   state.gold=Math.round(num(state.gold,0))-price;
@@ -8595,12 +8611,12 @@ function renderLeaderboard(){
     const myRank = weeklyRank(weeklyPts, weekKey());
     const last = state.tournamentLast||null;
     const rows = [{ name:cleanStr(state.name, 'لاعب')+' (أنت)', pts:weeklyPts, me:true }]; /* v129.54 real only */
-    $('#screen-leaderboard').innerHTML = tabsHtml + `<div class="card weekly-card"><h3 class="weekly-title">دوري النقاط الأسبوعي — نقاطك هذا الأسبوع: ${weeklyPts} · ترتيبك #${myRank}</h3>
+    $('#screen-leaderboard').innerHTML = tabsHtml + `<div class="card weekly-card"><h3 class="weekly-title">دوري النقاط الأسبوعي — نقاطك هذا الأسبوع: ${weeklyPts} · مركز الجائزة #${myRank}</h3>
   <p class="weekly-prizes">#1 500${goldIcon()}/20${SHARD_GEM} · #2 300/12 · #3 150/6</p>
   <p class="muted">فوز مبارزة +10 · قتل زعيم الغارة +3 · تتصفّر الاثنين</p>
   <p class="training-note">مراكز الجوائز بالنقاط: #1 من 180 · #2 من 120 · #3 من 60 — لا منافسين وهميين.</p>
   ${last && last.pts>0?`<p><b>نتيجة الأسبوع الماضي:</b> ترتيبك #${last.rank} بنقاط ${last.pts}${last.gold?` — +${last.gold} ${goldIcon()}، +${last.shards} ${SHARD_GEM}`:' — لم تصل للمراكز الثلاثة الأولى'}</p>`:''}
-  ${rows.map((r,i)=>`<div class="lb-rank-row${i<3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${i+1}</span><span class="lb-name">${r.name}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>`;
+  ${rows.map((r,i)=>`<div class="lb-rank-row${myRank<=3?' top3':''}${r.me?' lb-me':''}"><span class="lb-medal">${myRank}</span><span class="lb-name">${r.name}</span><b class="lb-pts">${r.pts} نقطة</b></div>`).join('')}</div>`;
     return;
   }
   if(tab==='hall'){
@@ -9996,7 +10012,7 @@ const DUNGEON_ROOMS = [
 ];
 function dungeonRoomHp(room){
   const lvl=Math.max(1, Math.round(num(state.level,1)));
-  return Math.round((100 + room*60) * (1 + (lvl-1)*0.05))*4; /* v119 (H-18) — ×4 with the one-power rescale. */
+  return Math.round((100 + room*60) * (1 + (lvl-1)*0.05))*2; /* v129.55 playtest: ×4 made rooms 4-5 mathematically unwinnable at low level (1496 HP vs ~150/hit, counter 18-22) */
 }
 /* v118 (Batch 1, C-03) — dungeon room HP persists across attempts (same
    pattern as the tower: bossHp/bossMaxHp on state). Before this, a room
@@ -10029,6 +10045,7 @@ function dungeonChoiceHtml(i){
 }
 function dungeonRoomCleared(roomIdx, gold, stones, note){
   const dg=state.dungeon;
+  if(!dg.secretNext) dg.lootMult=1; /* v129.55 multiplier applies to one room only (secret keeps it for next) */
   dg.lootGold=Math.round(num(dg.lootGold,0))+Math.max(0,Math.round(gold));
   dg.lootStones=Math.round(num(dg.lootStones,0))+Math.max(0,Math.round(stones));
   dg.rooms=roomIdx+1; dg.roomHp=0; dg.roomMaxHp=0;
@@ -10046,7 +10063,7 @@ function dungeonFinish(complete, fell){
   if(fell){ gold=Math.floor(gold/2); stones=Math.floor(stones/2); }
   if(complete){ state.shards+=10; }
   state.gold+=gold; const b=trackGold(gold); state.scrap=(state.scrap||0)+stones;
-  dg.lootGold=0; dg.lootStones=0; dg.decision=false; dg.done=true;
+  dg.lootGold=0; dg.lootStones=0; dg.decision=false; dg.done=true; dg.outcome=complete?'complete':(fell?'fell':'exit'); /* v129.55 honest outcome label */
   if(complete){ markVoidLordDone(); addDistrictPoints('cathedral', state.faction, 10); } /* v129.54 cathedral source */
   /* rare gear chance on full clear */
   let gearNote='';
@@ -10059,7 +10076,7 @@ function dungeonFinish(complete, fell){
   logActivity('زنزانة: '+(gold+b)+' ذهب، '+stones+' أحجار');
   saveOrWarn(); checkVoidPath();
 }
-window.__dungeonContinue=()=>{ const dg=state.dungeon; if(!dg.decision) return; dg.decision=false; dg.lootMult=Math.min(3,(num(dg.lootMult,1)||1)*1.25); renderDungeon(); toast('تكمل أعمق — غنائم الغرفة التالية أكبر، والخطر أكبر.'); saveOrWarn(); };
+window.__dungeonContinue=()=>{ const dg=state.dungeon; if(!dg.decision) return; dg.decision=false; if(dg.secretNext){ dg.secretNext=false; } else dg.lootMult=Math.min(3,(num(dg.lootMult,1)||1)*1.25); /* v129.55 secret ×2 not ×2.5 */ renderDungeon(); toast('تكمل أعمق — غنائم الغرفة التالية أكبر، والخطر أكبر.'); saveOrWarn(); };
 window.__dungeonExit=()=>{ const dg=state.dungeon; if(!dg.decision) return; dungeonFinish(false); };
 window.__dungeonChoice=async (action)=>{
   const dg=state.dungeon; const roomIdx=Math.round(num(dg.rooms,0));
@@ -10073,14 +10090,14 @@ window.__dungeonChoice=async (action)=>{
       if(state.health<=1){ dungeonFinish(false,true); return; }
       dungeonRoomCleared(roomIdx, 0, 1, 'انطلق الفخ! جرحك بـ'+hurt+' صحة لكنك عبرت.'); }
   } else if(action==='treasure'){
-    dg.nextMult=1.35;
+    dg.nextMult=1.15; /* v129.55 was 1.35: mini-boss HP/retaliation impossible at low level */
     const gearRoll=Math.random()<0.04;
     dungeonRoomCleared(roomIdx, Math.round((90+roomIdx*40)*lm*(1)), 1+(Math.random()<0.4?1:0), 'فتحت الكنز!'+(gearRoll?' لمع شيء نادر بين الغنائم…':'')+' حارس الغرفة التالية أقوى.');
     if(gearRoll){ const pool=(D.items||[]).filter(it=>it && it.level && it.level<=Math.max(1,Math.round(num(state.level,1)))+3 && !(state.inventory||[]).includes(it.id) && it.price>0);
       if(pool.length){ const it=pool[Math.floor(Math.random()*pool.length)]; state.inventory.push(it.id); toast('عتاد نادر من الكنز: '+it.name); saveOrWarn(); } }
   } else if(action==='secret'){
-    dg.lootMult=Math.min(3,lm*2); dg.nextMult=0.9;
-    dungeonRoomCleared(roomIdx, 0, 0, 'باب سري! تخطيت الغرفة وغنائم التالية ×2.');
+    dg.lootMult=Math.min(3,lm*2); dg.nextMult=0.9; dg.secretNext=true;
+    dungeonRoomCleared(roomIdx, 0, 0, 'باب سري! تخطيت الغرفة — لا ذهب الآن، وغنائم الغرفة التالية ×2.');
   }
 };
 function renderDungeon(){
@@ -10091,16 +10108,17 @@ function renderDungeon(){
     const cleared = i < dg.rooms;
     const current = entered && !dg.done && i===dg.rooms;
     const hp = current ? dg.roomHp : dungeonRoomHp(i+1);
-    return `<div class="card dungeon-room${cleared?' cleared':''}${current?' current':''}">${imgTag(r.img,'item-img',r.name)}<h3>الغرفة ${i+1}: ${r.name}</h3><p>${r.desc}</p><p>صحة العدو: ${hp}</p>${cleared?'<p><b>تم تطهيرها</b></p>':current?(dg.decision?'':dungeonChoiceHtml(i)):'<p class="muted">مقفلة</p>'}</div>`;
+    return `<div class="card dungeon-room${cleared?' cleared':''}${current?' current':''}">${imgTag(r.img,'item-img',r.name)}<h3>الغرفة ${i+1}: ${r.name}</h3><p>${r.desc}</p><p>صحة العدو: ${hp}${current&&dg.roomMaxHp?' من '+dg.roomMaxHp:''}</p>${current&&dg.roomMaxHp?'<div class="bar-track"><i class="bar-fill" style="width:'+Math.max(0,Math.min(100,Math.round(hp/dg.roomMaxHp*100)))+'%"></i></div>':''}${cleared?'<p><b>تم تطهيرها</b></p>':current?(dg.decision?'':dungeonChoiceHtml(i)):'<p class="muted">مقفلة</p>'}</div>`;
   }).join('');
   $('#screen-dungeon').innerHTML = screenHead('dungeon') + `
-  <div class="card dungeon-head">${imgTag('dungeon-entrance','item-img','مدخل الزنزانة')}<p>دخولك اليوم: ${dg.entries} · الغرف المطهّرة: ${dg.rooms}/5 ${dg.done?'أكملتها اليوم!':''}</p>
+  <div class="card dungeon-head">${imgTag('dungeon-entrance','item-img','مدخل الزنزانة')}<p>دخولك اليوم: ${dg.entries} · الغرف المطهّرة: ${dg.rooms}/5 ${dg.done?(dg.outcome==='fell'?'سقطت عند '+dg.rooms+'/5 اليوم':dg.outcome==='exit'?'خرجت بالغنائم اليوم':'أكملتها اليوم!'):''}</p>
   ${!entered ? `<button class="btn primary" onclick="window.__enterDungeon()">ادخل الزنزانة (مجاني)</button>` : (dg.done ? ((dg.extraDate===todayStr() && dg.extraEntries>=1) ? `<button class="btn" disabled>الدخول الإضافي مستخدم اليوم</button>` : `<button class="btn" onclick="window.__enterDungeon(true)">دخول إضافي · 5 ${SHARD_GEM} (مرة/يوم) — غنائم كاملة</button>`) : '')}</div>
   ${entered&&!dg.done?`<div class="card dungeon-loot"><h3>غنائمك المعلقة</h3><p><b>${Math.round(num(dg.lootGold,0))} ذهب · ${Math.round(num(dg.lootStones,0))} أحجار ظل</b> — تخرج بها الآن، أو تكمل وتخاطر بنصفها لو سقطت.</p>${dg.decision?`<button class="btn primary" onclick="window.__dungeonContinue()">أكمل للغرفة التالية (مخاطرة)</button> <button class="btn" onclick="window.__dungeonExit()">اخرج بالغنائم</button>`:''}</div>`:''}
   ${entered?roomsHtml:''}`;
 }
 window.__enterDungeon = async (extra)=>{
   const dg = state.dungeon;
+  if(Math.round(num(state.health,100)) < Math.max(20, Math.round(num(state.maxHealth,100)*0.25))) return toast('صحتك منخفضة ('+Math.round(num(state.health,100))+') — عالج نفسك أولاً حتى لا تسقط من أول ضربة'); /* v129.55 */
   if(extra){
     if(state.shards<5) return toast('شظايا غير كافية (تحتاج 5)');
     if(!dg.done) return toast('أكمل جولتك الحالية أولاً — الدخول الإضافي بعد إكمال الزنزانة');
@@ -10109,7 +10127,7 @@ window.__enterDungeon = async (extra)=>{
     /* v129.11 (M-01 + L-09) — trapRoom لا يُصفَّر هنا عمداً: الفخ مرة/غرفة/يوم. */
   }
   else { if(dg.entries>0) return toast('دخلت الزنزانة اليوم بالفعل — الدخول الإضافي 5 '+SHARD_TXT+''); dg.entries=1; dg.rooms=0; dg.done=false; dg.roomHp=0; dg.roomMaxHp=0; dg.trapRoom=null; dg.extra=false; dg.lootGold=0; dg.lootStones=0; dg.decision=false; dg.nextMult=1; dg.lootMult=1; dg.path=''; }
-  renderTop(); renderDungeon(); toast('دخلت الزنزانة — بالتوفيق!'); saveOrWarn();
+  renderTop(); renderDungeon(); toast(extra?('دخول إضافي −5 شظايا — رصيدك '+Math.round(num(state.shards,0))+' — بالتوفيق!'):'دخلت الزنزانة — بالتوفيق!'); if(extra && typeof logActivity==='function') logActivity('دخول زنزانة إضافي −5 شظايا'); saveOrWarn();
 };
 window.__fightDungeonRoom = async (roomIdx, kind)=>{
   const dg = state.dungeon;
@@ -10126,12 +10144,12 @@ window.__fightDungeonRoom = async (roomIdx, kind)=>{
   const dmg = combatChoiceDmg(c.kind, baseDmg).dmg;
   if(c.kind==='trap') dg.trapRoom = roomIdx+1;
   dg.roomHp = Math.max(0, hp - dmg);
-  const counter = dg.roomHp>0 ? Math.max(2, Math.round((6+roomIdx*4)*(num(dg.nextMult,1)||1))) : 0;
+  const counter = dg.roomHp>0 ? Math.max(2, Math.round((3+roomIdx*2)*(num(dg.nextMult,1)||1))) : 0; /* v129.55 counter halved with HP */
   if(counter) state.health=Math.max(0, Math.round(num(state.health,100))-counter);
   if(state.health<=0){ state.health=1; dungeonFinish(false,true); return; }
   if(dg.roomHp<=0){
     const gold = Math.round((40 + (roomIdx+1)*20) * legacyMult() * (1) * (num(dg.lootMult,1)||1)); /* v129.53 pool, claimed on exit/complete */
-    dg.nextMult=1; dg.lootMult=1;
+    dg.nextMult=1; dg.lootMult=1; dg.secretNext=false;
     dungeonRoomCleared(roomIdx, gold, 1+rollStoneBonus(), 'طهّرت «'+r.name+'»!');
   } else {
     renderTop(); renderDungeon();
