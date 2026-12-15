@@ -792,6 +792,12 @@ function sanitizeState(s, row){
   s.potions = (s.potions && typeof s.potions==='object') ? s.potions : {};
   ['combat','wealth','war'].forEach(cat=>{ const p=s.potions[cat]; if(!p || typeof p!=='object' || !(D.potions||[]).some(x=>x.id===p.id) || Math.max(0, Math.round(num(p.until, 0)))<=Date.now()) delete s.potions[cat]; else s.potions[cat]={ id:p.id, until:Math.max(0, Math.round(num(p.until, 0))) }; });
   s.passClaimed = Array.isArray(s.passClaimed) ? s.passClaimed.filter(x=>Number.isFinite(Number(x)) && Number(x)>=1 && Number(x)<=20).map(x=>Math.round(Number(x))) : [];
+  /* v129.55 — saves from before the season reset have no passSeason:
+     their passXp was earned THIS season, so a missing/invalid
+     passSeason means the current season (keep passXp). Only a real
+     older season number resets in awardPassXp. */
+  if(!(Number.isFinite(Number(s.passSeason)) && Math.round(Number(s.passSeason))>0)) s.passSeason = currentSeason();
+  else s.passSeason = Math.round(Number(s.passSeason));
   s.skillCooldownAt = Math.max(0, Math.round(num(s.skillCooldownAt, 0)));
   s.energyAt = Math.max(0, Math.round(num(s.energyAt, 0))); /* v121 (Batch 3, H-06) — last-save timestamp for the offline-energy grant; 0 = unknown (no grant on the first v121 load — the profile updated_at is the fallback there). */
   s.warDeclaredWeek = cleanStr(s.warDeclaredWeek, ''); /* v119 (H-03) — declared-war week gate. */
