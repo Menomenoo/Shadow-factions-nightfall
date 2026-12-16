@@ -1,6 +1,6 @@
 :root{--sp:12px;--bg:#0B0D13;--panel:#141824;--panel2:#1B2033;--line:#2A3050;--text:#EDEFF7;--muted:#9AA3C0;--red:#E63956;--cyan:#22D3EE;--purple:#A855F7;--gold:#F5C542;--green:#22C55E}
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Cairo',system-ui,sans-serif;overflow-x:hidden}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Cairo',system-ui,'Segoe UI Symbol','Noto Sans Symbols 2','Apple Symbols',sans-serif /* v129.56 symbol fallback: no □ in battle/toast glyphs */;overflow-x:hidden}
 img{max-width:100%}
 body{direction:rtl}
 .screen{display:none;min-height:100vh}
