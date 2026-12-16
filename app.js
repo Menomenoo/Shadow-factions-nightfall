@@ -9695,13 +9695,14 @@ window.__challengeDistrict = async (districtId, idx)=>{
     toast('خسرت التحدي — خسرت 1000 ذهب و10 صحة');
   }
 };
+let districtRateLimitToastAt = 0; /* v129.56.2 — throttle the rate-limit toast */
 async function addDistrictPoints(districtId, factionId, pts){
   if(!pts) return;
   if(!sb || !user) return;
   /* v129.11 (L-18) — زيادة ذرية عبر RPC على غرار clan_add_war_points:
      لا قراءة للنقاط ولا كتابة قيمة مطلقة. الكاش المحلي للعرض فقط ويُحدَّث
      بعد نجاح الخادم، لا قبله. */
-  let ok = false;
+  let ok = false, rpcError = '';
   try{
     /* v129.13 (audit HIGH-1) — المعامل الثالث اسمه p_pts في توقيع الدالة
        الحية district_add_points(p_district_id, p_faction_id, p_pts int):
@@ -9710,7 +9711,7 @@ async function addDistrictPoints(districtId, factionId, pts){
        p_pts ← 200 not_signed_in). */
     const { data, error } = await sb.rpc('district_add_points', { p_district_id:districtId, p_faction_id:factionId, p_pts:Math.max(0, Math.round(num(pts, 0))) });
     if(error) throw error;
-    ok = !!(data && data.ok===true); if(ok && typeof markWarAction==='function') markWarAction(); /* v129.51.1 district points = participation */
+    ok = !!(data && data.ok===true); if(!ok) rpcError = (data && data.error) ? String(data.error) : 'unknown'; if(ok && typeof markWarAction==='function') markWarAction(); /* v129.51.1 district points = participation */
     if(ok && data.pts) pts = Math.max(0, Math.round(num(data.pts, pts))); /* v129.44 — الخادم ضاعف نقاط الحي المستهدف */
   }catch(e){
     /* v129.13 (audit HIGH-1) — سجّل الخطأ الحقيقي بدل ابتلاعه: النسخة
@@ -9721,7 +9722,21 @@ async function addDistrictPoints(districtId, factionId, pts){
     if(rpcMissingErr(e)){ return; }
     return;
   }
-  if(!ok) return;
+  if(!ok){
+    /* v129.56.2 — a server rate limit (SQL36) used to swallow district
+       points silently while personal points were granted. Tell the
+       player, throttled to once per 10 minutes; other !ok codes
+       should never happen legitimately, so log them for diagnosis. */
+    if(rpcError === 'rate_limited'){
+      if(Date.now() - districtRateLimitToastAt > 10*60*1000){
+        districtRateLimitToastAt = Date.now();
+        toast('وصلت حد نقاط سيطرة الأحياء مؤقتاً — نقاط الحي لم تُضف هذه المرة');
+      }
+    } else {
+      console.error('[district] addDistrictPoints rejected:', rpcError);
+    }
+    return;
+  }
   /* v129.29 — district flip feeds the war ticker (leader before vs after) */
   let flipFrom = null;
   if(districtCacheLive && districtCache && districtCache[districtId]){
