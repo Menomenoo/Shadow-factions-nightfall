@@ -2605,3 +2605,9 @@ button{font-family:inherit}
 .arena-top-rank{flex:0 0 auto}
 .market-filter-btn,.arena-chip,.district-pill{font-family:inherit}
 button,select,input{font-family:'Cairo',system-ui,'Segoe UI Symbol','Noto Sans Symbols 2',sans-serif}
+
+/* v129.56.4 playtest 2026-12-17: name overlapped level badge/clipped (underscore descender + tight line-height); symbol glyphs tofu on some phones */
+.header-v2 .player-meta{gap:3px;line-height:1.35}
+.header-v2 #player-name{line-height:1.45;padding-bottom:2px;max-width:min(200px,54vw)}
+.header-v2 .level-badge{line-height:1.7;display:inline-block}
+.wheel-pointer{font-size:0;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:18px solid #C0392B;margin:0 auto}
