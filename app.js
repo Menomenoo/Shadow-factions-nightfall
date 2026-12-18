@@ -1773,7 +1773,25 @@ function fridayWarCardHtml(){
       :'<button class="btn primary" '+(open?'':'disabled')+' onclick="window.__fridayBattle()">قاتل في حرب المدينة (4 طاقة)</button> <button class="btn" '+((open&&participated)?'':'disabled')+' onclick="window.__claimFridayWar()">'+(open?(participated?'استلم مكافأة المشاركة':'قاتل أولاً لفتح المكافأة'):'المكافأة وقت الحرب الجمعة 20:00–22:00')+'</button><p class="muted">كل فوز يضيف نقاطاً لحيك المستهدف، والفصيل المسيطر على أكثر الأحياء يفوز بالحرب.</p>')
     +'</div>';
 }
-window.__fridayBattle = async ()=>{ if(!fridayWarOpen()) return toast('حرب المدينة الجمعة 20:00–22:00'); if(state.energy<4) return toast('طاقة غير كافية (تحتاج 4)'); state.energy-=4; const win=Math.random()<Math.min(0.85,0.45+totalPower()/4000); if(win){ state.warPoints+=15; addDistrictPoints(targetDistrictId()||'downtown', state.faction, 15); markWarAction(); toast('فزت في معركة حرب المدينة! +15 نقطة حرب وحي'); } else { state.health=Math.max(1,Math.round(num(state.health,100))-15); markWarAction(); toast('خسرت المعركة — شاركت فصيلك وحصلت على حق المكافأة'); } renderTop(); if(currentScreen==='citywar') renderCityWar(); saveOrWarn(); }; /* v129.54 real Friday battle */
+window.__fridayBattle = async ()=>{ /* v129.56.6 — الخسارة أيضاً تنشئ إثبات مشاركة خادمياً (نقطة حي واحدة) وإلا رفض nf_credit بـno_proof رغم وعد العميل؛ ننتظر الإثبات قبل toast/الحفظ حتى لا يُضغط الاستلام قبل وصوله */
+  if(!fridayWarOpen()) return toast('حرب المدينة الجمعة 20:00–22:00');
+  if(state.energy<4) return toast('طاقة غير كافية (تحتاج 4)');
+  state.energy-=4;
+  const win=Math.random()<Math.min(0.85,0.45+totalPower()/4000);
+  if(win){
+    state.warPoints+=15;
+    const proofOk=await addDistrictPoints(targetDistrictId()||'downtown', state.faction, 15);
+    if(proofOk){ markWarAction(); toast('فزت في معركة حرب المدينة! +15 نقطة حرب وحي'); }
+    else toast('فزت في معركة حرب المدينة! +15 نقطة حرب — لكن تعذّر تسجيل مشاركتك خادمياً، العب مبارزة حقيقية أو أعد المحاولة قبل الاستلام');
+  } else {
+    state.health=Math.max(1,Math.round(num(state.health,100))-15);
+    /* v129.56.6 — نقطة مشاركة واحدة للحي المستهدف؛ الخادم قد يضاعفها إن كان الحي هدفاً، مقبول: الغرض ختم إثبات المشاركة لا النقاط */
+    const proofOk=await addDistrictPoints(targetDistrictId()||'downtown', state.faction, 1);
+    if(proofOk){ markWarAction(); toast('خسرت المعركة — شاركت فصيلك وحصلت على حق المكافأة'); }
+    else toast('خسرت المعركة — شاركت لكن تعذّر تسجيل مشاركتك خادمياً فلا حق مكافأة بعد، العب مبارزة حقيقية أو أعد المحاولة');
+  }
+  renderTop(); if(currentScreen==='citywar') renderCityWar(); saveOrWarn();
+}; /* v129.54 real Friday battle */
 window.__claimFridayWar = async ()=>{
   if(!fridayWarOpen()) return toast('مكافأة المشاركة وقت حرب المدينة الجمعة 20:00–22:00');
   if(state.fridayWarClaimedWeek===weekKey()) return toast('استلمتها هذا الأسبوع');
@@ -6605,6 +6623,7 @@ async function nfClaim(source, claimKey, gold, shards, scrap, onAlready){
     if(data && data.ok) return true;
     if(data && data.error==='already_claimed'){ if(onAlready){ try{ onAlready(); }catch(e){} } toast('استلمتها من قبل'); }
     else if(data && data.error==='daily_cap') toast('وصلت لحد مكافآت اليوم من هذا المصدر');
+    else if(data && data.error==='no_proof') toast(source==='friday_war' ? 'لا إثبات مشاركة هذا الأسبوع — شارك أولاً بمبارزة حقيقية أو نقاط حي هذا الأسبوع ثم استلم' : 'تعذّر التحقق من المكافأة — حاول لاحقاً'); /* v129.56.6 — رسالة واضحة بدل العامة */
     else toast('تعذّر التحقق من المكافأة — حاول لاحقاً');
     return false;
   }catch(e){
@@ -9704,9 +9723,9 @@ window.__challengeDistrict = async (districtId, idx)=>{
   }
 };
 let districtRateLimitToastAt = 0; /* v129.56.2 — throttle the rate-limit toast */
-async function addDistrictPoints(districtId, factionId, pts){
-  if(!pts) return;
-  if(!sb || !user) return;
+async function addDistrictPoints(districtId, factionId, pts){ /* v129.56.6 — يرجع true/false بنجاح RPC؛ المستدعون القدامى يتجاهلون القيمة فلا كسر */
+  if(!pts) return false;
+  if(!sb || !user) return false;
   /* v129.11 (L-18) — زيادة ذرية عبر RPC على غرار clan_add_war_points:
      لا قراءة للنقاط ولا كتابة قيمة مطلقة. الكاش المحلي للعرض فقط ويُحدَّث
      بعد نجاح الخادم، لا قبله. */
@@ -9727,8 +9746,8 @@ async function addDistrictPoints(districtId, factionId, pts){
        الدالة غير مشغَّلة فعلاً (PGRST202) يبقى الرجوع الهادئ بلا كتابة
        مباشرة احتياطية — لكن مسجَّلاً الآن. */
     console.error('[district] addDistrictPoints failed:', e && e.message ? e.message : e);
-    if(rpcMissingErr(e)){ return; }
-    return;
+    if(rpcMissingErr(e)){ return false; }
+    return false;
   }
   if(!ok){
     /* v129.56.2 — a server rate limit (SQL36) used to swallow district
@@ -9743,7 +9762,7 @@ async function addDistrictPoints(districtId, factionId, pts){
     } else {
       console.error('[district] addDistrictPoints rejected:', rpcError);
     }
-    return;
+    return false;
   }
   /* v129.29 — district flip feeds the war ticker (leader before vs after) */
   let flipFrom = null;
@@ -9759,6 +9778,7 @@ async function addDistrictPoints(districtId, factionId, pts){
   }
   loaderInvalidate('districtControl');
   if(typeof renderTop==='function') renderTop(); /* fix pass 2 — metro boost */
+  return true; /* v129.56.6 */
 }
 function liveWarMapHtml(){
   const live = districtCacheLive;
