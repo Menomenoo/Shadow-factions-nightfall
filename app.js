@@ -1773,7 +1773,7 @@ function fridayWarCardHtml(){
       :'<button class="btn primary" '+(open?'':'disabled')+' onclick="window.__fridayBattle()">قاتل في حرب المدينة (4 طاقة)</button> <button class="btn" '+((open&&participated)?'':'disabled')+' onclick="window.__claimFridayWar()">'+(open?(participated?'استلم مكافأة المشاركة':'قاتل أولاً لفتح المكافأة'):'المكافأة وقت الحرب الجمعة 20:00–22:00')+'</button><p class="muted">كل فوز يضيف نقاطاً لحيك المستهدف، والفصيل المسيطر على أكثر الأحياء يفوز بالحرب.</p>')
     +'</div>';
 }
-window.__fridayBattle = async ()=>{ /* v129.56.6 — الخسارة أيضاً تنشئ إثبات مشاركة خادمياً (نقطة حي واحدة) وإلا رفض nf_credit بـno_proof رغم وعد العميل؛ ننتظر الإثبات قبل toast/الحفظ حتى لا يُضغط الاستلام قبل وصوله */
+window.__fridayBattle = async ()=>{ /* v129.56.7 — الخسارة أيضاً تنشئ إثبات مشاركة خادمياً (نقطة حي واحدة) وإلا رفض nf_credit بـno_proof رغم وعد العميل؛ ننتظر الإثبات قبل toast/الحفظ حتى لا يُضغط الاستلام قبل وصوله */
   if(!fridayWarOpen()) return toast('حرب المدينة الجمعة 20:00–22:00');
   if(state.energy<4) return toast('طاقة غير كافية (تحتاج 4)');
   state.energy-=4;
@@ -1785,7 +1785,7 @@ window.__fridayBattle = async ()=>{ /* v129.56.6 — الخسارة أيضاً �
     else toast('فزت في معركة حرب المدينة! +15 نقطة حرب — لكن تعذّر تسجيل مشاركتك خادمياً، العب مبارزة حقيقية أو أعد المحاولة قبل الاستلام');
   } else {
     state.health=Math.max(1,Math.round(num(state.health,100))-15);
-    /* v129.56.6 — نقطة مشاركة واحدة للحي المستهدف؛ الخادم قد يضاعفها إن كان الحي هدفاً، مقبول: الغرض ختم إثبات المشاركة لا النقاط */
+    /* v129.56.7 — نقطة مشاركة واحدة للحي المستهدف؛ الخادم قد يضاعفها إن كان الحي هدفاً، مقبول: الغرض ختم إثبات المشاركة لا النقاط */
     const proofOk=await addDistrictPoints(targetDistrictId()||'downtown', state.faction, 1);
     if(proofOk){ markWarAction(); toast('خسرت المعركة — شاركت فصيلك وحصلت على حق المكافأة'); }
     else toast('خسرت المعركة — شاركت لكن تعذّر تسجيل مشاركتك خادمياً فلا حق مكافأة بعد، العب مبارزة حقيقية أو أعد المحاولة');
@@ -2770,7 +2770,8 @@ function playerProfileCardHtml(showEdit){
 function frostFinalBannerHtml(){
   if(!state || state.frostFinalDismissed==='frost-742-final') return '';
   if(!(isFrostEventNow() || isFrostClaimGrace())) return '';
-  return `<div class="card event-card frost-final-card"><button class="leader-call-dismiss frost-final-dismiss" aria-label="إخفاء الإعلان" onclick="window.__dismissFrostFinal()">×</button><div class="event-strip"><div class="event-txt"><h3>${ic('snowflake')} آخر أيام أسبوع الصقيع!</h3><p>ملك الصقيع بيودّع <b>الخميس 17 ديسمبر</b> — اضرب، اجمع عملات الصقيع، واصرفها في متجر الحدث قبل القفل، ومتخليش مهامك اليومية تروح عليك.</p><p class="muted">الجمعة 18 ديسمبر حرب المدينة، والجوائز تُستلم قبل الاثنين 21 ديسمبر.</p></div></div></div>`;
+  if(isFrostClaimGrace()) return `<div class="card event-card frost-final-card"><button class="leader-call-dismiss frost-final-dismiss" aria-label="إخفاء الإعلان" onclick="window.__dismissFrostFinal()">×</button><div class="event-strip"><div class="event-txt"><h3>${ic('snowflake')} فترة استلام جوائز الصقيع</h3><p>انتهى اللعب — استلم مكافآتك واصرف عملات الصقيع في متجر الحدث قبل نهاية <b>الأحد 20 ديسمبر</b>.</p></div></div></div>`;
+  return `<div class="card event-card frost-final-card"><button class="leader-call-dismiss frost-final-dismiss" aria-label="إخفاء الإعلان" onclick="window.__dismissFrostFinal()">×</button><div class="event-strip"><div class="event-txt"><h3>${ic('snowflake')} آخر أيام أسبوع الصقيع!</h3><p>ملك الصقيع بيودّع <b>الخميس 17 ديسمبر</b> — اضرب، اجمع عملات الصقيع، واصرفها في متجر الحدث قبل القفل، ومتخليش مهامك اليومية تروح عليك.</p><p class="muted">الجمعة 18 ديسمبر حرب المدينة، والجوائز تُستلم حتى نهاية الأحد 20 ديسمبر.</p></div></div></div>`;
 }
 window.__dismissFrostFinal = ()=>{ if(state){ state.frostFinalDismissed='frost-742-final'; saveSoon(); } if(typeof renderCharacter==='function') renderCharacter(); };
 
@@ -6623,7 +6624,7 @@ async function nfClaim(source, claimKey, gold, shards, scrap, onAlready){
     if(data && data.ok) return true;
     if(data && data.error==='already_claimed'){ if(onAlready){ try{ onAlready(); }catch(e){} } toast('استلمتها من قبل'); }
     else if(data && data.error==='daily_cap') toast('وصلت لحد مكافآت اليوم من هذا المصدر');
-    else if(data && data.error==='no_proof') toast(source==='friday_war' ? 'لا إثبات مشاركة هذا الأسبوع — شارك أولاً بمبارزة حقيقية أو نقاط حي هذا الأسبوع ثم استلم' : 'تعذّر التحقق من المكافأة — حاول لاحقاً'); /* v129.56.6 — رسالة واضحة بدل العامة */
+    else if(data && data.error==='no_proof') toast(source==='friday_war' ? 'لا إثبات مشاركة هذا الأسبوع — شارك أولاً بمبارزة حقيقية أو نقاط حي هذا الأسبوع ثم استلم' : 'تعذّر التحقق من المكافأة — حاول لاحقاً'); /* v129.56.7 — رسالة واضحة بدل العامة */
     else toast('تعذّر التحقق من المكافأة — حاول لاحقاً');
     return false;
   }catch(e){
@@ -7920,7 +7921,7 @@ async function loadPlayerMarket(){
   else note='<p class="muted">السوق غير متاح حالياً.</p>';
   if(marketTableMissing) note='<p class="muted">السوق غير متاح حالياً.</p>';
   el.innerHTML = (rows || (note || '<p class="muted">لا توجد عروض من لاعبين آخرين الآن.</p>')) + (rows?note:'') +
-    `<details class="notices-old"><summary>اعرض للبيع</summary><p>${state.inventory.map(id=>{ const it=findItem(id); if(!it || it.kind==='trader' || storeGoldValue(it)<=0) return ''; return `<button class="btn small" onclick="window.__listItem('${id}')">${it.name}</button>`; }).join(' ').trim()||'لا شيء قابل للعرض'}</p></details>`;
+    `<details class="notices-old"><summary>اعرض للبيع</summary><p>${state.inventory.map(id=>{ const it=findItem(id); if(!it || it.kind==='trader' || storeGoldValue(it)<=0) return ''; const _e=Math.max(0,Math.round(num((state.enhance||{})[id],0))); return `<button class="btn small" onclick="window.__listItem('${id}')">${it.name}${_e?' +'+_e+' (معزَّز — لا يُعرض)':''}</button>`; }).join(' ').trim()||'لا شيء قابل للعرض'}</p></details>`;
 }
 function todayDeal(){ return (D.deals&&D.deals.length) ? D.deals[Math.floor(Date.parse(cairoDateStr()+'T12:00:00Z')/864e5)%D.deals.length] : null; } /* v129.56.5 playtest: one deal source for card + charge */
 function dealPriceTxt(it){ const d=todayDeal(); return (d && d.itemId===it.id && it.kind==='gold') ? fmt(d.price)+' '+goldIcon()+' <s>'+fmt(it.price)+'</s> عرض اليوم -40%' : fmt(it.price)+' '+(it.kind==='shard'?SHARD_GEM:goldIcon()); }
@@ -9723,7 +9724,7 @@ window.__challengeDistrict = async (districtId, idx)=>{
   }
 };
 let districtRateLimitToastAt = 0; /* v129.56.2 — throttle the rate-limit toast */
-async function addDistrictPoints(districtId, factionId, pts){ /* v129.56.6 — يرجع true/false بنجاح RPC؛ المستدعون القدامى يتجاهلون القيمة فلا كسر */
+async function addDistrictPoints(districtId, factionId, pts){ /* v129.56.7 — يرجع true/false بنجاح RPC؛ المستدعون القدامى يتجاهلون القيمة فلا كسر */
   if(!pts) return false;
   if(!sb || !user) return false;
   /* v129.11 (L-18) — زيادة ذرية عبر RPC على غرار clan_add_war_points:
@@ -9778,7 +9779,7 @@ async function addDistrictPoints(districtId, factionId, pts){ /* v129.56.6 — �
   }
   loaderInvalidate('districtControl');
   if(typeof renderTop==='function') renderTop(); /* fix pass 2 — metro boost */
-  return true; /* v129.56.6 */
+  return true; /* v129.56.7 */
 }
 function liveWarMapHtml(){
   const live = districtCacheLive;
@@ -10159,7 +10160,7 @@ function renderDungeon(){
     const cleared = i < dg.rooms;
     const current = entered && !dg.done && i===dg.rooms;
     const hp = current ? dg.roomHp : dungeonRoomHp(i+1);
-    return `<div class="card dungeon-room${cleared?' cleared':''}${current?' current':''}">${imgTag(r.img,'item-img',r.name)}<h3>الغرفة ${i+1}: ${r.name}</h3><p>${r.desc}</p><p>صحة العدو: ${hp}${current&&dg.roomMaxHp?' من '+dg.roomMaxHp:''}</p>${current&&dg.roomMaxHp?'<div class="bar-track"><i class="bar-fill" style="width:'+Math.max(0,Math.min(100,Math.round(hp/dg.roomMaxHp*100)))+'%"></i></div>':''}${cleared?'<p><b>تم تطهيرها</b></p>':current?(dg.decision?'':dungeonChoiceHtml(i)):'<p class="muted">مقفلة</p>'}</div>`;
+    return `<div class="card dungeon-room${cleared?' cleared':''}${current?' current':''}">${imgTag(r.img,'item-img',r.name)}<h3>الغرفة ${i+1}: ${r.name}</h3><p>${r.desc}</p><p>صحة العدو: ${hp}${current&&dg.roomMaxHp?' من '+dg.roomMaxHp:''}</p>${current&&dg.roomMaxHp?'<div class="bar-track"><i class="bar-fill health" style="width:'+Math.max(0,Math.min(100,Math.round(hp/dg.roomMaxHp*100)))+'%"></i></div>':''}${cleared?'<p><b>تم تطهيرها</b></p>':current?(dg.decision?'':dungeonChoiceHtml(i)):'<p class="muted">مقفلة</p>'}</div>`;
   }).join('');
   $('#screen-dungeon').innerHTML = screenHead('dungeon') + `
   <div class="card dungeon-head">${imgTag('dungeon-entrance','item-img','مدخل الزنزانة')}<p>دخولك اليوم: ${dg.entries} · الغرف المطهّرة: ${dg.rooms}/5 ${dg.done?(dg.outcome==='fell'?'سقطت عند '+dg.rooms+'/5 اليوم':dg.outcome==='exit'?'خرجت بالغنائم اليوم':'أكملتها اليوم!'):''}</p>
