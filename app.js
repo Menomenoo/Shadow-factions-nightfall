@@ -4388,7 +4388,7 @@ window.__merchant = ()=>{
       : (deal.cur==='shard' ? Math.round(num(state.shards,0))<deal.gold : (Math.round(num(state.gold,0))<deal.gold || Math.round(num(state.scrap,0))<Math.round(num(deal.stonePrice,0)))) ? `<button class="btn small" disabled>تحتاج ${deal.cur==='shard' ? fmtN(deal.gold)+' شظية' : priceTxt(deal.gold, deal.stonePrice)}</button>`
       : `<button class="btn small primary" onclick="window.__buyTraderDeal()">شراء · ${deal.cur==='shard' ? fmtN(deal.gold)+' شظية' : priceTxt(deal.gold, deal.stonePrice)}</button>`; /* v129.43 */
     dealHtml = `<p class="trader-section">صفقة اليوم <span class="exclusive-badge">−45%</span> <span class="muted">تتجدد ${traderCountdownText(dealEndMs)}</span></p>
-      <div class="card trader-row gear-row deal-row">${dealImg}<div class="trader-row-info"><b>${deal.name}</b><span class="muted"><s>${deal.cur==='shard'?fmtN(deal.nominal)+' شظية':fmtN(deal.nominal)+' ذهب'}</s> ← ${deal.cur==='shard'?fmtN(deal.gold)+' شظية':priceTxt(deal.gold, deal.stonePrice)}</span></div>${dealBtn}</div>`;
+      <div class="card trader-row gear-row deal-row">${dealImg}<div class="trader-row-info"><b>${deal.name}</b><span class="muted"><bdi><s>${deal.cur==='shard'?fmtN(deal.nominal)+' شظية':fmtN(deal.nominal)+' ذهب'}</s></bdi> ← <bdi>${deal.cur==='shard'?fmtN(deal.gold)+' شظية':priceTxt(deal.gold, deal.stonePrice)}</bdi></span></div>${dealBtn}</div>`;
   }
 
   /* — الحصريات — */
@@ -4427,7 +4427,7 @@ window.__merchant = ()=>{
   const pool = (D.weapons||[]).filter(w=>w.kind==='trader' && !w.exclusive && Math.abs(marketReqLevel(w)-state.level)<=6).sort((a,b)=>Math.abs(marketReqLevel(a)-state.level)-Math.abs(marketReqLevel(b)-state.level)).slice(0,9).map(w=>w.id); /* v129.54 trader near-level only */
   const day = Math.floor(Date.now()/864e5);
   const n = pool.length;
-  const todayIdx = [0,1,2].map(i=>(day+i)%n);
+  const todayIdx = n ? [...new Set([0,1,2].map(i=>(day+i)%n))] : []; /* v129.56.8 — pool<3 (L16: عنصران) كان يكرر بطاقة، وpool فارغ (L17+) كان يترك عنوان «3 كل يوم» بلا بطاقات */
   const bought = state.traderBought||[];
   const wtCard = it=>{
     const done = bought.includes(it.id) || owned(it.id);
@@ -4437,8 +4437,8 @@ window.__merchant = ()=>{
     const locked = !done && state.level < req;
     return `<div class="card trader-row gear-row">${imgTag(it.img,'trader-thumb',it.name)}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${itemStatLine(it)} · قوة ${Math.round(num(it.power,0))} · مستوى ${req}</span></div>${done?'<span class="trader-when">تملكه ✓</span>':(locked?`<button class="btn small" disabled>مستوى ${req} · ${fmtN(it.price)} ${cur}</button>`:(isShard?Math.round(num(state.shards,0)):Math.round(num(state.gold,0)))<it.price?`<button class="btn small" disabled>تحتاج ${fmtN(it.price)} ${cur}</button>`:`<button class="btn small primary" onclick="window.__buyTrader('${it.id}')">شراء · ${fmtN(it.price)} ${cur}</button>`)}</div>`;
   };
-  const wtHtml = `<p class="trader-section">أسلحة التاجر <span class="muted">3 كل يوم · واحدة من كل سلعة في اليوم</span></p>`
-    + todayIdx.map(i=>findItem(pool[i])).filter(Boolean).map(wtCard).join('');
+  const wtHtml = todayIdx.length ? `<p class="trader-section">أسلحة التاجر <span class="muted">${todayIdx.length} كل يوم · واحدة من كل سلعة في اليوم</span></p>`
+    + todayIdx.map(i=>findItem(pool[i])).filter(Boolean).map(wtCard).join('') : ''; /* v129.56.8 — لا رف قريب المستوى = لا قسم أصلاً */
 
   showModal('<div class="trader-modal-head">'+imgTag('trader','trader-modal-img','التاجر المتجول')+'<h3>التاجر المتجول <button class="help-btn" onclick="window.__traderHelp()" aria-label="مساعدة">؟</button></h3></div><p class="muted">حصريات تتغير كل 3 أيام — وصفقة جديدة كل يوم.</p>'
     + dealHtml + exHtml + matHtml + wtHtml);
