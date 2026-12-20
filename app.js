@@ -1237,7 +1237,7 @@ function defaultState(name, faction){
     newPlayerJourney:{ step:0, done:false }, boughtWeapon:false,
     pqWarToday:{ date:'', amount:0 },
     /* v97 — animated combat scenes (toggle in Settings; default on). */
-    battleAnim:true,
+    battleAnim:true, sound:true, /* v129.56.9 */
     /* v128 — potions: one timed buff per category { id, until }. */
     potions:{},
   };
@@ -1654,7 +1654,7 @@ window.__claimLoginReward = async ()=>{
   if(lr.lastDate===t) return toast('استلمت مكافأة اليوم بالفعل');
   const _cs=loginChainState(lr); const continued=_cs.continued; const nextDay=_cs.nextDay; /* v129.49 grace day honoured, preview=grant */
   const r = (D.loginRewards||[])[nextDay-1]; if(!r) return toast('تعذّر تحميل المكافأة');
-  if(!(await nfClaim('login','login:'+cairoDateStr(), r.gold+goldBonusFor(r.gold), r.shards, 0, ()=>{ lr.lastDate=t; lr.day=nextDay; saveCloud(); renderQuests(); }))) return; /* v129.43 */
+  if(!(await nfClaim('login','login:'+cairoDateStr(), r.gold+goldBonusFor(r.gold), r.shards, 0, ()=>{ lr.lastDate=t; lr.day=nextDay; saveCloud(); renderQuests(); if(currentScreen==='character') renderCharacter(); }))) return; /* v129.43 */
   lr.streak=continued ? Math.max(lr.streak||0, lr.day||0)+1 : 1; /* fix pass 2 — self-heal inconsistent saves (day 1/streak 0) and no 7-day cap on the streak itself; computed BEFORE lr.day moves */ lr.lastDate=t; lr.day=nextDay;
   state.loginStreak=lr.streak;
   /* v92 — the daily login gift is the biggest single daily gold source
@@ -1663,7 +1663,7 @@ window.__claimLoginReward = async ()=>{
   let extra='';
   if(nextDay===7 && grantTitle('المثابر')) extra=' — لقب جديد: المثابر'; /* v123 — ic('medal') removed: extra feeds the login-reward toast() textContent sink, so the icon showed as raw SVG on day 7. (Found by main-agent follow-up check; the audit flagged the same pattern at tower floor 25.) */
   logActivity('مكافأة دخول يوم '+nextDay+': +'+giftTotal+' ذهب'+(r.shards?'، +'+r.shards+' '+SHARD_TXT+'':'') +(_eGot?'، +'+_eGot+' طاقة':''));
-  await saveCloud(); renderTop(); renderQuests(); toast('مكافأة دخول اليوم '+nextDay+': +'+giftTotal+' ذهب'+(r.shards?'، +'+r.shards+' شظايا':'') +(_eGot?'، +'+_eGot+' طاقة':'')+extra);
+  await saveCloud(); renderTop(); renderQuests(); if(currentScreen==='character') renderCharacter(); toast('مكافأة دخول اليوم '+nextDay+': +'+giftTotal+' ذهب'+(r.shards?'، +'+r.shards+' شظايا':'') +(_eGot?'، +'+_eGot+' طاقة':'')+extra);
 };
 window.__attackBoss = async ()=>{
   const b=ensureBossToday();
@@ -2621,7 +2621,7 @@ function kingsBladeCardHtml(){
       const _atk = mine ? '' : (_blocked ? '<button class="btn small" disabled>'+_blocked+'</button>' : '<button class="btn small primary" onclick="window.__attackBladeHolder(\''+f.id+'\')">اهجم · 4 '+energyIcon()+'</button>');
       return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
         + '<span class="blade-holder">'+escHtml(cleanStr(r.holder_name,'لاعب'))+(mine?' (أنت)':'')
-        + ' <small class="muted">مستوى '+Math.max(1, Math.round(num(r.holder_level,1)))+protTxt+'</small>'
+        + ' <small class="muted">مستوى '+(mine?Math.max(1,Math.round(num(state.level,1))):Math.max(1, Math.round(num(r.holder_level,1))))+protTxt+'</small>' /* v129.56.9 holder_level stale for self */
         + (mine?'':' <span class="blade-bounty">مكافأة الانتزاع '+fmt(BLADE_BOUNTY_GOLD)+' ذهب</span>')+'</span>'+_atk+'</div>'; /* v129.47 attack button */
     }
     return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
@@ -5098,7 +5098,7 @@ function frostShopHtml(){
     return `<div class="card trader-row gear-row">${thumb}<div class="trader-row-info"><b>${it.name}</b><span class="muted">${it.desc}${n>0?' · اشتريت '+n+'/'+it.limit:''}</span></div>${btn}</div>`;
   }).join('');
   /* v129.24 — shop lives in the Market «متجر الصقيع» tab now. */
-  return `<div class="frost-shop"><div class="card frost-shop-head"><h3>متجر الصقيع</h3><p>${frostTokensHtml()}</p><p class="muted">اكسب العملات من ضرب ملك الصقيع ومهام الحدث اليومية. العملات المتبقية بعد نهاية الأحد 20 ديسمبر تتحول تلقائياً: كل عملة = 10 ذهب.</p></div>${rows}</div>`;
+  return `<div class="frost-shop"><div class="card frost-shop-head"><h3>متجر الصقيع</h3><p>${frostTokensHtml()}</p>${isFrostClaimGrace()?'<p class="muted"><b>انتهى اللعب — فترة الاستلام فقط:</b> اصرف عملاتك قبل نهاية الأحد 20 ديسمبر، والمتبقي بعدها يتحول تلقائياً: كل عملة = 10 ذهب.</p>':'<p class="muted">اكسب العملات من ضرب ملك الصقيع ومهام الحدث اليومية. العملات المتبقية بعد نهاية الأحد 20 ديسمبر تتحول تلقائياً: كل عملة = 10 ذهب.</p>'}</div>${rows}</div>`;
 }
 function frostLeaderboardHtml(){
   const ef = state.eventFrost||{};
@@ -9175,6 +9175,7 @@ function renderSettings(){
   <div class="card"><button class="btn danger" id="btn-logout">تسجيل الخروج</button></div>`;
   let pendingAvatar=null; /* v129.41 M4: no re-render, unsaved name survives */
   $$('#screen-settings .avatar-opt').forEach(el=> el.onclick=()=>{ const a=D.avatars.find(x=>x.id===el.dataset.av); if(a && a.frostShop && !(((state.eventFrost||{}).shopBought||{}).avatar>0)) return toast('صورة «ملك الصقيع» تُفتح من متجر حدث أسبوع الصقيع (120 عملة صقيع)'); pendingAvatar=el.dataset.av; $$('#screen-settings .avatar-opt').forEach(x=>x.classList.toggle('selected', x===el)); }); /* v129.18 — frost-shop avatar locked until bought */
+  const _snd=$('#set-sound'); if(_snd) _snd.onchange=()=>{ state.sound=_snd.checked; saveCloud(); toast(_snd.checked?'الصوت مفعّل':'الصوت متوقف — اتحفظ'); }; const _bat=$('#set-battle'); if(_bat) _bat.onchange=()=>{ state.battleAnim=_bat.checked; saveCloud(); }; /* v129.56.9 toggles save immediately, no حفظ needed */
   $('#btn-save-settings').onclick = async ()=>{
     const newName=$('#set-name').value.trim();
     if(!newName) return toast('اكتب اسماً أولاً');
@@ -10106,7 +10107,7 @@ function dungeonRoomCleared(roomIdx, gold, stones, note){
   if(roomIdx>=4){ dungeonFinish(true); return; }
   dg.decision=true;
   renderTop(); renderDungeon();
-  toast(note+' الغنائم المعلقة: '+dg.lootGold+' ذهب، '+dg.lootStones+' أحجار — أكمل أو اخرج بها.');
+  toast(note+' الغنائم المعلقة: '+previewGold(dg.lootGold,'plain')+' ذهب (شاملة المكافأة)، '+dg.lootStones+' أحجار — أكمل أو اخرج بها.');
   saveOrWarn();
 }
 function dungeonFinish(complete, fell){
@@ -10129,7 +10130,7 @@ function dungeonFinish(complete, fell){
   saveOrWarn(); checkVoidPath();
 }
 window.__dungeonContinue=()=>{ const dg=state.dungeon; if(!dg.decision) return; dg.decision=false; if(dg.secretNext){ dg.secretNext=false; } else dg.lootMult=Math.min(3,(num(dg.lootMult,1)||1)*1.25); /* v129.55 secret ×2 not ×2.5 */ renderDungeon(); toast('تكمل أعمق — غنائم الغرفة التالية أكبر، والخطر أكبر.'); saveOrWarn(); };
-window.__dungeonExit=()=>{ const dg=state.dungeon; if(!dg.decision) return; dungeonFinish(false); };
+window.__dungeonExit=()=>{ const dg=state.dungeon; if(!dg.entries||dg.done) return; dungeonFinish(false); }; /* v129.56.9 exit anytime mid-run */
 window.__dungeonChoice=async (action)=>{
   const dg=state.dungeon; const roomIdx=Math.round(num(dg.rooms,0));
   if(!dg.entries || dg.done || dg.decision || roomIdx>=4) return toast('اختر داخل غرفة أولاً');
@@ -10165,7 +10166,7 @@ function renderDungeon(){
   $('#screen-dungeon').innerHTML = screenHead('dungeon') + `
   <div class="card dungeon-head">${imgTag('dungeon-entrance','item-img','مدخل الزنزانة')}<p>دخولك اليوم: ${dg.entries} · الغرف المطهّرة: ${dg.rooms}/5 ${dg.done?(dg.outcome==='fell'?'سقطت عند '+dg.rooms+'/5 اليوم':dg.outcome==='exit'?'خرجت بالغنائم اليوم':'أكملتها اليوم!'):''}</p>
   ${!entered ? `<button class="btn primary" onclick="window.__enterDungeon()">ادخل الزنزانة (مجاني)</button>` : (dg.done ? ((dg.extraDate===todayStr() && dg.extraEntries>=1) ? `<button class="btn" disabled>الدخول الإضافي مستخدم اليوم</button>` : `<button class="btn" onclick="window.__enterDungeon(true)">دخول إضافي · 5 ${SHARD_GEM} (مرة/يوم) — غنائم كاملة</button>`) : '')}</div>
-  ${entered&&!dg.done?`<div class="card dungeon-loot"><h3>غنائمك المعلقة</h3>${dg.secretNext?'<p><b>باب سري!</b> غنائم الغرفة التالية ×2.</p>':''}<p><b>${Math.round(num(dg.lootGold,0))} ذهب · ${Math.round(num(dg.lootStones,0))} أحجار ظل</b> — تخرج بها الآن، أو تكمل وتخاطر بنصفها لو سقطت.</p>${dg.decision?`<button class="btn primary" onclick="window.__dungeonContinue()">أكمل للغرفة التالية (مخاطرة)</button> <button class="btn" onclick="window.__dungeonExit()">اخرج بالغنائم</button>`:''}</div>`:''}
+  ${entered&&!dg.done?`<div class="card dungeon-loot"><h3>غنائمك المعلقة</h3>${dg.secretNext?'<p><b>باب سري!</b> غنائم الغرفة التالية ×2.</p>':''}<p><b>${previewGold(Math.round(num(dg.lootGold,0)),'plain')} ذهب (شاملة مكافأة المرافق/VIP) · ${Math.round(num(dg.lootStones,0))} أحجار ظل</b> — تخرج بها الآن، أو تكمل وتخاطر بنصفها لو سقطت.</p>${dg.decision?`<button class="btn primary" onclick="window.__dungeonContinue()">أكمل للغرفة التالية (مخاطرة)</button> `:''}<button class="btn primary" onclick="window.__dungeonExit()">اخرج بالغنائم</button></div>`:''}
   ${entered?roomsHtml:''}`;
 }
 window.__enterDungeon = async (extra)=>{
