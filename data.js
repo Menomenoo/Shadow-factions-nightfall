@@ -627,7 +627,7 @@ window.NIGHTFALL_DATA = {
   ],
   dailyQuests: [
     { id:'q1', name:'منفّذ اليوم: أكمل عقدين', target:2, reward:{ gold:120, shards:0 } },
-    { id:'q2', name:'دم في الشوارع: غارة زعيم الأسبوع (5 ضربات)', target:1, reward:{ gold:150, shards:0 } },
+    { id:'q2', name:'دم في الشوارع: اضرب زعيم الغارة أو الكاردينال 5 ضربات', target:5, reward:{ gold:150, shards:0 } } /* v129.56.11 playtest: Cardinal hits count too, counter is hits 0/5 not raid-wins 0/1 */,
     { id:'q3', name:'عرق التدريب: درّب 3 مرات', target:3, reward:{ gold:100, shards:0 } },
     { id:'q4', name:'حصاد الليل: اكسب ذهباً', target:5000, reward:{ gold:0, shards:2 } }, /* v129.17 (E-4) — الهدف ديناميكي عبر dailyQuestTarget(): 3000 في المستويات 1–3، 5000 من المستوى 4؛ الاسم بلا رقم حتى لا يكذب على اللاعب الجديد. target يبقى 5000 (قيمة المستوى 4+). */
   ],
