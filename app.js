@@ -203,7 +203,7 @@ function bumpDayAction(){ if(!state) return; const t=todayStr(); if(!state.dayAc
     if(m.shards) state.shards=Math.max(0,Math.round(num(state.shards,0)))+m.shards; else state.gold=Math.max(0,Math.round(num(state.gold,0)))+m.gold;
     if(typeof nfClaimRollback==='function') nfClaimRollback('milestone','mile:'+cairoDateStr()+':'+m.n, m.gold||0, m.shards||0, 0); /* v129.43 */
     state.activity = Array.isArray(state.activity) ? state.activity : []; state.activity.push({ t: Date.now(), text: 'مكافأة نشاط اليوم ('+m.n+' إجراءات) +'+(m.shards?m.shards+' شظايا':m.gold+' ذهب') }); if(state.activity.length>20) state.activity = state.activity.slice(-20); /* v129.56 playtest: +100 milestone gold now explained in the activity feed, not only a transient toast */
-    __mileNote='مكافأة نشاط +'+(m.shards?m.shards+' شظايا':m.gold+' ذهب'); setTimeout(()=>{ if(__mileNote){ const t=__mileNote; __mileNote=''; toast(t); } },600); /* v129.55 rides the action toast, never dropped */ } }); }
+    __mileNote=(__mileNote?__mileNote+' — ':'')+'مكافأة نشاط +'+(m.shards?m.shards+' شظايا':m.gold+' ذهب'); setTimeout(()=>{ if(__mileNote){ const t=__mileNote; __mileNote=''; toast(t); } },2500); /* v129.56.11 append, never overwrite; ride window covers slow saves */ /* v129.55 rides the action toast, never dropped */ } }); }
 function logActivity(text){ if(!state) return; bumpDayAction(); state.activity = Array.isArray(state.activity) ? state.activity : []; state.activity.push({ t: Date.now(), text: cleanStr(text, '') }); if(state.activity.length>20) state.activity = state.activity.slice(-20); }
 function activityTime(t){ try{ return new Date(t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 let serverTimeOffsetMs = 0; /* v129.41 H8 */
@@ -1445,7 +1445,7 @@ function personalQuestDefs(){
      the stored ids keep a quest visible all day even after its gap closes. */
   const gaps=[
     { id:'pq-train-'+weakest, name:'درّب '+statNames[weakest]+' — 5 تدريبات اليوم', target:5, prog:()=>Math.max(0, Math.round(num(state.quests.q3, 0))), reward:{ gold:200, shards:0 }, inPool:true } /* v129.53 was identical to daily q3 */,
-    { id:'pq-raid2', name:'اربح غارتين اليوم', target:2, prog:()=>Math.max(0, Math.round(num(state.quests.q2, 0))), reward:{ gold:250, shards:0 }, inPool:Math.max(0, Math.round(num(state.raidWins, 0)))<3 } /* v129.53 was identical to daily q2 */,
+    { id:'pq-raid2', name:'اضرب زعيم الغارة أو الكاردينال 10 ضربات اليوم', target:10, prog:()=>Math.max(0, Math.round(num(state.quests.q2, 0))), reward:{ gold:250, shards:0 }, inPool:Math.max(0, Math.round(num(state.raidWins, 0)))<3 } /* v129.53 was identical to daily q2 */,
     { id:'pq-pvp', name:'اربح مبارزة حقيقية واحدة', target:1, prog:()=>Math.max(0, Math.round(num(state.pqPvpWins, 0))), reward:{ gold:0, shards:5 }, inPool:Math.max(0, Math.round(num(state.wins, 0)))===0 },
     { id:'pq-war', name:'اجمع 50 نقطة حرب اليوم', target:50, prog:()=>pqWarTodayAmount(), reward:{ gold:200, shards:0 }, inPool:Math.max(0, Math.round(num(state.warPoints, 0)))<100 },
     { id:'pq-tower', name:'اصعد إلى الطابق 5 في برج الظل', target:5, prog:()=>Math.max(0, Math.round(num((state.tower||{}).best, 0))), reward:{ gold:0, shards:5 }, inPool:towerBest<5 },
@@ -2354,12 +2354,8 @@ async function revengeFightInner(oppId){
   if(rec.date!==today){ rec.date=today; rec.count=0; }
   if(rec.count>=3) return toast('وصلت للحد اليومي ضد '+r.name+' (3 تحديات) — جرّب غداً');
   toast('بدأ الثأر ضد '+r.name+'…');
-  const started = await finishPvp({ player_id:r.id, player_name:r.name, elo:r.elo, power:r.power, faction:r.faction, level:r.level, avatar:r.avatar, revenge:true });
+  const started = await finishPvp({ player_id:r.id, player_name:r.name, elo:r.elo, power:r.power, faction:r.faction, level:r.level, avatar:r.avatar, revenge:true, onStarted:()=>{ if(typeof frostDailyCount==='function') frostDailyCount('d8', 1); rec.count++; state.boardChallenges[oppId] = rec; if(currentScreen==='arena') renderArena(); } });
   if(!started) return;
-  if(typeof frostDailyCount==='function') frostDailyCount('d8', 1);
-  rec.count++;
-  state.boardChallenges[oppId] = rec;
-  if(currentScreen==='arena') renderArena(); /* v129.53 counter stale */
   await saveCloud();
 };
 /* --- لوحة العداوة --- */
@@ -2601,10 +2597,8 @@ window.__attackBladeHolder = async (factionId)=>{
   const rec=state.boardChallenges[opp.id]||{date:'',count:0};
   if(rec.date!==today){ rec.date=today; rec.count=0; }
   if(rec.count>=3) return toast('وصلت للحد اليومي ضد '+cleanStr(opp.username,'لاعب')+' (3 تحديات)');
-  const started=await finishPvp({ player_id:opp.id, player_name:cleanStr(opp.username,'لاعب'), elo:Math.max(100,Math.round(num(snap.elo,1000))), power:Math.max(1,Math.round(num(snap.power, num(r.holder_power,100)))), faction:opp.faction, level:Math.max(1,Math.round(num(opp.level,1))), avatar:cleanStr(snap.avatar,'') });
+  const started=await finishPvp({ player_id:opp.id, player_name:cleanStr(opp.username,'لاعب'), elo:Math.max(100,Math.round(num(snap.elo,1000))), power:Math.max(1,Math.round(num(snap.power, num(r.holder_power,100)))), faction:opp.faction, level:Math.max(1,Math.round(num(opp.level,1))), avatar:cleanStr(snap.avatar,''), onStarted:()=>{ if(typeof frostDailyCount==='function') frostDailyCount('d8',1); rec.count++; state.boardChallenges[opp.id]=rec; if(currentScreen==='citywar') renderCityWar(); } });
   if(!started) return;
-  if(typeof frostDailyCount==='function') frostDailyCount('d8',1);
-  rec.count++; state.boardChallenges[opp.id]=rec;
   await saveCloud();
 };
 function kingsBladeCardHtml(){
@@ -2629,12 +2623,12 @@ function kingsBladeCardHtml(){
         + (mine?'':' <span class="blade-bounty">مكافأة الانتزاع '+fmt(BLADE_BOUNTY_GOLD)+' ذهب</span>')+'</span>'+_atk+'</div>'; /* v129.47 attack button */
     }
     return '<div class="blade-row"><span class="blade-faction">'+escHtml(f.name)+'</span>'
-      + '<span class="blade-holder">نصل ملك '+escHtml(f.name)+' نائم في '+escHtml(districtNameSafe(r.dormant_district))+(myBladeRow()?' · معك نصل بالفعل':'')+'</span>'
+      + '<span class="blade-holder">نائم في '+escHtml(districtNameSafe(r.dormant_district))+'</span>' /* v129.56.11 faction column already names it; repeated phrase made two dormant blades in one district look duplicated */
       + (Math.max(1,Math.round(num(state.level,1)))<5 ? '<button class="btn small" disabled>يتطلب مستوى 5</button>' : (myBladeRow() ? '' : '<button class="btn small primary" onclick="window.__claimBlade(\''+f.id+'\')">استلمه</button>')) + '</div>';
   }).join('');
   const mine = myBladeRow();
   const perks = mine
-    ? '<p class="blade-perks">النصل معك: قوة سلاح '+bladePowerForLevel(state.level)+' · +20% ذهب عقود · +25% نقاط حرب المبارزات · +'+BLADE_DAILY_SHARDS+' شظايا كل يوم. غيابك 72 ساعة يرجعه نائماً.</p>'
+    ? '<p class="blade-perks">النصل معك (لا يمكنك حمل نصل ثانٍ): قوة سلاح '+bladePowerForLevel(state.level)+' · +20% ذهب عقود · +25% نقاط حرب المبارزات · +'+BLADE_DAILY_SHARDS+' شظايا كل يوم. غيابك 72 ساعة يرجعه نائماً.</p>'
     : '<p class="muted">اهزم الحامل لتنتزع نصله وتكسب مكافأة '+fmt(BLADE_BOUNTY_GOLD)+' ذهب و+'+BLADE_BOUNTY_WAR+' نقطة حرب: قوة سلاح +15%، +20% ذهب عقود، +25% نقاط حرب (قوة السلاح أرضية: الأقوى بين سلاحك وسلّم مستواك ×1.15)، +'+BLADE_DAILY_SHARDS+' شظايا يومياً. '+targetStackNote()+'</p>';
   return '<div class="card city-card kings-blade-card" data-city-part="blade">'+head
     + '<div class="blade-top">'+imgTag('kings-blade','blade-img','نصل الملك')+'<div class="blade-lines">'+lines+'</div></div>'
@@ -4609,7 +4603,7 @@ window.__moonBoss = async ()=>{
 };
 window.__mission = async (id)=>{ const def=CONTRACT_DEFS.find(c=>c.id===id); if(!def) return toast('عقد غير موجود'); if(state.activeContract) return toast('لديك عقد نشط بالفعل — أكمله أولاً'); if(state.energy<def.energy) return toast('طاقة غير كافية'); state.energy-=def.energy; state.lastContractId=def.id; const _rw=def.reward*(isFullMoonNow()?2:1); state.activeContract={ id:def.id, reward:_rw, endsAt:Date.now()+def.durMs, xp:def.xp, drop:def.drop, goldTotal:previewGold(_rw,'contract'), xpTotal:previewXp(def.xp,'contract'), dropLocked:Math.max(0,Math.min(100,Math.round(def.drop*huntEventMult()))) }; await saveCloud(); renderTop(); renderContracts(); toast('بدأ العقد! المكافأة مثبتة: +'+state.activeContract.goldTotal+' ذهب، +'+state.activeContract.xpTotal+' خبرة'); /* v129.56.10 reward locked at accept */ }; /* v129.41 C2 */
 window.__claimContract = async ()=>{ const ac0=state.activeContract; if(!ac0) return toast('لا يوجد عقد نشط'); if(Date.now()<ac0.endsAt) return toast('العقد لم ينتهِ بعد'); const _def=CONTRACT_DEFS.find(c=>c.id===ac0.id); const ac=_def?{id:_def.id,reward:Math.max(0,Math.round(num(ac0.reward,_def.reward))),xp:_def.xp,drop:_def.drop,endsAt:ac0.endsAt}:ac0; /* v129.47 stored reward: preview=grant (Full Moon at accept) */ /* v87 — gold day ×2 on the claim (Full Moon ×2 is applied at ACCEPT time, and gold day is Monday while Full Moon is Friday evening, so they never stack). v119 (M-07) — contractGoldBase, shared with the card preview; plaza +5% XP when your faction controls the plaza (H-08). */ const reward=contractGoldBase(ac.reward); const xp=Math.max(0, Math.round(num(ac.xp, 30))); const _lockedGold=(ac0.goldTotal!=null&&Math.round(num(ac0.goldTotal,0))>0)?Math.round(num(ac0.goldTotal,0)):null; const _lockedXp=(ac0.xpTotal!=null&&Math.round(num(ac0.xpTotal,0))>0)?Math.round(num(ac0.xpTotal,0)):null; const drop=(ac0.dropLocked!=null)?Math.max(0,Math.min(100,Math.round(num(ac0.dropLocked,15)))):Math.max(0, Math.min(100, Math.round(num(ac.drop, 15)*huntEventMult()))); /* v129.56.10 grant = locked accept totals */
-  if(!(await nfClaim('contract','contract:'+ac.id+':'+ac0.endsAt, _lockedGold!=null?_lockedGold:reward+goldBonusFor(reward), 0, 0, ()=>{ state.activeContract=null; saveCloud(); renderContracts(); }))) return; /* v129.43 */ /* v94 — hunting day ×2 on the contract drop chance */ state.activeContract=null; let rewardTotal; if(_lockedGold!=null){ state.gold+=_lockedGold; trackGold(_lockedGold,true); rewardTotal=_lockedGold; } else { state.gold+=reward; const contractBonus=trackGold(reward); rewardTotal=reward+contractBonus; } const xpGot=_lockedXp!=null?gainXp(_lockedXp,true):gainXp(Math.round(xp*districtControlMult('contractXp'))); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; state.contractsWeek=Math.max(0, Math.round(num(state.contractsWeek, 0)))+1; /* v129 — weekly counter for wq1. */ addFactionContrib(5); addFactionQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; frostCount('contracts'); /* v129.10 — event quest q2 counts contracts completed during the event only */ if(Math.random()*100<drop*(1+stoneBonusRate())){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } /* v129.22 — owl scales contract stone-drop chance */ logActivity('أكملت عقداً +'+rewardTotal+' ذهب'); /* v129.6 (#2) — the UI updates FIRST (topbar + contracts + toasts) and the cloud save runs in the background: on a slow connection the awaited saveCloud() delayed renderTop(), so the loot toast said «+1 أحجار الظل» while the stone count in the header still showed the old number — the grant had already landed in state, but the player never saw it move. The grant itself is unchanged and still saved (saveCloud retries internally). */ renderTop(); renderContracts(); await saveOrWarn('أكملت العقد! +'+rewardTotal+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'); };
+  if(!(await nfClaim('contract','contract:'+ac.id+':'+ac0.endsAt, _lockedGold!=null?_lockedGold:reward+goldBonusFor(reward), 0, 0, ()=>{ state.activeContract=null; saveCloud(); renderContracts(); }))) return; /* v129.43 */ /* v94 — hunting day ×2 on the contract drop chance */ state.activeContract=null; let rewardTotal; if(_lockedGold!=null){ state.gold+=_lockedGold; trackGold(_lockedGold,true); rewardTotal=_lockedGold; } else { state.gold+=reward; const contractBonus=trackGold(reward); rewardTotal=reward+contractBonus; } const xpGot=_lockedXp!=null?gainXp(_lockedXp,true):gainXp(Math.round(xp*districtControlMult('contractXp'))); awardPassXp(20); state.contractsDone=Math.max(0, Math.round(num(state.contractsDone, 0)))+1; state.contractsWeek=Math.max(0, Math.round(num(state.contractsWeek, 0)))+1; /* v129 — weekly counter for wq1. */ addFactionContrib(5); addFactionQuestProgress('q1', reward); addDistrictPoints('plaza', state.faction, 5); state.quests.q1=(state.quests.q1||0)+1; frostCount('contracts'); /* v129.10 — event quest q2 counts contracts completed during the event only */ if(Math.random()*100<drop*(1+stoneBonusRate())){ state.scrap=(state.scrap||0)+1; toast('غنيمة! +1 أحجار الظل'); } /* v129.22 — owl scales contract stone-drop chance */ logActivity('أكملت عقداً +'+rewardTotal+' ذهب'); /* v129.6 (#2) — the UI updates FIRST (topbar + contracts + toasts) and the cloud save runs in the background: on a slow connection the awaited saveCloud() delayed renderTop(), so the loot toast said «+1 أحجار الظل» while the stone count in the header still showed the old number — the grant had already landed in state, but the player never saw it move. The grant itself is unchanged and still saved (saveCloud retries internally). */ renderTop(); renderContracts(); const _cNotes=[(typeof __lvlNote!=='undefined'?__lvlNote:''),(typeof __mileNote!=='undefined'?__mileNote:'')].filter(Boolean); if(typeof __lvlNote!=='undefined')__lvlNote=''; if(typeof __mileNote!=='undefined')__mileNote=''; await saveOrWarn('أكملت العقد! +'+rewardTotal+' ذهب، +'+xpGot+' خبرة، +20 نقاط تذكرة الموسم'+(_cNotes.length?' — '+_cNotes.join(' — '):'')); }; /* v129.56.11 level/activity gold explained inside the contract toast itself, captured before the slow save */
 window.__finishContractNow = async ()=>{ const ac=state.activeContract; if(!ac) return toast('لا يوجد عقد نشط'); if(Date.now()>=ac.endsAt){ renderContracts(); return toast('انتهى العقد بالفعل — استلم المكافأة مجاناً'); } /* fix pass 2 — never charge shards for an already-finished contract */ const fday=todayStr(); if(state.finishDay!==fday){ state.finishDay=fday; state.finishUsed=0; } if(Math.max(0, Math.round(num(state.finishUsed, 0)))>=3) return toast('وصلت للحد اليومي (3) — عُد غداً'); const cost=vipFinishCost(); if(state.shards<cost) return toast('شظايا غير كافية (تحتاج '+cost+')'); state.shards-=cost; state.finishUsed=Math.max(0, Math.round(num(state.finishUsed, 0)))+1; const _ends=ac.endsAt; ac.endsAt=Date.now(); await window.__claimContract(); if(state.activeContract===ac){ state.shards+=cost; state.finishUsed=Math.max(0,state.finishUsed-1); ac.endsAt=_ends; renderTop(); renderContracts(); toast('لم يكتمل الإنهاء — استرددت الشظايا'); } }; /* v129.47 refund on failed claim */
 /* ---------- Raids (were called but never defined — fixed) ---------- */
 /* Raid a named arena rival (original: 5 energy, steals their gold). */
@@ -4697,7 +4691,7 @@ window.__attackWeeklyBoss = async ()=>{
   const dmg=Math.max(5, Math.round((totalPower()*0.8 + 10 + Math.random()*25)*1.25));
   wb.hp=Math.max(0, wb.hp-dmg);
   const hitGold=15*bossEventMult(), hitScrap=1*bossEventMult(); /* v94 — bosses day ×2 on boss loot */
-  state.gold+=hitGold; const hitBonus=trackGold(hitGold); const hitTotal=hitGold+hitBonus; state.scrap=(state.scrap||0)+hitScrap+rollStoneBonus(); state.weeklyBossHits=Math.max(0, Math.round(num(state.weeklyBossHits, 0)))+1;
+  state.gold+=hitGold; const hitBonus=trackGold(hitGold); const hitTotal=hitGold+hitBonus; state.scrap=(state.scrap||0)+hitScrap+rollStoneBonus(); state.weeklyBossHits=Math.max(0, Math.round(num(state.weeklyBossHits, 0)))+1; state.quests=state.quests||{}; state.quests.q2=Math.max(0,Math.round(num(state.quests.q2,0)))+1; const q2Now=state.quests.q2; /* v129.56.11 Cardinal is a weekly boss too — its hits count toward «دم في الشوارع» */
   if(wb.hp<=0){
     const killGold=300*bossEventMult(), killShards=15*bossEventMult(), killScrap=10*bossEventMult();
     wb.dead=true; state.gold+=killGold; const killBonus=trackGold(killGold); const killTotal=killGold+killBonus; state.shards+=killShards; state.scrap=(state.scrap||0)+killScrap; const xpGot=gainXp(100);
@@ -4705,12 +4699,12 @@ window.__attackWeeklyBoss = async ()=>{
     /* v69 (playtest #2) — render BEFORE the slow cloud save (same stale-HP
        race as the daily boss). */
     renderTop(); renderArena();
-    toast('هزمت الكاردينال الأحمر! +'+killTotal+' ذهب، +'+killShards+' شظية، +'+killScrap+' أحجار، +'+xpGot+' خبرة');
+    toast('هزمت الكاردينال الأحمر! +'+killTotal+' ذهب، +'+killShards+' شظية، +'+killScrap+' أحجار، +'+xpGot+' خبرة · مهمة «دم في الشوارع» '+Math.min(5,q2Now)+'/5');
     await saveCloud();
   } else {
     logActivity('ضربت الكاردينال الأحمر — '+dmg+' ضرر');
     renderTop(); renderArena();
-    toast('ضربت الزعيم بـ '+dmg+' ضرر! +'+hitTotal+' ذهب، +'+hitScrap+' أحجار الظل — بقي '+wb.hp+' من صحته');
+    toast('ضربت الكاردينال بـ '+dmg+' ضرر! +'+hitTotal+' ذهب، +'+hitScrap+' أحجار الظل — بقي '+wb.hp+' من صحته · مهمة «دم في الشوارع» '+Math.min(5,q2Now)+'/5');
     await saveCloud();
   }
 };
@@ -5539,6 +5533,7 @@ async function finishPvp(opponent){
     return false;
   }
   state.energy = Math.max(0, Math.round(num(state.energy, 0)) - 4);
+  if(typeof opponent.onStarted==='function'){ try{ opponent.onStarted(); }catch(e){} } /* v129.56.11 daily challenge counter lands when the match starts, not when the result modal closes */
   /* v129.6 (#8) — all grants live here and run exactly once, at the
      result (scene onResult) or immediately when there is no scene. */
   let rewardsApplied=false;
@@ -6168,10 +6163,15 @@ async function loadBoardPlayers(){
       : '<h4 class="arena-sec">خصوم مناسبون لك</h4>';
     const mainHtml = mainRows.length ? mainRows.map(p=>arenaPlayerCard(p,myPow,today)).join('')
       : '<p class="muted">'+(arenaFilter.mode==='search'?'لا لاعب بهذا الاسم — جرّب اسماً آخر.':'لا خصوم مطابقون للفلاتر الآن — وسّع الفلاتر أو جرّب لاحقاً.')+'</p>';
-    const topHtml = topRows.length ? '<h4 class="arena-sec">أقوى 10</h4>' + topRows.map((p,i)=>{
+    /* v129.56.11 playtest: top list excluded self, so «ترتيبك #8» never appeared in it and a tied player owned #8 alone. Merge self in, competition ranking (equal elo = equal rank), keep ranks <=10. */
+    const _selfTop={ id:user.id, username:cleanStr(state.name,'لاعب')+' (أنت)', _level:myLevel, _elo:myElo, _power:myPow, _isMe:true };
+    const _merged=topRows.concat([_selfTop]).sort((a,b)=>b._elo-a._elo);
+    let _rank=0,_prevElo=null; const _ranked=[];
+    _merged.forEach((p,i)=>{ if(p._elo!==_prevElo){ _rank=i+1; _prevElo=p._elo; } if(_rank<=10) _ranked.push({p:p,rank:_rank}); });
+    const topHtml = _ranked.length ? '<h4 class="arena-sec">أقوى 10</h4>' + _ranked.map(({p,rank})=>{
       const rec=(state.boardChallenges||{})[p.id]||{}; const used=(rec.date===today)?Math.max(0,Math.round(num(rec.count,0))):0;
       const dis=(used>=3||Math.round(num(state.energy,0))<4)?'disabled':'';
-      return `<div class="arena-top-row"><span class="arena-top-rank">#${i+1}</span><span class="arena-top-name"><b>${escHtml(p.username)}</b> <small class="muted">مستوى ${p._level} · تقييم ${p._elo} · قوة ${p._power.toLocaleString('en-US')} · تحدياتك اليوم: ${used}/3</small></span><button class="btn arena-top-btn" ${dis} onclick="window.__challengeBoardPlayer('${p.id}')">تحدَّ</button></div>`;
+      return `<div class="arena-top-row${p._isMe?' lb-me':''}"><span class="arena-top-rank">#${rank}</span><span class="arena-top-name"><b>${escHtml(p.username)}</b> <small class="muted">مستوى ${p._level} · تقييم ${p._elo} · قوة ${p._power.toLocaleString('en-US')}${p._isMe?'':' · تحدياتك اليوم: '+used+'/3'}</small></span>${p._isMe?'<button class="btn arena-top-btn" disabled>أنت</button>':`<button class="btn arena-top-btn" ${dis} onclick="window.__challengeBoardPlayer('${p.id}')">تحدَّ</button>`}</div>`;
     }).join('') : '';
     if(_seq!==__arenaLoadSeq) return;
     el.innerHTML = arenaFilter.mode==='search' ? head + mainHtml : myRow + head + mainHtml + topHtml; /* v129.56.10 search shows results only, not your own card/top10 */
@@ -6193,12 +6193,8 @@ window.__challengeBoardPlayer = async (oppId)=>{
   /* v129.11 (L-20) — لا خصم طاقة هنا: الطاقة تُخصم داخل finishPvp بعد
      نجاح إدخال صف المباراة فقط. العدّاد اليومي يُستهلك بعد بدء مباراة
      مسجلة فقط. */
-  const started = await finishPvp({ player_id:opp.id, player_name:opp.username, elo:opp.elo, power:opp.power, faction:opp.faction, level:opp.level, avatar:opp.avatar });
+  const started = await finishPvp({ player_id:opp.id, player_name:opp.username, elo:opp.elo, power:opp.power, faction:opp.faction, level:opp.level, avatar:opp.avatar, onStarted:()=>{ if(typeof frostDailyCount==='function') frostDailyCount('d8', 1); rec.count++; state.boardChallenges[oppId] = rec; renderArena(); } }); /* v129.56.11 counter updates at fight start, behind the result modal */
   if(!started) return;
-  if(typeof frostDailyCount==='function') frostDailyCount('d8', 1); /* v129.18 — daily quest d8: arena fights, win or lose */
-  rec.count++;
-  state.boardChallenges[oppId] = rec;
-  renderArena(); /* v129.56.10 counter updates now, not on next visit (was 0/3 after the fight) */
   await saveCloud();
 };
 
@@ -8391,7 +8387,7 @@ function renderHideout(){
     the cosmetics shop (ثيمات المخبأ) still changes hideout visuals.
     Standalone bottom «منجم الذهب» card REMOVED too — collect lives
     on the moon room card above. */''}
-  <div class="card"><h3>دخل المخبأ</h3><p class="muted">الخزنة والمنجم في زر جمع واحد، والتعزيزات مدمجة في الغرف (مكتبة/وكر/مصنع).</p><button class="btn primary" ${(pending+minePend)>0?'':'disabled'} onclick="window.__collectHideoutAll()">اجمع الكل · ${previewGold(pending+minePend,'plain')} ${goldIcon()}</button></div>`;
+  <div class="card"><h3>دخل المخبأ</h3><p class="muted">الخزنة والمنجم في زر جمع واحد، والتعزيزات مدمجة في الغرف (مكتبة/وكر/مصنع).</p><button class="btn primary" ${(pending+minePend)>0?'':'disabled'} onclick="window.__collectHideoutAll()">اجمع الكل · ${previewGold(pending,'plain')+previewGold(minePend,'plain')} ${goldIcon()} (خزنة ${previewGold(pending,'plain')} + منجم ${previewGold(minePend,'plain')})</button></div>`;
 }
 window.__viewBuilding = k=>{ if(!HIDEOUT_ROOM_IDS.includes(k)) return; const name=hideoutRoomName(k); showModal('<h3>'+name+'</h3>'+imgTag(hideoutRoomImg(k, state && state.faction),'item-img',name)+'<p>'+hideoutRoomDesc(k)+'</p>'); }; /* v129.21 — room desc lives in the modal, not on every card */
 /* v129.20 — start a build: gold paid NOW, level lands at endsAt.
@@ -8444,7 +8440,7 @@ window.__speedupHideout = async ()=>{
   toast('اكتمل بناء '+name+' — المستوى '+toLevel+'!');
 };
 window.__collectVaultInterest = async ()=>{ const g=vaultInterestPending(); if(g<=0) return toast('لا توجد فائدة جاهزة بعد'); state.gold+=g; const b=trackGold(g); const total=g+b; state.hideout.vaultAt=Date.now(); await saveCloud(); renderTop(); renderHideout(); toast('جمعت '+total+' ذهب فائدة من الخزنة'+(b>0?' (شامل مكافأة المرافق +'+b+')':'')); };
-window.__collectHideoutAll = async ()=>{ const g=vaultInterestPending()+minePending(); if(g<=0) return toast('لا يوجد ذهب جاهز بعد'); state.gold+=g; const b=trackGold(g); state.hideout.vaultAt=Date.now(); state.hideout.mineAt=Date.now(); await saveCloud(); renderTop(); renderHideout(); toast('جمعت '+(g+b)+' ذهب من المخبأ'+(b>0?' (شامل مكافأة المرافق +'+b+')':'')); }; /* v129.54 one collect */
+window.__collectHideoutAll = async ()=>{ const g1=vaultInterestPending(), g2=minePending(); if(g1+g2<=0) return toast('لا يوجد ذهب جاهز بعد'); state.gold+=g1; const b1=trackGold(g1); state.gold+=g2; const b2=trackGold(g2); state.hideout.vaultAt=Date.now(); state.hideout.mineAt=Date.now(); await saveCloud(); renderTop(); renderHideout(); toast('جمعت '+((g1+b1)+(g2+b2))+' ذهب من المخبأ (خزنة '+(g1+b1)+' + منجم '+(g2+b2)+')'); }; /* v129.56.11 grant per component so displayed parts sum exactly to the total (was 490+245 vs 734) */
 window.__collectMine = async ()=>{ const g=minePending(); if(g<=0) return toast('لا يوجد ذهب جاهز بعد'); state.gold+=g; const mineBonus=trackGold(g); const mineTotal=g+mineBonus; state.hideout.mineAt=Date.now(); await saveCloud(); renderTop(); renderHideout(); toast('جمعت '+mineTotal+' ذهب من المنجم'+(mineBonus>0?' (شامل مكافأة المرافق +'+mineBonus+')':'')); };
 /* v129.23 — season pass track lives in Quests «الأسبوع» (one door;
    moved out of Top-up per Mina's 4-tab merge). Same claims/RPC-free
@@ -9036,7 +9032,7 @@ function renderQuests(){
      section (frost while event/claims open; full moon while active). */
   const frostVisible = typeof frostQuestsVisible==='function' && frostQuestsVisible();
   if(frostVisible) loadFrostBossState(); /* q4 claimable state mirrors the server cache; loaderGate TTL, re-renders quests on change */
-  const daily = byClaimable(D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return { rank:rankOf(qv,dailyQuestTarget(q),claimed), html:qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')", {xp:10, pass:10, note:q.id==='q2'?('كل 5 ضربات على زعيم الغارة الأسبوعي في الساحة = غارة محسوبة واحدة. ضرباتك هذا الأسبوع: '+Math.max(0,Math.round(num(state.raidContrib&&state.raidContrib.week===weekKey()?state.raidContrib.hits:0,0)))+' (التالية عند '+((Math.floor(Math.max(0,Math.round(num(state.raidContrib&&state.raidContrib.week===weekKey()?state.raidContrib.hits:0,0)))/5)+1)*5)+'). فوز الساحة والخصم الشخصي لا يُحسب هنا.'):''}) }; }));
+  const daily = byClaimable(D.dailyQuests.map(q=>{ const qv=Math.max(0, Math.round(num(state.quests[q.id], 0))); const claimed=!!(state.dailyClaimed||{})[q.id]; return { rank:rankOf(qv,dailyQuestTarget(q),claimed), html:qRow(q, qv, claimed, "window.__claimQuest('"+q.id+"')", {xp:10, pass:10, note:q.id==='q2'?('كل ضربة على زعيم الغارة التعاوني أو الكاردينال الأحمر في الساحة تُحسب هنا اليوم ('+Math.min(5,qv)+'/5). فوز الساحة والخصم الشخصي لا يُحسب هنا.'):''}) }; }));
   $('#screen-quests').innerHTML = tabsHtml
     + ''
     + `<div class="card quest-card"><h3 class="quest-head">المهام اليومية</h3>${daily}</div>`
@@ -9951,17 +9947,17 @@ window.__attackRaid = async ()=>{
      1 win/week and could never finish the daily «اربح غارة واحدة» quest
      or the weekly «اربح 5 غارات» quest. 5 hits = 15 ⚡, so a daily raid
      session earns the daily quest and ~3 wins/week earns the weekly one. */
+  state.quests=state.quests||{}; state.quests.q2=Math.max(0,Math.round(num(state.quests.q2,0)))+1; /* v129.56.11 every raid hit counts toward the daily 5, like Cardinal hits */
   let raidWinEarned = false;
   if(state.raidContrib.hits % 5 === 0){
     state.raidWins = Math.max(0, Math.round(num(state.raidWins, 0)))+1;
     state.raidWinsWeek = Math.max(0, Math.round(num(state.raidWinsWeek, 0)))+1; /* v129 — weekly counter for wq2. */
-    state.quests.q2 = (state.quests.q2||0)+1;
     raidWinEarned = true;
   }
   raidCache.total = Math.max(0, Math.round(num(raidCache.total, 0)))+dmg;
   logActivity('ضربت زعيم الغارة الأسبوعي — '+dmg+' ضرر، +'+raidHitTotal+' ذهب، +'+raidHitXpGot+' خبرة');
   await saveCloud(); renderTop(); renderArena();
-  toast('ضربت زعيم الغارة بـ '+dmg+' ضرر! +'+raidHitTotal+' ذهب، +1 أحجار، +'+raidHitXpGot+' خبرة · ضربات الغارة '+(raidWinEarned?'5/5 — غارة محسوبة ('+state.raidWins+')':(state.raidContrib.hits%5)+'/5 للغارة التالية')); /* v129.56.10 raid progress clear */
+  toast('ضربت زعيم الغارة بـ '+dmg+' ضرر! +'+raidHitTotal+' ذهب، +1 أحجار، +'+raidHitXpGot+' خبرة · مهمة «دم في الشوارع» '+Math.min(5,state.quests.q2)+'/5 · ضربات الغارة الأسبوعية '+(raidWinEarned?'5/5 — غارة محسوبة ('+state.raidWins+')':(state.raidContrib.hits%5)+'/5 للغارة التالية'));
 };
 window.__claimRaidReward = async ()=>{
   const boss = raidBossOfWeek();
@@ -10087,7 +10083,7 @@ function choiceXp(kind){ return combatChoice(kind).xp; }
 function dungeonTrapUsed(roomIdx){ const dg = state && state.dungeon; return !!(dg && Math.round(num(dg.trapRoom, 0)) === Math.round(num(roomIdx, 0))+1); }
 function combatChoicesHtml(trapUsed, callPrefix){
   return `<div class="combat-choices">` + COMBAT_CHOICES.map(c=>{
-    if(c.kind==='trap' && trapUsed) return `<button class="btn" disabled><b>فخ الظل</b><br><small>استُخدم اليوم</small></button>`;
+    if(c.kind==='trap' && trapUsed) return `<button class="btn" disabled><b>فخ الظل</b><br><small>استُخدم في هذه الغرفة</small></button>`; /* v129.56.11 once per room, not per day */
     return `<button class="btn primary" onclick="${callPrefix}'${c.kind}')"><b>${c.name} (${c.energy} ${energyIcon()})</b><br><small>${c.hint}</small></button>`;
   }).join('') + `</div>`;
 }
@@ -10223,7 +10219,7 @@ window.__fightDungeonRoom = async (roomIdx, kind)=>{
   if(!dg.entries || dg.done) return toast('ادخل الزنزانة أولاً');
   if(dg.rooms!==roomIdx) return toast('أكمل الغرف بالترتيب');
   const c = combatChoice(kind); /* v129.8 — combat choices: one shared unit, same base formula. */
-  if(c.kind==='trap' && dungeonTrapUsed(roomIdx)) return toast('استخدمت فخ الظل في هذه الغرفة اليوم');
+  if(c.kind==='trap' && dungeonTrapUsed(roomIdx)) return toast('استخدمت فخ الظل في هذه الغرفة — يعود في الغرفة التالية');
   if(state.energy<c.energy) return toast('طاقة غير كافية (تحتاج '+c.energy+')');
   state.energy-=c.energy;
   const r = DUNGEON_ROOMS[roomIdx];
