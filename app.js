@@ -3323,13 +3323,48 @@ async function checkSession(){
     if(data.session){ user=data.session.user; splashSetProgress(80, 'جارٍ تحميل حسابك…'); showLoadingScreen(); await loadProfile(); } else showScreen('#auth-screen');
   }catch(e){ console.error('[auth] checkSession failed:', e && e.message ? e.message : e); err('السيرفر غير متاح حالياً، حاول لاحقاً'); authDiag('checkSession/getSession', e); $('#btn-retry-auth').classList.remove('hidden'); }
 }
+/* v129.56.13 — أحدث مباراة PvP للاعب هي مصدر الحقيقة للتصنيف: مطالبة
+   معلقة قديمة كانت تكتب elo_after القديم فوق تصنيف أحدث تقدّم بمباريات
+   لاحقة (جولة 17:49: خسارة 1,102 ثم فوزان إلى 1,149 ثم المطالبة كتبت
+   1,102، ‎-47). التصنيف لا يتغير إلا عبر pvp_matches، فالمطابقة عند
+   الإقلاع آمنة وتُصلح اللقطات التي فسدت سلفاً. */
+async function latestPvpMatchElo(){
+  if(!sb || !user) return null;
+  try{
+    const [w, l] = await Promise.all([
+      sb.from('pvp_matches').select('winner_elo_after,created_at').eq('winner_id', user.id).order('created_at',{ascending:false}).limit(1),
+      sb.from('pvp_matches').select('loser_elo_after,created_at').eq('loser_id', user.id).order('created_at',{ascending:false}).limit(1)
+    ]);
+    const rows = [];
+    if(w && w.data && w.data[0]) rows.push({ elo:num(w.data[0].winner_elo_after, NaN), at:Date.parse(w.data[0].created_at)||0 });
+    if(l && l.data && l.data[0]) rows.push({ elo:num(l.data[0].loser_elo_after, NaN), at:Date.parse(l.data[0].created_at)||0 });
+    const ok = rows.filter(r=>isFinite(r.elo)).sort((a,b)=>b.at-a.at);
+    return ok[0] || null;
+  }catch(e){ return null; }
+}
+function claimEloIsLatest(m, latest){
+  /* بلا معلومة أحدث (فشل الاستعلام) نبقي السلوك القديم؛ وإلا لا يُكتب
+     تصنيف المطالبة إلا إن كانت مباراتها هي الأحدث للاعب. */
+  if(!latest) return true;
+  const at = Date.parse(m && m.created_at) || 0;
+  return at >= latest.at;
+}
+async function reconcilePvpElo(){
+  const latest = await latestPvpMatchElo();
+  if(latest && state && Math.round(num(state.elo, 1000)) !== Math.round(latest.elo)){
+    state.elo = Math.round(latest.elo);
+    return true;
+  }
+  return false;
+}
 async function claimPendingPvpResults(){
   // Loser side of real matches: recorded in pvp_matches, claimed here.
   if(!sb || !user) return 0;
   let claimed=0;
   try{
     const { data } = await sb.from('pvp_matches').select('*').eq('loser_id', user.id).eq('loser_claimed', false);
-    for(const m of (data||[])){
+    const _latestElo = await latestPvpMatchElo(); /* v129.56.13 */
+    for(const m of (data||[]).slice().sort((a,b)=>(Date.parse(a.created_at)||0)-(Date.parse(b.created_at)||0))){
       /* v129.11 (M-4) — التعليم الذري أولاً: لا منح قبل أن ينجح التحديث
          الشرطي. عميل/جلسة أخرى علّم الصف في النافذة بين القراءة والتحديث
          يعيد 0 صفوف فيُتخطى الصف بلا منح. */
@@ -3344,9 +3379,9 @@ async function claimPendingPvpResults(){
       if(!markOk) continue;
       const lg = rpcGold!==null ? rpcGold : Math.max(0, Math.round(num(m.loser_gold, 30)));
       let lgTotal = lg;
-      if(state){ state.elo = num(m.loser_elo_after, state.elo); state.losses = Math.max(0, Math.round(num(state.losses, 0)))+1; state.realPvpLosses = Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; /* fix pass 2 — winner claim incremented realPvpWins but loser claim never touched realPvpLosses */ state.streak = 0; state.gold = Math.max(0, Math.round(num(state.gold, 0))) + lg; lgTotal = lg + trackGold(lg); /* v96 — loser claim now counts the companion bonus too, like the winner claim. */ }
+      if(state){ if(claimEloIsLatest(m, _latestElo)) state.elo = num(m.loser_elo_after, state.elo); /* v129.56.13 stale-claim guard */ state.losses = Math.max(0, Math.round(num(state.losses, 0)))+1; state.realPvpLosses = Math.max(0, Math.round(num(state.realPvpLosses, 0)))+1; /* fix pass 2 — winner claim incremented realPvpWins but loser claim never touched realPvpLosses */ state.streak = 0; state.gold = Math.max(0, Math.round(num(state.gold, 0))) + lg; lgTotal = lg + trackGold(lg); /* v96 — loser claim now counts the companion bonus too, like the winner claim. */ }
       claimed++;
-      toast('نتيجة مباراة حقيقية سابقة: التصنيف أصبح '+num(m.loser_elo_after, state?state.elo:1000)+'، +'+lgTotal+' ذهب تعزية');
+      toast('نتيجة مباراة حقيقية سابقة: التصنيف أصبح '+(state?Math.round(num(state.elo,1000)):num(m.loser_elo_after,1000))+'، +'+lgTotal+' ذهب تعزية'); /* v129.56.13 toast = current elo, never the stale claim value */
     }
   }catch(e){}
   /* v69 (playtest #2) — the boot refund in showGame must know whether a
@@ -3376,7 +3411,8 @@ async function claimPendingPvpWins(){
   let claimed=0;
   try{
     const { data } = await sb.from('pvp_matches').select('*').eq('winner_id', user.id).eq('winner_claimed', false);
-    for(const m of (data||[])){
+    const _latestElo = await latestPvpMatchElo(); /* v129.56.13 */
+    for(const m of (data||[]).slice().sort((a,b)=>(Date.parse(a.created_at)||0)-(Date.parse(b.created_at)||0))){
       /* v129.11 (M-4) — التعليم الذري أولاً (winner_claimed)، قبل أي منح.
          كل الآثار الجانبية الحية داخل الحلقة (نقاط الحرب، نقاط العشيرة،
          نقاط الحي، مهمة q2) لا تعمل إلا بعد نجاح التعليم. */
@@ -3398,7 +3434,7 @@ async function claimPendingPvpWins(){
         state.realPvpWins = Math.max(0, Math.round(num(state.realPvpWins, 0)))+1;
         state.gold = Math.max(0, Math.round(num(state.gold, 0))) + g; gTotal = g + trackGold(g);
         state.shards = Math.max(0, Math.round(num(state.shards, 0))) + 2;
-        state.elo = num(m.winner_elo_after, state.elo);
+        if(claimEloIsLatest(m, _latestElo)) state.elo = num(m.winner_elo_after, state.elo); /* v129.56.13 stale-claim guard */
         const claimXpGot=gainXp(50); /* v129.14 (L-16) — الاستحقاق عند الدخول يمنح نفس +50 خبرة الفوز الحي. */
         const claimWpGain=Math.round(15*warPointsMult(m.loser_faction||null,(typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'))); /* v129.44 target ×2 */ /* v129.29 عدو الأسبوع */ /* v128 — blood-banner potion +10% war points (one const, so the grant and trackWarToday below stay equal) */
         state.warPoints = Math.max(0, Math.round(num(state.warPoints, 0))) + claimWpGain; /* v87 — war day ×2 (applied on the claim day; the match date is not stored, so no SQL change) · v119 (H-03) — declared-war ×1.5 · v125 — sanctum +2%/level, cap +20% */
@@ -3407,10 +3443,10 @@ async function claimPendingPvpWins(){
         trackWarToday(claimWpGain);
         addFactionQuestProgress('q2', 1); addFactionContrib(15);
         addDistrictPoints((typeof pvpWinDistrict==='function'?pvpWinDistrict():'downtown'), state.faction, 15); if(typeof markWarAction==='function') markWarAction(); /* v129.28 — وزير الحرب target district */
-        logActivity('فزت في مبارزة حقيقية ضد '+(m.loser_name||'لاعب')+' — التصنيف '+num(m.winner_elo_after, state.elo));
+        logActivity('فزت في مبارزة حقيقية ضد '+(m.loser_name||'لاعب')+' — التصنيف '+Math.round(num(state.elo,1000))); /* v129.56.13 */
       }
       claimed++;
-      toast('فزت في مباراة حقيقية سابقة ضد '+(m.loser_name||'لاعب')+'! +'+gTotal+' ذهب، +2 شظايا، +'+claimXpGot+' خبرة، التصنيف '+num(m.winner_elo_after, state?state.elo:1000));
+      toast('فزت في مباراة حقيقية سابقة ضد '+(m.loser_name||'لاعب')+'! +'+gTotal+' ذهب، +2 شظايا، +'+claimXpGot+' خبرة، التصنيف '+(state?Math.round(num(state.elo,1000)):num(m.winner_elo_after,1000))); /* v129.56.13 */
     }
   }catch(e){}
   if(claimed>0) window.__pvpBootClaimed=true;
@@ -3548,6 +3584,7 @@ async function loadProfile(){
       const _bootUpdatedMs = data && data.updated_at ? Date.parse(data.updated_at) : 0;
       await bootClaim('claimPendingPvpResults', claimPendingPvpResults);
       await bootClaim('claimPendingPvpWins', claimPendingPvpWins);
+      await bootClaim('reconcilePvpElo', reconcilePvpElo); /* v129.56.13 elo = latest match, repairs stale-claim snapshots */
       await bootClaim('applyPendingFight', applyPendingFight);
       await bootClaim('applyPendingGrant', applyPendingGrant);
       await bootClaim('applyPendingMarket', applyPendingMarket);
