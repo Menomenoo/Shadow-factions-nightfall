@@ -52,7 +52,7 @@ function energyIcon(){ return '<img class=\"ic-energy\" src=\"assets/energy-3d.w
    __imgRetry fallback); the old inline SVGs stay as the on-error fallbacks,
    never deleted. Gold untouched (Mina has not picked it yet). */
 const STONE_GEM = '<img class=\"ic-stone\" src=\"assets/stone-3d.webp\" alt=\"\" decoding=\"async\" onerror=\"window.__imgRetry(this,\'stone-3d\')\">';
-const SWORDS_IMG = '<img class="ic-swords" src="assets/ic-arena-hero.webp?v129.56.14" alt="" decoding="async" onerror="window.__imgRetry(this,\'ic-arena-hero\')">'; /* v129.48.1 generated crossed swords */
+const SWORDS_IMG = '<img class="ic-swords" src="assets/ic-arena-hero.webp?v129.56.15" alt="" decoding="async" onerror="window.__imgRetry(this,\'ic-arena-hero\')">'; /* v129.48.1 generated crossed swords */
 /* v127 — Transformation Stone «حجر التحول» (Mina 2026-12-07 17:41): dark violet crystal in shadow claws; the faction-change card becomes a mysterious stone item. Same price/rules as the old card (150 shards, once/season, war lock, war-points reset) — re-skin + ritual only. */
 const TRANSFORM_STONE = '<img class="transform-stone-img" src="assets/transform-stone.webp" alt="حجر التحول" decoding="async" onerror="window.__imgRetry(this,\'transform-stone\')">';
 /* v119 — gold is a drawn gold coin like the original's home screen
@@ -297,7 +297,7 @@ let kingCache = null;
 let battleToastBuffer = null;
 let __saveFailedAt=0;
 let __lvlNote=''; let __mileNote=''; /* v129.55 level-up reward merged into the action toast so balances match the message */
-function toast(msg){ try{ if(typeof state!=='undefined' && state && typeof renderTop==='function') renderTop(); }catch(e){} /* v129.55 header never lags behind the toast numbers */ if(typeof __lvlNote!=='undefined' && __lvlNote && !/^مستوى جديد/.test(String(msg))){ msg=String(msg)+' — '+__lvlNote; __lvlNote=''; } if(typeof __mileNote!=='undefined' && __mileNote && !/^مكافأة نشاط/.test(String(msg))){ msg=String(msg)+' — '+__mileNote; __mileNote=''; } if(typeof __saveFailedAt!=='undefined' && __saveFailedAt && !/تعذّر|لم يُحفظ|غير كاف|بالفعل|لم ت|لا |وصلت|تحتاج/.test(String(msg))){ msg='لم يُحفظ بعد — ابقَ في اللعبة وسيُحاول تلقائياً'; __saveFailedAt=0; } if(battleToastBuffer){ battleToastBuffer.push(String(msg)); return; } /* v129.47 no false success after failed save */ const t=byId('toast'); if(!t) return; toast._q = toast._q || []; /* v129.17 (playtest 2026-12-10 #3) — a toast queue: the old single-slot toast was overwritten by the next toast, so gainXp's level-up toast («مستوى جديد! +200 ذهب، +2 شظايا») vanished the instant __claimContract toasted the contract completion — the reward landed but the player only ever saw the contract toast. A toast that arrives while one is showing now queues (max 3, oldest dropped) and plays after the current one hides, in call order — every grant toast is actually seen. */ if(!t.classList.contains('hidden')){ if(toast._q.length>=5) toast._q.shift(); toast._q.push(String(msg)); return; } t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>{ t.classList.add('hidden'); const nx=(toast._q||[]).shift(); if(nx) toast(nx); },2200); }
+function toast(msg,ms){ try{ if(typeof state!=='undefined' && state && typeof renderTop==='function') renderTop(); }catch(e){} /* v129.55 header never lags behind the toast numbers */ if(typeof __lvlNote!=='undefined' && __lvlNote && !/^مستوى جديد/.test(String(msg))){ msg=String(msg)+' — '+__lvlNote; __lvlNote=''; } if(typeof __mileNote!=='undefined' && __mileNote && !/^مكافأة نشاط/.test(String(msg))){ msg=String(msg)+' — '+__mileNote; __mileNote=''; } if(typeof __saveFailedAt!=='undefined' && __saveFailedAt && !/تعذّر|لم يُحفظ|غير كاف|بالفعل|لم ت|لا |وصلت|تحتاج/.test(String(msg))){ msg='لم يُحفظ بعد — ابقَ في اللعبة وسيُحاول تلقائياً'; __saveFailedAt=0; } if(battleToastBuffer){ battleToastBuffer.push(String(msg)); return; } /* v129.47 no false success after failed save */ const t=byId('toast'); if(!t) return; toast._q = toast._q || []; /* v129.17 (playtest 2026-12-10 #3) — a toast queue: the old single-slot toast was overwritten by the next toast, so gainXp's level-up toast («مستوى جديد! +200 ذهب، +2 شظايا») vanished the instant __claimContract toasted the contract completion — the reward landed but the player only ever saw the contract toast. A toast that arrives while one is showing now queues (max 3, oldest dropped) and plays after the current one hides, in call order — every grant toast is actually seen. */ if(!t.classList.contains('hidden')){ if(toast._q.length>=5) toast._q.shift(); toast._q.push({msg:String(msg),ms:ms}); return; } t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>{ t.classList.add('hidden'); const nx=(toast._q||[]).shift(); if(nx) toast(nx.msg||nx,nx.ms); },Math.max(2200,Math.round(num(ms,2200)))); }
 function notify(title, body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} toast(title+' — '+body); }
 function showModal(html){ byId('modal-body').innerHTML=html; byId('modal').classList.remove('hidden'); const mc=document.querySelector('.modal-card'); if(mc) mc.scrollTop=0; const mclose=byId('modal-close'); if(mclose){ mclose.className='btn ghost modal-close-ghost'; if(mclose.style) mclose.style.display = /إلغاء/.test(html) ? 'none' : ''; } /* v129.51.1 one primary */ /* v129.36 no 3-button confirms */ const mb=byId('modal-body'); if(mb) mb.scrollTop=0; } /* v129.36 tester HIGH: modals open at top */
 let __nfConfirmResolve=null;
@@ -460,7 +460,7 @@ function sanitizeState(s, row){
   const oldMaxH = Math.max(1, Math.round(num(s.maxHealth, 100)));
   s.maxEnergy = calcMaxEnergy(s);
   s.maxHealth = calcMaxHealth(s, oldMaxH);
-  s.energy = Math.max(0, Math.min(s.maxEnergy, Math.round(s.energy))); /* v129.56.14 never refill in sanitize: energy==oldMax after a spend + cap recompute refilled it (nemesis -5 vanished) */
+  s.energy = Math.max(0, Math.min(s.maxEnergy, Math.round(s.energy))); /* v129.56.15 never refill in sanitize: energy==oldMax after a spend + cap recompute refilled it (nemesis -5 vanished) */
   /* fix pass 2 — heal by the max-HP delta (training/equipping raises
      current HP too, not only when already full); a plain damage loss
      does not change the max, so the district −10 penalty survives. */
@@ -550,7 +550,7 @@ function sanitizeState(s, row){
   const migrateComp = id => CP_MIGRATE[id] ? ('cp-'+s.faction+'-'+CP_MIGRATE[id]) : id;
   if(s.companions.some(x=>CP_MIGRATE[x])){
     const newLevels = {};
-    Object.keys(s.companionLevels||{}).forEach(k=>{ const nk=migrateComp(k); newLevels[nk]=Math.max(Math.round(num(newLevels[nk],0)), Math.round(num(s.companionLevels[k],1))); }); /* v129.56.14 duplicate old/new ids keep higher level */
+    Object.keys(s.companionLevels||{}).forEach(k=>{ const nk=migrateComp(k); newLevels[nk]=Math.max(Math.round(num(newLevels[nk],0)), Math.round(num(s.companionLevels[k],1))); }); /* v129.56.15 duplicate old/new ids keep higher level */
     s.companionLevels = newLevels;
     s.companions = [...new Set(s.companions.map(migrateComp))];
     if(s.activeCompanion && CP_MIGRATE[s.activeCompanion]) s.activeCompanion = migrateComp(s.activeCompanion);
@@ -877,7 +877,7 @@ function sanitizeState(s, row){
   s.loginReward = (s.loginReward && typeof s.loginReward==='object') ? s.loginReward : {};
   s.loginReward.lastDate = cleanStr(s.loginReward.lastDate, '');
   s.loginReward.streak = Math.max(0, Math.round(num(s.loginReward.streak, 0))); /* fix pass 2 — streak itself is uncapped (only the 7-day reward cycle wraps) */
-  s.loginReward.day = Math.max(0, Math.min(7, Math.round(num(s.loginReward.day, 0))));
+  s.loginReward.day = Math.max(0, Math.min(7, Math.round(num(s.loginReward.day, 0)))); s.loginReward.note = cleanStr(s.loginReward.note, ''); /* v129.56.15 gift amount stays visible */
   s.boss = (s.boss && typeof s.boss==='object') ? s.boss : {};
   s.boss.date = cleanStr(s.boss.date, '');
   s.boss.hp = Math.max(0, Math.round(num(s.boss.hp, 0)));
@@ -908,7 +908,7 @@ function sanitizeState(s, row){
   s.traderStonesBought = Math.max(0, Math.min(10, Math.round(num(s.traderStonesBought, 0))));
   s.traderDealDate = cleanStr(s.traderDealDate, '');
   s.traderDealBought = !!s.traderDealBought;
-  s.traderDealPinned = (s.traderDealPinned && typeof s.traderDealPinned==='object' && typeof s.traderDealPinned.date==='string' && s.traderDealPinned.deal && typeof s.traderDealPinned.deal==='object') ? s.traderDealPinned : null; /* v129.56.14 pinned deal */
+  s.traderDealPinned = (s.traderDealPinned && typeof s.traderDealPinned==='object' && typeof s.traderDealPinned.date==='string' && s.traderDealPinned.deal && typeof s.traderDealPinned.deal==='object') ? s.traderDealPinned : null; /* v129.56.15 pinned deal */
   s.energyRefills = Math.max(0, Math.round(num(s.energyRefills, 0))); /* v129.22 — stored full-energy refills from trader deals */
   /* v112 — طريق العدم (the secret-faction trial chain): four persistent
      stage flags + the season the player last joined the void (one join
@@ -1174,7 +1174,7 @@ function imgTag(stem, cls, alt){
   return '<img class="'+(cls||'item-img')+'" src="assets/'+stem+'.webp" alt="'+(alt||'')+'" decoding="async" loading="lazy" onerror="window.__imgRetry(this,\''+stem+'\')">'; /* v129.17 (playtest #5) — lazy: off-screen card images no longer block the list (market 120 weapons, companions, hideout); in-viewport images still load immediately. */
 }
 window.__imgRetry = (el, stem)=>{
-  if(!el.dataset.retried){ el.dataset.retried='1'; el.style.visibility='hidden'; el.onload=()=>{ el.style.visibility=''; }; setTimeout(()=>{ el.src='assets/'+stem+'.webp?r=1'; }, 600); return; } /* v129.56.14 no broken-image X while retrying */
+  if(!el.dataset.retried){ el.dataset.retried='1'; el.style.visibility='hidden'; el.onload=()=>{ el.style.visibility=''; }; setTimeout(()=>{ el.src='assets/'+stem+'.webp?r=1'; }, 600); return; } /* v129.56.15 no broken-image X while retrying */
   const em = stem.indexOf('gl')===0?''+ic('gloves')+'':stem.indexOf('bt')===0?''+ic('boots')+'':stem.indexOf('hm')===0?''+ic('helmet')+'':stem.indexOf('ck')===0?''+ic('coat')+'':/^cp/.test(stem)?''+ic('paw')+'':stem==='war-helmet'?''+ICONS.medal+'':/^w|^p/.test(stem)?''+ic('swords')+'':stem.indexOf('av')===0?''+ic('person')+'':/^a/.test(stem)?''+ic('shield')+'':/^r/.test(stem)?''+ic('crystalball')+'':/^g/.test(stem)?''+ic('wrench')+'':/^c/.test(stem)?''+ic('hammer')+'':stem.indexOf('hideout')===0?''+ic('castle')+'':stem.indexOf('faction')===0?''+ic('swords')+'':stem==='trader'?''+ic('mage')+'':stem==='moon-boss'?''+ic('moonfull')+'':stem==='boss-cardinal'?''+ic('church')+'':stem==='event-frost-king'?''+ic('snowflake')+'':stem.indexOf('shard')===0?''+ic('crystalball')+'':stem.indexOf('energy')===0?ENERGY_FALLBACK_SVG:stem.indexOf('stone')===0?''+ICONS.stone+'':(stem.indexOf('swords')===0||stem==='ic-arena-hero')?''+ICONS.swords+'':stem.indexOf('transform')===0?''+ic('crystalball')+'':''+ic('dagger')+''; /* v129.10 — a failed Frost King image falls back to the ice-blue snowflake icon */
   const ph = document.createElement('div');
   ph.className = (el.className||'item-img') + ' img-fallback';
@@ -1648,14 +1648,14 @@ function loginRewardHtml(){
      اليوم 2» (Dec 12 playtest). */
   const streakNow = Math.max(0, Math.round(num(lr.streak,0)));
   const streakShown = (!claimedToday && _cs.continued) ? Math.max(streakNow, lr.day||0)+1 : (claimedToday?streakNow:0);
-  return `<div class="card"><h3>مكافآت الدخول — سلسلة دخولك المتواصلة: ${streakShown} يوم</h3><p class="muted">دورة المكافآت نفسها 7 أيام وتتكرر؛ الرقم فوق هو أيام دخولك المتتالية كلها.</p><details><summary>كل أيام الدخول (7)</summary><div class="reward-grid">${cells}</div></details>${claimedToday?'<p><b>استلمتها اليوم</b></p>':`<button class="btn primary" onclick="window.__claimLoginReward()">استلم مكافأة اليوم ${nextDay}</button>`}</div>`;
+  return `<div class="card"><h3>مكافآت الدخول — سلسلة دخولك المتواصلة: ${streakShown} يوم</h3><p class="muted">دورة المكافآت نفسها 7 أيام وتتكرر؛ الرقم فوق هو أيام دخولك المتتالية كلها.</p><details><summary>كل أيام الدخول (7)</summary><div class="reward-grid">${cells}</div></details>${claimedToday?'<p><b>استلمتها اليوم</b>'+(lr.note?' — '+escHtml(lr.note):'')+'</p>':`<button class="btn primary" onclick="window.__claimLoginReward()">استلم مكافأة اليوم ${nextDay}</button>`}</div>`;
 }
 /* v63 — the random daily gift is deleted: the 7-day login calendar above
    is the one daily reward system; the gift was a second daily shard
    faucet doing the same job. dailyGiftHtml + __claimDailyGift are gone. */
-/* v129.56.14 claim/collect buttons lock instantly with «جارٍ…» so a slow
+/* v129.56.15 claim/collect buttons lock instantly with «جارٍ…» so a slow
    server claim never looks unresponsive or invites a second tap. */
-document.addEventListener('click', e=>{ const b=e.target && e.target.closest ? e.target.closest('button') : null; if(!b || b.disabled) return; const oc=b.getAttribute('onclick')||''; if(oc.indexOf('__claim')<0 && oc.indexOf('__collect')<0) return; const old=b.textContent; b.disabled=true; b.textContent='جارٍ الاستلام…'; setTimeout(()=>{ if(document.body.contains(b) && b.textContent==='جارٍ الاستلام…'){ b.disabled=false; b.textContent=old; } }, 6000); }, true);
+document.addEventListener('click', e=>{ const b=e.target && e.target.closest ? e.target.closest('button') : null; if(!b || b.disabled) return; const oc=b.getAttribute('onclick')||''; if(oc.indexOf('__claim')<0 && oc.indexOf('__collect')<0 && oc.indexOf('__quickContract')<0) return; /* v129.56.15 quick contract locks instantly too */ const old=b.textContent; b.disabled=true; b.textContent='جارٍ الاستلام…'; setTimeout(()=>{ if(document.body.contains(b) && b.textContent==='جارٍ الاستلام…'){ b.disabled=false; b.textContent=old; } }, 6000); }, true);
 window.__claimLoginReward = async ()=>{
   const lr = state.loginReward;
   const t = todayStr();
@@ -1671,7 +1671,7 @@ window.__claimLoginReward = async ()=>{
   let extra='';
   if(nextDay===7 && grantTitle('المثابر')) extra=' — لقب جديد: المثابر'; /* v123 — ic('medal') removed: extra feeds the login-reward toast() textContent sink, so the icon showed as raw SVG on day 7. (Found by main-agent follow-up check; the audit flagged the same pattern at tower floor 25.) */
   logActivity('مكافأة دخول يوم '+nextDay+': +'+giftTotal+' ذهب'+(r.shards?'، +'+r.shards+' '+SHARD_TXT+'':'') +(_eGot?'، +'+_eGot+' طاقة':''));
-  renderTop(); renderQuests(); if(currentScreen==='character') renderCharacter(); toast('هدية دخول اليوم '+nextDay+' وصلت: +'+giftTotal+' ذهب'+(r.shards?'، +'+r.shards+' شظايا':'')+(_eGot?'، +'+_eGot+' طاقة':'')+extra); saveCloud();
+  lr.note='+'+giftTotal+' ذهب'+(r.shards?'، +'+r.shards+' شظايا':'')+(_eGot?'، +'+_eGot+' طاقة':''); renderTop(); renderQuests(); if(currentScreen==='character') renderCharacter(); toast('هدية دخول اليوم '+nextDay+' وصلت: '+lr.note+extra,6000); saveCloud(); /* v129.56.15 clear long notice */
 };
 window.__attackBoss = async ()=>{
   const b=ensureBossToday();
@@ -1753,6 +1753,7 @@ window.__retryChat=()=>{ if(typeof loadGlobalChat==='function') loadGlobalChat()
 const QUICK_CONTRACT_MS = 4*60*60*1000;
 function quickContractLeft(){ return Math.max(0, Math.round(num(state&&state.quickContractAt,0))+QUICK_CONTRACT_MS-Date.now()); }
 window.__quickContract = async ()=>{
+  if(!nfBusyStart('quickContract')) return; try{
   if(state.activeContract) return toast('لديك عقد نشط — أكمله أولاً');
   const left=quickContractLeft();
   if(left>0) return toast('العقد السريع المجاني بعد '+Math.ceil(left/60000)+' دقيقة');
@@ -1764,6 +1765,7 @@ window.__quickContract = async ()=>{
   state.contractsDone=Math.max(0,Math.round(num(state.contractsDone,0)))+1;
   state.quests=state.quests||{}; state.quests.q1=Math.max(0,Math.round(num(state.quests.q1,0)))+1; awardPassXp(20); addFactionContrib(5); addDistrictPoints('plaza', state.faction, 2); /* v129.54 quick contract source */ /* v129.49 B-M4 advances daily loop */
   renderTop(); renderContracts(); await saveOrWarn('عقد سريع مجاني! +'+(reward+b)+' ذهب، +'+xpGot+' خبرة');
+  } finally { nfBusyEnd('quickContract'); if(currentScreen==='contracts') renderContracts(); } /* v129.56.15 */
 };
 function markWarAction(){ if(!state) return; state.warActionWeek=weekKey(); } /* v129.51.1 proof server-side only (SQL36) */ /* v129.49 participation proof (SQL34) */
 /* v129.48 — Friday City War: participation reward + weekly title */
@@ -1776,7 +1778,7 @@ function fridayWarCardHtml(){
   const claimed=state.fridayWarClaimedWeek===weekKey();
   const open=fridayWarOpen(); const participated=state.warActionWeek===weekKey();
   return '<div class="card friday-war-card"><h3>حرب المدينة — الجمعة 20:00</h3>'
-    +'<p>'+(open?(participated?'الحرب شغالة وشاركت هذا الأسبوع — استلم مكافأتك.':'الحرب شغالة! العب مبارزة حقيقية أو اكسب نقاط حي أولاً ثم استلم.'):'تبدأ بعد <b>'+nextFridayCountdown()+'</b> · شارك بمبارزة/نقاط حي هذا الأسبوع · مكافأة '+previewGold(500,'plain')+' ذهب + 5 شظايا ولقب «مقاتل الجمعة»')+'</p>'
+    +'<p>'+(open?(participated?'الحرب شغالة وشاركت هذا الأسبوع — استلم مكافأتك.':'الحرب شغالة! العب مبارزة حقيقية أو اكسب نقاط حي أولاً ثم استلم.'):'<b>مغلقة الآن</b> — تفتح الجمعة 20:00–22:00 (بعد <b>'+nextFridayCountdown()+'</b>) · شارك بمبارزة/نقاط حي هذا الأسبوع · مكافأة '+previewGold(500,'plain')+' ذهب + 5 شظايا ولقب «مقاتل الجمعة»')+'</p>'
     +(claimed?'<p><b>استلمت مكافأة مشاركة هذا الأسبوع.</b></p>'
       :'<button class="btn primary" '+(open?'':'disabled')+' onclick="window.__fridayBattle()">قاتل في حرب المدينة (4 طاقة)</button> <button class="btn" '+((open&&participated)?'':'disabled')+' onclick="window.__claimFridayWar()">'+(open?(participated?'استلم مكافأة المشاركة':'قاتل أولاً لفتح المكافأة'):'المكافأة وقت الحرب الجمعة 20:00–22:00')+'</button><p class="muted">كل فوز يضيف نقاطاً لحيك المستهدف، والفصيل المسيطر على أكثر الأحياء يفوز بالحرب.</p>')
     +'</div>';
@@ -2075,7 +2077,7 @@ function compEffect(id, s){
   const m = compEventMult(); /* v94 — companions day: the ACTIVE companion's effect ×2 (gold %, XP %, attack, defense, crit, energy) */
   return { gold: 0.10*sc*m, xp: 0.10*sc*m, attack: Math.round(8*sc*m), defense: Math.round(8*sc*m), crit: Math.round(5*sc*m), energy: Math.round(5*sc*m), stones: stoneBonusRate(s) }[compRoleOf(id)] || 0;
 }
-function compRoleMult(role, s){ const id=activeCompId(s); if(!id || compRoleOf(id)!==role) return 0; const v=compEffect(id, s) * hideoutDenMult(s); return (role==='attack'||role==='defense'||role==='crit'||role==='energy') ? Math.round(v) : v; } /* v129.56.14 flat bonuses integers, no 83.64 */ /* v125 — den: the active companion's bonus is stronger (+2%/den level, cap +20%) */
+function compRoleMult(role, s){ const id=activeCompId(s); if(!id || compRoleOf(id)!==role) return 0; const v=compEffect(id, s) * hideoutDenMult(s); return (role==='attack'||role==='defense'||role==='crit'||role==='energy') ? Math.round(v) : v; } /* v129.56.15 flat bonuses integers, no 83.64 */ /* v125 — den: the active companion's bonus is stronger (+2%/den level, cap +20%) */
 /* v112 — ROUNDING FIX (companions audit, pre-existing since v69): the
    bonus rate must be rounded to 3 decimals BEFORE it is used in a
    grant. (1.13-1) is 0.1299999999999999 in IEEE, so the old gold grant
@@ -2109,12 +2111,12 @@ function compEnergyBonusFor(s){
    drop chance scales, dungeon room + Cardinal hit roll an extra stone. */
 function stoneBonusRate(s){ const id=activeCompId(s); if(!id || compRoleOf(id)!=='stones') return 0; return Math.min(0.35, 0.15 + (compLevel(id, s)-1)*(0.20/9)); /* +15% at L1 → +35% cap at L10 */ }
 function rollStoneBonus(){ const r=stoneBonusRate(); return (r>0 && Math.random()<r) ? 1 : 0; }
-function refreshMaxEnergy(fillIfFull){ if(!state) return; const oldMax=Math.max(1, Math.round(num(state.maxEnergy, 20))); const wasFull=Math.round(num(state.energy,0))>=oldMax; state.maxEnergy=calcMaxEnergy(state); if(fillIfFull && wasFull) state.energy=state.maxEnergy; else state.energy=Math.max(0, Math.min(state.maxEnergy, Math.round(state.energy))); } /* v129.56.14 fill only on explicit activation */
+function refreshMaxEnergy(fillIfFull){ if(!state) return; const oldMax=Math.max(1, Math.round(num(state.maxEnergy, 20))); const wasFull=Math.round(num(state.energy,0))>=oldMax; state.maxEnergy=calcMaxEnergy(state); if(fillIfFull && wasFull) state.energy=state.maxEnergy; else state.energy=Math.max(0, Math.min(state.maxEnergy, Math.round(state.energy))); } /* v129.56.15 fill only on explicit activation */
 /* Bonus text shown on the card, scaled by the companion's own level
    (L1 matches the catalog text; L10 ≈ 1.9x). */
 function compBonusText(c, lvl){
   const s = 1 + 0.10*(Math.max(1, Math.round(num(lvl, 1)))-1);
-  const _active = (typeof activeCompId==='function' && c && activeCompId()===c.id); const m = _active ? compEventMult() : 1; /* v129.56.14 multipliers only for ACTIVE companion; inactive cards stable */
+  const _active = (typeof activeCompId==='function' && c && activeCompId()===c.id); const m = _active ? compEventMult() : 1; /* v129.56.15 multipliers only for ACTIVE companion; inactive cards stable */
   const d = _active ? hideoutDenMult() : 1; /* v125-fix — MEDIUM-1: the den multiplies the real bonus (compRoleMult), so the card must show it too — a gold companion at den 10 is +12%, not +10% */
   return { gold: '+'+Math.round(10*s*m*d)+'% ذهب', xp: '+'+Math.round(10*s*m*d)+'% خبرة', attack: '+'+Math.round(8*s*m*d)+' هجوم', defense: '+'+Math.round(8*s*m*d)+' دفاع', crit: '+'+Math.round(5*s*m*d)+'% فرصة ضربة حاسمة', energy: '+'+Math.round(5*s*m*d)+' طاقة قصوى', stones: '+'+Math.round(Math.min(35, 15+(Math.max(1, Math.round(num(lvl, 1)))-1)*(20/9)))+'% فرصة سقوط أحجار الظل' }[c.role] || c.bonus;
 }
@@ -3981,7 +3983,7 @@ function renderCharacter(){
     { slot:'helmet', label:'خوذة' }, { slot:'gloves', label:'قفازات' },
     { slot:'boots', label:'حذاء' }, /* v129.26 — 5 slots (Mina) */
   ];
-  const power = calcPower(); /* v129.56.14 one power number everywhere (character/home/arena/league) */
+  const power = calcPower(); /* v129.56.15 one power number everywhere (character/home/arena/league) */
   const skinDef = (state.cosmetics && state.cosmetics.skin) ? (D.cosmetics.skins.find(x=>x.id===state.cosmetics.skin)||null) : null;
   /* v58 — the equipped skin wins over the faction art; a faction skin only counts for its own faction (defense in depth: the store never sells it to others, and the sanitize + faction-change code unequip it). */
   const heroStem = (skinDef && (!skinDef.faction || skinDef.faction===state.faction)) ? skinDef.img : f.img;
@@ -4397,7 +4399,7 @@ function traderDealFor(dateStr, level){
   }
   return null;
 }
-function traderPinnedDeal(){ /* v129.56.14 deal computed ONCE per Cairo day and pinned: banner/modal/buy read the same deal, level-up or inventory change cannot swap weapon/price (playtest 2026-12-24 banner 1540 vs modal 1155) */
+function traderPinnedDeal(){ /* v129.56.15 deal computed ONCE per Cairo day and pinned: banner/modal/buy read the same deal, level-up or inventory change cannot swap weapon/price (playtest 2026-12-24 banner 1540 vs modal 1155) */
   traderEnsureState();
   const today = state.traderDealDate;
   const pin = state.traderDealPinned;
@@ -4493,7 +4495,7 @@ window.__merchant = ()=>{
   showModal('<div class="trader-modal-head">'+imgTag('trader','trader-modal-img','التاجر المتجول')+'<h3>التاجر المتجول <button class="help-btn" onclick="window.__traderHelp()" aria-label="مساعدة">؟</button></h3></div><p class="muted">حصريات تتغير كل 3 أيام — وصفقة جديدة كل يوم.</p>'
     + dealHtml + exHtml + matHtml + wtHtml);
 };
-function refreshTraderViews(){ renderTop(); if(typeof currentScreen!=='undefined' && currentScreen==='market' && typeof renderMarket==='function') renderMarket(); window.__merchant(); } /* v129.56.14 market balances behind modal refresh too */
+function refreshTraderViews(){ renderTop(); if(typeof currentScreen!=='undefined' && currentScreen==='market' && typeof renderMarket==='function') renderMarket(); window.__merchant(); } /* v129.56.15 market balances behind modal refresh too */
 function traderPayMixed(gold, stones){
   /* Atomic mixed payment: any shortage = nothing deducted (spec §6). */
   if(Math.round(num(state.gold,0)) < gold) return 'ذهب غير كافٍ';
@@ -6217,7 +6219,7 @@ async function loadBoardPlayers(){
     const mainHtml = mainRows.length ? mainRows.map(p=>arenaPlayerCard(p,myPow,today)).join('')
       : '<p class="muted">'+(arenaFilter.mode==='search'?'لا لاعب بهذا الاسم — جرّب اسماً آخر.':'لا خصوم مطابقون للفلاتر الآن — وسّع الفلاتر أو جرّب لاحقاً.')+'</p>';
     /* v129.56.12 playtest: top list excluded self, so «ترتيبك #8» never appeared in it and a tied player owned #8 alone. Merge self in, competition ranking (equal elo = equal rank), keep ranks <=10. */
-    const _selfTop={ id:user.id, username:cleanStr(state.name,'لاعب')+' (أنت)', _level:myLevel, _elo:myElo, _power:calcPower(), _isMe:true }; /* v129.56.14 base power = character screen; potion only affects fight chance */
+    const _selfTop={ id:user.id, username:cleanStr(state.name,'لاعب')+' (أنت)', _level:myLevel, _elo:myElo, _power:calcPower(), _isMe:true }; /* v129.56.15 base power = character screen; potion only affects fight chance */
     const _merged=topRows.concat([_selfTop]).sort((a,b)=>b._elo-a._elo);
     let _rank=0,_prevElo=null; const _ranked=[];
     _merged.forEach((p,i)=>{ if(p._elo!==_prevElo){ _rank=i+1; _prevElo=p._elo; } if(_rank<=10) _ranked.push({p:p,rank:_rank}); });
